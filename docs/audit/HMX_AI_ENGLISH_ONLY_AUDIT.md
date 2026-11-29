@@ -76,7 +76,7 @@ Every remaining Unicode match in the first-party tree is classified:
 
 ## Resource resolution
 
-translations.py check PASS; XML well-formed; values-* not removed; tools/i18n/translations.py placeholder/key parity; app_name/MAX/HMXPANEL; no broken @string. No resConfigs restricting locales added; android:supportsRtl unchanged; locale-qualified resources still resolve (default English fallback).
+GitHub Actions run 46277254497 (commit a81723f) PASS: core + app unit tests, debug APK and signed release APK built and signature-verified. translations.py check PASS; XML well-formed; values-* not removed; tools/i18n/translations.py placeholder/key parity; app_name/MAX/HMXPANEL; no broken @string. No resConfigs restricting locales added; android:supportsRtl unchanged; locale-qualified resources still resolve (default English fallback).
 
 ## Strict scope
 

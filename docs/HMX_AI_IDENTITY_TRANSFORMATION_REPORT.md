@@ -39,5 +39,8 @@ Re-register **com.hmx.assistant** (+ .com.hmx.assistant.dev/.com.hmx.assistant.l
 
 - python3 tools/i18n/translations.py check → **4437 resources / 13 UI languages PASS**.
 - XML well-formed; YAML (.github/workflows, ISSUE_TEMPLATE) valid; git diff --check; old-package + branding scans clean (exceptions above); resource-key consistency.
-- Trigger gh workflow run ci.yml --ref feature/hmx-identity-migration (CI push only main; workflow_dispatch used; no local builds). **GitHub Actions result:** see run; :core + :app unit tests, lint/detekt (translation check CI job lint→translations.py check), debug + signed release, artifacts app-debug.apk, app-universal-release.apk, app-arm64-v8a-release.apk, gpl-sources. Signing unchanged; release-only on non-PR.
-- **Git commit:** audit-docs commit + identity-migration commit (+ English-only audit commit). SHAs recorded in Git log. No local APK.
+- GitHub Actions workflow_dispatch run **46277254497** on commit **a81723f** → **SUCCESS** (all jobs green): core (JVM) unit tests; cli (Python) contract/tool tests + translation checks; relay (Go); app (Android) unit tests + assembleDebug + compileDebugAndroidTestKotlin + signed assembleRelease. Both APKs built, signature-verified and uploaded:
+  - debug APK artifact **HMX-AI-debug-a81723f93f59b51a80db844784876e1779300b54** (167,617,629 bytes).
+  - signed release APK artifact **HMX-AI-release-a81723f93f59b51a80db844784876e1779300b54** (286,951,021 bytes).
+- Earlier runs 46257467252 / 46259837869 / 46261213266 / 46263171180 / 46274299034 failed on migration-side test/doc assertions; each was fixed (stale package paths, translated expectations, prompt-length trim, licenses headings, docs class spans). Signing secrets unchanged; release-only on non-PR.
+- **Git commit:** identity migration + audit/docs + CI-fix commits; final green commit a81723f on feature/hmx-identity-migration. No local APK built.

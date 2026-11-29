@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="viewer_no_open_app">No app can open this file</string>
-    <string name="viewer_no_share_app">No app can share this file</string>
-    <string name="viewer_open_elsewhere">Open with another app</string>
-    <string name="viewer_unsupported">This file can’t be viewed in MAX.</string>
-    <string name="viewer_read_error">Something went wrong reading this file.</string>
-    <string name="viewer_page">Page %1$d</string>
-    <string name="viewer_truncated">This file is large; only the beginning is shown.</string>
-    <string name="viewer_find">Search in file</string>
-    <string name="viewer_find_hint">Type to search</string>
-    <string name="viewer_find_prev">Previous match</string>
-    <string name="viewer_find_next">Next match</string>
-    <string name="viewer_find_close">Close search</string>
-    <string name="viewer_find_no_matches">No matches</string>
-    <string name="viewer_copy">Copy all</string>
-    <string name="viewer_copied">Copied</string>
-    <string name="viewer_copied_part">Copied (beginning only)</string>
-    <string name="viewer_copy_failed">Too large to copy</string>
+    <string name="viewer_no_open_app">Tidak ada aplikasi yang bisa membuka berkas ini</string>
+    <string name="viewer_no_share_app">Tidak ada aplikasi yang bisa membagikan berkas ini</string>
+    <string name="viewer_open_elsewhere">Buka dengan aplikasi lain</string>
+    <string name="viewer_unsupported">Berkas ini tidak bisa dilihat di MAX.</string>
+    <string name="viewer_read_error">Terjadi kesalahan saat membaca berkas ini.</string>
+    <string name="viewer_page">Halaman %1$d</string>
+    <string name="viewer_truncated">Berkas ini besar; hanya bagian awal yang ditampilkan.</string>
+    <string name="viewer_find">Cari di berkas</string>
+    <string name="viewer_find_hint">Ketik untuk mencari</string>
+    <string name="viewer_find_prev">Hasil sebelumnya</string>
+    <string name="viewer_find_next">Hasil berikutnya</string>
+    <string name="viewer_find_close">Tutup pencarian</string>
+    <string name="viewer_find_no_matches">Tidak ada hasil</string>
+    <string name="viewer_copy">Salin semua</string>
+    <string name="viewer_copied">Disalin</string>
+    <string name="viewer_copied_part">Disalin (hanya bagian awal)</string>
+    <string name="viewer_copy_failed">Terlalu besar untuk disalin</string>
 </resources>

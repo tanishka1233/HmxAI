@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="personal_system_interrupted">The previous reply was interrupted. Your chat history has been saved, and you can continue the conversation. Existing tasks are available in Activity.</string>
-    <string name="personal_system_timeout">This reply timed out. Existing tasks will not be repeated because of this, and you can continue sending messages.</string>
-    <string name="personal_system_reply_failed">Reply failed. Please try again later.</string>
-    <string name="personal_system_task_start_failed">Failed to start task</string>
-    <string name="personal_system_task_cancelled">Task cancelled</string>
-    <string name="personal_system_no_model">Please select a primary model in Settings, then come back to continue the conversation.</string>
-    <string name="personal_system_context_long">This message exceeds the current model’s context limit. Please split it into several messages.</string>
-    <string name="personal_system_empty_reply">The model did not return a reply that can be displayed. Please try again.</string>
-    <string name="personal_system_too_many_actions">This turn involved many actions, so processing has stopped. Created tasks are still available in Activity.</string>
-    <string name="personal_system_message_long">This message is too long. Please split it into several messages.</string>
-    <string name="personal_system_task_done_detail">The task has ended. Open it to view the result.</string>
-    <string name="personal_system_task_stopped_detail">The task has stopped. Current progress is preserved in the task record.</string>
-    <string name="personal_system_task_failed_detail">The task could not be completed. Open it to see why.</string>
-    <string name="personal_system_history_unreadable">Chat history cannot be read right now. A backup of the original file has been kept. You can continue chatting; please keep the backup for recovery.</string>
-    <string name="personal_system_task_interrupted">The previous run was interrupted. Chat and task records have been preserved, and you can explain the request again.</string>
-    <string name="personal_system_wait_confirmation">Your confirmation is needed. Open the task to respond.</string>
-    <string name="personal_system_saving">Saving the result</string>
-    <string name="personal_system_waiting">Waiting to start</string>
-    <string name="personal_system_stop_not_ready">The task is not ready or has already ended. Open the task to check its details.</string>
-    <string name="personal_system_stop_failed">Could not stop the task. Open the task and try again.</string>
-    <string name="personal_system_task_amendment">Additional instruction: %1$s</string>
+    <string name="personal_system_interrupted">이전 답변이 중단되었습니다. 대화 기록이 저장되어 있어 대화를 이어갈 수 있습니다. 기존 작업은 활동에서 확인할 수 있습니다.</string>
+    <string name="personal_system_timeout">이번 답변의 시간이 초과되었습니다. 이로 인해 기존 작업이 다시 실행되지는 않으며, 계속 메시지를 보낼 수 있습니다.</string>
+    <string name="personal_system_reply_failed">답변에 실패했습니다. 나중에 다시 시도해 주세요.</string>
+    <string name="personal_system_task_start_failed">작업을 시작하지 못했습니다</string>
+    <string name="personal_system_task_cancelled">작업이 취소되었습니다</string>
+    <string name="personal_system_no_model">먼저 설정에서 기본 모델을 선택한 다음 돌아와 대화를 이어가세요.</string>
+    <string name="personal_system_context_long">이 메시지가 현재 모델의 컨텍스트 한도를 초과했습니다. 여러 부분으로 나누어 보내 주세요.</string>
+    <string name="personal_system_empty_reply">모델이 표시할 수 있는 응답을 반환하지 않았습니다. 다시 시도해 주세요.</string>
+    <string name="personal_system_too_many_actions">이번 차례에 작업 횟수가 많아 처리를 중단했습니다. 생성된 작업은 여전히 활동에 있습니다.</string>
+    <string name="personal_system_message_long">메시지가 너무 깁니다. 여러 부분으로 나누어 보내 주세요.</string>
+    <string name="personal_system_task_done_detail">작업이 종료되었습니다. 작업을 열어 결과를 확인하세요.</string>
+    <string name="personal_system_task_stopped_detail">작업이 중지되었습니다. 현재 진행 상황은 작업 기록에 보관되어 있습니다.</string>
+    <string name="personal_system_task_failed_detail">작업을 완료하지 못했습니다. 작업을 열어 원인을 확인하세요.</string>
+    <string name="personal_system_history_unreadable">현재 기록을 읽을 수 없습니다. 원본 파일의 백업이 보관되어 있습니다. 대화를 계속할 수 있으며, 복구를 위해 백업을 보관해 주세요.</string>
+    <string name="personal_system_task_interrupted">이전 실행이 중단되었습니다. 대화와 작업 기록이 보관되어 있으므로 요청을 다시 설명할 수 있습니다.</string>
+    <string name="personal_system_wait_confirmation">확인이 필요합니다. 작업을 열어 처리하세요</string>
+    <string name="personal_system_saving">결과 저장 중</string>
+    <string name="personal_system_waiting">시작 대기 중</string>
+    <string name="personal_system_stop_not_ready">작업이 아직 준비되지 않았거나 이미 종료되었습니다. 작업을 열어 자세한 내용을 확인하세요.</string>
+    <string name="personal_system_stop_failed">작업을 중지하지 못했습니다. 작업을 열고 다시 시도하세요.</string>
+    <string name="personal_system_task_amendment">추가 지시: %1$s</string>
 </resources>

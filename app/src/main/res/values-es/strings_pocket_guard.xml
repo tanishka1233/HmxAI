@@ -1,9 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pocket_guard_title">Pocket touch protection</string>
-    <string name="pocket_guard_summary">During tasks, block touches when the phone is covered and dark. Swipe to exit.</string>
-    <string name="pocket_guard_unavailable">Requires proximity and light sensors on this phone.</string>
-    <string name="pocket_guard_exit">Slide right to exit</string>
-    <string name="pocket_completion_lock_title">Lock when a covered task stops</string>
-    <string name="pocket_completion_lock_summary">Locks the screen when the phone is covered and dark.</string>
+    <string name="pocket_guard_title">Protección táctil en el bolsillo</string>
+    <string name="pocket_guard_summary">Durante las tareas, bloquea los toques si el teléfono está cubierto y a oscuras. Desliza para salir.</string>
+    <string name="pocket_guard_unavailable">Se necesitan sensores de proximidad y luz.</string>
+    <string name="pocket_guard_exit">Desliza a la derecha para salir</string>
+    <string name="pocket_completion_lock_title">Bloquear si la tarea se detiene con el teléfono cubierto</string>
+    <string name="pocket_completion_lock_summary">Bloquea la pantalla si el teléfono está cubierto y a oscuras.</string>
 </resources>

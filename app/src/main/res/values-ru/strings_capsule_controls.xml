@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="capsule_edge_reveal">Show capsule</string>
-    <string name="capsule_hide_at_edge">Auto-hide at screen edge</string>
-    <string name="capsule_hide_fullscreen">Hide capsule in fullscreen</string>
-    <string name="capsule_tile_label">MAX capsule</string>
-    <string name="capsule_tile_enabled">Available in Quick Settings</string>
-    <string name="capsule_tile_setup">Open MAX and set up phone control to use the floating capsule.</string>
-    <string name="pip_size_smaller">Smaller preview</string>
-    <string name="pip_size_larger">Larger preview</string>
-    <string name="pip_size_reset">Reset preview size</string>
+    <string name="capsule_edge_reveal">Показать капсулу</string>
+    <string name="capsule_hide_at_edge">Автоматически скрывать у края</string>
+    <string name="capsule_hide_fullscreen">Скрывать капсулу в полноэкранном режиме</string>
+    <string name="capsule_tile_label">Капсула MAX</string>
+    <string name="capsule_tile_enabled">Доступно в быстрых настройках</string>
+    <string name="capsule_tile_setup">Откройте MAX и настройте управление телефоном для использования плавающей капсулы.</string>
+    <string name="pip_size_smaller">Уменьшить предпросмотр</string>
+    <string name="pip_size_larger">Увеличить предпросмотр</string>
+    <string name="pip_size_reset">Сбросить размер</string>
 </resources>

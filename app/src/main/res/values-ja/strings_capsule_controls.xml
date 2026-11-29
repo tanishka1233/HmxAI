@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="capsule_edge_reveal">Show capsule</string>
-    <string name="capsule_hide_at_edge">Auto-hide at screen edge</string>
-    <string name="capsule_hide_fullscreen">Hide capsule in fullscreen</string>
-    <string name="capsule_tile_label">MAX capsule</string>
-    <string name="capsule_tile_enabled">Available in Quick Settings</string>
-    <string name="capsule_tile_setup">Open MAX and set up phone control to use the floating capsule.</string>
-    <string name="pip_size_smaller">Smaller preview</string>
-    <string name="pip_size_larger">Larger preview</string>
-    <string name="pip_size_reset">Reset preview size</string>
+    <string name="capsule_edge_reveal">カプセルを表示</string>
+    <string name="capsule_hide_at_edge">画面端で自動的に隠す</string>
+    <string name="capsule_hide_fullscreen">全画面でカプセルを非表示</string>
+    <string name="capsule_tile_label">MAXカプセル</string>
+    <string name="capsule_tile_enabled">クイック設定で利用可能</string>
+    <string name="capsule_tile_setup">MAX を開き、スマートフォン操作を設定してからフローティングカプセルを使ってください。</string>
+    <string name="pip_size_smaller">プレビューを縮小</string>
+    <string name="pip_size_larger">プレビューを拡大</string>
+    <string name="pip_size_reset">サイズをリセット</string>
 </resources>

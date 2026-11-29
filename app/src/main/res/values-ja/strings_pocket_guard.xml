@@ -1,9 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pocket_guard_title">Pocket touch protection</string>
-    <string name="pocket_guard_summary">During tasks, block touches when the phone is covered and dark. Swipe to exit.</string>
-    <string name="pocket_guard_unavailable">Requires proximity and light sensors on this phone.</string>
-    <string name="pocket_guard_exit">Slide right to exit</string>
-    <string name="pocket_completion_lock_title">Lock when a covered task stops</string>
-    <string name="pocket_completion_lock_summary">Locks the screen when the phone is covered and dark.</string>
+    <string name="pocket_guard_title">ポケット内の誤操作防止</string>
+    <string name="pocket_guard_summary">タスク中に端末が覆われ暗くなるとタッチを防止します。スライドで解除。</string>
+    <string name="pocket_guard_unavailable">近接センサーと照度センサーが必要です。</string>
+    <string name="pocket_guard_exit">右にスライドして解除</string>
+    <string name="pocket_completion_lock_title">遮光時はタスク停止後にロック</string>
+    <string name="pocket_completion_lock_summary">端末が覆われて暗ければ画面をロックします。</string>
 </resources>

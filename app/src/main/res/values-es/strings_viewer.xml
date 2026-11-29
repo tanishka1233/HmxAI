@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="viewer_no_open_app">No app can open this file</string>
-    <string name="viewer_no_share_app">No app can share this file</string>
-    <string name="viewer_open_elsewhere">Open with another app</string>
-    <string name="viewer_unsupported">This file can’t be viewed in MAX.</string>
-    <string name="viewer_read_error">Something went wrong reading this file.</string>
-    <string name="viewer_page">Page %1$d</string>
-    <string name="viewer_truncated">This file is large; only the beginning is shown.</string>
-    <string name="viewer_find">Search in file</string>
-    <string name="viewer_find_hint">Type to search</string>
-    <string name="viewer_find_prev">Previous match</string>
-    <string name="viewer_find_next">Next match</string>
-    <string name="viewer_find_close">Close search</string>
-    <string name="viewer_find_no_matches">No matches</string>
-    <string name="viewer_copy">Copy all</string>
-    <string name="viewer_copied">Copied</string>
-    <string name="viewer_copied_part">Copied (beginning only)</string>
-    <string name="viewer_copy_failed">Too large to copy</string>
+    <string name="viewer_no_open_app">Ninguna app puede abrir este archivo</string>
+    <string name="viewer_no_share_app">Ninguna app puede compartir este archivo</string>
+    <string name="viewer_open_elsewhere">Abrir con otra app</string>
+    <string name="viewer_unsupported">Este archivo no se puede ver en MAX.</string>
+    <string name="viewer_read_error">Algo salió mal al leer este archivo.</string>
+    <string name="viewer_page">Página %1$d</string>
+    <string name="viewer_truncated">Este archivo es grande; solo se muestra el principio.</string>
+    <string name="viewer_find">Buscar en el archivo</string>
+    <string name="viewer_find_hint">Escribe para buscar</string>
+    <string name="viewer_find_prev">Coincidencia anterior</string>
+    <string name="viewer_find_next">Coincidencia siguiente</string>
+    <string name="viewer_find_close">Cerrar búsqueda</string>
+    <string name="viewer_find_no_matches">Sin coincidencias</string>
+    <string name="viewer_copy">Copiar todo</string>
+    <string name="viewer_copied">Copiado</string>
+    <string name="viewer_copied_part">Copiado (solo el principio)</string>
+    <string name="viewer_copy_failed">Demasiado grande para copiar</string>
 </resources>

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jev_title">Decision model</string>
-    <string name="jev_enabled">Use the decision model</string>
-    <string name="jev_privacy">When enabled, your request, recent conversation context and candidate routes are sent to the configured provider to judge intent and choose routes. If it fails, MAX uses the existing model. Main, vision and light model settings stay separate.</string>
-    <string name="jev_provider">Provider</string>
+    <string name="jev_title">Model keputusan · Jev</string>
+    <string name="jev_enabled">Gunakan model keputusan</string>
+    <string name="jev_privacy">Jika diaktifkan, permintaan, konteks percakapan terbaru, dan rute kandidat dikirim ke penyedia yang diatur untuk menilai maksud dan memilih rute. Jika gagal, MAX menggunakan model sebelumnya. Pengaturan model utama, visual, dan ringan tetap terpisah.</string>
+    <string name="jev_provider">Penyedia</string>
     <string name="jev_endpoint">Endpoint</string>
-    <string name="jev_model">Model ID</string>
-    <string name="jev_endpoint_note">Enter the complete SystemOne endpoint URL. HTTPS is required except for local HTTP services. The API key is stored encrypted on this device.</string>
-    <string name="jev_google_endpoint_note">Uses the Gemini Developer API (generativelanguage.googleapis.com) with model gemini-decision-1. Uses your existing Gemini API key from Settings › Models if left unchanged. $0.10/1M input tokens, $0 output, up to 1,000 questions, 256K context. The API key is stored encrypted on this device.</string>
-    <string name="jev_invalid">Enter a valid endpoint and model ID. Enabling or testing also requires an API key.</string>
-    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform endpoints (aiplatform.googleapis.com) are not supported. Use the Gemini Developer API (generativelanguage.googleapis.com) with a Gemini API key.</string>
-    <string name="jev_apply_note">Save to apply the switch and connection settings to new tasks.</string>
-    <string name="jev_test">Test connection</string>
-    <string name="jev_test_note">Testing sends only a fixed greeting and two choices to this endpoint. It does not send your conversations, screens or memories, save changes, or enable the service.</string>
-    <string name="jev_test_success">Connection works; the synthetic choice was correct.</string>
-    <string name="jev_test_failed">Test failed. Check the endpoint, model, API key and network.</string>
-    <string name="jev_saved">Saved. New tasks will use these settings.</string>
-    <string name="jev_save_failed">Could not save. Your previous saved settings are unchanged.</string>
+    <string name="jev_model">ID model</string>
+    <string name="jev_endpoint_note">Masukkan URL endpoint SystemOne lengkap. HTTPS wajib, kecuali untuk layanan HTTP lokal. Kunci API disimpan terenkripsi di perangkat ini.</string>
+    <string name="jev_invalid">Masukkan endpoint dan ID model yang valid. Mengaktifkan atau menguji juga memerlukan kunci API.</string>
+    <string name="jev_apply_note">Simpan agar status aktif dan pengaturan koneksi berlaku untuk tugas baru.</string>
+    <string name="jev_test">Uji koneksi</string>
+    <string name="jev_test_note">Pengujian hanya mengirim salam tetap dan dua pilihan ke endpoint ini. Percakapan, layar, dan memori tidak dikirim; perubahan tidak disimpan dan layanan tidak diaktifkan.</string>
+    <string name="jev_test_success">Koneksi berfungsi dan pilihan pengujian benar.</string>
+    <string name="jev_test_failed">Pengujian gagal. Periksa endpoint, model, kunci API, dan jaringan.</string>
+    <string name="jev_saved">Tersimpan. Tugas baru akan menggunakan pengaturan ini.</string>
+    <string name="jev_save_failed">Tidak dapat menyimpan. Pengaturan yang sebelumnya disimpan tidak berubah.</string>
+    <string name="jev_google_endpoint_note">Menggunakan Gemini Developer API (generativelanguage.googleapis.com) dengan model gemini-decision-1. Menggunakan kunci Gemini API yang sudah ada dari Pengaturan › Model jika tidak diubah. $0,10 per 1 juta token input, $0 output, hingga 1.000 pertanyaan, konteks 256K. Kunci API disimpan terenkripsi di perangkat ini.</string>
+    <string name="jev_aiplatform_unsupported">Endpoint Google Cloud AI Platform (aiplatform.googleapis.com) tidak didukung. Gunakan Gemini Developer API (generativelanguage.googleapis.com) dengan kunci Gemini API.</string>
 </resources>

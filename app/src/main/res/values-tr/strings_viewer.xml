@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="viewer_no_open_app">No app can open this file</string>
-    <string name="viewer_no_share_app">No app can share this file</string>
-    <string name="viewer_open_elsewhere">Open with another app</string>
-    <string name="viewer_unsupported">This file can’t be viewed in MAX.</string>
-    <string name="viewer_read_error">Something went wrong reading this file.</string>
-    <string name="viewer_page">Page %1$d</string>
-    <string name="viewer_truncated">This file is large; only the beginning is shown.</string>
-    <string name="viewer_find">Search in file</string>
-    <string name="viewer_find_hint">Type to search</string>
-    <string name="viewer_find_prev">Previous match</string>
-    <string name="viewer_find_next">Next match</string>
-    <string name="viewer_find_close">Close search</string>
-    <string name="viewer_find_no_matches">No matches</string>
-    <string name="viewer_copy">Copy all</string>
-    <string name="viewer_copied">Copied</string>
-    <string name="viewer_copied_part">Copied (beginning only)</string>
-    <string name="viewer_copy_failed">Too large to copy</string>
+    <string name="viewer_no_open_app">Bu dosyayı açabilecek uygulama yok</string>
+    <string name="viewer_no_share_app">Bu dosyayı paylaşabilecek uygulama yok</string>
+    <string name="viewer_open_elsewhere">Başka bir uygulamayla aç</string>
+    <string name="viewer_unsupported">Bu dosya MAX\'da görüntülenemiyor.</string>
+    <string name="viewer_read_error">Bu dosya okunurken bir şeyler ters gitti.</string>
+    <string name="viewer_page">Sayfa %1$d</string>
+    <string name="viewer_truncated">Bu dosya büyük; yalnızca başlangıcı gösteriliyor.</string>
+    <string name="viewer_find">Dosyada ara</string>
+    <string name="viewer_find_hint">Aramak için yazın</string>
+    <string name="viewer_find_prev">Önceki eşleşme</string>
+    <string name="viewer_find_next">Sonraki eşleşme</string>
+    <string name="viewer_find_close">Aramayı kapat</string>
+    <string name="viewer_find_no_matches">Eşleşme yok</string>
+    <string name="viewer_copy">Tümünü kopyala</string>
+    <string name="viewer_copied">Kopyalandı</string>
+    <string name="viewer_copied_part">Kopyalandı (yalnızca başlangıç)</string>
+    <string name="viewer_copy_failed">Kopyalamak için çok büyük</string>
 </resources>

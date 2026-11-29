@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="viewer_no_open_app">No app can open this file</string>
-    <string name="viewer_no_share_app">No app can share this file</string>
-    <string name="viewer_open_elsewhere">Open with another app</string>
-    <string name="viewer_unsupported">This file can’t be viewed in MAX.</string>
-    <string name="viewer_read_error">Something went wrong reading this file.</string>
-    <string name="viewer_page">Page %1$d</string>
-    <string name="viewer_truncated">This file is large; only the beginning is shown.</string>
-    <string name="viewer_find">Search in file</string>
-    <string name="viewer_find_hint">Type to search</string>
-    <string name="viewer_find_prev">Previous match</string>
-    <string name="viewer_find_next">Next match</string>
-    <string name="viewer_find_close">Close search</string>
-    <string name="viewer_find_no_matches">No matches</string>
-    <string name="viewer_copy">Copy all</string>
-    <string name="viewer_copied">Copied</string>
-    <string name="viewer_copied_part">Copied (beginning only)</string>
-    <string name="viewer_copy_failed">Too large to copy</string>
+    <string name="viewer_no_open_app">Нет приложения, которое может открыть этот файл</string>
+    <string name="viewer_no_share_app">Нет приложения, с помощью которого можно отправить этот файл</string>
+    <string name="viewer_open_elsewhere">Открыть в другом приложении</string>
+    <string name="viewer_unsupported">Этот файл нельзя просмотреть в MAX.</string>
+    <string name="viewer_read_error">Не удалось прочитать этот файл.</string>
+    <string name="viewer_page">Страница %1$d</string>
+    <string name="viewer_truncated">Файл большой; показано только его начало.</string>
+    <string name="viewer_find">Поиск в файле</string>
+    <string name="viewer_find_hint">Введите запрос</string>
+    <string name="viewer_find_prev">Предыдущее совпадение</string>
+    <string name="viewer_find_next">Следующее совпадение</string>
+    <string name="viewer_find_close">Закрыть поиск</string>
+    <string name="viewer_find_no_matches">Совпадений нет</string>
+    <string name="viewer_copy">Копировать всё</string>
+    <string name="viewer_copied">Скопировано</string>
+    <string name="viewer_copied_part">Скопировано (только начало)</string>
+    <string name="viewer_copy_failed">Слишком большой объём для копирования</string>
 </resources>

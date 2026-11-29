@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_model_chip_follow">Following Settings</string>
-    <string name="chat_model_chip_follow_named">Following · %1$s</string>
-    <string name="chat_model_chip_model">Model: %1$s</string>
-    <string name="chat_model_chip_group">Group: %1$s</string>
-    <string name="chat_model_chip_fallback">Fell back: %1$s</string>
-    <string name="chat_model_sheet_title">Main model for this chat</string>
-    <string name="chat_model_sheet_note">Applies to the next task in this chat. A running task keeps its model.</string>
-    <string name="chat_model_follow_note">Main model: %1$s</string>
-    <string name="chat_model_follow_none">No main model selected</string>
-    <string name="chat_model_group_members">%1$d members</string>
-    <string name="chat_model_more">More models</string>
-    <string name="chat_model_next_task">Applies to the next task</string>
-    <string name="chat_model_unavailable">This choice is no longer available; the next task follows Settings.</string>
-    <string name="chat_model_switch">Change main model</string>
+    <string name="chat_model_chip_follow">Theo cài đặt</string>
+    <string name="chat_model_chip_follow_named">Theo · %1$s</string>
+    <string name="chat_model_chip_model">Mô hình: %1$s</string>
+    <string name="chat_model_chip_group">Nhóm: %1$s</string>
+    <string name="chat_model_chip_fallback">Đã quay lại: %1$s</string>
+    <string name="chat_model_sheet_title">Mô hình chính cho cuộc trò chuyện này</string>
+    <string name="chat_model_sheet_note">Áp dụng cho tác vụ tiếp theo trong cuộc trò chuyện này. Tác vụ đang chạy vẫn giữ nguyên mô hình.</string>
+    <string name="chat_model_follow_note">Mô hình chính: %1$s</string>
+    <string name="chat_model_follow_none">Chưa chọn mô hình chính</string>
+    <string name="chat_model_group_members">%1$d thành viên</string>
+    <string name="chat_model_more">Thêm mô hình</string>
+    <string name="chat_model_next_task">Áp dụng cho tác vụ tiếp theo</string>
+    <string name="chat_model_unavailable">Lựa chọn này không còn khả dụng; tác vụ tiếp theo sẽ theo Cài đặt.</string>
+    <string name="chat_model_switch">Đổi mô hình chính</string>
 </resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="screen_control_hint">MAX controls · Tap to take over</string>
-    <string name="screen_control_wait">Waiting for the current action to finish…</string>
-    <string name="screen_control_active">You control · Tap to hand back</string>
-    <string name="screen_control_failed">Control is unavailable or the screen changed. Please try again.</string>
-    <string name="screen_control_resume">Continue MAX</string>
-    <string name="screen_control_start">Take control</string>
-    <string name="screen_control_text">Text for the focused field</string>
-    <string name="screen_control_send_text">Enter text</string>
-    <string name="screen_resize_panes">Resize panes</string>
+    <string name="screen_control_hint">MAX 操作 · 点击接管</string>
+    <string name="screen_control_wait">正在等待当前动作结束…</string>
+    <string name="screen_control_active">你在操作 · 点击交回</string>
+    <string name="screen_control_failed">暂时无法操作或画面已变化，请重试。</string>
+    <string name="screen_control_resume">继续 MAX</string>
+    <string name="screen_control_start">我来操作</string>
+    <string name="screen_control_text">输入到已选中的输入框</string>
+    <string name="screen_control_send_text">输入文字</string>
+    <string name="screen_resize_panes">调整分栏宽度</string>
 </resources>

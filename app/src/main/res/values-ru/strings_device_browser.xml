@@ -1,15 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_browser_title">Device files</string>
-    <string name="device_browser_roots">Authorized folders</string>
-    <string name="device_browser_retry">Could not load files. Tap to retry.</string>
-    <string name="device_browser_empty">No files or authorized folders</string>
-    <string name="device_browser_more">Load more</string>
-    <string name="device_browser_add">Add selected (%1$d)</string>
-    <string name="device_browser_cancel">Cancel</string>
-    <string name="device_browser_history">Conversation imports</string>
-    <string name="device_browser_show_files">Browse files</string>
-    <string name="device_browser_history_hint">Import history; copies may have been removed. Open the file library to view files.</string>
-    <string name="device_browser_search">Search files</string>
-    <string name="device_browser_truncated">Search stopped at the depth, time or file limit; results may be incomplete.</string>
+    <string name="device_browser_title">Файлы устройства</string>
+    <string name="device_browser_roots">Разрешённые папки</string>
+    <string name="device_browser_retry">Не удалось загрузить. Нажмите, чтобы повторить</string>
+    <string name="device_browser_empty">Нет файлов или разрешённых папок</string>
+    <string name="device_browser_more">Загрузить ещё</string>
+    <string name="device_browser_add">Добавить выбранные (%1$d)</string>
+    <string name="device_browser_cancel">Отмена</string>
+    <string name="device_browser_history">Импорт в этом диалоге</string>
+    <string name="device_browser_show_files">Просмотр файлов</string>
+    <string name="device_browser_history_hint">Копии из истории могли быть удалены. Проверьте библиотеку файлов.</string>
+    <string name="device_browser_search">Поиск файлов</string>
+    <string name="device_browser_truncated">Поиск достиг ограничения глубины, времени или числа файлов; результаты могут быть неполными.</string>
 </resources>

@@ -1,10 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_record_brief">Task brief</string>
-    <string name="calls_record_goal">Desired outcome</string>
-    <string name="calls_record_questions">Questions to ask</string>
-    <string name="calls_record_context">Background</string>
-    <string name="calls_record_constraints">Limits on promises and actions</string>
-    <string name="calls_record_reuse">Use as a new task</string>
-    <string name="calls_record_result_unconfirmed">The call ended. Check the transcript to confirm the outcome; marking it handled does not mean the goal was achieved.</string>
+    <string name="calls_record_brief">Instruções da tarefa</string>
+    <string name="calls_record_goal">Resultado desejado</string>
+    <string name="calls_record_questions">Perguntas a fazer</string>
+    <string name="calls_record_context">Contexto</string>
+    <string name="calls_record_constraints">Limites para promessas e ações</string>
+    <string name="calls_record_reuse">Criar nova tarefa com estas instruções</string>
+    <string name="calls_record_result_unconfirmed">A chamada terminou. Confira a conversa para confirmar o resultado; marcar como tratada não significa que o objetivo foi alcançado.</string>
 </resources>

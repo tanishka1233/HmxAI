@@ -1,9 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">Task unlocked the phone</string>
-    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
-    <string name="relock_failed_title">Phone may still be unlocked</string>
-    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
-    <string name="unlock_recovery_title">Unlock to continue the task</string>
-    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
+    <string name="relock_guard_title">La tarea desbloqueó el teléfono</string>
+    <string name="relock_guard_body">MAX volverá a bloquear el teléfono cuando termine la tarea. Si MAX se detiene de forma inesperada, comprueba que el teléfono esté bloqueado.</string>
+    <string name="relock_failed_title">Es posible que el teléfono siga desbloqueado</string>
+    <string name="relock_failed_body">MAX no pudo confirmar que el teléfono se bloqueó de nuevo. Revísalo y bloquéalo tú mismo.</string>
+    <string name="unlock_recovery_title">Desbloquea para continuar la tarea</string>
+    <string name="unlock_recovery_body">El teléfono se bloqueó durante la tarea y el desbloqueo automático no funcionó. Desbloquéalo tú y la tarea continuará.</string>
 </resources>

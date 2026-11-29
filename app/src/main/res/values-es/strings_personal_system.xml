@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="personal_system_interrupted">The previous reply was interrupted. Your chat history has been saved, and you can continue the conversation. Existing tasks are available in Activity.</string>
-    <string name="personal_system_timeout">This reply timed out. Existing tasks will not be repeated because of this, and you can continue sending messages.</string>
-    <string name="personal_system_reply_failed">Reply failed. Please try again later.</string>
-    <string name="personal_system_task_start_failed">Failed to start task</string>
-    <string name="personal_system_task_cancelled">Task cancelled</string>
-    <string name="personal_system_no_model">Please select a primary model in Settings, then come back to continue the conversation.</string>
-    <string name="personal_system_context_long">This message exceeds the current model’s context limit. Please split it into several messages.</string>
-    <string name="personal_system_empty_reply">The model did not return a reply that can be displayed. Please try again.</string>
-    <string name="personal_system_too_many_actions">This turn involved many actions, so processing has stopped. Created tasks are still available in Activity.</string>
-    <string name="personal_system_message_long">This message is too long. Please split it into several messages.</string>
-    <string name="personal_system_task_done_detail">The task has ended. Open it to view the result.</string>
-    <string name="personal_system_task_stopped_detail">The task has stopped. Current progress is preserved in the task record.</string>
-    <string name="personal_system_task_failed_detail">The task could not be completed. Open it to see why.</string>
-    <string name="personal_system_history_unreadable">Chat history cannot be read right now. A backup of the original file has been kept. You can continue chatting; please keep the backup for recovery.</string>
-    <string name="personal_system_task_interrupted">The previous run was interrupted. Chat and task records have been preserved, and you can explain the request again.</string>
-    <string name="personal_system_wait_confirmation">Your confirmation is needed. Open the task to respond.</string>
-    <string name="personal_system_saving">Saving the result</string>
-    <string name="personal_system_waiting">Waiting to start</string>
-    <string name="personal_system_stop_not_ready">The task is not ready or has already ended. Open the task to check its details.</string>
-    <string name="personal_system_stop_failed">Could not stop the task. Open the task and try again.</string>
-    <string name="personal_system_task_amendment">Additional instruction: %1$s</string>
+    <string name="personal_system_interrupted">La respuesta anterior se interrumpió. Se ha guardado el historial de chat y puedes continuar la conversación. Puedes consultar las tareas existentes en Actividad.</string>
+    <string name="personal_system_timeout">Esta respuesta ha agotado el tiempo de espera. Las tareas existentes no se repetirán por ello y puedes seguir enviando mensajes.</string>
+    <string name="personal_system_reply_failed">No se pudo responder. Inténtalo de nuevo más tarde.</string>
+    <string name="personal_system_task_start_failed">No se pudo iniciar la tarea</string>
+    <string name="personal_system_task_cancelled">Tarea cancelada</string>
+    <string name="personal_system_no_model">Selecciona primero un modelo principal en Ajustes y vuelve para continuar la conversación.</string>
+    <string name="personal_system_context_long">Este mensaje supera el límite de contexto del modelo actual. Envíalo en varias partes.</string>
+    <string name="personal_system_empty_reply">El modelo no devolvió una respuesta que se pueda mostrar. Inténtalo de nuevo.</string>
+    <string name="personal_system_too_many_actions">Se realizaron muchas acciones en este turno, por lo que se detuvo el procesamiento. Las tareas creadas siguen disponibles en Actividad.</string>
+    <string name="personal_system_message_long">Este mensaje es demasiado largo. Envíalo en varias partes.</string>
+    <string name="personal_system_task_done_detail">La tarea ha finalizado. Ábrela para ver el resultado.</string>
+    <string name="personal_system_task_stopped_detail">La tarea se ha detenido. El progreso actual se conserva en el registro de la tarea.</string>
+    <string name="personal_system_task_failed_detail">No se pudo completar la tarea. Ábrela para ver el motivo.</string>
+    <string name="personal_system_history_unreadable">No se puede leer el historial por ahora. Se ha conservado una copia de seguridad del archivo original. Puedes seguir conversando; conserva la copia para recuperarlo.</string>
+    <string name="personal_system_task_interrupted">La ejecución anterior se interrumpió. Se conservaron los registros de conversación y tareas; puedes explicar de nuevo lo que necesitas.</string>
+    <string name="personal_system_wait_confirmation">Se necesita tu confirmación. Abre la tarea para responder.</string>
+    <string name="personal_system_saving">Guardando el resultado</string>
+    <string name="personal_system_waiting">Esperando para empezar</string>
+    <string name="personal_system_stop_not_ready">La tarea aún no está lista o ya ha terminado. Abre la tarea para ver los detalles.</string>
+    <string name="personal_system_stop_failed">No se pudo detener la tarea. Ábrela e inténtalo de nuevo.</string>
+    <string name="personal_system_task_amendment">Indicación adicional: %1$s</string>
 </resources>

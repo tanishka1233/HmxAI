@@ -10,8 +10,8 @@ import java.io.File
  * App 里 cap/ 下各能力的目录同样互不引用(core 里对应能力的包除外)。按源码里的 import 和写全的名字查,整行注释不算。
  */
 class PackageDependencyTest {
-    private val core = File("src/main/kotlin/com/wangzan101/mika/core")
-    private val app = File("../app/src/main/java/com/wangzan101/mika")
+    private val core = File("src/main/kotlin/com/hmx/assistant/core")
+    private val app = File("../app/src/main/java/com/hmx/assistant")
     private val ref = Regex("""com\.wangzan101\.mika\.(core\.)?(cap\.([a-z0-9_]+)|assembly|screen\.uistate)\b""")
 
     private class Use(val file: File, val line: Int, val text: String, val target: String)

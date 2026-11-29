@@ -28,7 +28,7 @@ No feature is marked "functional" based only on source presence.
 
 | Feature | Status | Primary files | Notes |
 | --- | --- | --- | --- |
-| 25 provider presets | Implemented | `settings/ProviderPresets.kt` | DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, OpenRouter, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, self-hosted, etc. |
+| 25 provider presets <!-- count-ok --> | Implemented | `settings/ProviderPresets.kt` | DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, OpenRouter, OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, self-hosted, etc. |
 | OpenAI-compatible chat | Implemented | `core/model/OpenAiCompatModel.kt` | |
 | OpenAI Responses API | Implemented | `core/model/ResponsesModel.kt` | |
 | Anthropic Messages | Implemented | `core/model/AnthropicModel.kt` | |

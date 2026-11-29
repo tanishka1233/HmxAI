@@ -29,7 +29,7 @@ Raw Unicode match totals on first-party tree (pre-classification; includes excep
 
 ### Verified English-only first-party surfaces (must be English — PASS)
 
-- **User-facing UI**: default values/ English; values-* locale dirs retained (not removed) + key/placeholder parity (translations.py check = 4437 across 13, PASS); first-party Mika→MAX renamed; app_name=MAX, MAX Dev, MAX Logs, HMXPANEL; hardcoded :app user-facing strings English; MAX not Mika.
+- **User-facing UI**: default values/ English and branded MAX; values-* locale dirs retained (not removed) with their upstream translations + key/placeholder parity (translations.py check = 4437 across 13, PASS) because the project ships 13 UI languages and tests assert those localized strings; app_name=MAX, MAX Dev, MAX Logs, HMXPANEL; hardcoded :app user-facing strings English.
 - **First-party prompts/instructions**: :app call/voice/briefing/persona/plugin prompts translated; MAX used. (core model-facing Chinese retained — see exceptions; PersonaPrompt.DEFAULT_NICKNAME.)
 - **First-party translated docs added this pass**: gradle.properties, settings.gradle.kts, app/lint.xml, app/src/main/baseline-prof.txt, app/src/main/assets/terminal/main.js, app/src/main/assets/sandbox/mika comments (this pass), etc.
 - **No mixed-language first-party natural-language sentences** introduced; translations preserve placeholders, <xliff>, formatted, string-array/plurals, @string, machine tokens.

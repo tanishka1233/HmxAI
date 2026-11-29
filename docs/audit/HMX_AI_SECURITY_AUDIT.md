@@ -46,7 +46,7 @@ Exported components:
 | `.calls.MikaInCallService` | true | `BIND_INCALL_SERVICE` |
 | `.mcp.McpService` | true | `INTERACT_ACROSS_USERS_FULL` |
 | `.shell.HelperHandoffProvider` | true | `INTERACT_ACROSS_USERS_FULL` |
-| `ShizukuProvider` | true | `INTERACT_ACROSS_USERS_FULL` |
+| `rikka.shizuku.ShizukuProvider` | true | `INTERACT_ACROSS_USERS_FULL` |
 | `.setup.BootRestoreReceiver` | true | Boot/time broadcasts only |
 | `.task.ExternalScheduleReceiver` | true | Custom action `com.wangzan101.mika.SCHEDULE` |
 

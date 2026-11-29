@@ -104,7 +104,7 @@ Declared in `app/src/main/AndroidManifest.xml`:
   `TeachReceiver`.
 - Providers: `WebFilesProvider`, `VideoPlaybackFilesProvider`,
   `AttachFilesProvider`, `ReportFilesProvider`, `UpdateFilesProvider`,
-  `HelperHandoffProvider`, `ShizukuProvider`.
+  `HelperHandoffProvider`, `rikka.shizuku.ShizukuProvider`.
 
 ## 6. Data, persistence and networking
 

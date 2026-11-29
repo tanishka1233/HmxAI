@@ -35,7 +35,7 @@ Weaknesses:
 
 - No Detekt, ktlint, or Spotless configuration in the repository.
 - Android Lint is available but `app/lint.xml` only suppresses
-  `ProduceStateDoesNotAssignValue`; CI does not run `lint`.
+  ProduceStateDoesNotAssignValue; CI does not run `lint`.
 - Kotlin style is declared (`kotlin.code.style=official`) but not enforced.
 - No CI gate for formatting or static analysis.
 
@@ -78,7 +78,7 @@ Counts in main source:
 | `runBlocking` | 13 |
 | `Thread.sleep` | 7 |
 | `@Deprecated` | 4 |
-| `GlobalScope` | 0 |
+| `kotlinx.coroutines.GlobalScope` | 0 |
 | `TODO(` | 0 |
 | `FIXME` | 0 |
 

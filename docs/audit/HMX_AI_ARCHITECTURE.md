@@ -120,7 +120,7 @@ User message
 
 - `ShellService` runs as the app; `HelperHandoffProvider` hands a Binder to the bundled
   shell helper with a one-time token and caller checks.
-- `AndroidAdb` implements ADB pairing/identity; `ShizukuProvider` supports Shizuku.
+- `AndroidAdb` implements ADB pairing/identity; `rikka.shizuku.ShizukuProvider` supports Shizuku.
 - These paths require protected permissions (`INTERACT_ACROSS_USERS_FULL`) or user
   setup.
 

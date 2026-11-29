@@ -25,7 +25,7 @@ Mika→MAX (assistant/user-facing); Mika→HMXPANEL (project/legal/CLI); preserv
 
 ## English-only scope & retained exceptions
 
-User-facing UI + first-party hardcoded + prompts + comments + docs + config translated where possible; values-* locale dirs retained + key/placeholder parity; default values/ English; Mika→MAX in values-*. Retained (documented in HMX_AI_ENGLISH_ONLY_AUDIT.md + HMX_AI_ENGLISH_LOCALIZATION_AUDIT.md): machine-readable matching keywords/protocol tokens; core model-facing Chinese + PersonaPrompt.DEFAULT_NICKNAME + core snapshots; test data/fixtures/snapshots; third-party; legal; proper nouns; historical; mika*; language autonyms. **Unresolved: none newly introduced.** Honestly: a repo-wide Unicode scan still lists ~55k retained matching lines (not user-facing); no false “zero” claim.
+User-facing UI + first-party hardcoded + prompts + comments + docs + config translated where possible; values-* locale dirs retained + key/placeholder parity; default values/ English and branded MAX; localized values-* keep their upstream translations (asserted by tests) and are documented as intentional localization, not untranslated first-party text. Retained (documented in HMX_AI_ENGLISH_ONLY_AUDIT.md + HMX_AI_ENGLISH_LOCALIZATION_AUDIT.md): machine-readable matching keywords/protocol tokens; core model-facing Chinese + PersonaPrompt.DEFAULT_NICKNAME + core snapshots; test data/fixtures/snapshots; third-party; legal; proper nouns; historical; mika*; language autonyms. **Unresolved: none newly introduced.** Honestly: a repo-wide Unicode scan still lists ~55k retained matching lines (not user-facing); no false “zero” claim.
 
 ## Constraints honored
 

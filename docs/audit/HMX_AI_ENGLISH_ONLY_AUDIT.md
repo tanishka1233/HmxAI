@@ -29,7 +29,7 @@ Raw Unicode match totals on first-party tree (pre-classification; includes excep
 
 ### Verified English-only first-party surfaces (must be English — PASS)
 
-- **User-facing UI**: all Android `res/values*/strings*.xml` translatable content English; 12 `values-*` locale sets English + parity (`translations.py check` = 4437 across 13, PASS); `app_name=MAX`, `MAX Dev`, `MAX Logs`, `HMXPANEL`; hardcoded `:app` user-facing strings English; `MAX` not `Mika`.
+- **User-facing UI**: default `values/` English; `values-*` locale dirs retained (not removed) + key/placeholder parity (`translations.py check` = 4437 across 13, PASS); first-party Mika→MAX renamed; `app_name=MAX`, `MAX Dev`, `MAX Logs`, `HMXPANEL`; hardcoded `:app` user-facing strings English; `MAX` not `Mika`.
 - **First-party prompts/instructions**: `:app` call/voice/briefing/persona/plugin prompts translated; `MAX` used. (`core` model-facing Chinese retained — see exceptions; `PersonaPrompt.DEFAULT_NICKNAME`.)
 - **First-party translated docs added this pass**: `gradle.properties`, `settings.gradle.kts`, `app/lint.xml`, `app/src/main/baseline-prof.txt`, `app/src/main/assets/terminal/main.js`, `app/src/main/assets/sandbox/mika` comments (this pass), etc.
 - **No mixed-language first-party natural-language sentences** introduced; translations preserve placeholders, `<xliff>`, formatted, `string-array`/`plurals`, `@string`, machine tokens.
@@ -44,7 +44,7 @@ Raw Unicode match totals on first-party tree (pre-classification; includes excep
 | Arabic | ~32 | matching regexes, language resources, test data |
 | Cyrillic | ~22 | matching regexes, language resources, test data |
 | Devanagari | ~3 | matching regexes, test data |
-| Other natural-language non-English (Spanish/Portuguese/Russian/etc. in `values-*`) | retained localized dirs | **retained intentionally**, but every translatable value equals English; only language autonyms + proper names non-English |
+| Other natural-language non-English (Spanish/Portuguese/Russian/etc. in `values-*`) | retained localized dirs | retained localized `values-*` (project ships 13 UI languages); language autonyms + proper names non-English |
 
 > Per instruction, this audit does **not** report zero. Explicit exception list follows.
 
@@ -76,7 +76,7 @@ Every remaining Unicode match in the first-party tree is classified:
 
 ## Resource resolution
 
-`translations.py check` PASS; XML well-formed; `values-*` not removed; `tools/i18n/translations.py` placeholder/key parity; `app_name`/`MAX`/`HMXPANEL`; no broken `@string`. No `resConfigs` restricting locales added; no `NonTranslatable` added; `android:supportsRtl` unchanged; locale-qualified resources still resolve (English fallback).
+`translations.py check` PASS; XML well-formed; `values-*` not removed; `tools/i18n/translations.py` placeholder/key parity; `app_name`/`MAX`/`HMXPANEL`; no broken `@string`. No `resConfigs` restricting locales added; `android:supportsRtl` unchanged; locale-qualified resources still resolve (default English fallback).
 
 ## Strict scope
 

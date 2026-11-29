@@ -1,8 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">任務已解鎖手機</string>
-    <string name="relock_guard_body">任務結束後 Mika 會自動鎖回手機。如果 Mika 意外停止，請檢查手機是否已鎖定。</string>
-    <string name="relock_failed_title">手機可能尚未鎖定</string>
-    <string name="relock_failed_body">Mika 無法確認手機已重新鎖定，請檢查並手動鎖定螢幕。</string>
-    <string name="unlock_recovery_title">解鎖手機以繼續任務</string>
-    <string name="unlock_recovery_body">任務進行中手機鎖定，自動解鎖未成功。請手動解鎖，任務會繼續進行。</string>
+    <string name="relock_guard_title">Task unlocked the phone</string>
+    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
+    <string name="relock_failed_title">Phone may still be unlocked</string>
+    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
+    <string name="unlock_recovery_title">Unlock to continue the task</string>
+    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
 </resources>

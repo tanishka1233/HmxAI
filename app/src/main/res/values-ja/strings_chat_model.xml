@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_model_chip_follow">設定に従う</string>
-    <string name="chat_model_chip_follow_named">設定に従う · %1$s</string>
-    <string name="chat_model_chip_model">モデル: %1$s</string>
-    <string name="chat_model_chip_group">グループ: %1$s</string>
-    <string name="chat_model_chip_fallback">フォールバック: %1$s</string>
-    <string name="chat_model_sheet_title">このチャットのメインモデル</string>
-    <string name="chat_model_sheet_note">このチャットの次のタスクに適用されます。実行中のタスクはモデルを変えません。</string>
-    <string name="chat_model_follow_note">メインモデル: %1$s</string>
-    <string name="chat_model_follow_none">メインモデルが未選択です</string>
-    <string name="chat_model_group_members">%1$d 個のメンバー</string>
-    <string name="chat_model_more">その他のモデル</string>
-    <string name="chat_model_next_task">次のタスクから適用</string>
-    <string name="chat_model_unavailable">この選択は利用できなくなりました。次のタスクは設定に従います。</string>
-    <string name="chat_model_switch">メインモデルを切り替え</string>
+    <string name="chat_model_chip_follow">Following Settings</string>
+    <string name="chat_model_chip_follow_named">Following · %1$s</string>
+    <string name="chat_model_chip_model">Model: %1$s</string>
+    <string name="chat_model_chip_group">Group: %1$s</string>
+    <string name="chat_model_chip_fallback">Fell back: %1$s</string>
+    <string name="chat_model_sheet_title">Main model for this chat</string>
+    <string name="chat_model_sheet_note">Applies to the next task in this chat. A running task keeps its model.</string>
+    <string name="chat_model_follow_note">Main model: %1$s</string>
+    <string name="chat_model_follow_none">No main model selected</string>
+    <string name="chat_model_group_members">%1$d members</string>
+    <string name="chat_model_more">More models</string>
+    <string name="chat_model_next_task">Applies to the next task</string>
+    <string name="chat_model_unavailable">This choice is no longer available; the next task follows Settings.</string>
+    <string name="chat_model_switch">Change main model</string>
 </resources>

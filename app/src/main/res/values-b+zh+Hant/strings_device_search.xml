@@ -1,1 +1,4 @@
-<resources><string name="tool_search_device_files">搜尋裝置檔案</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_search_device_files">Search device files</string>
+</resources>

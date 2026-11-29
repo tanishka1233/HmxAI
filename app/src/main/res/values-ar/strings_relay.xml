@@ -1,29 +1,29 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relay_transport">عن بُعد</string>
-    <string name="relay_pair_title">إقران بوابة بعيدة</string>
-    <string name="relay_pair_sub">أنشئ رمز إقران في صفحة الويب الخاصة بالبوابة، ثم أدخل عنوانها والرمز أدناه.</string>
-    <string name="relay_gateway">البوابة</string>
-    <string name="relay_code">رمز الإقران</string>
-    <string name="relay_code_hint">رمز لمرة واحدة من بوابتك</string>
-    <string name="relay_pair">إقران البوابة</string>
-    <string name="relay_busy">يُرجى الانتظار…</string>
-    <string name="relay_enable">السماح بالوصول عن بُعد</string>
-    <string name="relay_disabled">تم الإقران. الوصول عن بُعد متوقف</string>
-    <string name="relay_online">البوابة متصلة. بانتظار طلبات CLI / MCP</string>
-    <string name="relay_connecting">جارٍ الاتصال بالبوابة البعيدة…</string>
-    <string name="relay_offline">انقطع الاتصال. يُعاد الاتصال تلقائيًا</string>
-    <string name="relay_unauthorized">انتهت صلاحية الإقران أو أُلغي. أعد إقران البوابة</string>
-    <string name="relay_copy_address">نسخ عنوان MCP</string>
-    <string name="relay_client_help">انسخ الإعدادات إلى عميل MCP على الكمبيوتر للاتصال.</string>
-    <string name="relay_unpair">إلغاء إقران البوابة</string>
-    <string name="relay_unpair_body">افصل هذا الهاتف عن البوابة. يلزم اتصال بالإنترنت. يظل رمز الوصول إلى الهاتف دون تغيير.</string>
-    <string name="relay_failed">تعذّر الإكمال. تحقق من عنوان البوابة واتصال الإنترنت ورمز الإقران. إذا تعذّر إلغاء الإقران، فالوصول متوقف؛ أعد المحاولة أو ألغِ تفويض الهاتف من البوابة.</string>
-    <string name="relay_notif_body">الوصول عن بُعد مفعّل. افتح Mika للتحقق من اتصال البوابة.</string>
-    <string name="relay_incompatible">حدّث Mika والبوابة إلى إصدارين متوافقين</string>
-    <string name="relay_copy_gateway">نسخ عنوان البوابة</string>
-    <string name="relay_cli_help">احفظ رمز الوصول في ملف على الكمبيوتر، ثم شغّل أمر الاتصال أعلاه.</string>
-    <string name="relay_intro">تحوّل البوابة إلى هاتفك طلبات CLI وMCP التي تُرسل عادةً عبر Wi-Fi / LAN لتمكين الوصول عن بُعد. انشرها على خادم عام تملكه قبل الإقران.</string>
-    <string name="relay_device_access">السماح بالإيقاظ وإلغاء القفل عبر البوابة</string>
-    <string name="relay_device_access_sub">متوقف افتراضيًا. ويتطلب أيضًا تفعيل «السماح بالإيقاظ وإلغاء القفل عن بُعد» في هذه الصفحة. عند تفعيل الخيارين، يستطيع أي شخص يملك رمز الوصول إيقاظ هذا الهاتف وإلغاء قفله عبر الإنترنت.</string>
+    <string name="relay_transport">Remote</string>
+    <string name="relay_pair_title">Pair a remote gateway</string>
+    <string name="relay_pair_sub">Create a pairing code on the gateway web page, then enter its address and code below.</string>
+    <string name="relay_gateway">Gateway</string>
+    <string name="relay_code">Pairing code</string>
+    <string name="relay_code_hint">One-time code from your gateway</string>
+    <string name="relay_pair">Pair gateway</string>
+    <string name="relay_busy">Please wait…</string>
+    <string name="relay_enable">Allow remote access</string>
+    <string name="relay_disabled">Paired. Remote access is off</string>
+    <string name="relay_online">Gateway connected. Waiting for CLI / MCP requests</string>
+    <string name="relay_connecting">Connecting to the remote gateway…</string>
+    <string name="relay_offline">Connection lost. Reconnecting automatically</string>
+    <string name="relay_unauthorized">Pairing expired or revoked. Pair the gateway again</string>
+    <string name="relay_copy_address">Copy MCP address</string>
+    <string name="relay_client_help">Copy the config to your MCP client on the computer to connect.</string>
+    <string name="relay_unpair">Unpair gateway</string>
+    <string name="relay_unpair_body">Disconnect this phone from the gateway. An internet connection is required. The phone access token stays unchanged.</string>
+    <string name="relay_failed">Couldn’t finish. Check the gateway address, internet connection and pairing code. If unpairing failed, access is off; retry or revoke the phone on the gateway.</string>
+    <string name="relay_notif_body">Remote access is enabled. Open MAX to check the gateway connection.</string>
+    <string name="relay_incompatible">Update MAX and the gateway to matching versions</string>
+    <string name="relay_copy_gateway">Copy gateway address</string>
+    <string name="relay_cli_help">Save the access token to a file on your computer, then run the connection command above.</string>
+    <string name="relay_intro">The gateway forwards the CLI and MCP requests normally sent over Wi-Fi / LAN to your phone for remote access. Deploy it on your own public server before pairing.</string>
+    <string name="relay_device_access">Allow wake and unlock through the gateway</string>
+    <string name="relay_device_access_sub">Off by default. Also needs “Allow remote wake and unlock” on this page. When both are on, anyone with the access token can wake and unlock this phone over the internet.</string>
 </resources>

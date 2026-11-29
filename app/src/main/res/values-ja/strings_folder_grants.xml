@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="folder_grant_choose_readonly">読み取り専用のフォルダを選択</string>
-    <string name="folder_grant_choose">読み書きするフォルダを選択</string>
-    <string name="folder_grant_writable">読み書き可能</string>
-    <string name="folder_grant_readonly">読み取り専用</string>
-    <string name="folder_grant_unavailable">フォルダを再選択してください</string>
-    <string name="folder_grant_revoke">アクセスを解除</string>
-    <string name="folder_grant_loading">フォルダを読み込み中…</string>
-    <string name="folder_grant_error">フォルダにアクセスできません。読み取り可能なフォルダを選んでください。</string>
-    <string name="tool_list_folder_files">許可したフォルダを表示</string>
+    <string name="folder_grant_choose_readonly">Choose a read-only folder</string>
+    <string name="folder_grant_choose">Choose a folder to read and write</string>
+    <string name="folder_grant_writable">Read and write</string>
+    <string name="folder_grant_readonly">Read only</string>
+    <string name="folder_grant_unavailable">Folder unavailable — choose it again</string>
+    <string name="folder_grant_revoke">Remove access</string>
+    <string name="folder_grant_loading">Loading folders…</string>
+    <string name="folder_grant_error">Could not access the folder. Choose a readable folder and try again.</string>
+    <string name="tool_list_folder_files">Browse granted folders</string>
 </resources>

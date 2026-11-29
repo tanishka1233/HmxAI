@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="viewer_no_open_app">このファイルを開けるアプリがありません</string>
-    <string name="viewer_no_share_app">このファイルを共有できるアプリがありません</string>
-    <string name="viewer_open_elsewhere">別のアプリで開く</string>
-    <string name="viewer_unsupported">このファイルは Mika では表示できません。</string>
-    <string name="viewer_read_error">このファイルの読み込み中に問題が発生しました。</string>
-    <string name="viewer_page">%1$d ページ</string>
-    <string name="viewer_truncated">このファイルは大きいため、最初の部分だけを表示しています。</string>
-    <string name="viewer_find">ファイル内を検索</string>
-    <string name="viewer_find_hint">検索する文字を入力</string>
-    <string name="viewer_find_prev">前を検索</string>
-    <string name="viewer_find_next">次を検索</string>
-    <string name="viewer_find_close">検索を閉じる</string>
-    <string name="viewer_find_no_matches">一致なし</string>
-    <string name="viewer_copy">すべてコピー</string>
-    <string name="viewer_copied">コピーしました</string>
-    <string name="viewer_copied_part">コピーしました（最初の部分のみ）</string>
-    <string name="viewer_copy_failed">大きすぎてコピーできません</string>
+    <string name="viewer_no_open_app">No app can open this file</string>
+    <string name="viewer_no_share_app">No app can share this file</string>
+    <string name="viewer_open_elsewhere">Open with another app</string>
+    <string name="viewer_unsupported">This file can’t be viewed in MAX.</string>
+    <string name="viewer_read_error">Something went wrong reading this file.</string>
+    <string name="viewer_page">Page %1$d</string>
+    <string name="viewer_truncated">This file is large; only the beginning is shown.</string>
+    <string name="viewer_find">Search in file</string>
+    <string name="viewer_find_hint">Type to search</string>
+    <string name="viewer_find_prev">Previous match</string>
+    <string name="viewer_find_next">Next match</string>
+    <string name="viewer_find_close">Close search</string>
+    <string name="viewer_find_no_matches">No matches</string>
+    <string name="viewer_copy">Copy all</string>
+    <string name="viewer_copied">Copied</string>
+    <string name="viewer_copied_part">Copied (beginning only)</string>
+    <string name="viewer_copy_failed">Too large to copy</string>
 </resources>

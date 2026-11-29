@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_model_chip_follow">Seguir as configurações</string>
-    <string name="chat_model_chip_follow_named">Seguindo · %1$s</string>
-    <string name="chat_model_chip_model">Modelo: %1$s</string>
-    <string name="chat_model_chip_group">Grupo: %1$s</string>
-    <string name="chat_model_chip_fallback">Revertido: %1$s</string>
-    <string name="chat_model_sheet_title">Modelo principal desta conversa</string>
-    <string name="chat_model_sheet_note">Aplica-se à próxima tarefa desta conversa. A tarefa em execução mantém o modelo.</string>
-    <string name="chat_model_follow_note">Modelo principal: %1$s</string>
-    <string name="chat_model_follow_none">Nenhum modelo principal selecionado</string>
-    <string name="chat_model_group_members">%1$d membros</string>
-    <string name="chat_model_more">Mais modelos</string>
-    <string name="chat_model_next_task">Aplica-se à próxima tarefa</string>
-    <string name="chat_model_unavailable">Esta opção não está mais disponível; a próxima tarefa seguirá as configurações.</string>
-    <string name="chat_model_switch">Alterar o modelo principal</string>
+    <string name="chat_model_chip_follow">Following Settings</string>
+    <string name="chat_model_chip_follow_named">Following · %1$s</string>
+    <string name="chat_model_chip_model">Model: %1$s</string>
+    <string name="chat_model_chip_group">Group: %1$s</string>
+    <string name="chat_model_chip_fallback">Fell back: %1$s</string>
+    <string name="chat_model_sheet_title">Main model for this chat</string>
+    <string name="chat_model_sheet_note">Applies to the next task in this chat. A running task keeps its model.</string>
+    <string name="chat_model_follow_note">Main model: %1$s</string>
+    <string name="chat_model_follow_none">No main model selected</string>
+    <string name="chat_model_group_members">%1$d members</string>
+    <string name="chat_model_more">More models</string>
+    <string name="chat_model_next_task">Applies to the next task</string>
+    <string name="chat_model_unavailable">This choice is no longer available; the next task follows Settings.</string>
+    <string name="chat_model_switch">Change main model</string>
 </resources>

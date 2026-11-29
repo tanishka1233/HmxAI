@@ -64,7 +64,7 @@
     <string name="calls_only_list">Only numbers on the list</string>
     <string name="calls_original_transcript">Call transcript</string>
     <string name="calls_rules">Answering rules</string>
-    <string name="calls_setup_shell">Connect the built-in Mika assistant first.</string>
+    <string name="calls_setup_shell">Connect the built-in MAX assistant first.</string>
     <string name="calls_sim_preferred">Preferred SIM: %1$s</string>
     <string name="calls_sim_unavailable">Preferred SIM unavailable. Choose another SIM.</string>
     <string name="calls_system_active">System call in progress</string>
@@ -113,7 +113,7 @@
     <string name="calls_notification_connected">AI connected. You can take over anytime.</string>
     <string name="calls_only_types">Only selected call types</string>
     <string name="calls_pick_types">Select at least one call type</string>
-    <string name="calls_type_note">Mika uses Accessibility to match the phone app’s label and number to the ringing call. Unrecognized calls are left for you.</string>
+    <string name="calls_type_note">MAX uses Accessibility to match the phone app’s label and number to the ringing call. Unrecognized calls are left for you.</string>
     <string name="calls_type_accessibility">Open Accessibility settings</string>
     <string name="calls_type_takeout">Food delivery</string>
     <string name="calls_type_parcel">Parcels</string>
@@ -127,14 +127,14 @@
     <string name="calls_type_business">Businesses and customer service</string>
     <string name="calls_type_transport">Taxis and ride services</string>
     <string name="calls_only_strangers">Only numbers outside contacts</string>
-    <string name="calls_strangers_note">Allow Mika to read contacts. AI answers only when the number can be checked and is not saved. Hidden numbers and failed lookups are left for you.</string>
+    <string name="calls_strangers_note">Allow MAX to read contacts. AI answers only when the number can be checked and is not saved. Hidden numbers and failed lookups are left for you.</string>
     <string name="calls_show_dialpad">Show dial pad</string>
     <string name="calls_hide_dialpad">Hide dial pad</string>
     <string name="calls_delete_digit">Delete</string>
     <string name="calls_clear_draft">Clear draft</string>
     <string name="calls_reset_history_filters">Reset filters</string>
-    <string name="calls_default_greeting">Hello, I\'m Mika, an AI phone assistant. Is there anything you\'d like me to pass along?</string>
-    <string name="calls_task_greeting">Hello, I\'m Mika, an AI phone assistant. Is now a good time to talk?</string>
+    <string name="calls_default_greeting">Hello, I\'m MAX, an AI phone assistant. Is there anything you\'d like me to pass along?</string>
+    <string name="calls_task_greeting">Hello, I\'m MAX, an AI phone assistant. Is now a good time to talk?</string>
     <string name="calls_closing_line">Our time is almost up, let\'s wrap up here. Goodbye.</string>
     <string name="calls_audio_probe_ready">Audio path is ready, but two-way audio still needs a live test call</string>
     <string name="calls_audio_probe_unavailable">Built-in helper could not detect phone audio</string>

@@ -105,7 +105,7 @@ Android job duration: 11m51s (07:37:52Z → 07:49:43Z).
 - Built by `:app:assembleDebug` together with `:app:testDebugUnitTest` and
   `:app:compileDebugAndroidTestKotlin`.
 - `apksigner verify`: `Verifies`, 1 signer, `CN=Android Debug` (expected for debug).
-- `aapt2 dump badging`: `package: name='com.wangzan101.mika' versionCode='53'
+- `aapt2 dump badging`: `package: name='com.hmx.assistant' versionCode='53'
   versionName='0.1.52' compileSdkVersion='36'`.
 - Artifact: `HMX-AI-debug-b1a9dc8184fc5d8a26f91c0d074e04a837704b25`
   (artifact ID `15301071716`, 167,709,163 bytes).
@@ -120,7 +120,7 @@ Android job duration: 11m51s (07:37:52Z → 07:49:43Z).
 - `apksigner verify`: `Verifies`, 1 signer for **both** APKs.
 - Signer DN: `CN=maurya, OU=HMX Assistant Development, O=HMXPANEL,
   L=mumbai, ST=Maharashtra, C=IN`.
-- `aapt2 dump badging`: `package: name='com.wangzan101.mika' versionCode='53'
+- `aapt2 dump badging`: `package: name='com.hmx.assistant' versionCode='53'
   versionName='0.1.52' compileSdkVersion='36'`.
 - Artifact: `HMX-AI-release-b1a9dc8184fc5d8a26f91c0d074e04a837704b25`
   (artifact ID `15301038482`, 287,104,341 bytes).

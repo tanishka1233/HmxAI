@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jev_title">Модель решений · Jev</string>
-    <string name="jev_enabled">Использовать модель решений</string>
-    <string name="jev_privacy">При включении ваш запрос, контекст недавнего разговора и возможные маршруты отправляются настроенному провайдеру для определения намерения и выбора маршрута. При сбое Mika использует прежнюю модель. Основная, визуальная и лёгкая модели настраиваются отдельно.</string>
-    <string name="jev_provider">Провайдер</string>
-    <string name="jev_endpoint">Адрес API</string>
-    <string name="jev_model">ID модели</string>
-    <string name="jev_endpoint_note">Введите полный URL конечной точки SystemOne. Требуется HTTPS, кроме локальных HTTP-сервисов. Ключ API хранится на устройстве в зашифрованном виде.</string>
-    <string name="jev_invalid">Введите корректный адрес API и ID модели. Для включения или проверки также нужен ключ API.</string>
-    <string name="jev_apply_note">Сохраните настройки, чтобы включение и параметры подключения применялись к новым задачам.</string>
-    <string name="jev_test">Проверить подключение</string>
-    <string name="jev_test_note">Проверка отправляет на этот адрес только фиксированное приветствие и два варианта ответа. Она не отправляет разговоры, экраны или воспоминания, не сохраняет изменения и не включает сервис.</string>
-    <string name="jev_test_success">Подключение работает, тестовый выбор верен.</string>
-    <string name="jev_test_failed">Проверка не удалась. Проверьте адрес API, модель, ключ API и сеть.</string>
-    <string name="jev_saved">Сохранено. Новые задачи будут использовать эти настройки.</string>
-    <string name="jev_save_failed">Не удалось сохранить. Ранее сохранённые настройки не изменились.</string>
-    <string name="jev_google_endpoint_note">Использует Gemini Developer API (generativelanguage.googleapis.com) с моделью gemini-decision-1. Если не менять, используется ваш текущий ключ Gemini API из раздела «Настройки › Модели». $0.10 за 1 млн входных токенов, $0 за вывод, до 1 000 вопросов, контекст 256K. Ключ API хранится на этом устройстве в зашифрованном виде.</string>
-    <string name="jev_aiplatform_unsupported">Конечные точки Google Cloud AI Platform (aiplatform.googleapis.com) не поддерживаются. Используйте Gemini Developer API (generativelanguage.googleapis.com) с ключом Gemini API.</string>
+    <string name="jev_title">Decision model</string>
+    <string name="jev_enabled">Use the decision model</string>
+    <string name="jev_privacy">When enabled, your request, recent conversation context and candidate routes are sent to the configured provider to judge intent and choose routes. If it fails, MAX uses the existing model. Main, vision and light model settings stay separate.</string>
+    <string name="jev_provider">Provider</string>
+    <string name="jev_endpoint">Endpoint</string>
+    <string name="jev_model">Model ID</string>
+    <string name="jev_endpoint_note">Enter the complete SystemOne endpoint URL. HTTPS is required except for local HTTP services. The API key is stored encrypted on this device.</string>
+    <string name="jev_google_endpoint_note">Uses the Gemini Developer API (generativelanguage.googleapis.com) with model gemini-decision-1. Uses your existing Gemini API key from Settings › Models if left unchanged. $0.10/1M input tokens, $0 output, up to 1,000 questions, 256K context. The API key is stored encrypted on this device.</string>
+    <string name="jev_invalid">Enter a valid endpoint and model ID. Enabling or testing also requires an API key.</string>
+    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform endpoints (aiplatform.googleapis.com) are not supported. Use the Gemini Developer API (generativelanguage.googleapis.com) with a Gemini API key.</string>
+    <string name="jev_apply_note">Save to apply the switch and connection settings to new tasks.</string>
+    <string name="jev_test">Test connection</string>
+    <string name="jev_test_note">Testing sends only a fixed greeting and two choices to this endpoint. It does not send your conversations, screens or memories, save changes, or enable the service.</string>
+    <string name="jev_test_success">Connection works; the synthetic choice was correct.</string>
+    <string name="jev_test_failed">Test failed. Check the endpoint, model, API key and network.</string>
+    <string name="jev_saved">Saved. New tasks will use these settings.</string>
+    <string name="jev_save_failed">Could not save. Your previous saved settings are unchanged.</string>
 </resources>

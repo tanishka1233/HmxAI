@@ -1,8 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">Tugas membuka kunci ponsel</string>
-    <string name="relock_guard_body">Mika akan mengunci ponsel lagi setelah tugas selesai. Jika Mika berhenti tiba-tiba, periksa apakah ponsel terkunci.</string>
-    <string name="relock_failed_title">Ponsel mungkin masih terbuka</string>
-    <string name="relock_failed_body">Mika tidak dapat memastikan ponsel telah terkunci lagi. Periksa dan kunci sendiri.</string>
-    <string name="unlock_recovery_title">Buka kunci untuk melanjutkan tugas</string>
-    <string name="unlock_recovery_body">Ponsel terkunci saat tugas berjalan dan pembukaan otomatis tidak berhasil. Buka sendiri dan tugas akan berlanjut.</string>
+    <string name="relock_guard_title">Task unlocked the phone</string>
+    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
+    <string name="relock_failed_title">Phone may still be unlocked</string>
+    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
+    <string name="unlock_recovery_title">Unlock to continue the task</string>
+    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
 </resources>

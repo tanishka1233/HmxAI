@@ -48,7 +48,7 @@
 ## E 收尾
 
 - 新字符串补齐 12 个 values 目录。
-- 单测：`./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.*' ... ui.*`。
+- 单测：`./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.*' ... ui.*`。
 - 编 `compileDebugAndroidTestKotlin`，装真机走一遍，用 perf 包。
 
 每个阶段单独提交。

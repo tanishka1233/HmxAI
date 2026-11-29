@@ -98,7 +98,7 @@
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `./gradlew :core:test --tests 'com.wangzan101.mika.core.learn.teach.TeachRouteTest'`
+Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.learn.teach.TeachRouteTest'`
 Expected: FAIL,`TeachRoute` 未定义。
 
 - [ ] **Step 3: 实现 `TeachRoute.fold`**
@@ -163,7 +163,7 @@ git commit -m "feat(teach): fold launcher steps into direct app launches"
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `./gradlew :core:test --tests 'com.wangzan101.mika.core.learn.teach.TeachDraftTest'`
+Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.learn.teach.TeachDraftTest'`
 Expected: FAIL(编译错:签名不匹配)。
 
 - [ ] **Step 3: 改 `request` 与 `assemble`**
@@ -291,7 +291,7 @@ git commit -m "feat(teach): summarize automatically after demonstration"
 @Test fun donePageOffersChatAndTeachAgain() { /* 两个按钮都显示 */ }
 ```
 
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.ui.TeachScreenTest`
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest`
 Expected: FAIL(TeachSummaryPage 未定义)。
 
 - [ ] **Step 2: 写文案(zh 基准)**
@@ -327,7 +327,7 @@ Expected: FAIL(TeachSummaryPage 未定义)。
 
 - [ ] **Step 4: 跑测试与 i18n**
 
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.ui.TeachScreenTest` → PASS。
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest` → PASS。
 Run: `./gradlew :app:testDebugUnitTest` → PASS(含 `StringResourcesTest`)。
 
 - [ ] **Step 5: 提交**
@@ -370,7 +370,7 @@ git commit -m "feat(teach): show an auto-written skill instead of raw steps"
 - [x] **Step 5: 回归**
 
 Run: `./gradlew :core:test :app:testDebugUnitTest` → PASS。
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.ui.TeachScreenTest,com.wangzan101.mika.chat.ui.ChatAttachmentsTest` → PASS。
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest,com.hmx.assistant.chat.ui.ChatAttachmentsTest` → PASS。
 Run: `./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` → PASS。
 不做全量 connectedAndroidTest。
 

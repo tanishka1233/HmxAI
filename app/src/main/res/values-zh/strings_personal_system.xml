@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="personal_system_interrupted">上次的回复中断了。聊天记录已保留，你可以接着说；已有任务可在活动里查看。</string>
-    <string name="personal_system_timeout">这次回复超时了。已有任务不会因此重做，你可以继续发消息。</string>
-    <string name="personal_system_reply_failed">回复失败，请稍后再试。</string>
-    <string name="personal_system_task_start_failed">任务启动失败</string>
-    <string name="personal_system_task_cancelled">任务已取消</string>
-    <string name="personal_system_no_model">请先在设置里选择主模型，再回来接着聊。</string>
-    <string name="personal_system_context_long">这条消息超出了当前模型的上下文，请分成几段发送。</string>
-    <string name="personal_system_empty_reply">模型没有返回可显示的回复，请再试一次。</string>
-    <string name="personal_system_too_many_actions">这一轮操作次数较多，已停下继续处理。已创建的任务仍在活动里。</string>
-    <string name="personal_system_message_long">这条消息太长，请分成几段发送。</string>
-    <string name="personal_system_task_done_detail">任务已结束，打开任务查看结果。</string>
-    <string name="personal_system_task_stopped_detail">任务已停止，当前进展保留在任务记录里。</string>
-    <string name="personal_system_task_failed_detail">任务没能完成，打开任务查看原因。</string>
-    <string name="personal_system_history_unreadable">历史记录暂时无法读取，原文件已保留备份。可以继续聊；请保留备份以便恢复。</string>
-    <string name="personal_system_task_interrupted">上次运行中断了。已保留聊天与任务记录，你可以重新交代这件事。</string>
-    <string name="personal_system_wait_confirmation">需要你确认，点开任务处理</string>
-    <string name="personal_system_saving">正在保存结果</string>
-    <string name="personal_system_waiting">等待开始</string>
-    <string name="personal_system_stop_not_ready">任务还未就绪或已经结束，请查看任务详情。</string>
-    <string name="personal_system_stop_failed">停止任务失败，请打开任务重试。</string>
-    <string name="personal_system_task_amendment">补充：%1$s</string>
+    <string name="personal_system_interrupted">The previous reply was interrupted. Your chat history has been saved, and you can continue the conversation. Existing tasks are available in Activity.</string>
+    <string name="personal_system_timeout">This reply timed out. Existing tasks will not be repeated because of this, and you can continue sending messages.</string>
+    <string name="personal_system_reply_failed">Reply failed. Please try again later.</string>
+    <string name="personal_system_task_start_failed">Failed to start task</string>
+    <string name="personal_system_task_cancelled">Task cancelled</string>
+    <string name="personal_system_no_model">Please select a primary model in Settings, then come back to continue the conversation.</string>
+    <string name="personal_system_context_long">This message exceeds the current model’s context limit. Please split it into several messages.</string>
+    <string name="personal_system_empty_reply">The model did not return a reply that can be displayed. Please try again.</string>
+    <string name="personal_system_too_many_actions">This turn involved many actions, so processing has stopped. Created tasks are still available in Activity.</string>
+    <string name="personal_system_message_long">This message is too long. Please split it into several messages.</string>
+    <string name="personal_system_task_done_detail">The task has ended. Open it to view the result.</string>
+    <string name="personal_system_task_stopped_detail">The task has stopped. Current progress is preserved in the task record.</string>
+    <string name="personal_system_task_failed_detail">The task could not be completed. Open it to see why.</string>
+    <string name="personal_system_history_unreadable">Chat history cannot be read right now. A backup of the original file has been kept. You can continue chatting; please keep the backup for recovery.</string>
+    <string name="personal_system_task_interrupted">The previous run was interrupted. Chat and task records have been preserved, and you can explain the request again.</string>
+    <string name="personal_system_wait_confirmation">Your confirmation is needed. Open the task to respond.</string>
+    <string name="personal_system_saving">Saving the result</string>
+    <string name="personal_system_waiting">Waiting to start</string>
+    <string name="personal_system_stop_not_ready">The task is not ready or has already ended. Open the task to check its details.</string>
+    <string name="personal_system_stop_failed">Could not stop the task. Open the task and try again.</string>
+    <string name="personal_system_task_amendment">Additional instruction: %1$s</string>
 </resources>

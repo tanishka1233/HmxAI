@@ -145,14 +145,14 @@ git commit -m "fix(guard): 接回 same_state/state_cycle 判定,兜圈提醒首�
 - Produces:
   - `internal class EachLoopDetector`,`fun feed(verb: Verb?, ok: Boolean): Boolean`(该提醒返回 true,每任务最多一次),`fun reset()`
   - 常量 `EachLoopDetector.REPEATS = 3`、`MAX_MOTIF = 5`、`WINDOW = REPEATS * MAX_MOTIF`
-- Consumes: `com.wangzan101.mika.core.tool.Verb`。
+- Consumes: `com.hmx.assistant.core.tool.Verb`。
 
 - [ ] **Step 1: 写失败测试**
 
 ```kotlin
-package com.wangzan101.mika.core.agent
+package com.hmx.assistant.core.agent
 
-import com.wangzan101.mika.core.tool.Verb
+import com.hmx.assistant.core.tool.Verb
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -230,9 +230,9 @@ Expected: FAIL——`EachLoopDetector` 不存在(编译错误)。
 语义(唯一合理实现):
 
 ```kotlin
-package com.wangzan101.mika.core.agent
+package com.hmx.assistant.core.agent
 
-import com.wangzan101.mika.core.tool.Verb
+import com.hmx.assistant.core.tool.Verb
 
 /**
  * 逐条干活的识别:最近动词序列里「开详情→动作→返回」的 motif 完整重复 [REPEATS] 次时提醒一次 do_each。

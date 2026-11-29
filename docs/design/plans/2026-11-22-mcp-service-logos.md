@@ -97,7 +97,7 @@ git commit -m "feat(mcp): 生成服务品牌 logo 资产(mcp-logos.json)"
 
 - [ ] **Step 2: 运行确认失败**
 
-Run: `./gradlew :app:testDebugUnitTest --tests com.wangzan101.mika.mcp.ui.McpLogosTest`
+Run: `./gradlew :app:testDebugUnitTest --tests com.hmx.assistant.mcp.ui.McpLogosTest`
 Expected: FAIL（`McpLogos` / `McpLogoData` 未定义）。
 
 - [ ] **Step 3: 实现 `McpLogos.kt`**
@@ -106,7 +106,7 @@ Expected: FAIL（`McpLogos` / `McpLogoData` 未定义）。
 
 - [ ] **Step 4: 运行确认通过**
 
-Run: `./gradlew :app:testDebugUnitTest --tests com.wangzan101.mika.mcp.ui.McpLogosTest`
+Run: `./gradlew :app:testDebugUnitTest --tests com.hmx.assistant.mcp.ui.McpLogosTest`
 Expected: PASS。
 
 - [ ] **Step 5: Commit**
@@ -169,7 +169,7 @@ git commit -m "feat(ui): IconTile/ListRow 支持品牌自着色浅色 tile"
 
 - [ ] **Step 4: 编译 + 既有测试**
 
-Run: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --tests com.wangzan101.mika.settings.McpCatalogAssetsTest`
+Run: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --tests com.hmx.assistant.settings.McpCatalogAssetsTest`
 Expected: BUILD SUCCESSFUL（既有 catalog 测试不回归）。
 
 - [ ] **Step 5: Commit**

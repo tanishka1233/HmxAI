@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">Mika reminder</string>
+    <string name="trigger_reminder">MAX reminder</string>
     <string name="trigger_not_started_body">A scheduled task couldn’t start. Check it on the Scheduled tasks page and run it again.</string>
     <string name="trigger_start_failed">Failed to start</string>
     <string name="trigger_not_started">Scheduled task didn’t start</string>
-    <string name="trigger_interrupted_body">A scheduled task was interrupted and its result can’t be confirmed. Check what actually happened first; Mika won’t repeat it automatically.</string>
+    <string name="trigger_interrupted_body">A scheduled task was interrupted and its result can’t be confirmed. Check what actually happened first; MAX won’t repeat it automatically.</string>
     <string name="trigger_unconfirmed">Scheduled task result needs checking</string>
     <string name="trigger_unlock_failed">The scheduled task couldn’t wake or unlock the phone. Unlock it before the next run, or check “Allow remote wake and unlock” and the saved screen-lock credential under Settings › Connect a computer.</string>
     <string name="trigger_alarm_title">Scheduled tasks need the “Alarms &amp; reminders” permission</string>
@@ -13,7 +13,7 @@
     <string name="plans_alarm_body">Without this permission, scheduled tasks may run late or not at all. You only need to turn it on once.</string>
     <string name="plans_running_n">Active %1$d</string>
     <string name="plans_stopped_n">Off %1$d</string>
-    <string name="plans_empty">No scheduled tasks yet\nTap + to create one, or tell Mika in a chat when to remind you or do something for you.</string>
+    <string name="plans_empty">No scheduled tasks yet\nTap + to create one, or tell MAX in a chat when to remind you or do something for you.</string>
     <string name="plans_none_running">No active scheduled tasks</string>
     <string name="plans_none_stopped">No scheduled tasks turned off</string>
     <string name="plans_footer">Use + to create a task yourself, or say “every day at 8…” or “tell me when the price drops” in a chat; results go back to that chat. Timed runs may be affected by battery saving; turning off or deleting only affects future runs.</string>
@@ -27,7 +27,7 @@
     <string name="plans_add">New scheduled task</string>
     <string name="plans_task_mode">Run a task</string>
     <string name="plans_reminder_mode">Reminder only</string>
-    <string name="plans_content_task">What should Mika do?</string>
+    <string name="plans_content_task">What should MAX do?</string>
     <string name="plans_content_reminder">Reminder text</string>
     <string name="plans_repeat_interval">Interval</string>
     <string name="plans_repeat_weekly">Weekly</string>
@@ -40,7 +40,7 @@
     <string name="plans_notify_change">On change</string>
     <string name="plans_notify_each">Every time</string>
     <string name="plans_cooldown_minutes">Minimum minutes between runs (optional)</string>
-    <string name="plans_when_idle">Wait until Mika is free</string>
+    <string name="plans_when_idle">Wait until MAX is free</string>
     <string name="plans_execution_window">Execution window</string>
     <string name="plans_window_anytime">Any time</string>
     <string name="plans_window_off_peak">Off-peak</string>
@@ -125,7 +125,7 @@
     <string name="plans_screen_off_unlock">Unlock for phone steps</string>
     <string name="plans_screen_off_fix">Fix</string>
     <string name="plans_screen_off_foot">Reminders, web and sandbox steps run with the screen off without unlocking. Pattern locks can\'t be unlocked automatically.</string>
-    <string name="plans_screen_off_open_failed">Couldn\'t open that settings page. Find Mika in system Settings.</string>
+    <string name="plans_screen_off_open_failed">Couldn\'t open that settings page. Find MAX in system Settings.</string>
     <string name="plans_preauth_call_title">Pre-authorize AI call</string>
     <string name="plans_preauth_call_sub">Allow this scheduled task to dial one exact number without live confirmation</string>
     <string name="plans_preauth_call_number">Approved number</string>

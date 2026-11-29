@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="personal_system_interrupted">Önceki yanıt kesildi. Sohbet geçmişiniz kaydedildi ve konuşmaya devam edebilirsiniz. Mevcut görevler Etkinlik\'te kullanılabilir.</string>
-    <string name="personal_system_timeout">Bu yanıt zaman aşımına uğradı. Mevcut görevler bundan dolayı tekrarlanmaz ve mesaj göndermeye devam edebilirsiniz.</string>
-    <string name="personal_system_reply_failed">Yanıt başarısız oldu. Lütfen daha sonra tekrar deneyin.</string>
-    <string name="personal_system_task_start_failed">Görev başlatılamadı</string>
-    <string name="personal_system_task_cancelled">Görev iptal edildi</string>
-    <string name="personal_system_no_model">Lütfen Ayarlar\'da bir ana model seçin, sonra konuşmaya devam etmek için geri dönün.</string>
-    <string name="personal_system_context_long">Bu mesaj mevcut modelin bağlam sınırını aşıyor. Lütfen birkaç mesaja bölün.</string>
-    <string name="personal_system_empty_reply">Model, görüntülenebilir bir yanıt döndürmedi. Lütfen tekrar deneyin.</string>
-    <string name="personal_system_too_many_actions">Bu tur çok fazla eylem içerdi, bu yüzden işlem durduruldu. Oluşturulan görevler Etkinlik\'te hâlâ kullanılabilir.</string>
-    <string name="personal_system_message_long">Bu mesaj çok uzun. Lütfen birkaç mesaja bölün.</string>
-    <string name="personal_system_task_done_detail">Görev sona erdi. Sonucu görüntülemek için açın.</string>
-    <string name="personal_system_task_stopped_detail">Görev durdu. Mevcut ilerleme görev kaydında korunur.</string>
-    <string name="personal_system_task_failed_detail">Görev tamamlanamadı. Nedenini görmek için açın.</string>
-    <string name="personal_system_history_unreadable">Sohbet geçmişi şu an okunamıyor. Orijinal dosyanın bir yedeği tutuldu. Sohbet etmeye devam edebilirsiniz; kurtarma için lütfen yedeği saklayın.</string>
-    <string name="personal_system_task_interrupted">Önceki çalıştırma kesildi. Sohbet ve görev kayıtları korundu ve isteği yeniden açıklayabilirsiniz.</string>
-    <string name="personal_system_wait_confirmation">Onayınız gerekiyor. Yanıtlamak için görevi açın.</string>
-    <string name="personal_system_saving">Sonuç kaydediliyor</string>
-    <string name="personal_system_waiting">Başlamayı bekliyor</string>
-    <string name="personal_system_stop_not_ready">Görev hazır değil veya zaten sona erdi. Ayrıntıları kontrol etmek için görevi açın.</string>
-    <string name="personal_system_stop_failed">Görev durdurulamadı. Görevi açın ve tekrar deneyin.</string>
-    <string name="personal_system_task_amendment">Ek talimat: %1$s</string>
+    <string name="personal_system_interrupted">The previous reply was interrupted. Your chat history has been saved, and you can continue the conversation. Existing tasks are available in Activity.</string>
+    <string name="personal_system_timeout">This reply timed out. Existing tasks will not be repeated because of this, and you can continue sending messages.</string>
+    <string name="personal_system_reply_failed">Reply failed. Please try again later.</string>
+    <string name="personal_system_task_start_failed">Failed to start task</string>
+    <string name="personal_system_task_cancelled">Task cancelled</string>
+    <string name="personal_system_no_model">Please select a primary model in Settings, then come back to continue the conversation.</string>
+    <string name="personal_system_context_long">This message exceeds the current model’s context limit. Please split it into several messages.</string>
+    <string name="personal_system_empty_reply">The model did not return a reply that can be displayed. Please try again.</string>
+    <string name="personal_system_too_many_actions">This turn involved many actions, so processing has stopped. Created tasks are still available in Activity.</string>
+    <string name="personal_system_message_long">This message is too long. Please split it into several messages.</string>
+    <string name="personal_system_task_done_detail">The task has ended. Open it to view the result.</string>
+    <string name="personal_system_task_stopped_detail">The task has stopped. Current progress is preserved in the task record.</string>
+    <string name="personal_system_task_failed_detail">The task could not be completed. Open it to see why.</string>
+    <string name="personal_system_history_unreadable">Chat history cannot be read right now. A backup of the original file has been kept. You can continue chatting; please keep the backup for recovery.</string>
+    <string name="personal_system_task_interrupted">The previous run was interrupted. Chat and task records have been preserved, and you can explain the request again.</string>
+    <string name="personal_system_wait_confirmation">Your confirmation is needed. Open the task to respond.</string>
+    <string name="personal_system_saving">Saving the result</string>
+    <string name="personal_system_waiting">Waiting to start</string>
+    <string name="personal_system_stop_not_ready">The task is not ready or has already ended. Open the task to check its details.</string>
+    <string name="personal_system_stop_failed">Could not stop the task. Open the task and try again.</string>
+    <string name="personal_system_task_amendment">Additional instruction: %1$s</string>
 </resources>

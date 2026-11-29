@@ -1,8 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">タスクがスマートフォンのロックを解除しました</string>
-    <string name="relock_guard_body">タスク終了後に Mika が再度ロックします。Mika が予期せず停止した場合は、ロックされているか確認してください。</string>
-    <string name="relock_failed_title">スマートフォンがロック解除されたままの可能性があります</string>
-    <string name="relock_failed_body">再度ロックされたことを確認できませんでした。確認して手動でロックしてください。</string>
-    <string name="unlock_recovery_title">ロックを解除してタスクを続行</string>
-    <string name="unlock_recovery_body">タスク中にロックされ、自動解除に失敗しました。手動で解除するとタスクが再開します。</string>
+    <string name="relock_guard_title">Task unlocked the phone</string>
+    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
+    <string name="relock_failed_title">Phone may still be unlocked</string>
+    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
+    <string name="unlock_recovery_title">Unlock to continue the task</string>
+    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
 </resources>

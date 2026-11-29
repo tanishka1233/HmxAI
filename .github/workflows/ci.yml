@@ -205,7 +205,7 @@ jobs:
           {
             echo "## HMX AI release APK"
             echo
-            echo "- Package: \`com.wangzan101.mika\`"
+            echo "- Package: \`com.hmx.assistant\`"
             echo "- Signing certificate SHA-256: \`$expected\`"
             echo "- APKs:"
             for apk in dist/release/*.apk; do echo "  - \`$(basename "$apk")\`"; done

@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Cadangan &amp; data</string>
-    <string name="backup_warning_title">Cadangan ini tidak dienkripsi</string>
-    <string name="backup_warning_body">File ZIP berisi semua rahasia Anda: kunci API, token OAuth, dan kredensial layanan. Jaga agar tetap pribadi, jangan dibagikan, dan hapus setelah diimpor.</string>
-    <string name="backup_included_label">Yang disertakan</string>
-    <string name="backup_included_body">Penyedia dan kunci, chat, persona, keterampilan, memori, alur kerja, eksekusi tugas, dan pengaturan.</string>
-    <string name="backup_excluded_body">Tidak disertakan: pemasangan wireless debugging (pasangkan ulang setelah impor), pengaturan layanan aksesibilitas (aktifkan kembali di Setelan Android), ruang kerja sandbox, dan lampiran pustaka file. Paket suara offline berukuran besar dan tidak dicadangkan; unduh lagi setelah memulihkan.</string>
-    <string name="backup_export">Ekspor cadangan</string>
-    <string name="backup_import">Impor cadangan</string>
-    <string name="backup_exported">Cadangan disimpan: %1$d file.</string>
-    <string name="backup_exported_skipped">Cadangan disimpan: %1$d file. %2$d kunci tidak dapat didekripsi dan dikecualikan.</string>
-    <string name="backup_export_failed">Tidak dapat menyimpan cadangan.</string>
-    <string name="backup_import_failed">Tidak dapat mengimpor cadangan ini.</string>
-    <string name="backup_import_confirm_title">Ganti data saat ini?</string>
-    <string name="backup_import_confirm_body">Ponsel ini sudah memiliki chat dan penyedia. Mengimpor akan menggantikannya.</string>
-    <string name="backup_replace">Ganti semua</string>
-    <string name="backup_imported_title">Cadangan dipulihkan</string>
-    <string name="backup_imported_body">%1$d file dipulihkan.</string>
-    <string name="backup_after_import_body">Tutup Mika lalu buka lagi untuk menggunakan data yang dipulihkan. Setelah itu, pasangkan ulang wireless debugging, aktifkan kembali layanan aksesibilitas di Setelan Android, dan hapus file ZIP cadangan.</string>
-    <string name="backup_close_app">Tutup Mika</string>
-    <string name="backup_restart_note">Ekspor dulu sebelum menghapus apa pun: hanya instalasi ini yang dapat mendekripsi data Anda.</string>
+    <string name="backup_title">Backup &amp; data</string>
+    <string name="backup_warning_title">This backup is not encrypted</string>
+    <string name="backup_warning_body">The ZIP file contains all your secrets: API keys, OAuth tokens, and service credentials. Keep it private, do not share it, and delete it after you have imported it.</string>
+    <string name="backup_included_label">What is included</string>
+    <string name="backup_included_body">Providers and keys, chats, personas, skills, memory, workflows, task runs, and settings.</string>
+    <string name="backup_excluded_body">Not included: wireless-debugging pairing (re-pair after import), the accessibility service setting (turn it back on in Android Settings), the sandbox workspace, and file library attachments. Offline voice packs are large and are not backed up; download them again after restoring.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_exported">Backup saved: %1$d files.</string>
+    <string name="backup_exported_skipped">Backup saved: %1$d files. %2$d keys could not be decrypted and were left out.</string>
+    <string name="backup_export_failed">Could not save the backup.</string>
+    <string name="backup_import_failed">Could not import this backup.</string>
+    <string name="backup_import_confirm_title">Replace current data?</string>
+    <string name="backup_import_confirm_body">This phone already has chats and providers. Importing will replace them.</string>
+    <string name="backup_replace">Replace all</string>
+    <string name="backup_imported_title">Backup restored</string>
+    <string name="backup_imported_body">Restored %1$d files.</string>
+    <string name="backup_after_import_body">Close MAX and open it again to use the restored data. Then re-pair wireless debugging, turn the accessibility service back on in Android Settings, and delete the backup ZIP file.</string>
+    <string name="backup_close_app">Close MAX</string>
+    <string name="backup_restart_note">Export first, before you uninstall anything: only this install can decrypt your data.</string>
 </resources>

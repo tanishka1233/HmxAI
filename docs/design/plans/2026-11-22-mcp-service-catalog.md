@@ -87,7 +87,7 @@ Test `copyResolvesExactLanguageThenBaseThenDefault`: 只测语言回退;Task 7 �
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :core:test --tests 'com.wangzan101.mika.core.cap.mcp.McpPresetTest'`
+Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.cap.mcp.McpPresetTest'`
 Expected: FAIL, 类型不存在。
 
 - [ ] **Step 3: Implement the catalog model, parser and resolver**
@@ -96,7 +96,7 @@ Expected: FAIL, 类型不存在。
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `./gradlew :core:test --tests 'com.wangzan101.mika.core.cap.mcp.McpPresetTest'`
+Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.cap.mcp.McpPresetTest'`
 Expected: PASS。
 
 - [ ] **Step 5: Commit**
@@ -129,7 +129,7 @@ Test `presetConfigRejectsSecretInPlainFieldValues`: 预设字段声明为秘密�
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpServerStoreTest' --tests 'com.wangzan101.mika.backup.BackupEngineTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpServerStoreTest' --tests 'com.hmx.assistant.backup.BackupEngineTest'`
 Expected: FAIL, 新字段/方法不存在。
 
 - [ ] **Step 3: Implement scoped field secrets and compatible config**
@@ -138,7 +138,7 @@ Expected: FAIL, 新字段/方法不存在。
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpServerStoreTest' --tests 'com.wangzan101.mika.backup.BackupEngineTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpServerStoreTest' --tests 'com.hmx.assistant.backup.BackupEngineTest'`
 Expected: PASS。
 
 - [ ] **Step 5: Commit**
@@ -172,7 +172,7 @@ Test `existingPresetConfigKeepsConnectionSnapshotAfterCatalogUpdate`: 已保存 
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpPresetConnectionTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpPresetConnectionTest'`
 Expected: FAIL, 预设入口未接线。
 
 - [ ] **Step 3: Implement preset resolution in the existing store**
@@ -181,7 +181,7 @@ Expected: FAIL, 预设入口未接线。
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpPresetConnectionTest' --tests 'com.wangzan101.mika.settings.McpServerStoreTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpPresetConnectionTest' --tests 'com.hmx.assistant.settings.McpServerStoreTest'`
 Expected: PASS。
 
 - [ ] **Step 5: Commit**
@@ -214,8 +214,8 @@ Test `legacyStdioConfigStillLaunchesWithNoExtraEnvironment`: 旧自定义配置�
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :core:test --tests 'com.wangzan101.mika.core.cap.mcp.StdioMcpClientTest'`
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.cap.sandbox.SandboxUsageConcurrencyTest'`
+Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.cap.mcp.StdioMcpClientTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.cap.sandbox.SandboxUsageConcurrencyTest'`
 Expected: FAIL, 环境参数不存在。
 
 - [ ] **Step 3: Thread explicit environment through launcher and sandbox**
@@ -262,7 +262,7 @@ Test `nodeAndPythonPackagesResolvePinnedArgvWithoutSecrets`: 包名@精确版本
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.McpPackageManagerTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.McpPackageManagerTest'`
 Expected: FAIL, provisioner 不存在。
 
 - [ ] **Step 3: Implement pinned package provisioning**
@@ -271,7 +271,7 @@ Expected: FAIL, provisioner 不存在。
 
 - [ ] **Step 4: Run tests and runtime asset checks**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.McpPackageManagerTest' --tests 'com.wangzan101.mika.cap.sandbox.BundledRuntimeTest'`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.McpPackageManagerTest' --tests 'com.hmx.assistant.cap.sandbox.BundledRuntimeTest'`
 Expected: PASS;生成资产的版本和包清单一致。
 
 - [ ] **Step 5: Commit**
@@ -304,7 +304,7 @@ Test `checkerSeparatesVerifiedUnreachableAndUnsupported`: 无秘密 initialize/t
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpCatalogAssetsTest' && python3 -I -m unittest discover -s tools/mcp/tests -p 'test_check_catalog.py' -v`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpCatalogAssetsTest' && python3 -I -m unittest discover -s tools/mcp/tests -p 'test_check_catalog.py' -v`
 Expected: FAIL, 正式目录和工具不存在。
 
 - [ ] **Step 3: Populate and validate the complete catalog**
@@ -313,7 +313,7 @@ Expected: FAIL, 正式目录和工具不存在。
 
 - [ ] **Step 4: Run tests and the offline/online checks**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.McpCatalogAssetsTest' && python3 -I -m unittest discover -s tools/mcp/tests -p 'test_check_catalog.py' -v`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.McpCatalogAssetsTest' && python3 -I -m unittest discover -s tools/mcp/tests -p 'test_check_catalog.py' -v`
 Expected: PASS。
 Run: `python3 -I tools/mcp/check_catalog.py app/src/main/assets/mcp/catalog.json --output <临时报告路径>`。
 Expected: 报告逐项区分 verified/unreachable/unsupported;失败项有真实原因,不阻塞其他项。
@@ -348,7 +348,7 @@ UI tests 覆盖:空状态进入目录、搜索/分类、预设页无 URL/transpo
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.ui.McpConnectorStateTest' :app:compileDebugAndroidTestKotlin`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.ui.McpConnectorStateTest' :app:compileDebugAndroidTestKotlin`
 Expected: FAIL, 状态机和页面不存在。
 
 - [ ] **Step 3: Implement the approved prototype with existing Compose components**
@@ -357,7 +357,7 @@ Expected: FAIL, 状态机和页面不存在。
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.ui.McpConnectorStateTest' :app:assembleDebugAndroidTest -PdevInstall`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.ui.McpConnectorStateTest' :app:assembleDebugAndroidTest -PdevInstall`
 Expected: PASS/构建成功;新增字符串完整性测试通过。
 
 - [ ] **Step 5: Commit**
@@ -387,7 +387,7 @@ git commit -m "feat(mcp): add guided service catalog connections"
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.ui.McpConnectorStateTest' :app:compileDebugAndroidTestKotlin`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.ui.McpConnectorStateTest' :app:compileDebugAndroidTestKotlin`
 Expected: FAIL, 管理/自定义页面未完成。
 
 - [ ] **Step 3: Implement management and custom flows**
@@ -396,7 +396,7 @@ Expected: FAIL, 管理/自定义页面未完成。
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.mcp.ui.McpConnectorStateTest' :app:assembleDebugAndroidTest -PdevInstall`
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.mcp.ui.McpConnectorStateTest' :app:assembleDebugAndroidTest -PdevInstall`
 Expected: PASS/构建成功。
 
 - [ ] **Step 5: Commit**

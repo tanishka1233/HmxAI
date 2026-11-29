@@ -4,7 +4,7 @@
 范围:`front-desk` 分支(设计见 `docs/design/specs/2026-11-23-front-desk-design.md`,计划见 `docs/design/plans/2026-11-23-front-desk.md` Task 11)。
 用法:能自动跑的由 `LiveRunTest#runDesk` 在真机上跑,结果打 `[x]`;要人开口、要真实来电的标「待真机」,写清步骤留给主人。**任一项不通过都算这一版不达验收。**
 
-测试环境:安卓 14 测试机;装的是 perf 包(和发布版一样不可调试、预先编译:`./gradlew :app:assemblePerf` → `adb install -r` → `adb shell cmd package compile -f -m speed com.wangzan101.mika`)。前台和后台任务用的是手机上已配好的主模型(轻模型设成「跟主模型」);任务并行开关关着,所以并行上限为 1。
+测试环境:安卓 14 测试机;装的是 perf 包(和发布版一样不可调试、预先编译:`./gradlew :app:assemblePerf` → `adb install -r` → `adb shell cmd package compile -f -m speed com.hmx.assistant`)。前台和后台任务用的是手机上已配好的主模型(轻模型设成「跟主模型」);任务并行开关关着,所以并行上限为 1。
 
 安全约束:真机上只派无害、可撤销的活(开设置页、查天气、打开计算器看一眼);不发消息、不打给真人、不付钱、不删东西、不改账号和系统设置。
 
@@ -20,10 +20,10 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 #   wait:running|queued|needsyou|idle|tasks=N|report
 #   home            退到桌面(之后的汇报应走兜底:写回会话 + 通知)
 #   sleep:<秒> / notifications
-adb shell am instrument -w -r -e class com.wangzan101.mika.acceptance.LiveRunTest#runDesk \
+adb shell am instrument -w -r -e class com.hmx.assistant.acceptance.LiveRunTest#runDesk \
   -e deskRun desk-chat -e deskWaitSec 240 [-e deskParallelMax 1] \
   -e deskScript "'say:...||wait:running||...'" \
-  com.wangzan101.mika.test/androidx.test.runner.AndroidJUnitRunner
+  com.hmx.assistant.test/androidx.test.runner.AndroidJUnitRunner
 # 结果:App 外部文件目录 acceptance/<deskRun>/ 下的 result.txt、log.txt、每步截图 step-NN.png
 ```
 

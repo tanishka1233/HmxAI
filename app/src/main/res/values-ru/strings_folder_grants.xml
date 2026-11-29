@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="folder_grant_choose_readonly">Выбрать папку только для чтения</string>
-    <string name="folder_grant_choose">Выбрать папку для чтения и записи</string>
-    <string name="folder_grant_writable">Чтение и запись</string>
-    <string name="folder_grant_readonly">Только чтение</string>
-    <string name="folder_grant_unavailable">Папка недоступна — выберите её снова</string>
-    <string name="folder_grant_revoke">Убрать доступ</string>
-    <string name="folder_grant_loading">Загрузка папок…</string>
-    <string name="folder_grant_error">Нет доступа к папке. Выберите доступную для чтения папку и повторите попытку.</string>
-    <string name="tool_list_folder_files">Просмотр разрешённых папок</string>
+    <string name="folder_grant_choose_readonly">Choose a read-only folder</string>
+    <string name="folder_grant_choose">Choose a folder to read and write</string>
+    <string name="folder_grant_writable">Read and write</string>
+    <string name="folder_grant_readonly">Read only</string>
+    <string name="folder_grant_unavailable">Folder unavailable — choose it again</string>
+    <string name="folder_grant_revoke">Remove access</string>
+    <string name="folder_grant_loading">Loading folders…</string>
+    <string name="folder_grant_error">Could not access the folder. Choose a readable folder and try again.</string>
+    <string name="tool_list_folder_files">Browse granted folders</string>
 </resources>

@@ -68,7 +68,7 @@
 - **Task 8（语音通话接前台）**：删 `VoiceCallRoute`/`VoiceCallTaskLauncher` 及其测试；新建 `VoiceDeskBridge`；`CallRealtimeSession.sendNotice`；级联 + 实时（Volc）两套；`onBargeIn` 不再取消任务；对话流任务卡改由 `desk.active` 驱动。账本里两条 deferred 要在本任务顺手验证：desk_report 行渲染、sink 通知靠 `ReportPolicy` 节流（不要在 bridge 里造第二个节流）。
 - **Task 9（聊天页走前台）**：按原型做，门已开（Ruling C）。
 - **Task 10（AI 电话前台）**：`PhoneDesk` 只有 `ask_owner`；主人回复走通知 `RemoteInput`（minSdk 29 满足 API 24+）；`OwnerReplyReceiver` 在 Manifest 注册、不导出。
-- **Task 11（真机）**：打 perf 包（`./gradlew :app:assemblePerf`，正式版就是这个变体、debug 签名）、装测试机（安装要在手机上点一下，**用户在手机旁才能做**）、`adb shell cmd package compile -f -m speed com.wangzan101.mika` 强制 AOT（注意：`cmd compile` 在这台机上不存在，要用 `cmd package compile`）。测试机是 HONOR ANP-AN00（A94VUT2C28001694，Android 14）。用 `LiveRunTest` 自己跑场景。用户不在就把能自动跑的跑完，真机项写进验收文档标「待真机」。
+- **Task 11（真机）**：打 perf 包（`./gradlew :app:assemblePerf`，正式版就是这个变体、debug 签名）、装测试机（安装要在手机上点一下，**用户在手机旁才能做**）、`adb shell cmd package compile -f -m speed com.hmx.assistant` 强制 AOT（注意：`cmd compile` 在这台机上不存在，要用 `cmd package compile`）。测试机是 HONOR ANP-AN00（A94VUT2C28001694，Android 14）。用 `LiveRunTest` 自己跑场景。用户不在就把能自动跑的跑完，真机项写进验收文档标「待真机」。
 - **全分支终审**：所有任务完成后按技能的 `references/final-review.md` 做，用最强模型。账本里所有 `minor (deferred)` 交给终审分拣。
 - 做完以后用 `superpowers:finishing-a-development-branch` 问用户怎么合，**不要自己合到 main**。
 

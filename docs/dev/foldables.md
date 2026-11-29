@@ -20,6 +20,6 @@
 ```sh
 adb shell am instrument -w -r --no-window-animation \
   -e physicalFold true \
-  -e class com.wangzan101.mika.ui.PhysicalFoldDeviceTest \
-  com.wangzan101.mika.test/androidx.test.runner.AndroidJUnitRunner
+  -e class com.hmx.assistant.ui.PhysicalFoldDeviceTest \
+  com.hmx.assistant.test/androidx.test.runner.AndroidJUnitRunner
 ```

@@ -1,9 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_record_brief">Instruksi tugas ini</string>
-    <string name="calls_record_goal">Hasil yang diinginkan</string>
-    <string name="calls_record_questions">Pertanyaan yang harus diajukan</string>
-    <string name="calls_record_context">Latar belakang</string>
-    <string name="calls_record_constraints">Batas janji dan tindakan</string>
-    <string name="calls_record_reuse">Buat tugas baru dengan instruksi ini</string>
-    <string name="calls_record_result_unconfirmed">Panggilan berakhir. Periksa percakapan untuk memastikan hasilnya; tanda sudah ditangani tidak berarti tujuan telah tercapai.</string>
+    <string name="calls_record_brief">Task brief</string>
+    <string name="calls_record_goal">Desired outcome</string>
+    <string name="calls_record_questions">Questions to ask</string>
+    <string name="calls_record_context">Background</string>
+    <string name="calls_record_constraints">Limits on promises and actions</string>
+    <string name="calls_record_reuse">Use as a new task</string>
+    <string name="calls_record_result_unconfirmed">The call ended. Check the transcript to confirm the outcome; marking it handled does not mean the goal was achieved.</string>
 </resources>

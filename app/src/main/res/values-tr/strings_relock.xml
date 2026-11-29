@@ -1,8 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">Görev telefonun kilidini açtı</string>
-    <string name="relock_guard_body">Görev bitince Mika telefonu yeniden kilitler. Mika beklenmedik şekilde durursa telefonun kilitli olduğunu kontrol edin.</string>
-    <string name="relock_failed_title">Telefon hâlâ kilitli olmayabilir</string>
-    <string name="relock_failed_body">Mika telefonun yeniden kilitlendiğini doğrulayamadı. Kontrol edip kendiniz kilitleyin.</string>
-    <string name="unlock_recovery_title">Göreve devam etmek için kilidi açın</string>
-    <string name="unlock_recovery_body">Görev sırasında telefon kilitlendi ve otomatik kilit açma başarısız oldu. Kendiniz açın, görev devam edecek.</string>
+    <string name="relock_guard_title">Task unlocked the phone</string>
+    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
+    <string name="relock_failed_title">Phone may still be unlocked</string>
+    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
+    <string name="unlock_recovery_title">Unlock to continue the task</string>
+    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
 </resources>

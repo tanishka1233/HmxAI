@@ -77,7 +77,7 @@ Also test that an unknown protocol preserves the raw snapshot and exposes `Unsup
 
 - [ ] **Step 2: Run the tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.VoiceCatalogStoreTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.VoiceCatalogStoreTest'`  
 Expected: FAIL because the catalog types and store do not exist.
 
 - [ ] **Step 3: Implement the catalog and store**
@@ -86,7 +86,7 @@ Use immutable snapshots and one serialized document containing services, models,
 
 - [ ] **Step 4: Run catalog tests and verify they pass**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.VoiceCatalogStoreTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.VoiceCatalogStoreTest'`  
 Expected: PASS, including the two Review Focus cases for multi-capability models and corrupt/unknown JSON.
 
 - [ ] **Step 5: Commit**
@@ -145,7 +145,7 @@ Use fake account sources and fake sessions. Add error-mapping cases for HTTP 401
 
 - [ ] **Step 2: Run the tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.VoiceAccountResolverTest' --tests 'com.wangzan101.mika.voice.model.VoiceAdapterRegistryTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.VoiceAccountResolverTest' --tests 'com.hmx.assistant.voice.model.VoiceAdapterRegistryTest'`  
 Expected: FAIL because the resolver and registry do not exist.
 
 - [ ] **Step 3: Implement account resolution and encrypted voice-owned credentials**
@@ -158,7 +158,7 @@ Map each existing STT method and streaming service, both existing TTS protocols,
 
 - [ ] **Step 5: Run new and neighboring tests**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.VoiceAccountResolverTest' --tests 'com.wangzan101.mika.voice.model.VoiceAdapterRegistryTest' --tests 'com.wangzan101.mika.voice.ProviderSpeechTest' --tests 'com.wangzan101.mika.calls.CallVoiceProfileStoreTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.VoiceAccountResolverTest' --tests 'com.hmx.assistant.voice.model.VoiceAdapterRegistryTest' --tests 'com.hmx.assistant.voice.ProviderSpeechTest' --tests 'com.hmx.assistant.calls.CallVoiceProfileStoreTest'`  
 Expected: PASS. Account change/missing cases from Review Focus must be green.
 
 - [ ] **Step 6: Commit**
@@ -206,7 +206,7 @@ Add the crash/retry case:
 
 - [ ] **Step 2: Run migration tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.LegacyVoiceMigrationTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.LegacyVoiceMigrationTest'`  
 Expected: FAIL because migration does not exist.
 
 - [ ] **Step 3: Add read-only legacy snapshots and implement migration**
@@ -217,7 +217,7 @@ Write owned credentials first, then call `replaceAfterMigration` once with the c
 
 - [ ] **Step 4: Run migration and legacy-store regression tests**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.LegacyVoiceMigrationTest' --tests 'com.wangzan101.mika.voice.SpeechSettingsTest' --tests 'com.wangzan101.mika.settings.VoiceSettingsTest' --tests 'com.wangzan101.mika.calls.CallVoiceProfileStoreTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.LegacyVoiceMigrationTest' --tests 'com.hmx.assistant.voice.SpeechSettingsTest' --tests 'com.hmx.assistant.settings.VoiceSettingsTest' --tests 'com.hmx.assistant.calls.CallVoiceProfileStoreTest'`  
 Expected: PASS, including the credential-write crash and Realtime verification Review Focus cases.
 
 - [ ] **Step 5: Commit**
@@ -262,7 +262,7 @@ Cover Auto/System/Off behavior, every adapter family, late selection changes, an
 
 - [ ] **Step 2: Run unified STT tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.VoiceInputUnifiedTest' --tests 'com.wangzan101.mika.voice.model.SttSelectionControllerTest' --tests 'com.wangzan101.mika.media.AndroidTranscribePortTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.VoiceInputUnifiedTest' --tests 'com.hmx.assistant.voice.model.SttSelectionControllerTest' --tests 'com.hmx.assistant.media.AndroidTranscribePortTest'`  
 Expected: FAIL because unified selection is not wired.
 
 - [ ] **Step 3: Implement the migrated STT path**
@@ -273,7 +273,7 @@ Change `AndroidTranscribePort` to consume the resolved batch STT model and its e
 
 - [ ] **Step 4: Run STT and transcription regressions**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.*' --tests 'com.wangzan101.mika.media.AndroidTranscribePortTest' --tests 'com.wangzan101.mika.media.ReadAloudTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.*' --tests 'com.hmx.assistant.media.AndroidTranscribePortTest' --tests 'com.hmx.assistant.media.ReadAloudTest'`  
 Expected: PASS. The explicit-protocol test must show no silence request and no protocol rotation.
 
 - [ ] **Step 5: Commit**
@@ -315,7 +315,7 @@ Test that a TTS model not present in legacy `Provider.ttsModels` still creates t
 
 - [ ] **Step 2: Run unified TTS tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.TtsSelectionControllerTest' --tests 'com.wangzan101.mika.media.ReadAloudUnifiedTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.TtsSelectionControllerTest' --tests 'com.hmx.assistant.media.ReadAloudUnifiedTest'`  
 Expected: FAIL because TTS still requires the legacy marker.
 
 - [ ] **Step 3: Implement the migrated TTS path**
@@ -324,7 +324,7 @@ Keep `enabled`, `autoRead`, `speakTool`, save policy, voice, speed, streaming an
 
 - [ ] **Step 4: Run TTS and audio-tool regressions**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.settings.VoiceSettingsTest' --tests 'com.wangzan101.mika.voice.model.TtsSelectionControllerTest' --tests 'com.wangzan101.mika.media.*' && ./gradlew :core:test --tests 'com.wangzan101.mika.core.model.*Tts*'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.settings.VoiceSettingsTest' --tests 'com.hmx.assistant.voice.model.TtsSelectionControllerTest' --tests 'com.hmx.assistant.media.*' && ./gradlew :core:test --tests 'com.hmx.assistant.core.model.*Tts*'`  
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -357,7 +357,7 @@ Cover both protocols, multiple profiles, exact endpoint/model/speaker mapping, a
 
 - [ ] **Step 2: Run unified Realtime tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.RealtimeSelectionControllerTest' --tests 'com.wangzan101.mika.calls.CallRealtimeUnifiedTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.RealtimeSelectionControllerTest' --tests 'com.hmx.assistant.calls.CallRealtimeUnifiedTest'`  
 Expected: FAIL because both entry points still read `CallVoiceProfileStore` directly.
 
 - [ ] **Step 3: Implement the migrated Realtime path**
@@ -366,7 +366,7 @@ Before migration, keep current behavior. After migration, resolve the active ref
 
 - [ ] **Step 4: Run Realtime and voice-call regressions**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.calls.*' --tests 'com.wangzan101.mika.voicecall.*' --tests 'com.wangzan101.mika.voice.model.RealtimeSelectionControllerTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.calls.*' --tests 'com.hmx.assistant.voicecall.*' --tests 'com.hmx.assistant.voice.model.RealtimeSelectionControllerTest'`  
 Expected: PASS, including preservation and exact ownership of all audio verification records.
 
 - [ ] **Step 5: Commit**
@@ -428,7 +428,7 @@ Also test cancellation, an STT probe sending PCM from a fake microphone rather t
 
 - [ ] **Step 3: Run new tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.VoiceAccountManagerTest' --tests 'com.wangzan101.mika.voice.model.VoiceModelProbeTest' --tests 'com.wangzan101.mika.voice.ui.VoiceCatalogViewModelTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.VoiceAccountManagerTest' --tests 'com.hmx.assistant.voice.model.VoiceModelProbeTest' --tests 'com.hmx.assistant.voice.ui.VoiceCatalogViewModelTest'`  
 Expected: FAIL because account management, probes and the management ViewModel do not exist.
 
 - [ ] **Step 4: Implement account management and probes**
@@ -445,12 +445,12 @@ Initialize the catalog and run `migrateIfNeeded()` in `MikaApp.onCreate` before 
 
 - [ ] **Step 6: Run management, UI-copy and full voice regressions**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.model.*' --tests 'com.wangzan101.mika.voice.ui.VoiceCatalogViewModelTest' --tests 'com.wangzan101.mika.settings.ui.models.ModelSetupViewModelTest' --tests 'com.wangzan101.mika.voice.*' --tests 'com.wangzan101.mika.voicecall.*' && python3 tools/i18n/translations.py check && ./gradlew :app:assembleDebugAndroidTest`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.model.*' --tests 'com.hmx.assistant.voice.ui.VoiceCatalogViewModelTest' --tests 'com.hmx.assistant.settings.ui.models.ModelSetupViewModelTest' --tests 'com.hmx.assistant.voice.*' --tests 'com.hmx.assistant.voicecall.*' && python3 tools/i18n/translations.py check && ./gradlew :app:assembleDebugAndroidTest`  
 Expected: PASS; voice-only save issues no chat request and late/cancelled probes cannot update new configuration.
 
 - [ ] **Step 7: Run the Compose test on an available Android device**
 
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.voice.ui.VoiceCatalogScreenTest`  
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.voice.ui.VoiceCatalogScreenTest`  
 Expected: add/edit/delete and all capability badges work; if no device is connected, record NOT RUN rather than claiming device verification.
 
 - [ ] **Step 8: Commit**
@@ -485,7 +485,7 @@ Use a fake engine to pin async initialization, `LANG_MISSING_DATA`, `LANG_NOT_SU
 
 - [ ] **Step 2: Run system TTS tests and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.SystemTtsModelTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.SystemTtsModelTest'`  
 Expected: FAIL because the system engine/model does not exist.
 
 - [ ] **Step 3: Implement system TTS**
@@ -496,12 +496,12 @@ Register stable built-in IDs `android-system` / `system-tts`. New empty installa
 
 - [ ] **Step 4: Run system TTS, catalog and i18n tests**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.SystemTtsModelTest' --tests 'com.wangzan101.mika.voice.model.*' --tests 'com.wangzan101.mika.media.ReadAloudUnifiedTest' && python3 tools/i18n/translations.py check`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.SystemTtsModelTest' --tests 'com.hmx.assistant.voice.model.*' --tests 'com.hmx.assistant.media.ReadAloudUnifiedTest' && python3 tools/i18n/translations.py check`  
 Expected: PASS; every fake-engine exit releases resources.
 
 - [ ] **Step 5: Run the real-device system TTS smoke test**
 
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.voice.SystemTtsDeviceTest`  
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.voice.SystemTtsDeviceTest`  
 Expected: where the device exposes an engine, synthesis produces non-empty WAV and an unsupported language returns the explicit capability result. Record engine/language skips and NOT RUN separately.
 
 - [ ] **Step 6: Commit**
@@ -539,7 +539,7 @@ Add tests proving there is no `Transcriber.detect` entry point, no model-name sp
 
 - [ ] **Step 2: Run cleanup guards and verify they fail**
 
-Run: `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.TranscriberTest' --tests 'com.wangzan101.mika.settings.ProviderStoreTest' --tests 'com.wangzan101.mika.settings.ProviderStoreGroupTest' --tests 'com.wangzan101.mika.settings.ui.models.ModelSetupViewModelTest'`  
+Run: `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.TranscriberTest' --tests 'com.hmx.assistant.settings.ProviderStoreTest' --tests 'com.hmx.assistant.settings.ProviderStoreGroupTest' --tests 'com.hmx.assistant.settings.ui.models.ModelSetupViewModelTest'`  
 Expected: FAIL while legacy runtime calls remain.
 
 - [ ] **Step 3: Remove obsolete runtime rules and update architecture documentation**
@@ -553,12 +553,12 @@ Expected: all tasks `BUILD SUCCESSFUL`; translation check exits 0. Any failure i
 
 - [ ] **Step 5: Run the targeted Android regression set**
 
-Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wangzan101.mika.voice.ui.VoiceCatalogScreenTest,com.wangzan101.mika.voice.SystemTtsDeviceTest,com.wangzan101.mika.voice.ui.VoiceHoldTest,com.wangzan101.mika.voicecall.ui.VoiceCallPageTest,com.wangzan101.mika.settings.ui.models.ModelSetupScreenTest`  
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.voice.ui.VoiceCatalogScreenTest,com.hmx.assistant.voice.SystemTtsDeviceTest,com.hmx.assistant.voice.ui.VoiceHoldTest,com.hmx.assistant.voicecall.ui.VoiceCallPageTest,com.hmx.assistant.settings.ui.models.ModelSetupScreenTest`  
 Expected: PASS on a real Android device. Record NOT RUN if no device is available; do not use emulator-only behavior to change implementation.
 
 - [ ] **Step 6: Perform the migration and protocol smoke matrix on the real test phone**
 
-Run: `./gradlew :app:assemblePerf && adb -s 64cd3508 install -r app/build/outputs/apk/perf/app-perf.apk && adb -s 64cd3508 shell cmd package compile -m speed -f com.wangzan101.mika`  
+Run: `./gradlew :app:assemblePerf && adb -s 64cd3508 install -r app/build/outputs/apk/perf/app-perf.apk && adb -s 64cd3508 shell cmd package compile -m speed -f com.hmx.assistant`  
 Expected: the performance APK installs and forced compilation succeeds on the real phone. Use a test account or local fake services, never real user credentials. Verify one legacy configuration of each capability, a fresh TTS-only account, explicit batch STT, streaming STT, streaming TTS, both existing Realtime protocols where credentials permit, and system STT/TTS. Check Logcat/diagnostics for plaintext keys and record the exact untested services instead of claiming full provider coverage.
 
 - [ ] **Step 7: Review the complete branch diff**

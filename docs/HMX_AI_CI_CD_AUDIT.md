@@ -2,7 +2,7 @@
 
 Date: 2026-11-29
 Repository: <https://github.com/tanishka1233/HmxAI>
-Project: Mika source tree (`com.wangzan101.mika`, version 0.1.52 / versionCode 53)
+Project: Mika source tree (`com.hmx.assistant`, version 0.1.52 / versionCode 53)
 
 ## 1. Repository state
 
@@ -43,7 +43,7 @@ initialized as a fresh repository, the remote was added, and the baseline was pu
 | minSdk / targetSdk | 29 / 35 |
 | Default build-tools | 35.0.0 (AGP 8.7.3 default) |
 | Modules | `:core` (JVM/Kotlin), `:app` (Android application) |
-| applicationId | `com.wangzan101.mika` |
+| applicationId | `com.hmx.assistant` |
 | Build types | `debug`, `release` (implicit), `perf`, `logs` |
 | Product flavors | none |
 | ABI splits | Enabled only when the task name matches `perf`/`release`; produces `app-universal-<type>.apk` and `app-arm64-v8a-<type>.apk` |

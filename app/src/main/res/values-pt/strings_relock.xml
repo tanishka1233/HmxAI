@@ -1,8 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="relock_guard_title">A tarefa desbloqueou o telefone</string>
-    <string name="relock_guard_body">O Mika bloqueará o telefone novamente quando a tarefa terminar. Se o Mika parar inesperadamente, verifique se o telefone está bloqueado.</string>
-    <string name="relock_failed_title">O telefone pode continuar desbloqueado</string>
-    <string name="relock_failed_body">O Mika não conseguiu confirmar que o telefone foi bloqueado novamente. Verifique e bloqueie você mesmo.</string>
-    <string name="unlock_recovery_title">Desbloqueie para continuar a tarefa</string>
-    <string name="unlock_recovery_body">O telefone bloqueou durante a tarefa e o desbloqueio automático não funcionou. Desbloqueie você mesmo e a tarefa continuará.</string>
+    <string name="relock_guard_title">Task unlocked the phone</string>
+    <string name="relock_guard_body">MAX will lock the phone again when the task finishes. If MAX stops unexpectedly, check that the phone is locked.</string>
+    <string name="relock_failed_title">Phone may still be unlocked</string>
+    <string name="relock_failed_body">MAX could not confirm that the phone was locked again. Please check and lock it yourself.</string>
+    <string name="unlock_recovery_title">Unlock to continue the task</string>
+    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
 </resources>

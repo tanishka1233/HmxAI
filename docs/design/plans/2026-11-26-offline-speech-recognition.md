@@ -197,7 +197,7 @@
   - Cascade test `callsNeverListenWithOnDevice` (both `stt` and `callStt` set to a pack → `NoListenModel`).
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement; register `OnDeviceSttAdapter` in `VoiceAdapterRegistry` defaults (singletons from `VoiceModelEnvironment.get`).
-- [ ] **Step 4:** Run the whole voice test suite `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.voice.*'` → PASS.
+- [ ] **Step 4:** Run the whole voice test suite `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.*'` → PASS.
 - [ ] **Step 5: Commit** `feat(voice): on-device STT protocol, adapter and failover integration`.
 
 ### Task 7: Pack installer — download, import, delete

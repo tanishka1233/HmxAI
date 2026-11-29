@@ -26,9 +26,9 @@ import uuid
 
 VERSION = "0.1.0"
 API = "/api/v1"
-DEFAULT_PACKAGE = "com.wangzan101.mika"
+DEFAULT_PACKAGE = "com.hmx.assistant"
 # Stable entry point kept in the APK for the CLI; internal classes behind it may move.
-SCREEN_INSPECT = "com.wangzan101.mika.shell.ScreenInspectMain"
+SCREEN_INSPECT = "com.hmx.assistant.shell.ScreenInspectMain"
 SCREEN_ERRORS = {
     "connect_failed": "Another UI automation session is using the phone. Close it and retry.",
     "unsupported": "This Android version does not offer a non-suppressing UI automation connection.",

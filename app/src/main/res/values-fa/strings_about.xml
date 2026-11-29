@@ -21,7 +21,7 @@
     <string name="about_group">تماس با سازنده</string>
     <string name="about_group_sub">WeChat</string>
     <string name="about_group_sheet_title">تماس با سازنده</string>
-    <string name="about_group_sheet_sub">دربارهٔ نحوهٔ استفاده گفتگو کنید یا ایده بدهید. هنگام افزودن در WeChat، در درخواست خود به MAX اشاره کنید</string>
+    <string name="about_group_sheet_sub">دربارهٔ نحوهٔ استفاده گفتگو کنید یا ایده بدهید. هنگام افزودن در WeChat، در درخواست خود به Mika اشاره کنید</string>
     <string name="about_group_hint">برای ذخیره طولانی فشار دهید · یا در WeChat اسکن کنید</string>
     <string name="about_save_qr">ذخیرهٔ کد QR</string>
     <string name="about_qr_saved">کد QR در گالری ذخیره شد</string>

@@ -64,7 +64,7 @@
     <string name="calls_only_list">僅接聽名單內號碼</string>
     <string name="calls_original_transcript">通話文字原文</string>
     <string name="calls_rules">自動接聽規則</string>
-    <string name="calls_setup_shell">請先連線 MAX 內建助理。</string>
+    <string name="calls_setup_shell">請先連線 Mika 內建助理。</string>
     <string name="calls_sim_preferred">預設撥號 SIM：%1$s</string>
     <string name="calls_sim_unavailable">預設 SIM 無法使用，請重新選擇。</string>
     <string name="calls_system_active">系統電話通話中</string>
@@ -113,8 +113,8 @@
     <string name="calls_notification_connected">AI 已接通，可隨時手動接管</string>
     <string name="calls_only_types">僅接聽所選類型</string>
     <string name="calls_pick_types">請至少選擇一種來電類型</string>
-    <string name="calls_type_note">MAX 透過無障礙服務讀取系統電話顯示的標籤與號碼。無法確認類型或號碼時，由你本人接聽。</string>
-    <string name="calls_type_accessibility">開啟 MAX 無障礙服務</string>
+    <string name="calls_type_note">Mika 透過無障礙服務讀取系統電話顯示的標籤與號碼。無法確認類型或號碼時，由你本人接聽。</string>
+    <string name="calls_type_accessibility">開啟 Mika 無障礙服務</string>
     <string name="calls_type_takeout">外送餐點</string>
     <string name="calls_type_parcel">快遞包裹</string>
     <string name="calls_type_delivery">配送或物流（未細分）</string>
@@ -127,14 +127,14 @@
     <string name="calls_type_business">企業與客服</string>
     <string name="calls_type_transport">計程車與叫車服務</string>
     <string name="calls_only_strangers">僅接聽陌生號碼</string>
-    <string name="calls_strangers_note">請允許 MAX 讀取通訊錄。只有確認號碼未儲存時，AI 才會接聽。隱藏號碼或無法查詢時，由你本人接聽。</string>
+    <string name="calls_strangers_note">請允許 Mika 讀取通訊錄。只有確認號碼未儲存時，AI 才會接聽。隱藏號碼或無法查詢時，由你本人接聽。</string>
     <string name="calls_show_dialpad">顯示撥號盤</string>
     <string name="calls_hide_dialpad">收起撥號盤</string>
     <string name="calls_delete_digit">退格</string>
     <string name="calls_clear_draft">清空草稿</string>
     <string name="calls_reset_history_filters">重設篩選</string>
-    <string name="calls_default_greeting">您好，我是 MAX AI 電話助手。請問有什麼需要我轉告？</string>
-    <string name="calls_task_greeting">您好，我是 MAX AI 電話助手。請問現在方便通話嗎？</string>
+    <string name="calls_default_greeting">您好，我是 Mika AI 電話助手。請問有什麼需要我轉告？</string>
+    <string name="calls_task_greeting">您好，我是 Mika AI 電話助手。請問現在方便通話嗎？</string>
     <string name="calls_closing_line">時間差不多了，那我們先這樣吧</string>
     <string name="calls_audio_probe_ready">音訊路徑具備運作條件，仍需雙向實機驗證</string>
     <string name="calls_audio_probe_unavailable">內建助手無法偵測電話音訊</string>

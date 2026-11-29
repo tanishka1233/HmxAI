@@ -173,7 +173,7 @@
     <string name="signin_openrouter_authorize">صدور مجوز در OpenRouter</string>
     <string name="signin_openrouter_waiting">در مرورگر تأیید کنید و سپس به میکا برگردید.</string>
     <string name="signin_openrouter_manage">باز کردن صفحهٔ Keys در OpenRouter</string>
-    <string name="signin_openrouter_signed_in_note">مصرف از موجودی OpenRouter شما کسر می‌شود. کلید در این گوشی رمزگذاری و ذخیره می‌شود؛ برای توقف استفاده، کلید «MAX» را در صفحهٔ Keys ‏OpenRouter حذف کنید.</string>
+    <string name="signin_openrouter_signed_in_note">مصرف از موجودی OpenRouter شما کسر می‌شود. کلید در این گوشی رمزگذاری و ذخیره می‌شود؛ برای توقف استفاده، کلید «Mika» را در صفحهٔ Keys ‏OpenRouter حذف کنید.</string>
     <string name="signin_openrouter_signed_out_note">کلید از این گوشی حذف شد، اما همچنان در OpenRouter وجود دارد؛ آن را در صفحهٔ Keys حذف کنید. انتخاب مدل‌ها حفظ می‌شود.</string>
     <string name="signin_set_main">تنظیم به‌عنوان مدل اصلی</string>
     <string name="signin_set_main_note">میکا از آن برای انجام کارها استفاده می‌کند</string>
@@ -210,8 +210,8 @@
     <string name="main_fallback_failed">تنظیم مدل پشتیبان ممکن نشد</string>
     <string name="main_fallback_is_main">این همان مدل اصلی فعلی است و نمی‌تواند پشتیبان خودش هم باشد</string>
     <string name="role_voice">مدل صوتی</string>
-    <string name="role_voice_what">به MAX اجازه می‌دهد حرف بزند و پاسخ‌ها را بخواند</string>
-    <string name="voice_enable">اجازه دادن به MAX برای حرف زدن</string>
+    <string name="role_voice_what">به Mika اجازه می‌دهد حرف بزند و پاسخ‌ها را بخواند</string>
+    <string name="voice_enable">اجازه دادن به Mika برای حرف زدن</string>
     <string name="voice_enable_note">اگر خواندن خودکار روشن نباشد، گفتار فقط با لمس «خواندن با صدای بلند» ساخته می‌شود</string>
     <string name="voice_no_providers">ابتدا در بخش «مدل» یک ارائه‌دهنده اضافه کنید.</string>
     <string name="voice_no_tts_models">در «مدل ← ارائه‌دهندگان» روی یک مدل بزنید و «فقط برای خواندن (TTS)» را روشن کنید.</string>
@@ -223,7 +223,7 @@
     <string name="voice_streaming">پخش جریانی</string>
     <string name="voice_streaming_note">به ارائه‌دهندهٔ سازگار و سرعت ۱× نیاز دارد.</string>
     <string name="voice_auto_read">خواندن همهٔ پاسخ‌ها با صدای بلند</string>
-    <string name="voice_speak_tool">به MAX اجازه بدهید خودش حرف بزند</string>
+    <string name="voice_speak_tool">به Mika اجازه بدهید خودش حرف بزند</string>
     <string name="voice_max_chars">طولانی‌ترین خواندن (نویسه)</string>
     <string name="voice_test">یک جمله آزمایشی بگو</string>
     <string name="voice_testing">جمله آزمایشی ساخته می‌شود…</string>
@@ -235,7 +235,7 @@
     <string name="voice_loading">در حال آماده‌سازی صدا…</string>
     <string name="voice_play_failed">پخش صدا ممکن نشد: %1$s</string>
     <string name="voice_save_enabled">اجازهٔ ذخیرهٔ صدا در کتابخانهٔ موسیقی</string>
-    <string name="voice_save_note">به‌طور پیش‌فرض خاموش است. ذخیره در Music/MAX نوشته می‌شود</string>
+    <string name="voice_save_note">به‌طور پیش‌فرض خاموش است. ذخیره در Music/Mika نوشته می‌شود</string>
     <string name="voice_ask_before_save">پیش از هر ذخیرهٔ صدا بپرس</string>
     <string name="tool_audio_generate">ساخت گفتار</string>
     <string name="tool_audio_save">ذخیرهٔ صدا</string>
@@ -256,7 +256,7 @@
     <string name="image_limits">محدودیت‌ها و ذخیره‌سازی</string>
     <string name="image_max_per_task">تصویر در هر کار</string>
     <string name="image_save_enabled">اجازهٔ ذخیره در گالری</string>
-    <string name="image_save_enabled_note">به‌طور پیش‌فرض خاموش است. ذخیره در Pictures/MAX نوشته می‌شود</string>
+    <string name="image_save_enabled_note">به‌طور پیش‌فرض خاموش است. ذخیره در Pictures/Mika نوشته می‌شود</string>
     <string name="image_ask_before_save">پیش از هر ذخیره بپرس</string>
     <string name="image_ask_before_generate">پیش از ساخت هر تصویر بپرس</string>
     <string name="image_test">ساخت تصویر آزمایشی</string>
@@ -311,9 +311,9 @@
     <string name="tool_video_save">ذخیره ویدیو</string>
     <string name="tool_share_video">اشتراک ویدیو با برنامه</string>
     <string name="role_video">مدل ویدیو</string>
-    <string name="role_video_what">به MAX اجازه می‌دهد ویدیوهای کوتاه بسازد</string>
-    <string name="video_hint">MAX می‌تواند با مدل ویدیویی که خودتان تنظیم می‌کنید از یک توضیح، ویدیوی کوتاه بسازد. توضیح‌ها به سرویسی که انتخاب می‌کنید فرستاده می‌شود و هزینه هر ویدیو توسط همان سرویس محاسبه می‌شود.</string>
-    <string name="video_enable">اجازه دادن به MAX برای ساخت ویدیو</string>
+    <string name="role_video_what">به Mika اجازه می‌دهد ویدیوهای کوتاه بسازد</string>
+    <string name="video_hint">Mika می‌تواند با مدل ویدیویی که خودتان تنظیم می‌کنید از یک توضیح، ویدیوی کوتاه بسازد. توضیح‌ها به سرویسی که انتخاب می‌کنید فرستاده می‌شود و هزینه هر ویدیو توسط همان سرویس محاسبه می‌شود.</string>
+    <string name="video_enable">اجازه دادن به Mika برای ساخت ویدیو</string>
     <string name="video_enable_note">به‌طور پیش‌فرض خاموش است. هزینه هر ساخت توسط سرویس محاسبه می‌شود</string>
     <string name="video_provider">سرویس</string>
     <string name="video_no_providers">ابتدا یک سرویس مدل اضافه کنید (ویدیو از همان سرویس و کلید استفاده می‌کند).</string>
@@ -324,7 +324,7 @@
     <string name="video_resolution">وضوح</string>
     <string name="video_footer">ساخت در پس‌زمینه اجرا می‌شود و ممکن است چند دقیقه طول بکشد. ویدیوی آماده در فضای کاری زیر out/video ذخیره می‌شود.</string>
     <string name="video_no_compatible">هیچ‌کدام از سرویس‌های مدل شما نمی‌تواند ویدیو بسازد. اول سرویسی اضافه کنید که بتواند: %1$s.</string>
-    <string name="video_choice_stale">سرویسی که قبلاً انتخاب کرده بودید دیگر نمی‌تواند ویدیو بسازد (حذف شده یا نشانی‌اش تغییر کرده). از پایین دوباره انتخاب کنید؛ تا آن موقع MAX ویدیو نمی‌سازد.</string>
+    <string name="video_choice_stale">سرویسی که قبلاً انتخاب کرده بودید دیگر نمی‌تواند ویدیو بسازد (حذف شده یا نشانی‌اش تغییر کرده). از پایین دوباره انتخاب کنید؛ تا آن موقع Mika ویدیو نمی‌سازد.</string>
     <string name="tool_video_generate">ساخت ویدیو</string>
     <string name="provider_nickname_label">نام مستعار حساب</string>
     <string name="provider_rename_title">تغییر نام حساب</string>

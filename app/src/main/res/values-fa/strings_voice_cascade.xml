@@ -21,7 +21,7 @@
     <string name="call_mode_silence">چه وقت حرفش تمام شده</string>
     <string name="call_mode_silence_sub">%1$s ثانیه سکوت یعنی حرفش تمام شد</string>
     <string name="call_mode_barge">وقتی حرف زد ساکت شو</string>
-    <string name="call_mode_barge_sub">اگر وقتی MAX حرف می‌زند صحبت کند، MAX می‌ایستد و گوش می‌دهد</string>
+    <string name="call_mode_barge_sub">اگر وقتی Mika حرف می‌زند صحبت کند، Mika می‌ایستد و گوش می‌دهد</string>
     <string name="call_mode_realtime_model">مدل بی‌درنگ</string>
     <string name="call_mode_realtime_note">در حالت بی‌درنگ همین یک مدل می‌شنود، فکر می‌کند و صحبت می‌کند.</string>
     <string name="voice_vendors_lead">برای هر سرویس یک بار کلید وارد کنید تا همه مدل‌های شنیدن، گفتن و بی‌درنگ آن در دسترس باشند.</string>
@@ -53,14 +53,14 @@
     <string name="calls_voice_own_settings_sub">مثلاً مدل تشخیص تلفنی ۸ کیلوهرتز یا صدای آرام‌تر</string>
     <string name="calls_voice_device_warn">تشخیص داخلی گوشی صدای طرف مقابل را نمی‌شنود. برای تماس یک مدل تشخیص آنلاین انتخاب کنید.</string>
     <string name="calls_voice_for_calls">فقط برای تلفن</string>
-    <string name="voicecall_standard_title">انتخاب کنید MAX چطور بشنود و صحبت کند</string>
+    <string name="voicecall_standard_title">انتخاب کنید Mika چطور بشنود و صحبت کند</string>
     <string name="voicecall_standard_body">تماس صوتی: شنیدن ← فکر ← گفتن. مدل تشخیص یک سرویس صدای شما را می‌شنود، مدل گفتگو پاسخ می‌دهد و مدل گفتار آن را می‌خواند.</string>
     <string name="call_mode_idle">قطع خودکار</string>
     <string name="call_mode_idle_minutes">%1$d دقیقه</string>
     <string name="call_mode_idle_custom">سفارشی</string>
     <string name="call_mode_idle_custom_sub">پس از %1$d دقیقه سکوت</string>
     <string name="call_mode_idle_never">هرگز</string>
-    <string name="call_mode_idle_note">اگر در این مدت چیز تازه‌ای در تماس رخ ندهد (کسی حرف نزند یا ننویسد و هیچ کاری پیش نرود)، تماس قطع می‌شود. MAX سی ثانیه پیش از آن می‌پرسد هنوز هستی یا نه.</string>
+    <string name="call_mode_idle_note">اگر در این مدت چیز تازه‌ای در تماس رخ ندهد (کسی حرف نزند یا ننویسد و هیچ کاری پیش نرود)، تماس قطع می‌شود. Mika سی ثانیه پیش از آن می‌پرسد هنوز هستی یا نه.</string>
     <string name="call_mode_idle_dialog_title">قطع پس از</string>
     <string name="call_mode_idle_dialog_hint">۱ تا ۱۲۰ دقیقه</string>
     <string name="call_think_backups_badge">+%1$d پشتیبان</string>

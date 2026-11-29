@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">MAX からのリマインダー</string>
+    <string name="trigger_reminder">Mika からのリマインダー</string>
     <string name="trigger_not_started_body">スケジュールされたタスクを開始できませんでした。「スケジュールされたタスク」のページで確認して、もう一度実行してください。</string>
     <string name="trigger_start_failed">開始に失敗しました</string>
     <string name="trigger_not_started">スケジュールされたタスクが開始されませんでした</string>
-    <string name="trigger_interrupted_body">スケジュールされたタスクが中断され、結果を確認できません。まず実際に何が起きたかを確認してください。MAX が自動でやり直すことはありません。</string>
+    <string name="trigger_interrupted_body">スケジュールされたタスクが中断され、結果を確認できません。まず実際に何が起きたかを確認してください。Mika が自動でやり直すことはありません。</string>
     <string name="trigger_unconfirmed">スケジュールされたタスクの結果を確認してください</string>
     <string name="trigger_unlock_failed">スケジュールされたタスクでスマートフォンのスリープ解除またはロック解除ができませんでした。次回の実行前に手動でロックを解除するか、「設定 › パソコンと接続」で「リモートでのスリープ解除とロック解除を許可」と保存済みの画面ロックの認証情報を確認してください。</string>
     <string name="trigger_alarm_title">スケジュールされたタスクには「アラームとリマインダー」の権限が必要です</string>
@@ -13,7 +13,7 @@
     <string name="plans_alarm_body">この権限がないと、スケジュールされたタスクが遅れたり、実行されなかったりすることがあります。オンにするのは一度だけです。</string>
     <string name="plans_running_n">有効 %1$d</string>
     <string name="plans_stopped_n">オフ %1$d</string>
-    <string name="plans_empty">スケジュールされたタスクはまだありません\n+ をタップして作成するか、チャットで、いつリマインドするか、いつ代わりに何かをするかを MAX に伝えてください。</string>
+    <string name="plans_empty">スケジュールされたタスクはまだありません\n+ をタップして作成するか、チャットで、いつリマインドするか、いつ代わりに何かをするかを Mika に伝えてください。</string>
     <string name="plans_none_running">有効なスケジュールされたタスクはありません</string>
     <string name="plans_none_stopped">オフにしたスケジュールされたタスクはありません</string>
     <string name="plans_footer">+ から自分で作成できます。チャットで「毎日 8 時に…」や「値段が下がったら教えて」と話しかけることもできます。結果はそのチャットに戻ります。時間指定の実行は、バッテリーの節約機能の影響を受けることがあります。オフにしたり削除したりすると、今後の実行にだけ影響します。</string>
@@ -27,7 +27,7 @@
     <string name="plans_add">新しいスケジュールされたタスク</string>
     <string name="plans_task_mode">タスクを実行</string>
     <string name="plans_reminder_mode">リマインダーのみ</string>
-    <string name="plans_content_task">MAX に何をしますか？</string>
+    <string name="plans_content_task">Mika に何をしますか？</string>
     <string name="plans_content_reminder">リマインダーの本文</string>
     <string name="plans_repeat_interval">間隔</string>
     <string name="plans_repeat_weekly">毎週</string>
@@ -40,7 +40,7 @@
     <string name="plans_notify_change">条件が変化した時</string>
     <string name="plans_notify_each">毎回</string>
     <string name="plans_cooldown_minutes">実行間隔の最小分数（任意）</string>
-    <string name="plans_when_idle">MAX が空いている時のみ実行</string>
+    <string name="plans_when_idle">Mika が空いている時のみ実行</string>
     <string name="plans_execution_window">実行時間帯</string>
     <string name="plans_window_anytime">いつでも</string>
     <string name="plans_window_off_peak">オフピーク</string>
@@ -124,7 +124,7 @@
     <string name="plans_screen_off_unlock">スマホ操作のロック解除</string>
     <string name="plans_screen_off_fix">対応する</string>
     <string name="plans_screen_off_foot">リマインダー、ウェブ、サンドボックスの操作は画面オフのままロック解除せずに実行されます。パターンロックは自動で解除できません。</string>
-    <string name="plans_screen_off_open_failed">この設定画面を開けませんでした。システムの設定で MAX を開いてください。</string>
+    <string name="plans_screen_off_open_failed">この設定画面を開けませんでした。システムの設定で Mika を開いてください。</string>
     <string name="plans_preauth_call_title">AI通話を事前承認</string>
     <string name="plans_preauth_call_sub">この予定タスクが実行時の確認なしで指定した1件の番号へ発信できるようにします</string>
     <string name="plans_preauth_call_number">承認済み番号</string>

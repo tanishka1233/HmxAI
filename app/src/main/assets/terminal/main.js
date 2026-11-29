@@ -27,11 +27,11 @@
   term.loadAddon(fit);
   term.open(document.getElementById('terminal'));
 
-  // 不让页面改系统剪贴板、也不让 OSC 8 变成可点的链接。
+  // Do not let the page modify the system clipboard, and do not turn OSC 8 into clickable links.
   try {
     term.parser.registerOscHandler(52, () => true);
     term.parser.registerOscHandler(8, () => true);
-  } catch (e) { /* 旧版本没有 parser API 就算了 */ }
+  } catch (e) { /* older versions lack the parser API; ignore */ }
 
   const enc = new TextEncoder();
   function toB64(bytes) {

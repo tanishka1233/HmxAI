@@ -126,8 +126,8 @@ Declared in `app/src/main/AndroidManifest.xml`:
 
 `core/agent/AgentLoop.kt` (889 lines) drives a tool-calling loop over a
 `ChatModel`. `core/tool/ToolDispatcher.kt` validates tool calls, enforces safety
-gates, and returns results. `core/prompt` assembles system/role/tool prompts.
-`core/model` implements OpenAI-compatible, Responses, Anthropic, Gemini, image, TTS and
+gates, and returns results. `core/src/main/kotlin/com/hmx/assistant/core/prompt` assembles system/role/tool prompts.
+`core/src/main/kotlin/com/hmx/assistant/core/model` implements OpenAI-compatible, Responses, Anthropic, Gemini, image, TTS and
 video backends, plus ChatGPT/OpenRouter/xAI sign-in and key-pool rotation.
 Provider presets include DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, OpenRouter, OpenAI,
 Anthropic, Gemini, xAI, Groq, Mistral, Ollama/self-hosted, Volcengine and others.

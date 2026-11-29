@@ -23,7 +23,7 @@ capabilities/groups.md、channels.md、phone.md、web.md、sandbox.md …（按�
 
 ## 选项
 
-`PersonaStyle`（`core/src/main/kotlin/com/wangzan101/mika/core/prompt/PersonaStyle.kt`）是界面上选的那部分：
+`PersonaStyle`（`core/src/main/kotlin/com/hmx/assistant/core/prompt/PersonaStyle.kt`）是界面上选的那部分：
 
 - 基础风格和语气：默认 / 干练 / 友好 / 活泼（存盘写 `default`、`crisp`、`warm`、`playful`）。
 - 三个三档选项：表情符号、回答篇幅、进度说明（存盘一律写 `less`、`default`、`more`）。
@@ -55,7 +55,7 @@ capabilities/groups.md、channels.md、phone.md、web.md、sandbox.md …（按�
 - 不能改证据、安全、隐私、授权、确认、完成规则；
 - 人格不能授予工具、权限或访问。
 
-`PersonaPrompt`（`core/src/main/kotlin/com/wangzan101/mika/core/prompt/PersonaPrompt.kt`）负责拼装：
+`PersonaPrompt`（`core/src/main/kotlin/com/hmx/assistant/core/prompt/PersonaPrompt.kt`）负责拼装：
 
 - 名称去掉换行、控制字符和 bidi 控制符，限长 40，再转义 `& < > "`；
 - 正文去掉除换行/制表符外的控制字符和 bidi 控制符；

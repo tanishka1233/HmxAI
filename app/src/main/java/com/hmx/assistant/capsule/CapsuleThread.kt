@@ -180,6 +180,6 @@ object CapsuleThreads {
             }
         }.distinct()
 
-    /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
-    private const val SITE_PREFIX = "Website "
+    /** Run records store the web-screen target as "网站 <domain>" (internal record format, not UI text). */
+    private const val SITE_PREFIX = "网站 "
 }

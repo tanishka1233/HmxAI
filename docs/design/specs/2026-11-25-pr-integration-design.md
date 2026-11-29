@@ -149,7 +149,7 @@
 
 ### 4.12 ADB 重连与只读读屏（#266）
 
-- ADB server 端口、stale endpoint 后有界扫描、候选验证沿用当前 `core/src/main/kotlin/com/wangzan101/mika/core/device/adb/`，不恢复旧包。
+- ADB server 端口、stale endpoint 后有界扫描、候选验证沿用当前 `core/src/main/kotlin/com/hmx/assistant/core/device/adb/`，不恢复旧包。
 - 只读读屏走 shell UID 与 UiAutomation 公开能力，遮蔽密码、限制节点和深度，不压制无障碍服务。
 - 两项能力只有在共享连接生命周期确有必要时保留一个提交，否则分别提交。
 - 验收：非默认 server、拒绝后有界扫描、USB 拔插、虚拟屏 display id、密码不泄露与连续遥测。

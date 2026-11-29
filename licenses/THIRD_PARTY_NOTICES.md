@@ -1,6 +1,6 @@
 # Third-party notices
 
-## 通话功能（calls/）实现
+## Call functionality (calls/) implementation
 
 - Source: https://github.com/DzsGatsby/FlashPhone（Mika 的 Apache-2.0 fork）
 - License: Apache-2.0
@@ -111,7 +111,7 @@ This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 ```
 
-## Kotlin 标准库
+## Kotlin standard library
 
 - Project: https://kotlinlang.org/
 - Artifacts: `org.jetbrains.kotlin:kotlin-stdlib:2.1.20`、`kotlin-stdlib-common:2.1.20`、`kotlin-stdlib-jdk7:1.9.10`、
@@ -161,7 +161,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - License: Apache-2.0(依据各自 POM)
 - Usage: OkHttp 的依赖。
 
-## AndroidX(含 Jetpack Compose)
+## AndroidX (including Jetpack Compose)
 
 - Project: https://developer.android.com/jetpack/androidx
 - License: Apache-2.0(依据各自 POM;`androidx.compose:compose-bom:2024.12.01` 只是版本清单,不含代码)
@@ -229,7 +229,7 @@ The Apache Software Foundation (https://www.apache.org/).
   GPL/LGPL/MPL 软件包的对应源码(Alpine 的构建配方与上游源码)随每个版本放进 `mika-<版本>-gpl-sources.tar.gz`,
   做法见 `tools/sandbox/README.md`。
 
-## Guava ListenableFuture(由 AndroidX 库引入)
+## Guava ListenableFuture (pulled in by AndroidX libraries)
 
 - Project: https://github.com/google/guava
 - Artifact: `com.google.guava:listenablefuture:1.0` — Apache-2.0(依 Maven POM)
@@ -321,13 +321,13 @@ THE SOFTWARE.
 - Artifacts: `dev.rikka.shizuku:api:13.1.5`, `dev.rikka.shizuku:provider:13.1.5`
 - License: Apache-2.0
 - Usage: Library dependency used to optionally bind a local privileged user service when Shizuku is already installed, running, and authorized by the user.
-## MCP 服务品牌 logo（mcp/mcp-logos.json）
+## MCP service brand logos (mcp/mcp-logos.json)
 
 - Source: https://www.npmjs.com/package/simple-icons（Simple Icons, 钉死版本 16.38.1 + 14.11.0 + 11.15.0）
 - License: CC0 1.0（图标字形本体）;各品牌标志（GitHub、Slack、OpenAI、Google、Notion 等）仍归各自品牌所有,仅在此用于「可连接的服务」标识。
 - Usage: `app/src/main/assets/mcp/mcp-logos.json` 里的品牌轮廓 path 与官方品牌色,由 `tools/mcp/build_logos.py` 生成,供 `McpLogos` 在服务目录/列表/管理页渲染为自着色矢量图标。
 
-## MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）
+## MCP service brand logo supplement (mcp/mcp-logos.json)
 
 - Source: https://www.npmjs.com/package/@lobehub/icons-static-svg（Lobe Icons, 钉死版本 1.106.0）,只补上一节图标集没有的 AI/搜索服务（Cohere、Groq、xAI、Tencent Cloud 等）
 - License: MIT;各品牌标志仍归各自品牌所有,仅在此用于「可连接的服务」标识。
@@ -395,7 +395,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## SenseVoice Small(离线识别语音包)
+## SenseVoice Small (offline recognition voice pack)
 
 - Project: https://github.com/FunAudioLLM/SenseVoice(FunAudioLLM,阿里巴巴集团通义实验室);ONNX 转换:k2-fsa/sherpa-onnx
 - License: FunASR Model License 1.1(FunASR 模型开源协议 1.1);Copyright (C) 2023-2028 Alibaba Group
@@ -511,13 +511,13 @@ FunASR 模型开源协议
 版权所有© [2023-2028] [阿里巴巴集团]。保留所有权利。
 ```
 
-## Dolphin Base(离线识别语音包)
+## Dolphin Base (offline recognition voice pack)
 
 - Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
 - License: Apache-2.0;Copyright 2025 DataoceanAI
 - Usage: 不随 APK 发布;用户下载 `dolphin-base-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
 
-## Whisper(离线识别语音包)
+## Whisper (offline recognition voice pack)
 
 - Project: https://github.com/openai/whisper;ONNX 转换:k2-fsa/sherpa-onnx
 - License: MIT;Copyright (c) 2022 OpenAI

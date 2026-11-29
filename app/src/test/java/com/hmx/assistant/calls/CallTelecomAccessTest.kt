@@ -25,7 +25,7 @@ class CallTelecomAccessTest {
     @Test fun successfulCommandWithDefaultReadbackReportsSystemRejection() {
         val result = CallTelecomCommandOutcome.classify(0, "")
         val readBack = CallPolicy.previousAppOpMode("No operations.\nDefault mode: default")
-        assertEquals("已尝试授权，但系统读回的通话管理权限仍为 default，无法启用电话伴侣",
+        assertEquals("Authorization was attempted, but the system still reports call-management permission as default; cannot enable call companion",
             result.verificationFailure(readBack, false))
     }
 
@@ -51,7 +51,7 @@ class CallTelecomAccessTest {
         assertEquals("The authorization command ran, but the call-management permission state could not be read back; try again",
             CallTelecomCommandOutcome.OK.verificationFailure("private-device-data", false))
         for (mode in listOf("ignore", "deny", "errored", "foreground")) {
-            assertEquals("已尝试授权，但系统读回的通话管理权限仍为 $mode，无法启用电话伴侣",
+            assertEquals("Authorization was attempted, but the system still reports call-management permission as $mode; cannot enable call companion",
                 CallTelecomCommandOutcome.OK.verificationFailure(mode, true))
         }
     }

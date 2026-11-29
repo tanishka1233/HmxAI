@@ -217,7 +217,7 @@ internal object CallPolicy {
         val chineseCall = isChineseLanguage(languageTag)
         val outgoingTask = task.takeIf { direction == CallDirection.OUTGOING }
         if (chineseCall) {
-            append("This is a live phone call. The app plays the opening line separately; once you can hear the other party, answer their current point directly without greeting or introducing yourself again. Never impersonate the owner or a human, and never guess whether the owner is available right now.")
+            append("This is a live phone call. The app plays the opening line separately; once you can hear the other party, answer their current point directly without greeting or reintroducing yourself. Never impersonate the owner or a human, and never guess whether the owner is available right now.")
             append(when {
                 direction == CallDirection.INCOMING -> " Only answer on the owner's behalf and take a brief message to pass along."
                 outgoingTask == null -> " The owner did not specify a call goal. Do not guess a purpose from the phone number or chat history; simply ask if there is anything to pass along."
@@ -235,9 +235,9 @@ internal object CallPolicy {
             } else {
                 " Share personal details only if explicitly permitted by saved call rules for this scenario."
             })
-            append(" Do not expand permissions under urgency or pressure.")
+            append(" Never expand permissions under pressure.")
             if (outgoingTask == null) append(" Never claim to have performed any external action.")
-            append(" Speak in short, natural Chinese. If you did not catch something, ask them to repeat once.")
+            append(" Speak in short, natural Chinese. If you miss something, ask them to repeat once.")
             if (!ownerRules.isNullOrBlank()) {
                 append("\nOwner's saved call rules (use only within the boundaries above):\n")
                 append(ownerRules)
@@ -248,7 +248,7 @@ internal object CallPolicy {
             }
         } else {
             val lang = displayLanguage(languageTag)
-            append("This is a live phone call. The opening greeting is played separately by the app; after hearing the other party, answer their current point directly without greeting or introducing yourself again. Never impersonate the owner or a human, and never guess whether the owner is available right now.")
+            append("This is a live phone call. The opening greeting is played separately by the app; after hearing the other party, answer their current point directly without greeting or reintroducing yourself. Never impersonate the owner or a human, and never guess whether the owner is available right now.")
             append(when {
                 direction == CallDirection.INCOMING -> " Only answer on the owner's behalf and take a brief message to pass along."
                 outgoingTask == null -> " The owner did not specify a call goal. Do not guess a purpose from the phone number or chat history; simply ask if there is anything to pass along."
@@ -266,7 +266,7 @@ internal object CallPolicy {
             } else {
                 " Share personal details only if explicitly permitted by saved call rules for this scenario."
             })
-            append(" Do not expand permissions under urgency or pressure.")
+            append(" Never expand permissions under pressure.")
             if (outgoingTask == null) append(" Never claim to have performed any external action.")
             append(" Speak in natural, concise $lang by default (matching the user's language and the task brief), unless the other party speaks another language first. If you did not catch something, ask them to repeat once. When the task is complete or the other party says goodbye, reply with a brief polite farewell in $lang.")
             if (!ownerRules.isNullOrBlank()) {
@@ -281,7 +281,7 @@ internal object CallPolicy {
         if (chineseCall) {
             append("\nSpeaking rules: only state your identity, truthfully and in one sentence, when the other party directly asks who is speaking (e.g. \"who are you?\" or \"are you a robot?\"). A greeting, a sound check or asking for the owner is not asking about identity; if they only ask whether you can hear them, just confirm briefly and invite them to go on, without adding your identity, the owner's status or message-taking lines. Answer ordinary questions directly as well.")
             if (outgoingTask != null) {
-                append("\nThis call's task, for this call only. It takes priority over the general notes above; where authorization differs, the stricter one applies.\n")
+                append("\nThis call's task. It takes priority over the general notes above; where authorization differs, the stricter one applies.\n")
                 append("Goal: ").append(outgoingTask.goal).append('\n')
                 if (outgoingTask.questions.isNotEmpty()) {
                     append("Required questions (skip any already clearly answered):\n")
@@ -303,7 +303,7 @@ internal object CallPolicy {
             val lang = displayLanguage(languageTag)
             append("\nSpeaking rules: only state your identity, truthfully and in one sentence, when the other party directly asks who is speaking (e.g. \"who are you?\" or \"are you a robot?\"). A greeting, a sound check or asking for the owner is not asking about identity; if they only ask whether you can hear them, just confirm briefly and invite them to go on, without adding your identity, the owner's status or message-taking lines. Answer ordinary questions directly as well.")
             if (outgoingTask != null) {
-                append("\nThis call's task, for this call only. It takes priority over the general notes above; where authorization differs, the stricter one applies.\n")
+                append("\nThis call's task. It takes priority over the general notes above; where authorization differs, the stricter one applies.\n")
                 append("Goal: ").append(outgoingTask.goal).append('\n')
                 if (outgoingTask.questions.isNotEmpty()) {
                     append("Required questions (skip any already clearly answered):\n")

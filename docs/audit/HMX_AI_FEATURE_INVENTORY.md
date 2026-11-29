@@ -22,7 +22,7 @@ No feature is marked "functional" based only on source presence.
 | Attachments (files, photos, camera) | Implemented | `chat/ui/AttachFiles.kt`, `cap/sandbox/Attachments.kt` | System picker/camera; size limits |
 | Message actions (copy/select/delete) | Implemented | `chat/ui/ChatCopy.kt`, chat UI tests | |
 | Conversation export | Implemented | `export/ExportConversationDialog.kt` | Markdown/JSON export |
-| Persona/role configuration | Implemented | `settings/ui/PersonaScreen.kt`, `core/prompt/persona` | |
+| Persona/role configuration | Implemented | `settings/ui/PersonaScreen.kt`, `core/src/main/kotlin/com/hmx/assistant/core/prompt` | |
 
 ## Models and providers
 

@@ -1,7 +1,7 @@
 ---
 name: skill-authoring
 display: write skills
-description: When the user wants to create, import or modify a skill (a fixed method of doing a type of thing): how to write, how to check for duplicates, how to save
+description: Create, import or modify a skill
 aliases: ["Create skill", "New skill", "Write a skill", "Save skill", "Import skill", "Change skill", "skill"]
 terms: ["skill", "practice", "process", "step", "template", "do this in the future", "save as skill", "import", "rewrite"]
 ---

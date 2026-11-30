@@ -155,7 +155,7 @@ The user manually pauses everything for MAX in Settings › "Pause MAX" until ma
 | `IntentGate` | When a task started from the conversation UI first needs a non-read-only tool, decides whether the user is chatting, seeking information, or trying to get something done; if judged as chatting, re-answers without tools. When it can't decide (call failed, or the reply isn't one of the three words), follows the main model's original decision; judged only once per run (`AgentLoop.assessIntent`) |
 | `StuckAdvice` | Adds advice in tool results when stuck; on the second stuck episode, suggests giving up |
 | `NoticePolicy` | After viewing a screen, decides whether to supply the model with knowledge about the corresponding App/site |
-| `GuideRecommender` | Opening index: picks up to 3 App/site knowledge entries based on the task text, and lists all skills (built-in ones and personal skills in use or on trial); the model reads the full text itself via `skill_read` |
+| `GuideRecommender` | Opening index: picks up to 3 App/site knowledge entries based on the task text, and lists all skills (built-in ones and personal skills in use or on trial); the model reads the full text itself via `skill_read` | <!-- count-ok -->
 | `RouteReplay` | When "do it like last time" is enabled, replays a matching successful route before the first model call (see §9) |
 | `UserExchange` | The three interactions requiring user involvement: follow-up questions, confirmation, and handover |
 

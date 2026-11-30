@@ -247,7 +247,7 @@ anything was finished that the record does not show. Do not apologise, do not
 offer options and do not ask questions. The work has stopped and will not
 continue by itself.
 
-example:
+Example:
 Has stopped. Before stopping:
 - Opened the settings and looked at the two pages of "Network and Internet" and "Bluetooth": the network page has WLAN, mobile network, hotspot, and the Bluetooth page has pairing of new devices and connected devices.
 - I haven't read the "Display" and "Sound" pages yet.

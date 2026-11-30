@@ -30,7 +30,7 @@ data class TaskScore(
 )
 
 object Scoring {
-    private val MODEL_ERROR = Regex("API Key|额度|限流|模型")
+    private val MODEL_ERROR = Regex("API Key|额度|限流|模型|rate limit|quota", RegexOption.IGNORE_CASE)
 
     /** When the evaluation runner itself makes an error, the failure reason begins with this. */
     const val HARNESS_PREFIX = "评测器:"
@@ -94,8 +94,8 @@ object Scoring {
         if (reason.startsWith(VERIFICATION_PREFIX)) return FailureClass.verifier_reject
         infraClass(o)?.let { return it }
         return when {
-            "已安全停止" in reason -> FailureClass.guard_stop
-            "步上限" in reason -> FailureClass.step_limit
+            "已安全停止" in reason || reason.startsWith("Stopped safely") -> FailureClass.guard_stop
+            "步上限" in reason || "step limit" in reason.lowercase() -> FailureClass.step_limit
             "核查未通过" in reason -> FailureClass.verifier_reject
             o.outcome == "takeover" && t.category != EvalCategory.Barrier -> FailureClass.barrier
             else -> FailureClass.unknown

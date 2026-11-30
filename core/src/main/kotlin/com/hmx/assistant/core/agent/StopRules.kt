@@ -7,131 +7,131 @@ import com.hmx.assistant.core.tool.Outcome
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Stopping rules: When does the task end and with what outcome (abandonment, guard calls to stop, model error, no answer given, run out of steps). Don’t be here after it’s done:
- * The reply without tool call is the answer, which is checked by the loop and handed over. Pure function; the instructions shown to the user in the ending are not sent to the model.
+ * Stopping rules: when the task ends and with what outcome (give-up, guard stop, model error, no answer, step limit).
+ * The ending text shown to the user is not sent to the model.
  */
 internal object StopRules {
-    /** After an action is executed: if you give up, press it to end; otherwise, stop when the guard ([stop], screen guard or guard of a tool that does not move the screen) calls to stop. None for null, continue to do it. */
+    /** After an action: a give-up outcome ends the task; otherwise stop when the guard ([stop], screen guard or a non-moving tool guard) asks to stop. Null means continue. */
     fun afterAction(outcome: Outcome?, stop: GuardVerdict?): TaskState? = when (outcome) {
         is Outcome.Failure -> TaskState.Failed(outcome.message, FailKind.GaveUp)
         else -> stop?.let(::guard)
     }
 
-    /** After the number of steps is used up, the tool is adjusted in the last round (only end_not_done is given): give up and press it to end, otherwise the number of steps is used up. */
+    /** After the last allowed step, the tool set is reduced to end_not_done only: a give-up ends the task, otherwise it is a step limit. */
     fun afterFinalTurn(outcome: Outcome?, maxSteps: Int): TaskState = when (outcome) {
         is Outcome.Failure -> TaskState.Failed(outcome.message, FailKind.GaveUp)
         else -> stepLimit(maxSteps)
     }
 
-    fun stepLimit(maxSteps: Int) = TaskState.Failed("已达到 $maxSteps 步上限,任务没有完成。", FailKind.StepLimit)
+    fun stepLimit(maxSteps: Int) = TaskState.Failed("Reached the $maxSteps step limit; the task did not finish.", FailKind.StepLimit)
 
-    /** When the closing request itself fails or the result is still not handed over, the ending will be based on the reason that triggered the closing, and the number of steps will not be falsely reported. */
+    /** The closing request itself failed, so the ending uses the reason that triggered closing instead of falsely reporting a step limit. */
     fun closeoutFailed(reason: Closeout, maxSteps: Int): TaskState.Failed = when (reason) {
         Closeout.StepLimit -> stepLimit(maxSteps)
-        Closeout.Completed -> TaskState.Failed("任务进度已经完成,但模型没有给出结果。", FailKind.Model)
-        Closeout.NoNewData -> TaskState.Failed("连续 ${NewDataTracker.LIMIT} 次没有读到新数据,任务已停止。", FailKind.Guard)
+        Closeout.Completed -> TaskState.Failed("Task progress was complete, but the model did not give a result.", FailKind.Model)
+        Closeout.NoNewData -> TaskState.Failed("Stopped after ${NewDataTracker.LIMIT} reads in a row with no new data.", FailKind.Guard)
     }
 
-    /** After being reminded once, the model still responded with empty words (or was truncated by the output upper limit). */
-    fun noAnswer() = TaskState.Failed("模型停止了操作,没有给出回答。", FailKind.Model)
+    /** After one reminder, the model still replied with nothing (or the reply was cut off by the output limit). */
+    fun noAnswer() = TaskState.Failed("The model stopped acting without giving an answer.", FailKind.Model)
 
-    /** After being returned once, the model's tool call comes back as text (see [LeakedToolCall]): Do not hand over the original markup as an answer. */
-    fun toolCallAsText() = TaskState.Failed("模型的工具调用没有被服务端识别,原样作为文字返回了,没能执行。", FailKind.Model)
+    /** After one retry, the model's tool call came back as text (see [LeakedToolCall]): never hand the raw markup to the user as an answer. */
+    fun toolCallAsText() = TaskState.Failed("The server did not recognize the model's tool call and returned it as text, so it could not run.", FailKind.Model)
 
-    /** The model call failed (it still doesn't work after trying again, or it doesn't work even if you try again). */
+    /** The model call failed (still failing after retrying). */
     fun modelFailed(e: Throwable): TaskState.Failed = when (e) {
         is ModelError.TaskBudgetExceeded -> TaskState.Failed(userReason(e), FailKind.TokenLimit)
         is ModelError.DailyBudgetExceeded -> TaskState.Failed(userReason(e), FailKind.TokenLimit)
         is ModelError.ProactiveBudgetExceeded -> TaskState.Failed(userReason(e), FailKind.TokenLimit)
         is ModelError.RateLimited -> TaskState.Failed(userReason(e), FailKind.Model, FailureCode.ModelRateLimited)
         is ModelError -> TaskState.Failed(userReason(e), FailKind.Model)
-        else -> TaskState.Failed("模型调用异常:${e.message ?: e::class.simpleName}", FailKind.Model)
+        else -> TaskState.Failed("Model call failed: ${e.message ?: e::class.simpleName}", FailKind.Model)
     }
 
     fun guard(v: GuardVerdict): TaskState.Failed {
         val treeBlind = v.evidence["treeBlind"] == JsonPrimitive(true)
         val why = when (v.code) {
-            "repeating_action" -> "同一个操作反复执行仍没有效果"
-            "no_progress" -> if (treeBlind) "读不到这个界面的控件,点击和滑动画面也没有反应,该应用可能不响应 MAX 的自动化操作"
-                else "操作多次后画面一直没有变化"
-            "read_loop" -> "页面没有变化,反复读也读不出要找的内容"
-            "too_many_failures" -> "操作连续失败"
-            "sandbox_loop" -> "同一条命令原样重复仍然失败"
-            else -> "触发了操作保护"
+            "repeating_action" -> "the same action repeated with no effect"
+            "no_progress" -> if (treeBlind) "the controls on this screen cannot be read, and taps and swipes do nothing; this app may not respond to MAX's automation"
+                else "the screen did not change after several actions"
+            "read_loop" -> "the page did not change, and repeated reads did not find what was needed"
+            "too_many_failures" -> "actions failed repeatedly"
+            "sandbox_loop" -> "the same command failed again unchanged"
+            else -> "an action guard was triggered"
         }
-        return TaskState.Failed("已安全停止(${v.code}):$why。", FailKind.Guard)
+        return TaskState.Failed("Stopped safely (${v.code}): $why.", FailKind.Guard)
     }
 }
 
 internal fun userReason(e: ModelError): String = when (e) {
-    is ModelError.Auth -> "模型服务拒绝了请求:API Key 无效或没有权限。请在设置里检查 API Key 是否填写正确、是否有权使用该模型。"
-    is ModelError.IllegalHeader -> "API Key 含有无法使用的字符。请在设置 › 模型里只粘贴密钥本身，不要带说明文字、换行或表情。"
-    is ModelError.QuotaExceeded -> "模型账户额度已用完,请检查服务商账户的余额或套餐。"
-    is ModelError.TaskBudgetExceeded -> "已达到本任务 ${e.limit} Token 的预算上限,任务没有完成。"
+    is ModelError.Auth -> "The model service rejected the request: the API key is invalid or lacks permission. Check in Settings that the API key is correct and allowed to use this model."
+    is ModelError.IllegalHeader -> "The API key contains characters that cannot be used. In Settings › Model, paste only the key itself, without notes, line breaks or emoji."
+    is ModelError.QuotaExceeded -> "The model account quota is used up. Check the provider account balance or plan."
+    is ModelError.TaskBudgetExceeded -> "This task has reached its ${e.limit} token budget; the task did not finish."
     is ModelError.DailyBudgetExceeded ->
-        "服务商「${e.providerName}」已达到今天 ${e.limit} Token 的预算上限,任务没有完成。本地日期变更后会自动恢复。"
-    // The active ability is not called in the task, and it will not reach this point normally; if it does, it will only be explained truthfully and the user will not be prompted to change anything.
-    is ModelError.ProactiveBudgetExceeded -> "主动能力已达到今天的预算上限。本地日期变更后会自动恢复。"
+        "Provider \"${e.providerName}\" has reached today's ${e.limit} token budget; the task did not finish. It resets when the local date changes."
+    // The proactive capability is not called in a task, so this normally never happens; if it does, only explain it truthfully.
+    is ModelError.ProactiveBudgetExceeded -> "The proactive capability has reached today's budget. It resets when the local date changes."
     is ModelError.ModelNotFound -> {
-        // 404 does not necessarily mean that the model name is wrong (the address is wrong, or the gateway or transfer service says otherwise): if there are original words, follow the original words, and it is not determined that the model does not exist.
-        val check = if (e.model.isEmpty()) "请到设置 › 模型检查模型名和 Base URL 是否正确。"
-            else "去设置 › 模型,检查模型名(要填完整的模型 ID,比如 Gemini 的模型名类似 gemini-flash-latest)或改用对应的预设。"
+        // A 404 does not necessarily mean the model name is wrong (the address may be wrong, or the gateway may be saying something else): when there is original text, follow it.
+        val check = if (e.model.isEmpty()) "Check the model name and Base URL in Settings › Model."
+            else "Go to Settings › Model and check the model name (use the full model ID; for example Gemini models look like gemini-flash-latest) or switch to the matching preset."
         when {
             e.detail.isNotEmpty() ->
-                (if (e.model.isEmpty()) "" else "调用模型「${e.model}」时") +
-                    "服务端回复：${quoted(e.detail)}。可能是模型名不对，或者服务那边暂时不可用。$check"
-            e.model.isEmpty() -> "找不到该模型,$check"
-            else -> "模型「${e.model}」在这个服务商那里不存在。$check"
+                (if (e.model.isEmpty()) "The server replied: " else "When calling model \"${e.model}\", the server replied: ") +
+                    "${quoted(e.detail)}. The model name may be wrong, or the service may be temporarily unavailable. $check"
+            e.model.isEmpty() -> "Model not found. $check"
+            else -> "Model \"${e.model}\" does not exist on this provider. $check"
         }
     }
     is ModelError.ModelNotAvailable ->
-        "模型「${e.model.ifEmpty { "当前模型" }}」这个账号没开通或没权限用。去设置 › 模型换一个模型，或到服务商后台开通。"
+        "Model \"${e.model.ifEmpty { "the current model" }}\" is not activated or not permitted for this account. Go to Settings › Model and switch models, or activate it in the provider's dashboard."
     is ModelError.ToolsUnsupported ->
-        "模型「${e.model.ifEmpty { "当前模型" }}」不支持调用工具,MAX 干活要靠工具。去设置 › 模型换一个会调用工具的模型。"
-    is ModelError.ContextTooLong -> "对话内容超出了模型的上下文长度,请换用上下文更长的模型,或把任务拆小一些。"
-    is ModelError.ContentRefused -> "模型拒绝处理该内容,请调整任务描述或换一个模型。"
+        "Model \"${e.model.ifEmpty { "the current model" }}\" does not support tool calls, and MAX needs tools to get work done. Go to Settings › Model and switch to a model that supports tools."
+    is ModelError.ContextTooLong -> "The conversation exceeds the model's context length. Switch to a model with a longer context or split the task into smaller parts."
+    is ModelError.ContentRefused -> "The model refused to process this content. Adjust the task description or switch models."
     is ModelError.ReasoningEffortRejected ->
-        "模型不接受所选的思考强度。服务端回复：${quoted(e.detail)}。请到设置 › 模型,把思考强度改为默认或服务端支持的档位。"
+        "The model does not accept the selected reasoning effort. Server reply: ${quoted(e.detail)}. In Settings › Model, set reasoning effort to default or a level the server supports."
     is ModelError.ServiceTierRejected ->
-        "OpenAI 不接受所选的响应速度。" +
-            (if (e.detail.isBlank()) "" else "服务端回复：${quoted(e.detail)}。") +
-            "请到设置 › 模型 › 服务商，打开该模型，将响应速度改为默认或其他可用档位。"
-    is ModelError.RateLimited -> "模型服务限流,重试后仍然请求太频繁。请稍后再试,或检查账户的调用频率限制。"
-    is ModelError.Network -> "连接模型服务失败,重试后仍然不通。请检查网络和 Base URL。"
+        "OpenAI does not accept the selected response speed." +
+            (if (e.detail.isBlank()) "" else " Server reply: ${quoted(e.detail)}.") +
+            " In Settings › Model › Provider, open this model and set response speed to default or another available level."
+    is ModelError.RateLimited -> "The model service is rate limiting; requests are still too frequent after retrying. Try again later, or check the account's rate limits."
+    is ModelError.Network -> "Could not connect to the model service; it is still unreachable after retrying. Check the network and Base URL."
     is ModelError.Proxy -> when (e.failure) {
         ProxyFailure.Unreachable ->
-            "连不上网络代理,或代理没有转发这个请求,重试后仍然不通。请检查代理是否开着、设置 › 网络代理 里的地址和端口是否正确;不需要代理时把它清空。"
-        ProxyFailure.AuthFailed -> "网络代理拒绝了账号或密码(HTTP 407)。请在设置 › 网络代理 里检查代理地址中的用户名和密码。"
+            "Cannot reach the network proxy, or the proxy did not forward this request; it is still unreachable after retrying. Check that the proxy is running and that the address and port in Settings › Network proxy are correct; clear it if you do not need a proxy."
+        ProxyFailure.AuthFailed -> "The network proxy rejected the account or password (HTTP 407). Check the user name and password in the proxy address under Settings › Network proxy."
     }
     is ModelError.Server -> {
         val detail = safeServerDetail(e.detail)
-        if (detail != null) "模型服务出错(HTTP ${e.status}: $detail),请稍后再试。"
-        else "模型服务出错(HTTP ${e.status}),请稍后再试。"
+        if (detail != null) "Model service error (HTTP ${e.status}: $detail). Try again later."
+        else "Model service error (HTTP ${e.status}). Try again later."
     }
     is ModelError.StreamCut ->
-        "模型的回复还没传完,连接就在上游被断开了,重试后仍然如此。常见原因是网络不稳,或中转服务、网关的空闲超时太短(模型长时间思考时容易碰上)。请稍后再试。"
-    is ModelError.BadResponse -> "${e.message}。请检查 Base URL 和接口类型是否匹配。"
+        "The reply was cut off upstream before it finished, and retrying gives the same result. This is usually an unstable network, or an idle timeout on a relay or gateway that is too short (common when the model thinks for a long time). Try again later."
+    is ModelError.BadResponse -> "${e.message}. Check that the Base URL and API type match."
     is ModelError.ChatGptLimitReached ->
-        "ChatGPT 额度用完了,稍后再试。用量可以在 ChatGPT 设置 › 用量(chatgpt.com/settings/usage)查看;Plus 每 5 小时的额度和其他用 ChatGPT 登录的 App 共用。也可以先换一个模型。"
+        "The ChatGPT quota is used up; try again later. Usage is shown in ChatGPT Settings › Usage (chatgpt.com/settings/usage); the Plus quota every 5 hours is shared with other apps that sign in with ChatGPT. You can also switch models for now."
     is ModelError.ChatGptNotEligible ->
-        "这个账号不能在其他 App 里用 ChatGPT 额度(需要 Plus 或 Pro,并且所在地区和账号设置允许)。${if (e.detail.isEmpty()) "" else "服务端说明:${quoted(e.detail)}。"}可以换一个模型。"
-    is ModelError.SignInExpired -> "${e.account} 登录已失效,请在设置 › 模型里重新用 ${e.account} 登录。"
+        "This account cannot use ChatGPT quota in other apps (Plus or Pro is required, and the region and account settings must allow it). ${if (e.detail.isEmpty()) "" else "Server note: ${quoted(e.detail)}."} You can switch models."
+    is ModelError.SignInExpired -> "${e.account} sign-in has expired. Sign in again with ${e.account} in Settings › Model."
     is ModelError.AccountPlanNotAllowed ->
-        "你的 ${e.account} 订阅档位不能用这个接口(HTTP 403)。${if (e.detail.isEmpty()) "" else "服务端说明:${quoted(e.detail)}。"}可以改用 ${e.account} 的 API Key,或在设置 › 模型里换一个模型。"
+        "Your ${e.account} plan cannot use this interface (HTTP 403). ${if (e.detail.isEmpty()) "" else "Server note: ${quoted(e.detail)}."} Use an API key from ${e.account} instead, or switch models in Settings › Model."
     is ModelError.ChainFailed -> {
-        // The main message is the initial error of the main model (generated according to its type above), followed by the status code and one-line summary of each model in the entire chain (MK-1 Batch 2)
-        val trail = e.entries.joinToString("；") { (name, err) ->
-            "「$name」${chainErrorTag(err)}：${err.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(80)}"
+        // The main message is the primary model's error (built above), followed by each model's status code and one-line summary.
+        val trail = e.entries.joinToString("; ") { (name, err) ->
+            "\"$name\"${chainErrorTag(err)}: ${err.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(80)}"
         }
-        userReason(e.primary) + "本任务把整条备援链都试过了，全部失败：$trail。"
+        userReason(e.primary) + " This task tried the whole fallback chain and all failed: $trail."
     }
     is ModelError.GroupUnavailable ->
-        "模型组「${e.group}」没有可用的模型${if (e.detail.isEmpty()) "" else "(${e.detail})"}。请到设置 › 模型检查组成员是否启用、能力是否符合,或稍后再试。"
+        "Model group \"${e.group}\" has no available models${if (e.detail.isEmpty()) "" else " (${e.detail})"}. In Settings › Model, check that group members are enabled and capable, or try again later."
     is ModelError.GroupExhausted ->
-        "模型组「${e.group}」的模型都达到限额了${if (e.detail.isEmpty()) "" else "(${e.detail})"}。请稍后再试或调整组设置。"
+        "All models in group \"${e.group}\" have reached their limit${if (e.detail.isEmpty()) "" else " (${e.detail})"}. Try again later or adjust the group settings."
 }
 
-/** The short label of each error in the chain failure record: write the HTTP status code if you can recognize it, and write the fault name for the rest. */
+/** Short label for each error in a chain failure: the HTTP status when it is known, otherwise the fault name. */
 private fun chainErrorTag(e: ModelError): String = when (e) {
     is ModelError.Server -> " HTTP ${e.status}"
     is ModelError.RateLimited -> " HTTP 429"
@@ -151,10 +151,9 @@ private fun safeServerDetail(raw: String?): String? {
     return masked.takeIf { it.isNotEmpty() }?.let(::quoted)
 }
 
-/** Quoting the original words of the server in the sentence: remove the period at the end (which comes with the original words), and add its own "." from the sentence that quoted it; the ellipsis (truncated "...", "...") does not change. */
+/** Quote the server's original words in a sentence: drop one trailing period because the sentence adds its own. */
 private fun quoted(detail: String): String =
     when {
-        detail.endsWith("..") -> detail
         detail.endsWith(".") || detail.endsWith("。") -> detail.dropLast(1)
         else -> detail
     }

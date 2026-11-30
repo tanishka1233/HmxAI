@@ -839,10 +839,10 @@ class AgentLoop(
         /** Normal tasks do not have a fixed step cutoff; explicit step budgets are only used for evaluation and for subtasks with specified upper bounds. */
         const val UNLIMITED_STEPS = Int.MAX_VALUE
         /** Instructions for this step on the interface during verification. */
-        const val VERIFYING_NOTE = "正在核实结果"
+        const val VERIFYING_NOTE = "Verifying result"
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
         /** In the answer, there are several points that are still not correct after returning once. The ending description starts like this (press [TaskState.Succeeded.unconfirmed] on the interface to mark them one by one). */
-        const val UNCONFIRMED_NOTE = "未确认:"
+        const val UNCONFIRMED_NOTE = "Unconfirmed: "
         /** hand_to_user The reason given to the user for payment; payment is irreversible, please check the answer separately. */
         internal const val PAYMENT = "payment"
         /** Source tag for reminders to work on items one by one. */
@@ -876,7 +876,7 @@ class AgentLoop(
         is TaskState.Succeeded -> RunEvent.TaskEnded(now(), if (end.doubtful) "unverified" else "succeeded", Redactor.text(end.answer))
         is TaskState.Failed -> RunEvent.TaskEnded(now(), "failed", Redactor.text(end.reason), end.kind.name.lowercase())
         TaskState.Cancelled -> RunEvent.TaskEnded(now(), "cancelled", "已取消")
-        else -> RunEvent.TaskEnded(now(), "error", "任务异常中断")
+        else -> RunEvent.TaskEnded(now(), "error", "Task interrupted unexpectedly")
     }
 
     internal fun waitingEvent(s: TaskState): RunEvent.State = when (s) {

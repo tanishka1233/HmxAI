@@ -30,7 +30,7 @@ CATALOG_FILE = REPO_ROOT / "app" / "src" / "main" / "assets" / "voice-models" / 
 DEFAULT_CACHE = Path.home() / ".cache" / "mika-voice-models"
 
 SCHEMA = 1
-GITHUB_REPO = "tanishka1233/HmxAI"
+GITHUB_REPO = "wangzan101/Mika"
 RELEASE_TAG = "voice-models-v1"
 RELEASE_URL = f"https://github.com/{GITHUB_REPO}/releases/download/{RELEASE_TAG}/"
 TAG_PATTERN = re.compile(r"voice-models-v[0-9]+")

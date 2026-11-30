@@ -48,7 +48,7 @@ class MemoryViewModelTest {
     @Test fun inferredMemoryShowsItWasMaxsConclusion() = runTest {
         store.add(MemoryKind.fact, "用户常在张江路一带活动", emptyList(), said.copy(type = com.hmx.assistant.core.learn.memory.MemoryContext.INFERRED, quote = "你自己总结几条写进记忆")).getOrThrow()
         val vm = vm()
-        assertEquals("Mika 在 10 月 23 日按你的要求归纳:『你自己总结几条写进记忆』", vm.ui.value.rows.first { it.content == "用户常在张江路一带活动" }.source)
+        assertEquals("MAX 在 10 月 23 日按你的要求归纳:『你自己总结几条写进记忆』", vm.ui.value.rows.first { it.content == "用户常在张江路一带活动" }.source)
         // The switch is off by default and can be saved after being turned on.
         assertFalse(vm.ui.value.switches.inferMemories)
         vm.setSwitches { it.copy(inferMemories = true) }
@@ -163,7 +163,7 @@ class MemoryViewModelTest {
         assertEquals("这类信息我不会记", vm.ui.value.message)
         vm.dismissMessage()
         vm.approveSkill("d1", fullMd("meeting-notes", "用 `missing_tool` 打开")); runCurrent()
-        assertEquals("里面提到了 Mika 没有的工具", vm.ui.value.message)
+        assertEquals("里面提到了 MAX 没有的工具", vm.ui.value.message)
         assertEquals(1, vm.ui.value.skills.drafts.size)
         vm.approveSkill("d1", fullMd("renamed", "1. 用 `phone_tap` 点搜索框")); runCurrent()
         assertTrue(vm.ui.value.skills.drafts.isEmpty())
@@ -232,7 +232,7 @@ class MemoryViewModelTest {
         skills.putPending("d2", imported.copy(name = "learned", markdown = fullMd("learned", "用 `missing_tool` 打开"), learnedFrom = "r1", source = null))
         val vm = skillsVm(skills)
         vm.approveSkill("d1"); runCurrent()
-        assertEquals("里面提到了 Mika 没有的工具", vm.ui.value.message)
+        assertEquals("里面提到了 MAX 没有的工具", vm.ui.value.message)
         assertTrue(skills.get("meeting-notes") == null)
         // When drafting the self-study draft, I have already checked it according to the tool that was run at that time. If there are no changes, I will accept it as usual.
         vm.approveSkill("d2"); runCurrent()

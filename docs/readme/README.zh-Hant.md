@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 4dc4add5f2b9 -->
+<!-- translated-from: README.md @ 19d015b7e77d -->
 <div align="center">
 
 <img src="../media/logo.png" alt="MAX" width="88" />

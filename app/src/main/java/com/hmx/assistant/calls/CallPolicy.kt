@@ -165,10 +165,10 @@ internal object CallPolicy {
 
     private const val IDENTITY_GREETING = "Hello, I'm MAX, an AI phone assistant."
     // Kept verbatim: stored greetings from older installs use the upstream name.
-    private const val LEGACY_IDENTITY_GREETING = "您好，我是 MAX 的 AI 电话助手。"
+    private const val LEGACY_IDENTITY_GREETING = "您好，我是 Mika 的 AI 电话助手。"
     private const val LEGACY_INCOMING_GREETING = "请问有什么需要我转告？"
     private const val LEGACY_TASK_GREETING = "请问现在方便通话吗？"
-    private const val LEGACY_DEFAULT_GREETING = "您好，我是 MAX AI 电话助手。" + LEGACY_INCOMING_GREETING
+    private const val LEGACY_DEFAULT_GREETING = "您好，我是 Mika AI 电话助手。" + LEGACY_INCOMING_GREETING
     private const val INCOMING_GREETING = "Is there anything you'd like me to pass along?"
     const val DEFAULT_GREETING = IDENTITY_GREETING + INCOMING_GREETING
     const val TASK_GREETING = IDENTITY_GREETING + "Is now a good time to talk?"

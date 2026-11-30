@@ -179,7 +179,7 @@ class PersonaStoreTest {
         assertEquals("Kaguya", s.active()?.nickname)
         // Clearing it is the default MAX; everything else in this set is also the default, so nothing needs to be changed.
         val cleared = s.editActive("x") { it.copy(nickname = "") }.getOrThrow()
-        assertEquals("Mika", cleared.assistant)
+        assertEquals("MAX", cleared.assistant)
         assertTrue(cleared.changesNothing)
     }
 
@@ -190,7 +190,7 @@ class PersonaStoreTest {
         s.editActive("我的风格") { it.copy(nickname = " Mika ") }.getOrThrow()
         assertTrue(s.personas.value.isEmpty())
         File(dir, "personas.json").writeText("""{"version":1,"personas":[{"id":"a","name":"A","prompt":"x"}]}""")
-        assertEquals("Mika", store(dir).get("a")?.assistant)
+        assertEquals("MAX", store(dir).get("a")?.assistant)
     }
 
     /** The newly created set is in use directly; renaming only changes the name; the copied name is given by the interface and is not in use. */

@@ -46,24 +46,24 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** 聊天页接前台要的三样东西,由 app 装配,测试换成假的。 */
+/** The chat page requires three things from the front desk, which are assembled from app and replaced with fake ones for testing. */
 class DeskChatDeps(
-    /** 这条会话常驻的前台;第一次要时会读会话记录,在 io 上调。 */
+    /** The foreground where this session resides; the session record will be read when requested for the first time, raised at io. */
     val desk: (conversationId: String) -> FrontDesk,
-    /** 聊天页用的前台工具执行器;[DeskWords] 由聊天页给(核对这段确实是用户在这条会话里打过的,交出所在的整句)。 */
+    /** The front-end tool executor used by the chat page; [DeskWords] is given by the chat page (check that this paragraph is indeed typed by the user in this conversation, and hand over the entire sentence). */
     val executor: (conversationId: String, words: DeskWords) -> DeskToolExecutor,
     /**
-     * 按此刻设置里的模型新造一个这条会话的文字前台;没配模型时为 null(发出去拦下,引导去模型设置)。
-     * 每一轮(回话、汇报)都新造一个,所以设置里换了模型,下一句就用新的。
+     * Create a new text frontend for this session based on the model in the current settings; when there is no model configured, it is null (send it to stop and guide you to the model settings).
+     * A new one is created for each round (reply, report), so if the model is changed in the settings, the new one will be used in the next sentence.
      */
     val brain: (conversationId: String, mainOverride: ModelChoice?) -> DeskBrain?,
-    /** 给还没有标题、也还没存过一轮的会话按第一句话起标题(见 [com.hmx.assistant.chat.ConversationTitler.ensure])。 */
+    /** Title the first sentence of a conversation that does not have a title and has not yet been saved for a round (see [com.hmx.assistant.chat.ConversationTitler.ensure]). */
     val title: suspend (conversationId: String, first: String) -> Unit = { _, _ -> },
 )
 
 /**
- * 聊天页和前台之间的一层,跟着屏上的会话:收这条会话的任务板(卡片和「在办」条看它);
- * 页面开着时接上这条会话的前台,后台的汇报由这里说;页面不在时不接,汇报交给兜底(写回会话、发通知),这里不另做节流。
+ * The layer between the chat page and the front desk, following the conversation on the screen: the task board that collects this conversation (see it for cards and the "Doing" bar);
+ * When the page is open, the frontend of this session is connected, and the backend report is handled here; when the page is not available, it is not connected, and the report is left to Doudi (write back to the session, send notification), and no additional throttling is done here.
  */
 internal class ChatDesk(private val vm: ChatViewModel, private val session: ChatSession, private val deps: DeskChatDeps) {
     private val _ui = session._ui
@@ -71,40 +71,40 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
     private val shown = MutableStateFlow(false)
     private val children = ConcurrentHashMap<String, Boolean>()
 
-    /** 聊天页在不在屏上(界面按生命周期报);默认不在,汇报都交给兜底。 */
+    /** Whether the chat page is on the screen or not (the interface is reported according to the life cycle); if it is not present by default, the report will be left to the bottom. */
     fun pageShown(value: Boolean) {
         shown.value = value
     }
 
-    /** 页面开着,而且屏上就是这条会话。 */
+    /** The page is open, and the conversation is on the screen. */
     fun showing(conversationId: String) = shown.value && _ui.value.conversationId == conversationId
 
     /**
-     * 这条会话由前台接。前台派出去的子任务的对话([com.hmx.assistant.chat.ConversationStore.deskParent])不另起前台:
-     * 在那里打的字照旧直接对它的任务说(在跑时插话、等回答时回答、空着时开新的一件)。还没有编号的新对话由前台接。
-     * 是不是子对话在派出时就定了,记一次。
+     * This session is picked up by the front desk. The dialogue of the subtask sent by the front desk ([com.hmx.assistant.chat.ConversationStore.deskParent]) does not start a new front desk:
+     * The words typed there still speak directly to its task (interject while running, answer while waiting for an answer, open a new one when empty). New conversations that have not yet been numbered will be picked up by the front desk.
+     * Whether the sub-dialogue is determined when dispatched is recorded once.
      */
     fun handles(conversationId: String?): Boolean =
         conversationId == null || !children.getOrPut(conversationId) { vm.store.deskParent(conversationId) != null }
 
-    /** 这条会话的前台入口;同一条会话一直是同一个(它记着这条会话的前台说过的话)。 */
+    /** The front-end entry of this conversation; it is always the same for the same conversation (it remembers what the front-end of this conversation said). */
     fun line(conversationId: String): DeskChatOps = synchronized(lines) {
         lines.getOrPut(conversationId) { DeskChatOps(conversationId, vm, session, deps, this) }
     }
 
-    /** 问题卡上点了一个选项:原话直接回给屏上这条会话派出的任务 [taskId],不经前台模型。 */
+    /** There is an option clicked on the question card: the original words are directly returned to the task [taskId] dispatched by this session on the screen, without going through the front-end model. */
     fun answer(taskId: String, words: String) {
         val id = _ui.value.conversationId ?: return
         vm.scope.launch(vm.io) { deps.desk(id).answer(taskId, words) }
     }
 
-    /** 进度条或问题卡上点了停止:停下屏上这条会话派出的任务 [taskId]。 */
+    /** Click Stop on the progress bar or question card: Stop the task [taskId] sent by this session on the screen. */
     fun cancel(taskId: String) {
         val id = _ui.value.conversationId ?: return
         vm.scope.launch(vm.io) { deps.desk(id).cancel(taskId) }
     }
 
-    /** 输入框的停止键:停下屏上这条会话里前台还没回完的话,和它派出去、还在跑的每一件。 */
+    /** The stop key of the input box: Stops everything on the screen that the front desk sent out and is still running if the front desk has not finished replying to this session. */
     fun stopAll() {
         val id = _ui.value.conversationId ?: return
         line(id).stopReplies()
@@ -117,20 +117,20 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
                 .distinctUntilChanged()
                 .collectLatest { (id, s) -> if (id != null) follow(id, s) }
         }
-        // 会话删掉了:它的前台入口一并丢掉(前台本身由前台登记处收掉,后台任务不碰)
+        // The session is deleted: its front desk entry is also lost (the front desk itself is taken over by the front desk registration office, and background tasks are not touched)
         vm.scope.launch { vm.store.deletions.collect { id -> synchronized(lines) { lines.remove(id) }; children.remove(id) } }
     }
 
     private suspend fun follow(id: String, attach: Boolean) = coroutineScope {
-        // 子任务的对话不造前台,也不接上
+        // The dialogue of the subtask does not create a foreground and is not connected.
         if (!withContext(vm.io) { handles(id) }) return@coroutineScope
         val desk = withContext(vm.io) { deps.desk(id) }
         val surface = line(id)
         var handle: AutoCloseable? = null
         try {
-            // 页面开着才接上前台;别的入口(比如通话)正接着时不抢,它断开、空出来了再接回
+            // The front desk is connected only when the page is open; when other entrances (such as calls) are connected, do not grab it. It will be disconnected and vacated before being connected again.
             if (attach) launch { desk.attached.collect { if (it == null) handle = desk.attach(surface) } }
-            // 和界面状态一起看:换对话重建界面时任务板清空了,编号没变也要补回去
+            // Look at it together with the interface status: when changing the dialogue and rebuilding the interface, the task board was cleared, and the number has not changed and needs to be restored.
             combine(desk.active, _ui) { views, _ -> views }.collect { views ->
                 _ui.update { if (it.conversationId == id && it.deskTasks != views) it.copy(deskTasks = views) else it }
             }
@@ -141,17 +141,17 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
 }
 
 /**
- * 聊天页里一条会话的前台:用户打的字交给这条会话的文字前台,它的回话一段一段流进那一问一答([Exchange.deskReply]),
- * 派出的任务挂成同一轮下面的卡片([Exchange.deskTasks]);每一轮存成 `status = desk` 的一轮,带这一轮派出的任务。
- * 后台有该说的变化、页面正开着这条会话时,由前台说一句,存成一行 `desk_report`;页面不在时返回 false,交给兜底。
+ * The frontend of a conversation in the chat page: the user's typing is given to the text frontend of this conversation, and its replies flow into the question and answer section by section ([Exchange.deskReply]),
+ * The tasks dispatched are hung as cards under the same round ([Exchange.deskTasks]); each round is saved as a round of `status = desk`, with the tasks dispatched in this round.
+ * When there are changes that should be mentioned in the background and this session is open on the page, the front desk will say something and save it as a line `desk_report`; when the page is not there, it will return to false and leave it to the owner.
  *
- * 回话和汇报一条一条来(前一句回完才回下一句):前台还在回的时候输入框照样能发,发出去的排在后面,派单不会因为抢话丢掉。
- * 前台交给后台的原话要核对:是用户在这条会话里说过的话(这一句或之前的,整句或其中一段)才认,交给后台的是那一整句;
- * 取消只认用户正在回的这一句。汇报的一轮不是用户开的口,前台的工具一概不认原话(只能把事说给用户听)。
+ * Replies and reports come one by one (reply to the next sentence only after replying to the previous sentence): the input box can still be sent while the front desk is still replying, and the sent one will be queued at the back, and the dispatch order will not be lost due to rush for the call.
+ * The original words handed over to the backend by the front desk need to be checked: only the words the user said in this conversation (this sentence or the previous one, the whole sentence or a paragraph) are recognized, and it is the whole sentence that is handed over to the backend;
+ * Cancel to only recognize the sentence that the user is replying to. The round of reporting was not initiated by the user, and the tools at the front desk did not recognize the original words (they could only tell the user what was said).
  *
- * 前台跟着会话走:每一轮都按此刻的模型新造前台,用这条会话存下的轮次垫上(和通话打开时同一条路),
- * 所以通话里写进来的轮次、页面不在时兜底写下的汇报、设置里换的模型,下一句都已经算上;通话里说过的话也认作用户的原话。
- * 带附件的一句不经前台模型,直接派成一件新任务([sendFiles])。
+ * The front desk follows the session: every round, a new front desk is created according to the current model, and the round saved by this session is used as a pad (the same path as when the call is opened).
+ * Therefore, the turn written in during the call, the report written down when the page was not available, and the model changed in the settings are all included in the next sentence; words spoken during the call are also recognized as the user's original words.
+ * A sentence with an attachment is directly dispatched as a new task ([sendFiles]) without going through the front-end model.
  */
 internal class DeskChatOps(
     private val conversationId: String,
@@ -164,21 +164,21 @@ internal class DeskChatOps(
     private val turns = Mutex()
     private var executor: DeskToolExecutor? = null
 
-    /** 汇报一轮用的执行器:不认任何原话(见 [DeskWords.None])。 */
+    /** The executor used to report a round: does not recognize any original words (see [DeskWords.None]). */
     private var reportExecutor: DeskToolExecutor? = null
 
-    /** 这条会话里用户说过的话:存下的(每一轮前重读,包括通话里说的)和这次打开后发的。 */
+    /** What the user said in this conversation: saved (reread before each round, including what was said during the call) and posted after opening this time. */
     private val said = CopyOnWriteArrayList<String>()
 
-    /** 前台正在回的这一句(用户自己说的部分);不在回话时为 null。取消只认它。 */
+    /** The sentence that the front desk is replying to (the part spoken by the user); when not replying, it is null. Cancel just acknowledge it. */
     @Volatile private var current: String? = null
 
-    /** 还没回完的话(含汇报、排队回复)和附件派发;输入框的停止键一起停掉。 */
+    /** If the reply has not been completed (including reporting and queuing replies), the distribution of attachments will be stopped together with the stop button of the input box. */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
 
     private class Stopped : CancellationException("Chat stopped")
 
-    /** 停下这条会话的前台工作,不取消常驻前台的汇报投递循环。 */
+    /** Stop the front-end work of this session and do not cancel the report delivery loop of the permanent front-end. */
     fun stopReplies() { replies.toList().forEach { it.cancel(Stopped()) } }
 
     private fun <T : Job> tracked(job: T): T = job.also {
@@ -186,13 +186,13 @@ internal class DeskChatOps(
         job.invokeOnCompletion { replies -= job }
     }
 
-    /** 附件还在导入当前会话、尚未派给子任务时也属于这次发送。 */
+    /** When the attachment is still imported into the current session and has not yet been assigned to a subtask, it also belongs to this sending. */
     fun trackAttachmentImport(job: Job) { tracked(job) }
 
-    /** 起标题这件事这条入口做过没有。 */
+    /** Has this entry ever done this before? */
     @Volatile private var named = false
 
-    /** 聊天页给执行器的原话核对:落在用户说过的哪一句里(先看正在回的这一句,再从近往远),交出那一整句。 */
+    /** The chat page checks the original words of the executor: which sentence it falls in (look at the sentence that is being replied to first, and then from the nearest to the farthest), and hand over the entire sentence. */
     private val words = object : DeskWords {
         override fun said(fragment: String): String? {
             val w = fragment.trim().ifEmpty { return null }
@@ -207,8 +207,8 @@ internal class DeskChatOps(
     }
 
     /**
-     * 把 [text](已带上引用)交给前台:马上加一行用户气泡和「在想」,回话在后台流进来。
-     * 没配模型时不发,界面上拦下并引导去模型设置,返回 false。
+     * Hand [text](已带上引用) to the front desk: immediately add a line of user bubbles and "thinking", and the reply will flow in in the background.
+     * If there is no model configured, it will not be sent. The interface will stop it and guide you to model settings, and return false.
      */
     fun send(text: String): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
@@ -228,12 +228,12 @@ internal class DeskChatOps(
         }
         val job = vm.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val replyContext = currentCoroutineContext()
-            // 先按发送顺序排上队;停止只取消回话,不取消等待落库的位置。
+            // First queue up according to the sending order; stop only cancels the reply, but does not cancel the waiting position.
             withContext(NonCancellable) {
                 turns.withLock {
                     var answering = false
                     try {
-                        // 模型仍在原来的可取消上下文里运行。
+                        // The model still runs in its original cancelable context.
                         withContext(replyContext) {
                             answering = true
                             answer(brain, text, runId, startedAt)
@@ -250,16 +250,16 @@ internal class DeskChatOps(
         replies += job
         job.invokeOnCompletion { cause ->
             replies -= job
-            // 停在排队里、还没开始回的一句:这一轮也收尾,不一直转圈
+            // I stopped in the queue and haven’t started to reply: This round is also over, don’t keep spinning in circles
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
         }
         return true
     }
 
     /**
-     * 带着附件发来的一句:[goal] 是 [text] 加上文件行,文件已在这条会话的工作区里(气泡和「重新问」看的是这里)。
-     * 不经前台模型(前台的工具不收文件),直接派成一件新的后台任务:文件复制进它的子会话,卡片挂在这一轮下面。
-     * 有没有任务在跑都一样,输入框不因此变忙。[title] 是卡片上的标题。
+     * The sentence sent with the attachment: [goal] is [text] plus the file line, the file is already in the workspace of this session (the bubble and "Request" are here).
+     * Without going through the front-end model (the front-end tool does not accept files), it is directly dispatched to a new background task: the file is copied into its sub-session, and the card is hung under this round.
+     * It doesn't matter whether there is a task running or not, the input box will not become busy because of this. [title] is the title on the card.
      */
     fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String) {
         val typed = remember(text)
@@ -272,7 +272,7 @@ internal class DeskChatOps(
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
         }
-        // 发送返回前就进入 finally 的保护范围,紧接着点停止也会保存用户这一句。
+        // Before sending and returning, it enters the protection range of finally, and then clicking stop will also save the user's sentence.
         tracked(vm.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var tasks = emptyList<String>()
             var failure: String? = null
@@ -292,7 +292,7 @@ internal class DeskChatOps(
             } finally {
                 withContext(NonCancellable) {
                     update(runId) { it.copy(deskTasks = tasks, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done("", null)) }
-                    // 停止附件准备也要收尾;已经派出的任务编号不能因等待回话锁而丢掉。
+                    // The attachment preparation must also be completed; the task number that has been dispatched cannot be lost due to waiting for the reply lock.
                     turns.withLock { persist(Turn(goal, "", DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks)) }
                 }
             }
@@ -300,8 +300,8 @@ internal class DeskChatOps(
     }
 
     /**
-     * 把这条会话工作区里的文件复制进子会话 [child] 的工作区;有一个没复制成就整件不派(返回 null)。
-     * 这批文件导入时已按单个文件的上限收下,总量至少给到它们导入时大小的合计;合计不到默认总量时,剩下的额度照旧用来复制其余历史附件。
+     * Copy the files in the workspace of this session into the workspace of the sub-session [child]; if one file is not copied, the entire file will not be sent (returns to null).
+     * This batch of files has been imported according to the upper limit of a single file, and the total amount is at least the total size when they are imported; when the total is less than the default total, the remaining quota is still used to copy other historical attachments.
      */
     private suspend fun copyFiles(child: String, files: List<Pair<String, Long>>): List<Pair<String, Long>>? {
         val workspace = vm.branchWorkspace ?: return null
@@ -312,23 +312,23 @@ internal class DeskChatOps(
     }
 
     /**
-     * 页面开着这条会话时说一句汇报。开始、排队、进度在进度条里实时看得到,要你处理在对话里有问题卡,都不另说一句;
-     * 办好了把后台的完整结果原文写成一行汇报,不经前台模型转述;没办成由前台说(原因和下一步),写成一行汇报。
-     * 页面不在、没配模型、前台什么也没说时返回 false(交给兜底);前台说失败时去掉这一行、抛出,也交给兜底。
-     * 停止键只停前台说的那一句:说出一部分的写下,一个字没说的交给兜底;办好了的结果原文不经模型,不随停止取消。
+     * Say a report while this conversation is open on the page. Start, queue, and progress can be seen in real time in the progress bar. If you need to deal with problem cards in the conversation, you don't have to say anything else;
+     * If it is done, the complete result of the backend will be written as a one-line report without being relayed by the front-end model; if it is not done, the front-end will tell you (the reason and next step) and write a one-line report.
+     * If the page is not there, there is no model, and the front desk says nothing, it returns false (leave it to Doudi); when the front desk says it failed, remove this line and throw it, and leave it to Doudi.
+     * The stop button only stops the sentence that the front desk said: write down part of what is said, and leave the unsaid word to the bottom; the original text of the finished result will not be modeled and will not be canceled with the stop.
      */
     override suspend fun deliver(report: DeskReport): Boolean {
         if (!page.showing(conversationId)) return false
         when (val event = report.event) {
             is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress,
             is DeskEvent.NeedsAnswer, is DeskEvent.NeedsAction -> return true
-            // 等回话锁时被停掉会让结果既不进对话也不交兜底,所以不进 [replies]
+            // Being stopped while waiting for the reply lock will cause the result to neither enter the dialogue nor reveal the truth, so it will not enter [replies]
             is DeskEvent.Succeeded -> return turns.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
             else -> Unit
         }
         return supervisorScope {
             var kept = false
-            // 单条汇报独立取消,不能把 FrontDesk 常驻的投递协程也停掉。
+            // A single report can be canceled independently, and the FrontDesk resident delivery coroutine cannot be stopped as well.
             val reply = tracked(async(start = CoroutineStart.LAZY) { notice(report) { kept = true } })
             try {
                 reply.await()
@@ -339,7 +339,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 没办成、取消了由前台说一句;停止时说出一部分就写下并调 [kept]。 */
+    /** If it's not done or cancelled, let the front desk say something; when you stop, say part of it and write it down and adjust [kept]. */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
         return turns.withLock {
@@ -387,7 +387,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 办好了的结果原文写成一行汇报(页面换走了就不写,返回 false 交给兜底)。 */
+    /** Write a one-line report of the original text of the completed results (if the page changes, you will not write it, return false and leave it to the bottom). */
     private suspend fun result(taskId: String, text: String): Boolean {
         if (!page.showing(conversationId) || text.isBlank()) return false
         val runId = newRunId()
@@ -415,10 +415,10 @@ internal class DeskChatOps(
             }
         } catch (e: CancellationException) {
             current = null
-            // 被停下:已经说出来的留着,这一轮收尾
+            // Stopped: keep what has been said, this round is over
             val spoken = reply.toString()
             update(runId) { it.copy(deskReply = spoken, status = ExchangeStatus.Done(spoken, null)) }
-            // 派出去的任务得记进这一轮,下次打开会话才接得回来
+            // The tasks sent out must be remembered in this round, and they will not be picked up until the next time you open the session.
             withContext(NonCancellable) { persist(Turn(text, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
             throw e
         } catch (e: Exception) {
@@ -454,7 +454,7 @@ internal class DeskChatOps(
     }
 
     /**
-     * 每一轮回话、汇报前:重读这条会话存下的轮次(别的入口写进来的也在),垫给这一轮新造的前台,记下其中用户说过的话。
+     * Before each round of conversation and report: re-read the saved rounds of this conversation (those written in by other entries are also included), add them to the newly created front desk of this round, and write down what the user said.
      */
     private suspend fun prepare(brain: DeskBrain) {
         val prior = withContext(vm.io) { runCatching { vm.store.turns(conversationId) }.getOrDefault(emptyList()) }
@@ -462,7 +462,7 @@ internal class DeskChatOps(
         brain.seed(prior)
     }
 
-    /** 和前台共用账本的工具执行器:[check] 是用户开口的一轮用的 [words],或汇报一轮用的 [DeskWords.None];各建一次。 */
+    /** The tool executor that shares the ledger with the front desk: [check] is used for the user's opening round [words], or for the reporting round [DeskWords.None]; each is created once. */
     private suspend fun executor(check: DeskWords): DeskToolExecutor {
         val report = check === DeskWords.None
         synchronized(this) { if (report) reportExecutor else executor }?.let { return it }
@@ -473,17 +473,17 @@ internal class DeskChatOps(
     }
 
     /**
-     * 记下用户这句里他自己说的话([UserWords.saidToDesk]):引的 Mika 的回答、屏幕和页面的说明、附件行都不记,
-     * 前台拿它们派单核对不过。返回记下的那份(可能为空)。
+     * Note down what the user said in this sentence ([UserWords.saidToDesk]): the quoted answer of MAX, the description of the screen and page, and the attachment line are not recorded.
+     * The front desk couldn't check them when ordering them. Return the noted copy (which may be empty).
      */
     private fun remember(text: String): String =
         UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
-    /** 给前台的一条汇报:带上任务编号(它要接着回话、补话时用),后面是这件任务这次的变化。 */
+    /** A report to the front desk: bring the task number (used when it needs to reply or make up for the conversation), followed by the changes to the task this time. */
     private fun noticeText(report: DeskReport) =
         "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
 
-    /** 前台给已有任务补话、回话、取消后,那一行上的小标签。 */
+    /** The small label on the line after the front desk adds, replies, or cancels an existing task. */
     private fun toolLabel(name: String, taskId: String?): String? {
         val title = _ui.value.deskTasks.firstOrNull { it.taskId == taskId }?.title.orEmpty()
         return when (name) {
@@ -504,8 +504,8 @@ internal class DeskChatOps(
     }
 
     /**
-     * 这条入口发出的第一句:请模型给会话起标题(会话已有标题、已存过轮次的由 ensure 自己跳过)。
-     * 和回话并行,这一轮落库前就已经查过「还没存过轮次」;只试一次,后面的话不再起。
+     * The first sentence issued by this entry: Ask the model to give a title to the session (the session already has a title and has been saved for rounds, ensure will skip it by itself).
+     * Parallel to the reply, "No rounds have been saved yet" has been checked before this round is dropped; you only try it once, and it will not be repeated later.
      */
     private fun name(first: String) {
         if (named) return
@@ -516,7 +516,7 @@ internal class DeskChatOps(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // 起不出标题就不记,界面照旧用第一句话
+                // If you can’t come up with a title, you won’t remember it. The interface will still use the first sentence.
             }
         }
     }
@@ -530,7 +530,7 @@ internal class DeskChatOps(
     private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** 前台那一轮的编号前缀(见 [DeskTurn.RUN_PREFIX]):只用来认这一轮,没有运行记录可看。 */
+        /** The number prefix of the front round (see [DeskTurn.RUN_PREFIX]): only used to identify this round, there is no running record to see. */
         const val RUN_PREFIX = DeskTurn.RUN_PREFIX
     }
 }

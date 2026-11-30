@@ -1,19 +1,19 @@
 ---
 name: bilibili
-display: 哔哩哔哩
+display: Bilibili
 packages: ["tv.danmaku.bili"]
-aliases: ["B站", "哔哩哔哩", "bilibili", "b站"]
+aliases: ["Bilibili", "Bilibili", "bilibili", "bilibili"]
 sites: ["bilibili.com"]
-open: 哔哩哔哩
-description: 视频社区 App,看视频、评论和实测内容
+open: Bilibili
+description: Video community App, watch videos, comments and actual test content
 ---
-## 是什么
-哔哩哔哩,包名 `tv.danmaku.bili`。网站是 bilibili.com。
+## what is
+Bilibili, package name `tv.danmaku.bili`. The website is bilibili.com.
 
-## 界面
-首页有推荐流和搜索框,底部有首页、动态、我的等标签。视频页有播放器、简介和评论区。
+## interface
+There is a recommendation flow and search box on the homepage, and there are labels such as homepage, updates, and mine at the bottom. The video page has a player, introduction and comment area.
 
-## 功能
-- **搜索视频**:得到视频链接、标题、发布日期。数码类拆机、横评、长期使用的内容较多,白电、家居、母婴相对少。
-- **视频简介**:视频页的正文说明,不含评论区。
-- **评论**:能看到作者、正文、点赞数、楼中楼回复数、日期、是否置顶和评论总数。读到的通常是排在前面的一批,不是全部。
+## Function
+- **Search Video**: Get video link, title, release date. The digital category contains more content on disassembly, horizontal reviews, and long-term use, while there are relatively few content on white goods, household items, and maternal and infant items.
+- **Video Introduction**: The text description of the video page, excluding the comment area.
+- **Comments**: You can see the author, text, number of likes, number of replies in the building, date, whether to pin it to the top and the total number of comments. What is read is usually the first batch, not all.

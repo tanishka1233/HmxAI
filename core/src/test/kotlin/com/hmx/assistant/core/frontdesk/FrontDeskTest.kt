@@ -20,7 +20,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FrontDeskTest {
-    /** 只给状态和排队位置的假端口;派单、补充这些前台在这里用不到。 */
+    /** Only fake ports are given for status and queuing position; the front desk for order dispatch and replenishment is not used here. */
     private class FakePort : DeskTaskPort {
         val states = HashMap<String, MutableStateFlow<TaskState>>()
         val positions = HashMap<String, Int>()
@@ -35,7 +35,7 @@ class FrontDeskTest {
         override fun cancel(taskId: String) = false
     }
 
-    /** 记下收到的汇报;[online] 为 false 时表示不在线;[gate] 非空时每次投递都挂起等它放行(模拟正在说话)。 */
+    /** Note down the received report; when [online] is false, it means it is not online; when [gate] is not empty, each delivery will be suspended waiting for it to be released (simulating talking). */
     private class FakeSurface(var online: Boolean = true) : DeskSurface {
         val delivered = mutableListOf<DeskReport>()
         val gates = ArrayDeque<CompletableDeferred<Unit>>()
@@ -122,7 +122,7 @@ class FrontDeskTest {
         runCurrent()
         state.value = TaskState.WaitingConfirmation(confirmation())
         runCurrent()
-        // 第一条正在说,后两条排着,一条都还没送达。
+        // The first one is being said, the last two are lined up, and none of them have been delivered yet.
         assertEquals(1, first.gates.size)
         assertTrue(first.delivered.isEmpty())
 
@@ -135,7 +135,7 @@ class FrontDeskTest {
             first.delivered.map { it.event },
         )
 
-        // 第三条说到一半被打断:换上来的入口重新收到它,原入口和 sink 都不会再收到。
+        // The third article was interrupted in the middle: the replaced entrance will receive it again, and neither the original entrance nor sink will receive it again.
         val second = FakeSurface()
         desk.attach(second)
         first.gates.removeFirst().completeExceptionally(CancellationException("用户开口了"))
@@ -144,7 +144,7 @@ class FrontDeskTest {
         assertEquals(2, first.delivered.size)
         assertTrue(sink.recorded.isEmpty())
 
-        // 被打断时没有新入口接上,就交给 sink,同样只一次。
+        // When interrupted, if no new entrance is connected, it is handed over to sink, again only once.
         second.hold = true
         state.value = TaskState.Succeeded("订好了十点的会议室")
         runCurrent()
@@ -155,7 +155,7 @@ class FrontDeskTest {
         assertEquals(1, second.delivered.size)
     }
 
-    // 看得到此刻接着谁:换上的入口顶掉前一个;前一个再关自己的句柄不影响新的,新的一关就空出来。
+    // You can see who is succeeding at the moment: the replaced entrance will push out the previous one; if the previous one closes its own handle, it will not affect the new one, and the new one will be free.
     @Test
     fun attachedShowsWhoHoldsTheDesk() = runTest {
         val desk = desk()
@@ -191,8 +191,8 @@ class FrontDeskTest {
     }
 
     /**
-     * 派单当场就开始的(没排过队):派单结果里已经说了在办,前台不再报「开始了」;
-     * 进度的安静期仍从开始时算起,不会一开始就紧跟着报一句进度。
+     * The order dispatch started on the spot (no queue): the order dispatch result has already said that it is being processed, and the front desk will no longer report "started";
+     * The quiet period of progress is still calculated from the beginning, and the progress will not be reported immediately after the beginning.
      */
     @Test
     fun taskStartedRightAwayIsNotReportedAsStarted() = runTest {
@@ -224,7 +224,7 @@ class FrontDeskTest {
         runCurrent()
         assertEquals(listOf("打开"), desk.active.value.single().recent)
 
-        // 只差坐标、引号细节的不算新的一行;重复出现的挪到最后,不重复记。
+        // Details that only lack coordinates and quotation marks are not counted as a new line; repeated details are moved to the end and are not recorded repeatedly.
         for (narration in listOf("打开「日程」 [1,2]", "找日程", "选时间", "找日程", "填标题")) {
             state.value = running(narration)
             runCurrent()
@@ -258,7 +258,7 @@ class FrontDeskTest {
         val view = desk.active.value.single()
         assertEquals("帮我订明天十点的会议室", view.goal)
         assertEquals(1_000L, view.startedAt)
-        // 只差细节的不算新的一步;隔开了又说回来的算新的一步
+        // What's missing is not a new step; what's missing is not a new step; what's missing is a new step
         assertEquals(
             listOf(DeskStep("打开", 1_000L), DeskStep("找日程", 5_000L), DeskStep("选时间", 9_000L), DeskStep("找日程", 12_000L),
                 DeskStep("要订还是那间?", 15_000L)),
@@ -309,8 +309,8 @@ class FrontDeskTest {
     }
 
     /**
-     * 刚派出、任务服务还没接手(状态还是 Idle)、也不在开始队列里的一件:是正在开始,不是排队。
-     * 记成排队时卡片会先闪一下「排队中」,前台看着任务板也会跟用户说「还在排队」。
+     * It has just been dispatched, and the task service has not yet taken over (the status is still Idle), and it is not in the start queue: it is starting, not queued.
+     * When the queue is recorded, the card will flash "queuing" first, and the front desk will tell the user "still queuing" when looking at the task board.
      */
     @Test
     fun startingTaskIsNotShownAsQueued() = runTest {
@@ -325,7 +325,7 @@ class FrontDeskTest {
         assertEquals(DeskTaskPhase.Running, desk.active.value.single().state)
     }
 
-    /** 跟进里的任务(派出或接回过)[FrontDesk.tracks] 为 true;端口不认识、从没交给它的为 false。 */
+    /** The tasks in the follow-up (sent or received) [FrontDesk.tracks] are true; the tasks that the port does not recognize and have never been handed over to it are false. */
     @Test
     fun tracksOnlyTasksItFollows() = runTest {
         port.add("t1")
@@ -337,7 +337,7 @@ class FrontDeskTest {
         assertFalse(desk.tracks("nope"))
     }
 
-    /** 刚派出就预判要排队的(端口给了排第几):Idle 时照样是排队,带位置。 */
+    /** As soon as it is dispatched, it is predicted that the queue will be queued (the port is given the ranking): Idle It is still queued with a position. */
     @Test
     fun idleTaskWithAQueuePositionIsQueued() = runTest {
         port.add("t2")

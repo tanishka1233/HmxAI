@@ -15,8 +15,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 项目分组:一组共用同一个沙箱工作区的对话。
- * v1 只保留核心标识、名字和时间戳;更多配置(默认人格、项目说明)以后按可选字段加进 JSON。
+ * Project Group: A group of conversations that share the same sandbox workspace.
+ * v1 Only retain the core identity, name and timestamp; more configurations (default personality, project description) will be added later as optional fields JSON.
  */
 @Serializable
 data class Project(
@@ -30,8 +30,8 @@ data class Project(
 private data class ProjectFile(val version: Int = 1, val projects: List<Project> = emptyList())
 
 /**
- * 项目列表:`files/projects/projects-v1.json`。原子写、带版本号,读不懂时把原文件另存成 `.bad-<时间>` 并当空列表。
- * 同一进程一份,由 [com.hmx.assistant.MikaApp] 给出。
+ * Project list:`files/projects/projects-v1.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<时间>` and use it as an empty list.
+ * One copy for the same process, given by [com.hmx.assistant.MaxApp].
  */
 class ProjectStore(
     private val dir: File,
@@ -108,7 +108,7 @@ class ProjectStore(
                 .filter { isValidId(it.id) && it.name.isNotBlank() }
                 .distinctBy { it.id }
         }.getOrElse {
-            // 读不懂的旧文件留着,别被下一次保存直接盖掉
+            // Keep old files that you can't read and don't overwrite them the next time you save them.
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameBad, now = clock(), dedupe = false) }
             emptyList()
         }

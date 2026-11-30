@@ -1,28 +1,28 @@
-# 免责声明与数据隐私
+# Disclaimer and Data Privacy
 
-简体中文 | [English](disclaimer.en.md)
+Simplified Chinese | [English](disclaimer.en.md)
 
-## Beta 说明
+## Beta Description
 
-- 这是早期公开测试版，功能和界面还在快速变化，升级时可能有不兼容的改动。
+- This is an early public beta version. Functions and interfaces are still changing rapidly, and there may be incompatible changes when upgrading.
 - 目前主要在一台安卓 14 手机上测试过。别的安卓版本、别的手机上可能遇到没见过的问题，欢迎[反馈](../.github/CONTRIBUTING.zh-CN.md#报告问题)。
-- Mika 会替你操作第三方 App 和网站，请先读下面的免责声明。
+- MAX operates third-party App and websites on your behalf, please read the disclaimer below first.
 
-## 免责声明
+## Disclaimer
 
-- 用自动化方式操作第三方 App 和网站，可能违反它们的用户协议，有被限制功能、封号的风险。请自行判断、自担风险。
-- 你同意的动作（以及自主模式下 Mika 替你做的动作）由你负责。重要的事请用询问模式，并检查结果（见[询问与自主](modes.md)）。
-- 这是 Beta 软件，按「原样」提供，不做任何担保（详见 [LICENSE](../LICENSE)）。
+- Using automated methods to operate third-party App and websites may violate their user agreements and run the risk of having their functions restricted and your account banned. Please use your own judgment and risk.
+- 你同意的动作（以及自主模式下 MAX 替你做的动作）由你负责。重要的事请用询问模式，并检查结果（见[询问与自主](modes.md)）。
+- This is Beta software and is provided "as is" without warranty of any kind (see [LICENSE](../LICENSE) for details).
 
-## 数据与隐私
+## Data and privacy
 
-- **没有 Mika 的服务器。** 你的话、屏幕内容、截图只发给你自己配置的模型服务商。
-- API Key、记忆和用户画像用安卓密钥库加密，保存在手机上。对话、运行记录、Token 用量都只存在本机。
-- 检查更新只访问 GitHub。
-- 内置浏览器访问的是你让它去的网站；沙箱默认联网，不需要可在设置里关闭。
+- **There is no server for MAX. ** Your words, screen content, and screenshots will only be sent to the model service provider you configured yourself.
+- API Key, memories and user portraits are encrypted with Android keystore and stored on the phone. Conversations, running records, and Token usage are only stored on this machine.
+- Checking for updates only accesses GitHub.
+- The built-in browser accesses the website you let it go to; the sandbox is connected to the Internet by default and can be turned off in the settings if it is not needed.
 
-## 许可证与第三方组件
+## Licenses and Third-Party Components
 
-Mika 以 [Apache License 2.0](../LICENSE) 发布，版权声明见 [NOTICE](../NOTICE)。
+MAX Published as [Apache License 2.0](../LICENSE), copyright notice found at [NOTICE](../NOTICE).
 
-第三方组件保留各自的许可证，见 [THIRD_PARTY_NOTICES.md](../licenses/THIRD_PARTY_NOTICES.md)。其中：APK 里带有 PRoot（GPL-2.0-or-later，静态链接 talloc，LGPL-3.0-or-later）编译成的独立可执行程序 `libproot.so`、`libproot_loader.so`，Mika 只以子进程方式运行它们；源码地址与校验值在 [`tools/sandbox/sources.lock`](../tools/sandbox/sources.lock)，补丁在 `tools/sandbox/patches/`，可以用 `tools/sandbox/build-native.sh` 重新编译。沙箱的运行环境（Alpine Linux 3.22 的最小根文件系统和软件包）随 APK 发布，发布时附带对应源码包，做法见 [`tools/sandbox/README.md`](../tools/sandbox/README.md)。
+Third-party components retain their own licenses, see [THIRD_PARTY_NOTICES.md](../licenses/THIRD_PARTY_NOTICES.md). Among them: APK contains PRoot (GPL-2.0-or-later, static link talloc, LGPL-3.0-or-later) compiled independent executable programs `libproot.so`, `libproot_loader.so`, MAX only run them as child processes; the source code address and check value are in [`tools/sandbox/sources.lock`](../tools/sandbox/sources.lock), the patch is in `tools/sandbox/patches/`, and can be recompiled with `tools/sandbox/build-native.sh`. The running environment of the sandbox (the minimum root file system and software package of Alpine Linux 3.22) is released with APK, and the corresponding source code package is attached when released. For the method, see [`tools/sandbox/README.md`](../tools/sandbox/README.md).

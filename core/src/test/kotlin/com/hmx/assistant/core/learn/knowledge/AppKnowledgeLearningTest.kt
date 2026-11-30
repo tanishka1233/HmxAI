@@ -22,7 +22,7 @@ class AppKnowledgeLearningTest {
     private val facts = "- 首页顶部的搜索框进入搜索页,结果分商品和用户两个标签。\n- 「我的」页里的「我发布的」列出自己挂出的商品。"
     private val unreviewed = TaskState.Succeeded("已查看", verified = false, reviewed = false)
 
-    /** [results] 每一步的结果;默认都生效。 */
+    /** [results] The result of each step; takes effect by default. */
     private fun events(vararg results: String = Array(5) { """{"ok":true}""" }, extra: List<RunEvent> = emptyList()): List<RunEvent> {
         val out = mutableListOf<RunEvent>()
         val names = listOf("phone_launch_app", "phone_tap", "phone_tap", "phone_scroll", "phone_tap", "phone_back", "phone_back")
@@ -74,7 +74,7 @@ class AppKnowledgeLearningTest {
         val d = draft(m, events(), current = current)!!
         assertEquals("d0", d.revises)
         assertTrue(request(m).contains("旧的一条"))
-        // 改完和原来一样:不算修订
+        // After modification, it will be the same as before: not considered a revision.
         assertNull(draft(model("- 旧的一条。"), events(), current = current))
     }
 
@@ -91,7 +91,7 @@ class AppKnowledgeLearningTest {
         val m = model(facts)
         assertNull(draft(m, events(), current = verified))
         assertTrue(m.requests.isEmpty())
-        // 磕绊的照样请
+        // Even those who are stumped still please
         val bad = """{"ok":false,"error":"obscured"}"""
         assertTrue(draft(model(facts), events("""{"ok":true}""", bad, bad), current = verified) != null)
     }
@@ -115,14 +115,14 @@ class AppKnowledgeLearningTest {
     @Test fun failedAndBumpyRunsLearnLessons() {
         val bad = """{"ok":false,"error":"obscured"}"""
         val ok = """{"ok":true}"""
-        // 没办成:放弃或步数用完的,动过几步就学
+        // Unfinished: give up or run out of steps, learn after taking a few steps
         val gaveUp = model(facts)
         val lesson = draft(gaveUp, events(ok, bad, ok), TaskState.Failed("找不到「我发布的」入口", FailKind.GaveUp), RunOutcome.Unknown)!!
         assertTrue(lesson.lesson)
         val req = request(gaveUp)
         assertTrue(req, req.contains("没办成") && req.contains("obscured"))
         assertTrue(draft(model(facts), events(ok, ok, ok), TaskState.Succeeded("只看了一部分", verified = false, reviewed = false), RunOutcome.Partial)!!.lesson)
-        // 办成了但磕绊:动作不够数也学
+        // It’s done, but there’s a stumbling block: I don’t have enough moves to learn.
         val bumpy = draft(model(facts), events(ok, bad, bad))!!
         assertTrue(bumpy.lesson)
         assertTrue(draft(model(facts), events(ok, ok, ok, ok, ok, ok, ok), unreviewed)!!.lesson) // 返回了两次

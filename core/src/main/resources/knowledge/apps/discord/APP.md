@@ -4,33 +4,33 @@ display: Discord
 packages: ["com.discord"]
 aliases: ["Discord", "discord", "DC", "开黑"]
 open: Discord
-description: 社群与语音文字聊天:服务器、频道、私信与好友
+description: Community and voice and text chat: servers, channels, private messages and friends
 ---
-## 是什么
-Discord 是社群通讯 App,包名 `com.discord`。内容按服务器(Guild)和频道(Channel)组织,也支持私信(DM)和语音通话。
+## what is
+Discord is social communication App, package name `com.discord`. Content is organized by server (Guild) and channel (Channel), and private messages (DM) and voice calls are also supported.
 
-## 界面
-底部导航通常为四个标签:「服务器」「私信」「通知」「你(个人资料)」(部分版本有独立搜索标签)。
-- **服务器与频道抽屉**:左侧为服务器列表(最上方是私信入口,下方列出已加入的服务器图标,底部为「+」添加与「探索」)。点击服务器后展开其分类与频道列表(#文字频道、🔊语音频道、📢公告、💬论坛)。
-- **聊天界面**:顶部显示当前频道名(`#channel-name`)或私信对象,左侧为返回/抽屉汉堡按钮,右侧为搜索、通知与成员列表。底部为输入区:带附加文件「+」、Nitro礼物、GIF、表情包,以及文字输入框「发消息至 #...」。
-- **私信页**:顶部有搜索与「新私信」按钮,展示好友在线状态与最近私信会话。
+## interface
+The bottom navigation usually has four tabs: "Server", "Private Message", "Notification", "You (Personal Information)" (some versions have independent search tabs).
+- **Server and Channel Drawer**: The left side is the server list (the top is the private message entrance, the bottom is the joined server icons, and the bottom is "+" to add and "explore"). Click on the server to expand its category and channel list (#Text Channel, 🔊Voice Channel, 📢Announcement, 💬Forum).
+- **Chat interface**: The top displays the current channel name (`#channel-name`) or private message object, the left is the return/drawer hamburger button, and the right is the search, notification and member list. The bottom is the input area: with attached files "+", Nitro gift, GIF, emoticon pack, and text input box "Send message to #...".
+- **Private message page**: There are search and "New private message" buttons at the top, which display the online status of friends and recent private message conversations.
 
-## 功能
-- **判断当前所处位置(防被残留状态误导)**:
-  - 打开 App 时常直接恢复上次退出时的界面(如某个特定服务器的深层频道、帖子或私信)。
-  - **不要在当前停留的频道直接发无关消息或搜无关内容**。发私信先切到底部「私信」标签;去其他服务器先点左上角返回/抽屉按钮回到服务器列表再切目标。
-- **查找与发送频道消息**:
-  - 在服务器频道列表中选定文字频道进入。
-  - 在底部输入框键入文本后点发送。若需回复特定消息,长按该消息选「回复」。
-- **搜索作用域区别**:
-  - 频道顶部搜索栏默认作用域为当前频道(`in:#...`)或当前服务器。
-  - 要全局搜人或搜服务器,使用底部导航的搜索/探索入口。
-- **语音频道**:点击语音频道会弹出预览面板,点「加入语音」才连入;顶部会常驻绿色通话栏,点右上角挂断按钮断开。
+## Function
+- **Judge current location (to prevent being misled by residual status)**:
+  - Opening App often directly restores the interface when you last exited (such as a deep channel, post or private message of a specific server).
+  - **Do not directly send irrelevant messages or search for irrelevant content in the channel you are currently staying in**. To send a private message, first switch to the "Private Message" tab at the bottom; to go to other servers, click the return/drawer button in the upper left corner to return to the server list and then switch to the target.
+- **Find and send channel messages**:
+  - Select the text channel in the server channel list to enter.
+  - Type the text in the bottom input box and click Send. If you need to reply to a specific message, long press the message and select "Reply".
+- **Search scope differences**:
+  - The default scope of the search bar at the top of the channel is the current channel (`in:#...`) or the current server.
+  - To search for people or servers globally, use the search/exploration portal in the bottom navigation.
+- **Voice Channel**: Click on the voice channel and a preview panel will pop up. Click "Add Voice" to connect; there will be a green call bar at the top. Click the hang up button in the upper right corner to disconnect.
 
-## 已知现象
-- **状态残留**:退出重新打开会停留上次的频道。若要执行新任务,务必先观察顶部标题和左上角返回按钮,退到顶层再导航。
-- **无发言权限**:在只读频道(如公告、规则),底部输入框变为「你没有在当前频道发送消息的权限」且置灰,切勿在此尝试输入。
-- **慢速模式**:输入框下方显示倒计时条,倒计时归零前无法连续发消息。
-- **新入服守则确认**:刚进新服务器时,底部常弹出「在发言前需要完成几个步骤」,点「完成」勾选同意规则才能解锁打字。
-- **论坛与子区(Threads)**:论坛频道需先点击具体的帖子主题进入,才能在帖子内回复。
-- **全屏图片/文件选择器**:点「+」展开媒体选择器时,按返回键通常先关选择器。
+## Known phenomenon
+- **Status Remaining**: Exiting and reopening will keep the last channel. To perform a new task, be sure to first look at the top title and the back button in the upper left corner, then return to the top level before navigating.
+- **No permission to speak**: In read-only channels (such as announcements and rules), the bottom input box becomes "You do not have permission to send messages in the current channel" and is grayed out. Do not try to enter here.
+- **Slow Mode**: A countdown bar is displayed below the input box, and messages cannot be sent continuously until the countdown reaches zero.
+- **New Server Rules Confirmation**: When you first enter a new server, the message "You need to complete a few steps before speaking" often pops up at the bottom. Click "Finish" and check the box to agree to the rules to unlock typing.
+- **Forums and sub-areas (Threads)**: The forum channel must be entered by clicking on the specific post topic before you can reply within the post.
+- **Full screen image/file selector**: When clicking "+" to expand the media selector, pressing the return key usually closes the selector first.

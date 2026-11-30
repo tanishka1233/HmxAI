@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 外壳侧再查一次链接:和 :core 分发器同一组用例,绕过分发器直接调 startView 的也拦得住。 */
+/** Check the link again on the shell side: the same set of use cases as the :core dispatcher, bypassing the dispatcher and directly calling startView can also be stopped. */
 class LinkPolicyTest {
     private val invalid = ShellService.START_INVALID_LINK
 
@@ -47,7 +47,7 @@ class LinkPolicyTest {
         val main = setOf("com.a", "com.b")
         assertEquals(true, ShellLinks.inUse(listOf("com.c", "com.b"), main))
         assertEquals(false, ShellLinks.inUse(listOf("com.c"), main))
-        // 解析不出包名时看不清,按在用处理
+        // If the package name cannot be parsed, it cannot be seen clearly. It will be treated as in use.
         assertEquals(true, ShellLinks.inUse(emptyList(), main))
     }
 }

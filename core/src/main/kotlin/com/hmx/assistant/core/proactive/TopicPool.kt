@@ -9,18 +9,18 @@ import kotlin.math.exp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** 话题的种类(固定的几种;模型给别的一律不认)。 */
+/** Types of topics (fixed types; models will not recognize others). */
 @Serializable
 enum class TopicKind(val wire: String) {
-    /** 看起来感兴趣的题材。 */
+    /** Subject matter that seems interesting. */
     @SerialName("interest") Interest("interest"),
-    /** 关注的账号、作者、频道。 */
+    /** Accounts, authors, channels to follow. */
     @SerialName("follow") Follow("follow"),
-    /** 在看、想买的东西。 */
+    /** Looking at something and wanting to buy it. */
     @SerialName("shopping") Shopping("shopping"),
-    /** 在用的服务、订阅。 */
+    /** Active services and subscriptions. */
     @SerialName("service") Service("service"),
-    /** 反复出现的个人事务(快递、通勤、账单),只按类别,不含金额、单号、地址。 */
+    /** Recurring personal matters (express delivery, commuting, bills) are only classified by category, excluding amount, order number, and address. */
     @SerialName("routine") Routine("routine");
 
     companion object {
@@ -29,10 +29,10 @@ enum class TopicKind(val wire: String) {
 }
 
 /**
- * 攒出来的一个话题。[label] 是模型从不可信的通知文字里归纳出来的短语(已清洗、校验),只当普通文字显示。
- * [evidence]:App 包名 → 这个 App 在哪几天(本地日期的纪元日,升序)印证过它;证据按「App × 天」算,不按条数。
- * App 永远是我们自己给的那批的包名,不来自模型。[opened]、[dismissed] 是用户点开、划掉过几条被归到这里的通知。
- * 不存任何通知原文。
+ * A topic I saved up. [label] is a phrase summarized by the model from the untrusted notification text (cleaned and verified), and is only displayed as ordinary text.
+ * [evidence]:App Package name → In which days (the epoch day of the local date, in ascending order) has this App verified it? The evidence is counted as "App × days", not by the number of entries.
+ * App is always the package name given by ourselves, not from the model. [opened], [dismissed] are the notifications that the user has clicked on or crossed out and are classified here.
+ * No original notification text is stored.
  */
 @Serializable
 data class ObservedTopic(
@@ -44,26 +44,26 @@ data class ObservedTopic(
     val evidence: Map<String, List<Long>> = emptyMap(),
     val opened: Int = 0,
     val dismissed: Int = 0,
-    /** 敏感类推断(健康、财务、宗教、政治、性取向):只有用户打开「敏感类推断」时才会有。 */
+    /** Sensitive inference (health, finance, religion, politics, sexual orientation): Only available when the user turns on "Sensitive inference". */
     val sensitive: Boolean = false,
 ) {
-    /** 不同的「App × 天」有几份。 */
+    /** There are several different "App × days". */
     val evidenceCount: Int get() = evidence.values.sumOf { it.size }
 
-    /** 在几个不同的日子里出现过(不管哪个 App)。 */
+    /** Occurs on several different days (regardless of which App). */
     val days: Int get() = evidence.values.flatten().toSet().size
 
-    /** 有几个 App 印证过。 */
+    /** Several App have confirmed this. */
     val apps: Int get() = evidence.size
 
-    /** 至少在 [LearnTuning.ESTABLISHED_DAYS] 个不同的日子里出现过才算已确立;只出现在一天里的还不确定。 */
+    /** It is considered established if it appears on at least [LearnTuning.ESTABLISHED_DAYS] different days; it is not certain if it appears on only one day. */
     val established: Boolean get() = days >= LearnTuning.ESTABLISHED_DAYS
 
-    /** 强度:证据份数,点开的加一点,划掉的减一点,不低于 0。 */
+    /** Strength: the number of pieces of evidence, add one point if you click on it, and subtract one point if you cross it out, no less than 0. */
     val strength: Double
         get() = (evidenceCount + LearnTuning.OPENED_BONUS * opened - LearnTuning.DISMISSED_PENALTY * dismissed).coerceAtLeast(0.0)
 
-    /** 留存:exp(-Δt / S),Δt 是离上次出现多久,S = [LearnTuning.STABILITY_DAYS] 天 × (1 + 强度)。 */
+    /** Retention: exp(-Δt / S), Δt is how long it has been since the last occurrence, S = [LearnTuning.STABILITY_DAYS] days × (1 + intensity). */
     fun retention(nowMs: Long): Double {
         val dtDays = (nowMs - lastSeenMs).coerceAtLeast(0L).toDouble() / LearnTuning.DAY_MS
         return exp(-dtDays / (LearnTuning.STABILITY_DAYS * (1 + strength)))
@@ -73,9 +73,9 @@ data class ObservedTopic(
 }
 
 /**
- * 话题池落盘的样子:只有话题名、种类、计数和时间。[blocked] 是用户删掉后「不再记录」的话题名的指纹
- * (见 [TopicPool.fingerprint]:只有指纹,不留名字)。[merged] 是用户并掉的话题名的指纹 → 并进去的那个话题的 id
- * (见 [TopicPool.merge];同样只有指纹)。
+ * How the topic pool is placed: only topic name, type, count and time. [blocked] is the fingerprint of the topic name that is "no longer recorded" after the user deletes it.
+ * (See [TopicPool.fingerprint]: only fingerprints, no name). [merged] is the fingerprint of the topic name merged by the user → id of the merged topic
+ * (See [TopicPool.merge]; also fingerprint only).
  */
 @Serializable
 data class TopicPoolData(
@@ -85,44 +85,44 @@ data class TopicPoolData(
     val merged: Map<String, String> = emptyMap(),
 )
 
-/** 校验过的一条归纳:引用一个已有话题([topicId]),或者新起一个([newKind] + [newLabel])。[events] 是这一批里的下标。没有 App 这一项。 */
+/** A verified summary: quote an existing topic ([topicId]), or create a new one ([newKind] + [newLabel]). [events] is the subscript in this batch. There is no App item. */
 data class LearnSignal(
     val events: List<Int>,
     val topicId: String? = null,
     val newKind: TopicKind? = null,
     val newLabel: String? = null,
-    /** 模型标了敏感的新话题。 */
+    /** Model marked sensitive new topic. */
     val sensitive: Boolean = false,
 )
 
 /**
- * 话题池:纯逻辑,不是线程安全的(在 ProactiveRuntime 那条串行协程上用)。
- * 模型只能「加一个话题」或「引用一个话题」,改名、合并、删除都只有用户能做。唯一的例外是有意留的:模型新起的话题标了敏感、
- * 又和一个已有的同名时,已有的那个也标成敏感(只会变严,不会放宽;早先漏标的能这样补上)。
- * 不定时整理:每次用上归纳结果、或打开那个页面时整理一遍([maintain])。
+ * Topic pool: pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine).
+ * Models can only "add a topic" or "reference a topic", and only users can rename, merge, and delete them. The only exceptions are intentionally left out: the model's new topics are marked Sensitive,
+ * If it has the same name as an existing one, the existing one will also be marked as sensitive (it will only become stricter, not relaxed; the ones that were missed earlier can be made up in this way).
+ * Irregular sorting: Sort it out every time you use the summary results or open that page ([maintain]).
  *
- * 用户单独删掉的话题不再被学回来:记下它名字的指纹,模型之后再新起同名的话题(不管归到哪一种)不收。
- * 只按名字认:换一个说法的拦不住。「清空全部」「清掉某个 App 的」「删掉敏感的」和久了自己忘掉的都是另一回事,不记。
+ * Topics deleted by the user alone will no longer be learned back: the fingerprint of its name will be recorded, and the model will not accept new topics with the same name (no matter which category it is classified into).
+ * Recognize by name only: I can't stop you from changing the word. "Clear all", "clear a certain App", "delete sensitive ones" and what you forget after a long time are all another matter, don't remember them.
  *
- * 用户把一个话题并进另一个([merge])之后,并掉的那个名字记成别名:模型之后再新起这个名字的话题,算引用并进去的那个。
- * 「不再记录」和别名是同一个名字上的两种决定,后做的算数:并掉一个名字时把它从「不再记录」里拿出来;删掉一个话题时,
- * 它的名字、并进过它的名字都记进「不再记录」(用户删的是并好的这一个,那些名字不该借着别名没了又被学回来)。
+ * After the user merges one topic into another ([merge]), the merged name is recorded as an alias: if the model creates a new topic with this name later, it will be counted as the one that is referenced and merged in.
+ * "Don't record again" and aliases are two decisions on the same name, and they are calculated later: when merging a name, take it out of "no record again"; when deleting a topic,
+ * Its name and the names that have been merged with it are recorded in "No Record" (the user deleted the merged one, and those names should not be learned again through the disappearance of the alias).
  *
- * 话题的 id 是随机的([randomId]),不是顺着往下编的序号:序号在「新起了话题却没存上」「池子读不出来、从空的重来」之后会被
- * 再发一遍,而联系人上连着的话题、事件上记着的话题都只认 id,会连到不相干的话题上。
+ * The id of the topic is random ([randomId]), not serial numbered downwards: the serial number will be changed after "a new topic was created but not saved" or "the pool cannot be read, restart from empty"
+ * Send it again, but the topics connected to the contact and the topics recorded in the event will only be recognized as id, and will be connected to irrelevant topics.
  */
 class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> String = ::randomId) {
     private val topics = LinkedHashMap<String, ObservedTopic>().apply { data.topics.forEach { put(it.id, it) } }
     private val blocked = LinkedHashSet(data.blocked)
-    /** 并掉的话题名的指纹 → 并进去的话题的 id。指着的话题没了的(忘掉、清掉了)不算数,存盘、认名字时都只看还在的。 */
+    /** The fingerprint of the merged topic name → id of the merged topic. If the topic pointed at has disappeared (forgotten, cleared), it will not count. When saving or recognizing names, only the ones that are still there will be looked at. */
     private val aliases = LinkedHashMap(data.merged)
-    /** 这个进程里并掉的话题 id → 并进去的 id:并的那一刻在途的请求引用的还是并掉的那个。不落盘(请求不会跨进程)。 */
+    /** The merged topic id → merged into id: in this process. At the moment of merging, the request in transit still refers to the merged topic. Not placed on disk (requests will not cross processes). */
     private val moved = HashMap<String, String>()
 
     fun data(): TopicPoolData =
         TopicPoolData(topics = topics.values.toList(), blocked = blocked.toList(), merged = aliases.filterValues { it in topics })
 
-    /** 用户删掉后不再记录的话题有几个。 */
+    /** There are several topics that users delete and no longer record. */
     val blockedCount: Int get() = blocked.size
 
     fun all(): List<ObservedTopic> = topics.values.toList()
@@ -130,11 +130,11 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     operator fun get(id: String): ObservedTopic? = topics[id]
 
     /**
-     * 给模型看的已有话题,一共 [limit] 个,都按强度×留存从高到低挑:先是 [packageName](这一批的 App)印证过的,最多占三分之二的位置;
-     * 剩下的位置给其余的里最强的(不管哪个 App;它自己的没占满时位置也归这边)。
-     * 模型只能引用它看得到的:池子里的话题比 [limit] 多得多时,只按强度挑的话,这个 App 以前推出来的那个话题多半不在里面,
-     * 它再推同样的东西,模型就只能另起一个说法差不多的。同一个 App 推的多半还是那些题材,所以先给它自己的;
-     * 但不全给它:话题很多的 App(比如聊天 App)不该把别的 App 的强话题全挤出去——同一个题材也会从别的 App 来。
+     * There are [limit] existing topics for the model to see, and they are all selected from high to low according to strength × retention: first, those confirmed by [packageName](这一批的 App) will occupy up to two-thirds of the positions;
+     * The remaining positions are given to the strongest one among the others (no matter which App; even if its own position is not full, it will also go to this side).
+     * The model can only reference what it can see: when there are many more topics in the pool than [limit], if you select only by intensity, the topic introduced before by App is probably not in it.
+     * If it pushes the same thing again, the model will have to say something similar. The same App most likely recommends those themes, so give it its own first;
+     * But not all: App with many topics (such as chat App) should not crowd out all the strong topics of other App - the same topic will also come from other App.
      */
     fun strongest(
         nowMs: Long,
@@ -148,18 +148,18 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return own + byScore.filter { it.id !in ownIds }.take(limit - own.size)
     }
 
-    /** 用上一次结果后的统计。[byEvent]:这一批的下标 → 归到的话题 id。[blocked]:新起的话题是用户删掉过的,没收的有几条。 */
+    /** Use the statistics since the last result. [byEvent]: The subscript of this batch → belongs to the topic id. [blocked]: The new topics were deleted by the user, and several of them were confiscated. */
     data class Applied(val byEvent: Map<Int, Set<String>>, val applied: Int, val missing: Int, val blocked: Int = 0)
 
     /**
-     * 把一批的归纳用到池上。[packageName] 是这批的 App(我们自己分的批),证据只记到它名下。
-     * 引用的话题在请求途中被用户删了的,丢掉,不复活;被用户并进另一个了的,算引用那一个。
-     * 新话题和已有的同种类、同名(大小写、全半角、空白不计)就当引用;没有同名的、名字是用户并掉过的(不管哪一种),算引用并进去的那个;
-     * 都不是、名字却是用户删掉过的(不管当初是哪一种),不收。
-     * 同一条通知对同一个话题只算一次点开/划掉。
+     * Use the summary of a batch on the pool. [packageName] is of this batch App (the batch we divided ourselves), and the evidence is only recorded in his name.
+     * If the referenced topic is deleted by the user during the request, it will be discarded and will not be revived; if the topic is merged into another by the user, that one will be counted as referenced.
+     * If a new topic is of the same type as an existing topic and has the same name (uppercase and lowercase, full width, and blank spaces are not counted), it will be cited; if it does not have the same name and the name has been deleted by the user (no matter what kind), it will be counted as the one cited and included;
+     * None, but the name was deleted by the user (no matter which one it was originally), so it will not be accepted.
+     * The same notification will only be counted as clicked/crossed out once for the same topic.
      *
-     * 一次回复对一个话题最多记一天的证据:几条归纳落在同一个话题上时并在一起,记在它们引用的通知里最新那条发出的那天。
-     * 所以跨了午夜的一批(早上解锁后补收到昨晚和今早的)不能凭一次判断就让话题「已确立」。日子取通知发出的那天,不是判断的那天。
+     * Evidence that a reply can be remembered for a maximum of one day on a topic: When several summaries fall on the same topic, they are grouped together and recorded as the day when the latest one in the notifications they reference was sent.
+     * Therefore, the batch that crossed midnight (the ones from last night and this morning were received after being unlocked in the morning) cannot make the topic "established" based on one judgment. The date is the day when the notice is issued, not the day of judgment.
      */
     fun apply(
         packageName: String,
@@ -169,7 +169,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         zone: ZoneId,
         allowSensitive: Boolean = false,
     ): Applied {
-        // 这一次里每个话题被引用到的通知(下标),和有没有哪条给它标了敏感
+        // The notifications (subscripts) that each topic is referenced in this time, and whether any of them are marked as sensitive
         val cites = LinkedHashMap<String, LinkedHashSet<Int>>()
         val flagged = HashSet<String>()
         var applied = 0
@@ -178,11 +178,11 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         for (s in signals) {
             val cited = s.events.distinct().filter { it in events.indices }
             if (cited.isEmpty()) continue
-            // 「敏感类推断」关着时:标了敏感的新话题不收,已有的敏感话题不加证据(用的是用上结果这一刻的开关)
+            // When "Sensitive Inference" is off: New topics marked as sensitive will not be accepted, and existing sensitive topics will not be included in evidence (the switch is used at the moment when the results are used)
             if (!allowSensitive && s.sensitive) { missing++; continue }
             val id = when {
                 s.topicId != null -> (moved[s.topicId] ?: s.topicId).takeIf { it in topics }
-                // 先认已有的同名话题(留着的照常用),再认用户并掉过的名字;要新起时才看这个名字是不是用户删掉过的
+                // First identify the existing topics with the same name (retain them as usual), then identify the name that the user has deleted; only when starting a new one will you check whether the name has been deleted by the user.
                 s.newKind != null && s.newLabel != null -> findSame(s.newKind, s.newLabel)?.id
                     ?: aliases[fingerprint(s.newLabel)]?.takeIf { it in topics }
                     ?: if (fingerprint(s.newLabel) in blocked) { refused++; continue } else create(s.newKind, s.newLabel, s.sensitive, nowMs)
@@ -207,13 +207,13 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
             cited.forEach { byEvent.getOrPut(it) { HashSet() } += id }
         }
         maintain(nowMs)
-        // 整理时被丢掉的话题不再指着
+        // Topics that were thrown away during organization are no longer pointed at
         return Applied(byEvent.mapValues { (_, ids) -> ids.filterTo(HashSet()) { it in topics } }, applied, missing, refused)
     }
 
     /**
-     * 归纳过的通知后来才被点开/划掉:补到它归到的话题上。有改动返回 true。
-     * 「敏感类推断」关着([allowSensitive] 为 false)时敏感话题不动:关着就是不再往上加任何东西。
+     * The summarized notifications are then clicked/crossed out: added to the topic to which they belong. Returns true if there are changes.
+     * When "Sensitive Class Inference" is turned off ([allowSensitive] is false), the sensitive topic will not move: turning it off means that nothing will be added to it.
      */
     fun addOutcome(ids: Set<String>, outcome: LearnOutcome, allowSensitive: Boolean = false): Boolean {
         var changed = false
@@ -230,7 +230,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return changed
     }
 
-    /** 整理:留存低于 [LearnTuning.FORGET_BELOW] 的丢掉;超过 [LearnTuning.POOL_CAP] 个时丢强度×留存最低的。返回丢掉的 id。 */
+    /** Arrangement: Keep the ones lower than [LearnTuning.FORGET_BELOW] and throw them away; if there are more than [LearnTuning.POOL_CAP], drop the ones with the lowest intensity × keep. Returns the discarded id. */
     fun maintain(nowMs: Long): Set<String> {
         val dropped = HashSet<String>()
         topics.values.filter { it.retention(nowMs) < LearnTuning.FORGET_BELOW }.forEach { dropped += it.id }
@@ -244,13 +244,13 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return dropped
     }
 
-    /** 用户删一个:同名的话题以后也不再记(只记名字的指纹);并进过它的那些名字也一样。 */
+    /** The user deletes one: the topic with the same name will not be remembered in the future (only the fingerprint of the name will be remembered); the same will be true for the names that have been merged into it. */
     fun delete(id: String): Boolean {
         val t = topics.remove(id) ?: return false
-        // 它自己的名字放在最后(名单满了先丢最早的)
+        // Its own name is placed at the end (when the list is full, the oldest one is discarded first)
         val names = aliases.filterValues { it == id }.keys + fingerprint(t.label)
         for (f in names) {
-            // 这个名字不再是谁的别名(同名的另一个话题以前被并掉过的也一样:后做的决定算数)
+            // This name is no longer an alias for someone (the same goes for another topic with the same name that was merged before: the decision made later counts)
             aliases.remove(f)
             blocked.remove(f)
             blocked += f
@@ -260,11 +260,11 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     }
 
     /**
-     * 用户把 [fromId] 并进 [intoId]:两个其实是一回事(模型换了个说法另起的)。并完只剩 [intoId],名字、种类用它的:
-     * 证据按「App × 天」并在一起(同一个 App 同一天两边都有的只算一份),点开、划掉的次数相加(同一条通知两边都算过的会多算一次,
-     * 分不出来,不去管),有一个是敏感的就算敏感(只会变严),最早、最近出现的时间各取两边的。
-     * [fromId] 的名字记成别名(见类注释);以前并进 [fromId] 的名字跟着改指 [intoId]。
-     * 两个是同一个、或有一个已经不在了(页面上是早先的样子)时什么都不做,返回 false。分不开:没有反过来的操作。
+     * The user combined [fromId] with [intoId]: the two are actually the same thing (the model was renamed in a different way). All that is left is [intoId], which is used for names and types:
+     * The evidence is combined according to "App × day" (the same App on both sides of the same day will only be counted as one), and the number of clicks and crosses is added up (the same notification will be counted once if both sides are counted).
+     * If you can't tell the difference, ignore it), even if one of them is sensitive (it will only become more severe), take the earliest and latest time of occurrence.
+     * The name of [fromId] is recorded as an alias (see class annotation); the name of [fromId] is changed to [intoId].
+     * If the two are the same, or one of them is no longer there (as it was before on the page), do nothing and return false. Inseparable: There is no reverse operation.
      */
     fun merge(fromId: String, intoId: String): Boolean {
         if (fromId == intoId) return false
@@ -275,7 +275,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         for (pkg in into.evidence.keys + from.evidence.keys) {
             union[pkg] = (into.evidence[pkg].orEmpty() + from.evidence[pkg].orEmpty()).toSortedSet().toList().takeLast(LearnTuning.DAYS_PER_APP)
         }
-        // App 多了留最近出现过的那些
+        // App There are more recent ones that have appeared
         val kept = union.entries.sortedByDescending { it.value.lastOrNull() ?: Long.MIN_VALUE }.take(LearnTuning.APPS_PER_TOPIC).map { it.key }.toSet()
         topics[intoId] = into.copy(
             firstSeenMs = minOf(into.firstSeenMs, from.firstSeenMs),
@@ -285,7 +285,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
             dismissed = into.dismissed + from.dismissed,
             sensitive = into.sensitive || from.sensitive,
         )
-        // 指着的话题已经没了的别名趁这时去掉;以前并进 from 的跟着改指 into
+        // The aliases pointing to the topic that no longer exist will be removed at this time; the aliases that were previously linked to from will be changed to into
         aliases.values.removeAll { it != fromId && it !in topics }
         aliases.replaceAll { _, id -> if (id == fromId) intoId else id }
         val f = fingerprint(from.label)
@@ -298,28 +298,28 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return true
     }
 
-    /** 重新允许删掉过的话题(一次全部)。 */
+    /** Re-allow deleted topics (all at once). */
     fun allowAgain(): Boolean {
         if (blocked.isEmpty()) return false
         blocked.clear()
         return true
     }
 
-    /** 清空全部:是重来,不记进「不再记录」(已经记着的留着);并掉过的名字也不再记着。 */
+    /** Clear all: start over, do not record in "no more records" (retain the ones that have been remembered); and do not remember the names that have been forgotten. */
     fun clear() {
         topics.clear()
         aliases.clear()
         moved.clear()
     }
 
-    /** 删掉所有敏感话题(用户关掉「敏感类推断」并选了删除)。返回删掉的 id。 */
+    /** Delete all sensitive topics (the user turned off "sensitive category inference" and selected delete). Returns the deleted id. */
     fun deleteSensitive(): Set<String> {
         val ids = topics.values.filter { it.sensitive }.map { it.id }.toSet()
         ids.forEach(topics::remove)
         return ids
     }
 
-    /** 去掉某个 App 的全部证据;因此没有证据了的话题删掉。返回删掉的话题 id。 */
+    /** Remove all evidence for a certain App; therefore, topics with no evidence are deleted. Return deleted topic id. */
     fun clearApp(packageName: String): Set<String> {
         val dropped = HashSet<String>()
         for (t in topics.values.toList()) {
@@ -348,17 +348,17 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     }
 
     companion object {
-        /** 新话题的 id:`k` 加 12 位随机的十六进制。 */
+        /** New topic's id:`k` plus 12 random hexadecimal digits. */
         fun randomId(): String = "k" + UUID.randomUUID().toString().replace("-", "").take(12)
 
         private val SPACES = Regex("[\\s\\p{Z}\\u200B\\uFEFF]+")
 
-        /** 话题名的指纹:按 [normalize] 之后的名字算,和种类无关。存它而不存名字:用户删掉的东西不该原样留着。 */
+        /** Fingerprint of topic name: The name after [normalize] is counted, regardless of the type. Save it without a name: Things deleted by the user should not be left intact. */
         fun fingerprint(label: String): String = NoticeDedup.idOf("topic:" + normalize(label))
 
         /**
-         * 「并入」时列给用户挑的其他话题:名字和 [of] 像的排在前面(相同的相邻两个字越多越靠前;要并的多半是说法差不多的那个,
-         * 话题多的时候不该让人从头翻),其余按强度×留存从高到低。
+         * When "merging", other topics are listed for users to choose: those whose names resemble [of] are ranked first (the more adjacent words that are the same, the higher they are; the ones to be merged are mostly the ones with similar expressions.
+         * When there are many topics, people should not read them from scratch), and the rest are kept in order of intensity × retention from high to low.
          */
         fun mergeCandidates(of: ObservedTopic, all: List<ObservedTopic>, nowMs: Long): List<ObservedTopic> {
             val pairs = pairsOf(of.label)
@@ -368,13 +368,13 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
 
         private fun pairsOf(label: String): Set<String> = normalize(label).windowed(2).toSet()
 
-        /** 比较话题名用:全半角、兼容字符统一,不分大小写,不计空白。 */
+        /** Compare topic names using: full half-width, compatible characters, regardless of case, and whitespace is not counted. */
         fun normalize(label: String): String =
             SPACES.replace(Normalizer.normalize(label, Normalizer.Form.NFKC).lowercase(Locale.ROOT), "")
 
         fun dayOf(ms: Long, zone: ZoneId): Long = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
 
-        /** 加上这个 App 的几天(去重、升序、只留最近 [LearnTuning.DAYS_PER_APP] 天);App 多了丢最久没出现的。 */
+        /** Add the days of App (remove duplicates, ascending order, keep only the most recent [LearnTuning.DAYS_PER_APP] days); App will lose the ones that have not appeared for the longest time. */
         internal fun addDays(evidence: Map<String, List<Long>>, packageName: String, days: List<Long>): Map<String, List<Long>> {
             val merged = (evidence[packageName].orEmpty() + days).toSortedSet().toList().takeLast(LearnTuning.DAYS_PER_APP)
             val out = LinkedHashMap(evidence)

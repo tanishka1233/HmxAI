@@ -30,7 +30,7 @@ import com.hmx.assistant.core.run.RunProvenance
 import com.hmx.assistant.core.run.RunOrigin
 import com.hmx.assistant.core.run.Attendance
 import com.hmx.assistant.settings.FeatureFlags
-import com.hmx.assistant.settings.MikaPause
+import com.hmx.assistant.settings.MaxPause
 import com.hmx.assistant.takeover.Takeover
 import com.hmx.assistant.ui.MainActivity
 import com.hmx.assistant.settings.ui.StatusCopy
@@ -48,8 +48,8 @@ import java.time.LocalTime
 import com.hmx.assistant.core.cap.web.KeptPageClose
 
 /**
- * 这条通知照发、照进通知栏,但不响、不振、不弹横幅:用系统的分组提醒规则(只让组摘要提醒,这条是组里的普通通知,
- * 组里没有摘要),和系统自己的「静音通知」是同一个做法;不换频道、不新建频道。安卓 8 起都有,Mika 支持的系统都能用。
+ * This notification is sent and shines in the notification bar as usual, but does not sound, vibrate, or pop up the banner: Use the system's group reminder rules (only the group summary reminder is allowed, this is an ordinary notification in the group,
+ * There is no summary in the group), which is the same as the system's own "silent notification"; no channel change, no new channel. It is available from Android 8 onwards, and can be used on all systems supported by MAX.
  */
 internal fun Notification.Builder.alertQuietly(): Notification.Builder =
     setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
@@ -60,25 +60,25 @@ internal fun Notification.Builder.applyScheduledQuietHours(context: Context): No
 private const val QUIET_GROUP = "com.hmx.assistant.quiet"
 
 /**
- * 前台服务:在 Agent 虚拟屏上跑任务,单个任务的状态与执行在 [TaskRun],运行中的任务登记在 [TaskRegistry]。
- * 不同对话的任务可以同时跑,总数上限见 [TaskCapacity],超出的排队(不论从哪里交来,都不丢);
- * 同时操作手机的任务数由手机座位([TaskCenter.seats],座位数见 [ParallelCapability])限制,各占一块虚拟屏。
- * 每个任务各有一组通知(编号与按钮请求码按 [TaskRun.slot] 分开,按钮带着对话编号),
- * 前台常驻通知是其中一个任务的进度通知,同时有几个任务时注明「n 个任务进行中」。
- * 任务在跑时屏幕常亮([KeepAwake],不改系统设置和亮度);任务期间目标 App 静音(原模式持久化,异常退出后下次启动恢复),
- * AgentLoop 的 gate 由 [TaskGate] 实现:熄屏/锁屏等待解锁,App 被挪到主屏或手机操作助手断开则暂停到用户点「继续」。
- * Agent 请求接管或提问时另发一条醒目的通知,接管流程见 [Takeover]。
+ * Foreground service: Run tasks on the Agent virtual screen, the status and execution of a single task are in [TaskRun], and running tasks are registered in [TaskRegistry].
+ * Tasks from different dialogues can be run at the same time. The upper limit of the total number is shown in [TaskCapacity]. Exceeding tasks will be queued (no matter where they are submitted from, they will not be lost);
+ * The number of tasks that can be operated simultaneously on the mobile phone is limited by the mobile phone seats ([TaskCenter.seats], see [ParallelCapability] for the number of seats, each occupying one virtual screen.
+ * Each task has a set of notifications (the number and button request code are separated by [TaskRun.slot], and the button carries the conversation number),
+ * The foreground resident notification is a progress notification for one of the tasks. When there are several tasks at the same time, it indicates "n tasks are in progress".
+ * The screen is always on when the task is running ([KeepAwake], system settings and brightness are not changed); the target App is muted during the task (the original mode is persistent and will be restored at the next startup after abnormal exit),
+ * AgentLoop's gate is implemented by [TaskGate]: turning off the screen/locking the screen and waiting to be unlocked. When App is moved to the home screen or the mobile operation assistant is disconnected, it will be paused until the user clicks "Continue".
+ * Agent Send an eye-catching notice when requesting takeover or asking questions. For the takeover process, see [Takeover].
  *
- * 前台服务类型用 specialUse:dataSync 在安卓 15 有每日 6 小时上限且语义不符;
- * specialUse 没有运行时限制,只需在清单里写明子类型。
+ * The front-end service type used specialUse:dataSync has a daily upper limit of 6 hours in Android 15 and the semantics are inconsistent;
+ * specialUse No runtime restrictions, just specify the subtype in the manifest.
  */
 class TaskService : Service() {
-    internal val taskState: TaskCenterState get() = (application as com.hmx.assistant.MikaApp).taskState
+    internal val taskState: TaskCenterState get() = (application as com.hmx.assistant.MaxApp).taskState
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** 低内存设备:任务总数和手机座位都放得更紧;只查一次,座位数在锁里现读时不再碰系统服务。 */
+    /** Low-memory devices: The total number of tasks and mobile phone seats are placed more tightly; it is only checked once, and the number of seats is no longer touched by system services when reading in the lock. */
     internal val lowRam by lazy { getSystemService(ActivityManager::class.java).isLowRamDevice }
     internal val center by lazy {
-        val app = application as com.hmx.assistant.MikaApp
+        val app = application as com.hmx.assistant.MaxApp
         val wsOf: (String) -> String = { id -> com.hmx.assistant.chat.WorkspaceResolver.resolveFor(app, id).wire }
         TaskCenter<TaskRun>(
             ::limit, { it.conversationId }, { it.key }, app.runStore,
@@ -90,11 +90,11 @@ class TaskService : Service() {
             TaskRun(c, g, this, scope, freeSlot())
         }
     }
-    internal val outbox get() = (application as com.hmx.assistant.MikaApp).outbox
+    internal val outbox get() = (application as com.hmx.assistant.MaxApp).outbox
     internal val localChannel by lazy { localDeliveryChannel(scheduled = false) }
     internal val scheduledLocalChannel by lazy { localDeliveryChannel(scheduled = true) }
 
-    /** 前台常驻通知属于哪个任务;收尾后留着,直到换成别的任务。 */
+    /** The permanent notification at the front desk belongs to which task; keep it after the end until it is changed to another task. */
     @Volatile internal var foreground: TaskRun? = null
     internal val notifyLock = Any()
     internal val workflowStarts = AtomicInteger()
@@ -103,10 +103,10 @@ class TaskService : Service() {
     internal val clipLock get() = center.clipLock
     internal val takeoverQueue get() = center.takeoverQueue
     internal fun rememberRecord(run: TaskRun, recordId: String) = center.markRecord(run, recordId)
-    /** 几个任务共用的屏幕常亮锁。 */
+    /** Always-on screen lock shared by several tasks. */
     internal val wakeLock by lazy { SharedWakeLock(ScreenWakeLock(this)) }
-    /** 几个任务(和派发中的工作流步骤)共用的 CPU 锁:熄屏、Doze 里也接着跑;各持一份,见 [KeepAwake]。 */
-    internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "Mika:run")) }
+    /** CPU lock shared by several tasks (and workflow steps in dispatch): turn off the screen and continue running in Doze; each holds a copy, see [KeepAwake]. */
+    internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "MAX:run")) }
 
     internal fun reservePackage(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.reserve(pkg, runKey, stillUsed)
     internal fun packageFree(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.appFree(pkg, runKey, stillUsed)
@@ -118,16 +118,16 @@ class TaskService : Service() {
         return ChannelInteraction(outbox, channelFor(peer), peer)
     }
 
-    /** 任务结束后留在后台的那一页(见 [com.hmx.assistant.cap.web.PageKeeper]):留着时服务不退,前台通知换成它的。 */
-    internal val keeper get() = (application as com.hmx.assistant.MikaApp).pageKeeper
+    /** The page left in the background after the task is completed (see [com.hmx.assistant.cap.web.PageKeeper]): When left, the service will not return, and the foreground notification will be replaced by it. */
+    internal val keeper get() = (application as com.hmx.assistant.MaxApp).pageKeeper
 
     internal fun otherRunHasDisplay(run: TaskRun) = center.running().any { it !== run && it.displayId.value >= 0 }
     internal fun hasActiveRuns() = center.running().isNotEmpty()
     internal fun hasQueuedRuns() = center.queued().isNotEmpty()
 
-    // ---------- 任务解锁手机后的自动回锁 ----------
+    // ---------- Automatically lock back the phone after unlocking the task ----------
 
-    /** 回锁义务:留到最后一个在跑或排队的任务结束;系统确认已锁之前一直挂着。 */
+    /** Lock return obligation: Leave it until the last running or queued task ends; it will hang until the system confirms that it is locked. */
     internal val taskRelock = TaskRelock()
     internal val relockMutex = Mutex()
 
@@ -147,8 +147,8 @@ class TaskService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannels(this)
-        // 留着的那一页变了:通知跟着换;关掉了而没有任务时退出前台、停掉服务
-        // 只跟「留着 → 换了 / 关了」:开头那个「没有」不算,免得和正在开始的任务抢着停服务
+        // The remaining page has changed: the notification has changed; when it is turned off and there are no tasks, it exits the foreground and stops the service.
+        // Only follow "keep → change/turn off": the "no" at the beginning does not count, so as not to rush to stop the service with the task that is starting
         scope.launch {
             var had = false
             keeper.page.collect { p ->
@@ -157,9 +157,9 @@ class TaskService : Service() {
                 onKeptPage(p)
             }
         }
-        // 没结束的运行在 App 启动时就处理过了;这里只补一道(进程里只做一次),并把此刻在跑的运行排除在外
+        // Unfinished runs are processed when App is started; only one step is added here (only done once in the process), and the run currently running is excluded.
         if (!FeatureFlags.get(this).quitRequested()) {
-            (application as com.hmx.assistant.MikaApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
+            (application as com.hmx.assistant.MaxApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
         }
     }
 
@@ -167,13 +167,13 @@ class TaskService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
-        // 系统重交旧启动请求、通知按钮或外部入口都可能在完全退出后到这里:不处理动作,也不让服务驻留
+        // The system resubmits old startup requests, notification buttons, or external portals may end up here after a complete exit: no actions are processed, and no services are allowed to persist.
         if (FeatureFlags.get(this).quitRequested()) {
             if (intent?.action == ACTION_START_TRIGGER) TriggerHandoffWake.release()
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        // 通知按钮带着任务编号,只作用于那个任务(它已结束就不起作用);应用内的按钮作用于显示中的任务
+        // The notification button carries the task number and only acts on that task (it will not take effect after it has ended); the button in the application acts on the displayed task
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
@@ -187,7 +187,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队、因暂停不开的也到此为止:派发时撑着的那把都可以放开
+            // The tasks that start running should take their own CPU lock ([launch]) on the spot; those who queue up and cannot start due to suspension will stop here: you can let go of the ones you held up when dispatching
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -200,10 +200,10 @@ class TaskService : Service() {
             ACTION_START_WORKFLOW -> {
                 workflowStarts.incrementAndGet()
                 keepForeground()
-                // 认领步骤到交给任务之间熄屏也不睡过去;步骤开跑后由任务自己那份接着撑
+                // You can turn off the screen and not fall asleep between claiming the step and handing over the task; after the step starts, the task will continue to support you.
                 val cpu = cpuWake.lease().also { it.acquire() }
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    val workflows = (application as com.hmx.assistant.MikaApp).workflows
+                    val workflows = (application as com.hmx.assistant.MaxApp).workflows
                     val attemptId = intent.getStringExtra(EXTRA_WORKFLOW_ATTEMPT).orEmpty()
                     try {
                         val dispatch = withContext(Dispatchers.IO) {
@@ -219,7 +219,7 @@ class TaskService : Service() {
                             }
                         }
                     } catch (e: CancellationException) {
-                        (application as com.hmx.assistant.MikaApp).workflowInterrupted(attemptId)
+                        (application as com.hmx.assistant.MaxApp).workflowInterrupted(attemptId)
                         throw e
                     } catch (e: Exception) {
                         withContext(Dispatchers.IO) { workflows.complete(attemptId, false, "", "start_failed") }
@@ -231,7 +231,7 @@ class TaskService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id ->
-                if ((application as com.hmx.assistant.MikaApp).remoteTasks.claimStart(id)) {
+                if ((application as com.hmx.assistant.MaxApp).remoteTasks.claimStart(id)) {
                     begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                         provenance = RunProvenance(RunOrigin.Mcp,
                             Attendance.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_ATTENDANCE) } ?: Attendance.Unattended),
@@ -273,8 +273,8 @@ class TaskService : Service() {
     }
 
     /**
-     * 按此刻的状态重画通知。多个协程都会调用,串行并在锁内取最新状态:
-     * 否则拿着旧状态的一方可能在新状态撤掉通知之后又把它发出来。
+     * Redraw the notification as it currently stands. Multiple coroutines will be called, serially and get the latest status in the lock:
+     * Otherwise, the party holding the old state may send it out again after the new state has removed the notification.
      */
     internal fun refreshNotifications(run: TaskRun) {
         synchronized(notifyLock) {
@@ -291,16 +291,16 @@ class TaskService : Service() {
         pocketGuard.close()
         TriggerHandoffWake.release()
         scope.cancel()
-        // 服务没了就撑不住进程:留着的那一页如实关掉,对话里记下
+        // If the service is gone, the process cannot be sustained: close the remaining page and note it down in the conversation.
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
-            // 标中断后当场善后(定时窗口、补送、告知、写进对话):进程还在,不等下次启动;用 App 级作用域,服务没了也做完
+            // After the interruption, take care of the aftermath on the spot (timing window, supplementary delivery, notification, writing into the dialogue): the process is still there and will not wait for the next startup; use App level scope, and the service will be completed even if the service is gone.
             center.store.interruptUnfinished()
-            val app = application as com.hmx.assistant.MikaApp
+            val app = application as com.hmx.assistant.MaxApp
             center.runs().forEach { r -> r.workflowAttemptId?.let(app::workflowInterrupted) }
             center.runs().forEach { r -> r.mcpExternalId?.let { app.remoteTasks.ended(it, TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted), r.steers.value, r.runId.value, r.sharedFiles.value) } }
-            (application as com.hmx.assistant.MikaApp).runRecovery.settleInterrupted()
+            (application as com.hmx.assistant.MaxApp).runRecovery.settleInterrupted()
             taskState._state.value = TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted)
             taskState._runs.value = emptyList()
             taskState._activeConversations.value = emptyList()
@@ -313,11 +313,11 @@ class TaskService : Service() {
     }
 
     companion object {
-        /** 建通知频道;重复建没有副作用。App 启动时的恢复也要用,所以不依赖服务实例。 */
+        /** Create a notification channel; repeated creation has no side effects. App is also used for recovery at startup, so it does not depend on the service instance. */
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention))
-            // 旧的结果频道建成了较低级别,App 调不高;换新 id,旧的删掉免得设置里多一项
+            // The old result channel has been built at a lower level, App cannot be adjusted higher; replace it with the new one id, and delete the old one to avoid adding another item in the settings.
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
@@ -327,22 +327,22 @@ class TaskService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        /** 打开 Mika;给了 [threadId] 时直接到那个对话。通知和悬浮胶囊共用。 */
+        /** Open MAX; go directly to that conversation when giving [threadId]. Notifications and suspension capsules are shared. */
         internal fun openAppIntent(context: Context, threadId: String? = null): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (threadId != null) setIdentifier(threadId).putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, threadId) }
 
-        /** 结果通知的下一个编号(循环使用)。 */
+        /** The next number of the result notification (used in a loop). */
         internal fun nextResultId() = ID_RESULT_FIRST + resultCount.getAndIncrement() % RESULT_IDS
 
         /**
-         * 结果与提示发成通知(服务里的与 App 启动时恢复用的共用);[resultId] 是结果通知的编号。
-         * [ownResult] 为 false 时结果不发通知:前台正跟着这次运行,由它汇报(见 [ownResultNotice])。
+         * The results and prompts are sent as notifications (the ones in the service are shared with App for recovery at startup); [resultId] is the number of the result notification.
+         * When [ownResult] is false, the result will not be notified: the front desk is following this run and will be reported by it (see [ownResultNotice]).
          */
         internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, scheduled: Boolean = false, ownResult: Boolean = true): SendOutcome {
             val nm = context.getSystemService(NotificationManager::class.java)
             when (delivery) {
-                // Mika 在前台(用户正看着聊天页)时不弹任务完成通知,结果只在应用内展示;切到别的 App 才保留通知(#731)。
+                // When MAX is in the foreground (the user is looking at the chat page), the task completion notification will not pop up, and the results will only be displayed within the application; the notification will be retained when switching to other App (#731).
                 is Delivery.Result -> if (!MainActivity.foreground && ownResult) nm.notify(resultId, Notification.Builder(context, CHANNEL_RESULT)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(delivery.title)
@@ -362,7 +362,7 @@ class TaskService : Service() {
             return SendOutcome.Delivered
         }
 
-        /** 追问等回答的时限:交给 AgentLoop,通知和卡片上写的分钟数也从这里来。 */
+        /** The time limit for follow-up questions and answers: handed over to AgentLoop, the number of minutes written on the notice and card also comes from here. */
         const val INPUT_TIMEOUT_MS = AgentLoop.DEFAULT_INPUT_TIMEOUT_MS
         const val INPUT_TIMEOUT_MINUTES = INPUT_TIMEOUT_MS / 60_000
         const val ACTION_START = "com.hmx.assistant.task.START"
@@ -382,16 +382,16 @@ class TaskService : Service() {
         const val ACTION_HAND_BACK = "com.hmx.assistant.task.HAND_BACK"
         const val ACTION_FINISHED_MYSELF = "com.hmx.assistant.task.FINISHED_MYSELF"
         const val ACTION_SKIP = "com.hmx.assistant.task.SKIP"
-        /** 网页接管界面按了系统返回键:先放着,回到等待接管。 */
+        /** Press the system return key on the web page takeover interface: leave it alone for now and return to wait for takeover. */
         const val ACTION_PUT_ASIDE = "com.hmx.assistant.task.PUT_ASIDE"
-        /** 接管通知按钮带的「第几次等待」,见 [Takeover.waitKey]。 */
+        /** To take over the "number of times to wait" with the notification button, see [Takeover.waitKey]. */
         const val EXTRA_WAIT_KEY = "com.hmx.assistant.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.hmx.assistant.task.ANSWER"
         const val ACTION_APPROVE = "com.hmx.assistant.task.APPROVE"
-        /** 关掉任务结束后留在后台的那一页(通知上的按钮)。 */
+        /** Close the page (button on the notification) that remains in the background after the task is completed. */
         const val ACTION_CLOSE_KEPT_PAGE = "com.hmx.assistant.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.hmx.assistant.task.DECLINE"
-        /** 定时任务连着失败到这么多次(含这次)起,结果通知里写明连续失败。 */
+        /** If the scheduled task fails so many times in a row (including this time), the result notification will indicate the continuous failure. */
         internal const val FAILURE_STREAK_NOTICE = 3
         internal const val EXTRA_GOAL = "goal"
         internal const val EXTRA_MESSAGE_ID = "message_id"
@@ -409,16 +409,16 @@ class TaskService : Service() {
         internal const val EXTRA_PEER_ID = "peer_id"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
-        /** 通知按钮所属任务的编号([TaskRun.key])。 */
+        /** The number of the task to which the notification button belongs ([TaskRun.key]). */
         const val EXTRA_RUN = "com.hmx.assistant.task.RUN"
-        /** 等用户回答确认最多这么久,到时按不同意(不在手机旁时任务不会一直挂着,也绝不自动同意)。 */
+        /** Wait for up to this long for the user to answer and confirm, and then press Disagree (the task will not always be pending when not next to the phone, and it will never automatically agree). */
         const val CONFIRM_TIMEOUT_MS = 15 * 60_000L
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
-        /** 各通知频道建立时的级别;「需要你」(接管、提问、确认)和结果要弹出,进度保持安静。用户之后调低的,App 改不回来。 */
+        /** The level of each notification channel when it is established; "need you" (takeover, question, confirmation) and results should pop up, and the progress should be kept quiet. If the user lowers the value later, App cannot be changed back. */
         internal val CHANNEL_IMPORTANCE = mapOf(
             CHANNEL_PROGRESS to NotificationManager.IMPORTANCE_LOW,
             CHANNEL_RESULT to NotificationManager.IMPORTANCE_HIGH,
@@ -426,29 +426,29 @@ class TaskService : Service() {
         )
         internal const val ID_PROGRESS = 1
         internal const val ID_ATTENTION = 3
-        /** 留在后台的那一页的常驻通知(全局只有一页,不分槽位)。 */
+        /** The resident notification of the page left in the background (there is only one page globally, regardless of slot). */
         internal const val ID_KEPT = 4
-        /** 解锁守卫与回锁失败警告共用的编号(全局一个,警告换下守卫)。 */
+        /** The number shared by the unlocking guard and the lockback failure warning (one globally, the warning replaces the guard). */
         internal const val ID_RELOCK = 5
-        /** 回锁前等主屏空闲的宽限:等待期里用户动过主屏时,这段没再动才锁。 */
+        /** The grace period for waiting for the home screen to be idle before locking back: When the user has moved the home screen during the waiting period, it will be locked only if there is no further movement during this period. */
         internal const val RELOCK_IDLE_GRACE_MS = 5_000L
-        /** 回锁动作发出后等系统确认的次数与间隔。 */
+        /** The number of times and interval to wait for system confirmation after the lockback action is issued. */
         internal const val RELOCK_POLL_TRIES = 20
         internal const val RELOCK_POLL_MS = 100L
         internal const val REQUEST_CLOSE_KEPT = 99
-        /** 第 n 个槽位的任务通知编号与请求码都加 n × 它;第一个槽位与只跑一个任务时一样。 */
+        /** The task notification number and request code of the n slot are increased by n × it; the first slot is the same as when only one task is run. */
         internal const val SLOT_STRIDE = 100
-        /** 并行时结果通知的编号段,在槽位编号之外;循环使用,最多同时留这么多条。 */
+        /** The number segment of the result notification in parallel is outside the slot number; it is used cyclically, and up to this many pieces can be left at the same time. */
         internal const val ID_RESULT_FIRST = 10_000
         internal const val RESULT_IDS = 1_000
         internal val resultCount = AtomicInteger()
         internal val TAKEOVER_QUEUED: String get() = tr(R.string.task_takeover_queued)
-        internal const val TAG = "MikaTask"
+        internal const val TAG = "MaxTask"
         val TOO_OLD: String get() = tr(R.string.task_too_old)
         internal val PREPARING: String get() = tr(R.string.runtime_preparing)
         val SHELL_DIED: String get() = tr(R.string.task_shell_died)
 
-        /** 循环的状态里哪些可以由发布写出去。 */
+        /** Which of the loop's states can be written out by publishing. */
         internal fun loopMayPublish(state: TaskState) = state.isActive()
 
         /** Starts only the persisted, claimable workflow attempt named by this ID. */
@@ -459,8 +459,8 @@ class TaskService : Service() {
         }
 
         /**
-         * 开始任务;其他对话忙时排队。messageId 非空时按插话处理。
-         * [goal] 是用户的原话;[brief] 是前台派活时附的补充说明,以 Mika 的说明进任务上下文,不当用户原话。
+         * Start a task; queue when other conversations are busy. messageId is treated as interrupt if it is not empty.
+         * [goal] is the user's original words; [brief] is the supplementary explanation attached when the front desk dispatches the task. The description of MAX is entered into the task context and should not be used as the user's original words.
          */
         fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
@@ -470,20 +470,20 @@ class TaskService : Service() {
             )
         }
 
-        /** [start] 发出的请求带的几项;没有的不带。 */
+        /** [start] Several items are included in the request sent; none are included. */
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?): List<Pair<String, String>> =
             listOfNotNull(EXTRA_GOAL to goal, conversationId?.let { EXTRA_CONVERSATION to it },
                 messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to it })
 
         /**
-         * 用户明确选了「排队」:先在调用方把原话写进持久账本,再让服务认领。
-         * 后台起服务被系统挡下时排队项也已经安全保存,下次打开对话再跑。
-         * [startIfIdle] 为假只落盘:原话任务还在等前一个不相关任务收尾,不能抢在它前面开始。
+         * The user explicitly selected "queuing": first write the original message into the persistent ledger on the caller, and then let the service claim it.
+         * When the background service is blocked by the system, the queue items have been safely saved and can be run again next time the conversation is opened.
+         * [startIfIdle] Just place the order for fake: The original task is still waiting for the completion of the previous unrelated task and cannot be started before it.
          */
         fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, text: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
-            if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return false
-            val app = context.applicationContext as? com.hmx.assistant.MikaApp ?: return false
+            if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MaxPause.get(context).paused()) return false
+            val app = context.applicationContext as? com.hmx.assistant.MaxApp ?: return false
             val item = QueuedFollowUp(messageId, conversationId, text, System.currentTimeMillis(), source)
             if (!app.followUpQueue.add(item)) return false
             if (startIfIdle) runCatching {
@@ -496,10 +496,10 @@ class TaskService : Service() {
             return true
         }
 
-        /** 打开对话时:这个对话还有排队的下一件、又没有任务在跑,就让服务取一件开始。 */
+        /** When opening a conversation: This conversation still has the next item in the queue and there are no tasks running, so let the service pick up the next item and start it. */
         fun drainFollowUps(context: Context, conversationId: String) {
-            if (FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return
-            val app = context.applicationContext as? com.hmx.assistant.MikaApp ?: return
+            if (FeatureFlags.get(context).quitRequested() || MaxPause.get(context).paused()) return
+            val app = context.applicationContext as? com.hmx.assistant.MaxApp ?: return
             if (!app.followUpQueue.contains(conversationId)) return
             runCatching {
                 context.startService(
@@ -509,12 +509,12 @@ class TaskService : Service() {
             }
         }
 
-        /** [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。 */
+        /** [checkGoal] is the read-only check target, [condition] is the original user condition text for human viewing; the action still uses [goal]. */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
-            // 闹钟广播一结束系统就不再撑 CPU:撑到服务处理完这次启动(见 [TriggerHandoffWake])
+            // As soon as the alarm clock broadcast ends, the system will no longer support CPU: until the service has processed the startup (see [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
             try {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
@@ -532,7 +532,7 @@ class TaskService : Service() {
             }
         }
 
-        /** 渠道交来的任务保留回复地址；消息编号由登记处持久化去重。 */
+        /** Tasks handed over from the channel retain the reply address; the message number is persisted and deduplicated by the registry. */
         fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
@@ -541,7 +541,7 @@ class TaskService : Service() {
                 .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
-        /** 电脑交来的任务([RemoteTaskHub]):记在 [conversation] 这个对话里,来源记成 MCP。 */
+        /** The task handed over by the computer ([RemoteTaskHub]): recorded in the dialogue [conversation], the source is recorded as MCP. */
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
@@ -550,29 +550,29 @@ class TaskService : Service() {
         }
 
         fun cancelMcp(context: Context, externalId: String) {
-            val state = (context.applicationContext as com.hmx.assistant.MikaApp).taskState
+            val state = (context.applicationContext as com.hmx.assistant.MaxApp).taskState
             if (state.runs.value.none { it.mcpExternalId == externalId }) return
             context.startService(Intent(context, TaskService::class.java).setAction(ACTION_CANCEL_MCP)
                 .putExtra(EXTRA_MCP_ID, externalId))
         }
 
         /**
-         * 用户刚暂停了 Mika(标记已经写好):持久排队清空;服务里还有任务(在跑或排着)就让它全部停下。
-         * 之后服务门口的 [pausedBlocks] 挡住一切新开始。
+         * The user has just paused MAX (the mark has been written): the persistent queue is cleared; if there are still tasks (running or queued) in the service, stop them all.
+         * After that, the [pausedBlocks] at the service door blocked all new starts.
          */
         fun pauseAll(context: Context) {
-            val app = context.applicationContext as? com.hmx.assistant.MikaApp ?: return
+            val app = context.applicationContext as? com.hmx.assistant.MaxApp ?: return
             app.followUpQueue.clear()
             if (app.taskState.runs.value.isEmpty()) return
             runCatching { context.startService(Intent(context, TaskService::class.java).setAction(ACTION_PAUSE_ALL)) }
         }
 
         /**
-         * 渠道主人发了停止指令:停下这个渠道对话里在跑和排着的任务、还没开始的排队消息,返回停下了几件(按此刻数)。
-         * 没有任务就不起服务。
+         * The channel owner issued a stop command: stop the running and queued tasks in the channel conversation, the queued messages that have not yet started, and return to stop a few items (counted at this moment).
+         * There is no service without a mission.
          */
         fun stopChannelThread(context: Context, peer: ChannelPeer): Int {
-            val app = context.applicationContext as? com.hmx.assistant.MikaApp ?: return 0
+            val app = context.applicationContext as? com.hmx.assistant.MaxApp ?: return 0
             val count = app.taskState.runs.value.count { it.channelPeer.sameThread(peer) } +
                 app.followUpQueue.pendingFor(peer.threadId).count { it.channelPeer.sameThread(peer) }
             if (count == 0) return 0
@@ -583,28 +583,28 @@ class TaskService : Service() {
             return count
         }
 
-        /** [runKey] 见 [send];应用内的按钮带着屏上那个对话的任务编号,不会落到别的任务上。 */
+        /** [runKey] See [send]; The button in the application carries the task number of the dialogue on the screen and will not fall to other tasks. */
         fun cancel(context: Context, runKey: String? = null) = send(context, ACTION_CANCEL, runKey = runKey)
 
-        /** 用户点了「继续」:被挪走的 App 会被挪回 Mika 的屏幕。 */
+        /** The user clicks "Continue": the moved App will be moved back to the MAX screen. */
         fun resume(context: Context, runKey: String? = null) = send(context, ACTION_RESUME, runKey = runKey)
 
-        /** 「我来处理」:把 App 挪到主屏并恢复它的声音。 */
+        /** "I'll handle it": Move App to the home screen and restore its sound. */
         fun takeOver(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_TAKE_OVER, waitKey, runKey)
 
-        /** 「处理好了」:挪回虚拟屏、重新静音,Agent 先读屏核实再继续。 */
+        /** "Handed": Move back to the virtual screen, mute the sound again, Agent Read the screen to verify before continuing. */
         fun handBack(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_HAND_BACK, waitKey, runKey)
 
-        /** 「我自己做完了」:挪回虚拟屏,Agent 只核实结果并结束。 */
+        /** "I finished it myself": Move back to the virtual screen, Agent only verify the results and end. */
         fun finishedMyself(context: Context, waitKey: Int? = null, runKey: String? = null) =
             send(context, ACTION_FINISHED_MYSELF, waitKey, runKey)
 
-        /** 「跳过」:不处理这一步,Agent 收到「没有发生交回」后自己换办法或如实汇报。 */
+        /** "Skip": Do not handle this step. Agent After receiving "Return did not occur", change the method yourself or report it truthfully. */
         fun skip(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_SKIP, waitKey, runKey)
 
         fun putAside(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_PUT_ASIDE, waitKey, runKey)
 
-        /** 回答 Agent 的提问(ask_user)。 */
+        /** Answer Agent's question (ask_user). */
         fun answer(context: Context, text: String, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -613,10 +613,10 @@ class TaskService : Service() {
             )
         }
 
-        /** 同意编号为 [key] 的那次申报([ConfirmationNotifier.requestKey]);已经换成别的申报时不算数。 */
+        /** The declaration with approval number [key] ([ConfirmationNotifier.requestKey]) will not count if it has been replaced by another declaration. */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
-        /** 不同意:Agent 不再尝试这个操作,汇报现状后结束。 */
+        /** Disagree: Agent Don’t try this operation again, report the current situation and end it. */
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)
 
         internal fun confirm(context: Context, action: String, key: Int, runKey: String?) {
@@ -627,13 +627,13 @@ class TaskService : Service() {
             )
         }
 
-        /** 该任务此刻的状态;任务已不在时为 Idle(动作作废)。[runKey] 为空时是显示中的任务。 */
+        /** The status of the task at this moment; when the task is no longer available, it is Idle (the action is invalid). [runKey] When empty, it is the task being displayed. */
         internal fun stateFor(context: Context, runKey: String?): TaskState {
-            val state = (context.applicationContext as com.hmx.assistant.MikaApp).taskState
+            val state = (context.applicationContext as com.hmx.assistant.MaxApp).taskState
             return if (runKey == null) state.state.value else state.runs.value.firstOrNull { it.key == runKey }?.state?.value ?: TaskState.Idle
         }
 
-        /** [runKey] 为空时作用于显示中的任务,否则只作用于该任务。 */
+        /** When [runKey] is empty, it acts on the displayed task, otherwise it only acts on the task. */
         internal fun send(context: Context, action: String, waitKey: Int? = null, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -656,7 +656,7 @@ class TaskService : Service() {
                 title = tr(R.string.trigger_failed_streak, failureStreak))
         }
 
-        /** 通知的标题和正文;[appLabel] 把包名换成 App 名。 */
+        /** The title and body of the notification; [appLabel] replace the package name with App. */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
             TaskState.Idle -> "MAX" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {

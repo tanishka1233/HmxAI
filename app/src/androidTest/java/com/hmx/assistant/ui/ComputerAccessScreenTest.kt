@@ -15,7 +15,7 @@ import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.core.remote.RemoteActivity
 import com.hmx.assistant.core.remote.RelayState
 import com.hmx.assistant.mcp.McpServerState
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,7 +44,7 @@ class ComputerAccessScreenTest {
     private fun page(initial: ComputerAccessUi = example) {
         state.value = initial
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ComputerAccessPage(state.value, {}, usbChanges::add, networkChanges::add, portChanges::add, copied::add, {},
                     deviceSettings = { Text("Device settings slot") }, relayGuide = { mcp -> Text(if (mcp) "Remote MCP guide" else "Remote CLI guide") })
             }

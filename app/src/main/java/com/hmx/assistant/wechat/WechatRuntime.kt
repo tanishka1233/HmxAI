@@ -6,7 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
 import com.hmx.assistant.BuildConfig
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.core.action.ConfirmChoice
@@ -47,7 +47,7 @@ sealed interface WechatConnectionState {
     data class Failed(val message: String) : WechatConnectionState
 }
 
-/** 单账号、私聊文字和图片的微信运行时。监听存活由独立前台服务负责，任务仍只进 TaskService。 */
+/** WeChat runtime for single account, private chat text and pictures. The independent front-end service is responsible for monitoring and survival, and the task still only proceeds to TaskService. */
 class WechatRuntime(
     private val context: Context,
     val store: WechatStore,
@@ -59,7 +59,7 @@ class WechatRuntime(
         .readTimeout(45, TimeUnit.SECONDS))
     private val api = WechatApi(http, BuildConfig.VERSION_NAME)
     private val owners = MemoryOwnerIdentity()
-    private val app get() = context.applicationContext as MikaApp
+    private val app get() = context.applicationContext as MaxApp
     private val gateway = ChannelGateway(owners,
         { threadId -> app.taskState.run(threadId)?.activeAsk },
         object : ChannelGateway.Route {
@@ -81,7 +81,7 @@ class WechatRuntime(
                 val run = app.taskState.run(threadId) ?: return
                 run.activeAsk?.askId?.let(run::cancelAsk)
             }
-        }, com.hmx.assistant.settings.MikaPause.get(context))
+        }, com.hmx.assistant.settings.MaxPause.get(context))
 
     val channel = WechatChannel(store, api,
         activeAsk = { threadId -> app.taskState.run(threadId)?.activeAsk },
@@ -151,7 +151,7 @@ class WechatRuntime(
 
     suspend fun startLogin(): WechatQrStart = withContext(Dispatchers.IO) { api.startLogin() }
 
-    /** 调用方取消时只停止本次扫码等待，不影响已绑定账号的监听。 */
+    /** When the caller cancels, it will only stop waiting for this scan and will not affect the monitoring of the bound account. */
     suspend fun awaitLogin(qrcode: String): WechatAccount? {
         require(qrcode.isNotBlank()) { "Missing QR code key" }
         while (currentCoroutineContext().isActive) {
@@ -161,7 +161,7 @@ class WechatRuntime(
                 store.saveAccount(account)
                 store.setEnabled(true)
                 owners.bind(ChannelPeer(WechatChannel.ID, account.ownerId, ""))
-                // 旧账号的长轮询必须在这里取消；新请求从已清空的账号游标开始。
+                // Long polling for old accounts must be canceled here; new requests start from the cleared account cursor.
                 restartMonitor()
                 ensureRunning()
                 return account
@@ -217,7 +217,7 @@ class WechatRuntime(
 
     private fun backoff(failures: Int) = min(30_000L, 1_000L * (1L shl (failures - 1).coerceAtMost(5)))
 
-    companion object { private const val TAG = "MikaWechat" }
+    companion object { private const val TAG = "MaxWechat" }
 }
 
 private class WechatNetwork(context: Context, private val changed: () -> Unit) {

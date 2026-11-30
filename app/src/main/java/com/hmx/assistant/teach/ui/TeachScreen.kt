@@ -14,8 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import com.hmx.assistant.ui.components.PlainListTheme
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,17 +51,17 @@ import com.hmx.assistant.teach.TeachRuntime
 import com.hmx.assistant.teach.TeachUi
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaCard
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxCard
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.chat.ui.draft
 import com.hmx.assistant.skills.ui.SkillReadingView
 import com.hmx.assistant.skills.ui.skillPreviewBody
 
-/** 总结页要显示的东西，和 runtime 分开，便于单独预览与测试。 */
+/** The things to be displayed on the summary page are separated from runtime to facilitate separate preview and testing. */
 internal data class TeachSummaryView(
     val display: String,
     val description: String,
@@ -75,8 +75,8 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
     val ui by runtime.ui.collectAsState()
     val session = ui.session
     PlainListTheme {
-    Column(Modifier.fillMaxSize().background(MikaTheme.colors.bg)) {
-        TopBar(stringResource(R.string.teach_title), MikaIcons.Back, onBack, stringResource(R.string.back))
+    Column(Modifier.fillMaxSize().background(MaxTheme.colors.bg)) {
+        TopBar(stringResource(R.string.teach_title), MaxIcons.Back, onBack, stringResource(R.string.back))
         Notice(ui.notice)
         val draft = ui.draft
         when (session?.phase) {
@@ -94,7 +94,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
             } else {
                 Summarizing(failed = true, notice = ui.notice, onRetry = runtime::retry, onDiscard = runtime::discard)
             }
-            // 收下以后带着新目标再进来:问的是新目标,不该停在上一份的「已学会」
+            // After accepting it, come back with a new goal: You are asking about a new goal, and you should not stop at the "Learned" in the previous one.
             TeachPhase.Saved -> if (showDone(session, ui.hint)) TeachDonePage(
                 name = ui.acceptedName ?: metaValue(draft, "display") ?: session.goal,
                 description = metaValue(draft, "description").orEmpty(),
@@ -106,7 +106,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
     }
 }
 
-/** 已经收下、且没有带着新目标进来时，才停在「已学会」页。 */
+/** Only when you have accepted it and have not come in with a new goal will you stop at the "Learned" page. */
 internal fun showDone(session: TeachSession?, hint: String?): Boolean =
     session?.phase == TeachPhase.Saved && (hint.isNullOrBlank() || hint == session.goal)
 
@@ -133,12 +133,12 @@ private fun Notice(notice: TeachNotice?) {
         TeachNotice.WatchLost -> stringResource(R.string.teach_watch_lost)
         null -> return
     }
-    Text(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MikaTheme.colors.warn, style = MikaType.Body)
+    Text(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaxTheme.colors.warn, style = MaxType.Body)
 }
 
 @Composable
 internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var goal by remember(initial) { mutableStateOf(initial) }
     var detailed by remember { mutableStateOf(false) }
     var empty by remember { mutableStateOf(false) }
@@ -146,54 +146,54 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("teach-form"),
         ) {
-            // 开头:图标、一句话说清这是什么
+            // Beginning: icon, one sentence to explain what this is
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(MikaIcons.Hand, null, Modifier.size(34.dp), tint = c.ink)
+                Icon(MaxIcons.Hand, null, Modifier.size(34.dp), tint = c.ink)
                 Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.teach_intro_title), style = MikaType.Title, color = c.ink)
+                Text(stringResource(R.string.teach_intro_title), style = MaxType.Title, color = c.ink)
                 Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.teach_intro_body), style = MikaType.Caption, color = c.ink3, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.teach_intro_body), style = MaxType.Caption, color = c.ink3, textAlign = TextAlign.Center)
             }
-            // 三步:看完就知道点了开始之后会发生什么
-            MikaCard {
+            // Three steps: After reading this, you will know what will happen after clicking start.
+            MaxCard {
                 TeachStep(1, stringResource(R.string.teach_step1), stringResource(R.string.teach_step1_note), first = true)
                 TeachStep(2, stringResource(R.string.teach_step2), stringResource(R.string.teach_step2_note))
                 TeachStep(3, stringResource(R.string.teach_step3), stringResource(R.string.teach_step3_note))
             }
-            // 说清什么值得教:Mika 自己摸不到的事
+            // Explain clearly what is worth teaching: MAX Things that you can’t touch
             Text(
                 stringResource(R.string.teach_good_for),
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MikaType.Caption, color = c.ink3,
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MaxType.Caption, color = c.ink3,
             )
             Text(
                 stringResource(R.string.teach_goal_label),
-                Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp), style = MikaType.Caption, color = c.ink3,
+                Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp), style = MaxType.Caption, color = c.ink3,
             )
             Box(
                 Modifier.fillMaxWidth().background(if (empty) c.badSoft else c.surface, RoundedCornerShape(18.dp))
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
-                if (goal.isEmpty()) Text(stringResource(R.string.teach_goal_hint), style = MikaType.Body, color = c.ink3)
+                if (goal.isEmpty()) Text(stringResource(R.string.teach_goal_hint), style = MaxType.Body, color = c.ink3)
                 BasicTextField(
                     goal, { goal = it; empty = false },
                     Modifier.fillMaxWidth().testTag("teach-goal"),
-                    textStyle = MikaType.Body.copy(color = c.ink),
+                    textStyle = MaxType.Body.copy(color = c.ink),
                     cursorBrush = SolidColor(c.ink),
                 )
             }
             if (empty) {
-                Text(stringResource(R.string.teach_need_goal), Modifier.padding(start = 16.dp, top = 6.dp), style = MikaType.Caption, color = c.bad)
+                Text(stringResource(R.string.teach_need_goal), Modifier.padding(start = 16.dp, top = 6.dp), style = MaxType.Caption, color = c.bad)
             }
-            // 隐私:一行小字,点开看完整说明
+            // Privacy: One line of small print, click to see the complete description
             Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp).clip(MikaShapes.Tile)
+                Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp).clip(MaxShapes.Tile)
                     .clickable { detailed = !detailed }.padding(horizontal = 4.dp, vertical = 4.dp).testTag("teach-disclosure"),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(MikaIcons.Shield, null, Modifier.size(15.dp).padding(top = 1.dp), tint = c.ink3)
+                Icon(MaxIcons.Shield, null, Modifier.size(15.dp).padding(top = 1.dp), tint = c.ink3)
                 Text(
                     stringResource(if (detailed) R.string.teach_disclosure else R.string.teach_disclosure_short),
-                    style = MikaType.Caption, color = c.ink3,
+                    style = MaxType.Caption, color = c.ink3,
                 )
             }
         }
@@ -205,10 +205,10 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
     }
 }
 
-/** 三步里的一步:左边黑底序号,右边标题和一句说明。 */
+/** One of three steps: a serial number on a black background on the left, a title and a description on the right. */
 @Composable
 private fun TeachStep(n: Int, title: String, note: String, first: Boolean = false) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth()
             .then(if (first) Modifier else Modifier.drawBehind {
@@ -218,24 +218,24 @@ private fun TeachStep(n: Int, title: String, note: String, first: Boolean = fals
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(22.dp).background(c.ink, CircleShape), contentAlignment = Alignment.Center) {
-            Text("$n", style = MikaType.Caption, color = c.surface)
+            Text("$n", style = MaxType.Caption, color = c.surface)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MikaType.Body, color = c.ink)
-            Text(note, style = MikaType.Caption, color = c.ink3)
+            Text(title, style = MaxType.Body, color = c.ink)
+            Text(note, style = MaxType.Caption, color = c.ink3)
         }
     }
 }
 
-/** 页面底部的主按钮:铺满、黑底白字,和设置里的黑色开关、单选一致。 */
+/** The main button at the bottom of the page: full, white text on a black background, consistent with the black switches and radio options in the settings. */
 @Composable
 internal fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        modifier.fillMaxWidth().height(MikaSize.Button).clip(MikaShapes.Button).background(c.ink)
+        modifier.fillMaxWidth().height(MaxSize.Button).clip(MaxShapes.Button).background(c.ink)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MikaType.BodyStrong, color = c.surface) }
+    ) { Text(text, style = MaxType.BodyStrong, color = c.surface) }
 }
 
 @Composable
@@ -243,17 +243,17 @@ private fun Live(runtime: TeachRuntime, phase: TeachPhase, steps: Int) {
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(if (phase == TeachPhase.Recording) R.string.teach_learning else R.string.teach_paused),
-            style = MikaType.Title, color = MikaTheme.colors.ink,
+            style = MaxType.Title, color = MaxTheme.colors.ink,
         )
-        Text(stringResource(R.string.teach_notification), style = MikaType.Body, color = MikaTheme.colors.ink2)
-        Text(steps.toString(), style = MikaType.Hint, color = MikaTheme.colors.ink3)
+        Text(stringResource(R.string.teach_notification), style = MaxType.Body, color = MaxTheme.colors.ink2)
+        Text(steps.toString(), style = MaxType.Hint, color = MaxTheme.colors.ink3)
         val context = LocalContext.current
-        if (phase == TeachPhase.Recording) MikaButton(stringResource(R.string.teach_pause), runtime::pause, size = ButtonSize.Medium)
-        else MikaButton(stringResource(R.string.teach_resume), {
+        if (phase == TeachPhase.Recording) MaxButton(stringResource(R.string.teach_pause), runtime::pause, size = ButtonSize.Medium)
+        else MaxButton(stringResource(R.string.teach_resume), {
             if (runtime.resume() == null) (context as? Activity)?.moveTaskToBack(true)
         }, kind = ButtonKind.Primary, size = ButtonSize.Medium)
-        MikaButton(stringResource(R.string.teach_end), runtime::end, kind = ButtonKind.Primary, size = ButtonSize.Medium)
-        MikaButton(stringResource(R.string.teach_discard), runtime::discard, kind = ButtonKind.Tonal, size = ButtonSize.Medium)
+        MaxButton(stringResource(R.string.teach_end), runtime::end, kind = ButtonKind.Primary, size = ButtonSize.Medium)
+        MaxButton(stringResource(R.string.teach_discard), runtime::discard, kind = ButtonKind.Tonal, size = ButtonSize.Medium)
     }
 }
 
@@ -261,12 +261,12 @@ private fun Live(runtime: TeachRuntime, phase: TeachPhase, steps: Int) {
 private fun Interrupted(runtime: TeachRuntime) {
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val context = LocalContext.current
-        Text(stringResource(R.string.teach_interrupted), style = MikaType.Body, color = MikaTheme.colors.ink)
-        MikaButton(stringResource(R.string.teach_resume), {
+        Text(stringResource(R.string.teach_interrupted), style = MaxType.Body, color = MaxTheme.colors.ink)
+        MaxButton(stringResource(R.string.teach_resume), {
             if (runtime.resume() == null) (context as? Activity)?.moveTaskToBack(true)
         }, kind = ButtonKind.Primary, size = ButtonSize.Medium)
-        MikaButton(stringResource(R.string.teach_end), runtime::end, size = ButtonSize.Medium)
-        MikaButton(stringResource(R.string.teach_discard), runtime::discard, kind = ButtonKind.Tonal, size = ButtonSize.Medium)
+        MaxButton(stringResource(R.string.teach_end), runtime::end, size = ButtonSize.Medium)
+        MaxButton(stringResource(R.string.teach_discard), runtime::discard, kind = ButtonKind.Tonal, size = ButtonSize.Medium)
     }
 }
 
@@ -279,18 +279,18 @@ internal fun Summarizing(failed: Boolean, notice: TeachNotice?, onRetry: () -> U
         if (failed) {
             Text(
                 stringResource(if (notice == TeachNotice.NoSteps) R.string.teach_no_steps_again else R.string.teach_draft_failed),
-                style = MikaType.Title, color = MikaTheme.colors.ink,
+                style = MaxType.Title, color = MaxTheme.colors.ink,
             )
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.teach_retry), onRetry,
                 kind = ButtonKind.Primary, size = ButtonSize.Medium,
                 modifier = Modifier.testTag("teach-retry"),
             )
         } else {
-            Text(stringResource(R.string.teach_summarizing), style = MikaType.Title, color = MikaTheme.colors.ink)
-            Text(stringResource(R.string.teach_summary_head), style = MikaType.Body, color = MikaTheme.colors.ink2)
+            Text(stringResource(R.string.teach_summarizing), style = MaxType.Title, color = MaxTheme.colors.ink)
+            Text(stringResource(R.string.teach_summary_head), style = MaxType.Body, color = MaxTheme.colors.ink2)
         }
-        MikaButton(
+        MaxButton(
             stringResource(R.string.teach_discard), onDiscard, kind = ButtonKind.Tonal, size = ButtonSize.Medium,
             modifier = Modifier.testTag("teach-discard"),
         )
@@ -312,25 +312,25 @@ internal fun TeachSummaryPage(
                 .padding(horizontal = 20.dp).padding(top = 8.dp).testTag("teach-summary"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(stringResource(R.string.teach_summary_ready), style = MikaType.Label, color = MikaTheme.colors.ink3)
-            Text(view.display, style = MikaType.Title, color = MikaTheme.colors.ink)
+            Text(stringResource(R.string.teach_summary_ready), style = MaxType.Label, color = MaxTheme.colors.ink3)
+            Text(view.display, style = MaxType.Title, color = MaxTheme.colors.ink)
             if (view.description.isNotBlank()) {
-                Text(view.description, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+                Text(view.description, style = MaxType.Caption, color = MaxTheme.colors.ink2)
             }
-            Text(stringResource(R.string.teach_summary_head), style = MikaType.Hint, color = MikaTheme.colors.ink3)
+            Text(stringResource(R.string.teach_summary_head), style = MaxType.Hint, color = MaxTheme.colors.ink3)
             if (view.folded.isNotEmpty()) {
-                MikaCard(Modifier.clickable { foldedOpen = !foldedOpen }.testTag("teach-folded")) {
+                MaxCard(Modifier.clickable { foldedOpen = !foldedOpen }.testTag("teach-folded")) {
                     Text(
                         stringResource(R.string.teach_folded_n, view.folded.size),
                         Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        style = MikaType.Label, color = MikaTheme.colors.ink,
+                        style = MaxType.Label, color = MaxTheme.colors.ink,
                     )
                     if (foldedOpen) {
                         view.folded.forEach {
                             Text(
                                 "· $it",
                                 Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
-                                style = MikaType.Hint, color = MikaTheme.colors.ink3,
+                                style = MaxType.Hint, color = MaxTheme.colors.ink3,
                             )
                         }
                         Spacer(Modifier.height(6.dp))
@@ -338,7 +338,7 @@ internal fun TeachSummaryPage(
                 }
             }
             if (view.basic) {
-                Text(stringResource(R.string.teach_basic_note), style = MikaType.Caption, color = MikaTheme.colors.warn)
+                Text(stringResource(R.string.teach_basic_note), style = MaxType.Caption, color = MaxTheme.colors.warn)
             }
             SkillReadingView(view.body)
             Spacer(Modifier.height(8.dp))
@@ -352,15 +352,15 @@ internal fun TeachSummaryPage(
                 Text(
                     stringResource(R.string.teach_redo),
                     Modifier.clickable(onClick = onRedo).padding(8.dp).testTag("teach-redo"),
-                    style = MikaType.Label, color = MikaTheme.colors.ink3,
+                    style = MaxType.Label, color = MaxTheme.colors.ink3,
                 )
                 Text(
                     stringResource(R.string.teach_discard),
                     Modifier.clickable {
                         if (confirmDiscard) onDiscard() else confirmDiscard = true
                     }.padding(8.dp).testTag("teach-discard"),
-                    style = MikaType.Label,
-                    color = if (confirmDiscard) MikaTheme.colors.warn else MikaTheme.colors.ink3,
+                    style = MaxType.Label,
+                    color = if (confirmDiscard) MaxTheme.colors.warn else MaxTheme.colors.ink3,
                 )
             }
         }
@@ -379,18 +379,18 @@ internal fun TeachDonePage(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(MikaIcons.Check, null, Modifier.size(36.dp), tint = MikaTheme.colors.ok)
-        Text(stringResource(R.string.teach_accepted_title), style = MikaType.Label, color = MikaTheme.colors.ink3)
+        Icon(MaxIcons.Check, null, Modifier.size(36.dp), tint = MaxTheme.colors.ok)
+        Text(stringResource(R.string.teach_accepted_title), style = MaxType.Label, color = MaxTheme.colors.ink3)
         Text(
             stringResource(R.string.teach_accepted_body, name),
-            style = MikaType.Title, color = MikaTheme.colors.ink, textAlign = TextAlign.Center,
+            style = MaxType.Title, color = MaxTheme.colors.ink, textAlign = TextAlign.Center,
         )
         if (description.isNotBlank()) {
-            Text(description, style = MikaType.Body, color = MikaTheme.colors.ink2, textAlign = TextAlign.Center)
+            Text(description, style = MaxType.Body, color = MaxTheme.colors.ink2, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(8.dp))
         InkButton(stringResource(R.string.teach_back_chat), onBackToChat, Modifier.testTag("teach-back-chat"))
-        MikaButton(
+        MaxButton(
             stringResource(R.string.teach_teach_again), onTeachAgain,
             kind = ButtonKind.Tonal, modifier = Modifier.fillMaxWidth().testTag("teach-again"),
         )

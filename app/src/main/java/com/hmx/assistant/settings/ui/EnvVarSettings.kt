@@ -4,7 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,12 +20,12 @@ import com.hmx.assistant.R
 import com.hmx.assistant.settings.EnvVarStore
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowChevron
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
-/** 设置 › 环境变量:插件脚本(如 translate)读的名字=值键值对;增删改,空值即删除。 */
+/** Settings › Environment variables: Name=value key-value pairs read by plug-in scripts (such as translate); add, delete, modify, and delete empty values. */
 @Composable
 fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     val vars by store.changes.collectAsState(initial = store.all())
@@ -35,7 +35,7 @@ fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
             Text(
                 stringResource(R.string.env_vars_empty),
                 Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                color = MikaTheme.colors.ink3,
+                color = MaxTheme.colors.ink3,
             )
         } else {
             GroupCard {
@@ -44,7 +44,7 @@ fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
                         Text(
                             "✕",
                             Modifier.clickable { store.remove(k) }.padding(horizontal = 12.dp, vertical = 4.dp),
-                            color = MikaTheme.colors.bad,
+                            color = MaxTheme.colors.bad,
                         )
                     }
                 }
@@ -57,17 +57,17 @@ fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     if (adding) {
         var name by remember { mutableStateOf("") }
         var value by remember { mutableStateOf("") }
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { adding = false },
             title = { Text(stringResource(R.string.env_vars_add)) },
             text = {
                 Column {
-                    MikaTextField(
+                    MaxTextField(
                         value = name, onValueChange = { name = it }, singleLine = true,
                         label = { Text(stringResource(R.string.env_vars_name)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    MikaTextField(
+                    MaxTextField(
                         value = value, onValueChange = { value = it }, singleLine = true,
                         label = { Text(stringResource(R.string.env_vars_value)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),

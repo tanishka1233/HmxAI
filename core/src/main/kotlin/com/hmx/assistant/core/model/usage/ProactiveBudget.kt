@@ -3,45 +3,45 @@ package com.hmx.assistant.core.model.usage
 import com.hmx.assistant.core.model.ModelError
 
 /**
- * 主动能力(后台自己发的便宜调用,如给通知分拣)的每日 Token 预算:各服务商合计,按本地日历日算,
- * 和服务商的每日预算互不相干——主动能力的用量不算进服务商的,服务商的也不挡主动能力。
- * 没有「不限制」:没设、设得不对都按 [DEFAULT_DAILY_LIMIT]。用完后调用方应安静停下,不打扰用户。
+ * Daily Token budget of active capabilities (cheap calls issued by the background itself, such as sorting notifications): total of all service providers, calculated based on local calendar days,
+ * It has nothing to do with the service provider's daily budget - the usage of active capabilities does not count towards the service provider's, and the service provider's does not block active capabilities.
+ * There is no "no limit": if there is no setting or if the setting is incorrect, press [DEFAULT_DAILY_LIMIT]. The caller should stop quietly after use and not disturb the user.
  *
- * 另有一道按请求次数算的上限([callLimit],跟着 Token 上限走):有的服务商不报用量,失败的请求也没有用量,
- * 那时 Token 数一直是 0,只按 Token 算等于没有上限;后台调用没人盯着,不能没有上限。
+ * There is also an upper limit based on the number of requests ([callLimit], follow the upper limit of Token: some service providers do not report usage, and failed requests have no usage.
+ * At that time, the Token number was always 0, and just pressing Token meant that there was no upper limit; no one was watching the background call, so there could be no upper limit.
  *
- * 判定(给通知分拣)只用每项上限的 [TRIAGE_SHARE_PERCENT]%,自己先停下([triageExhausted]),余下的留给主动能力里
- * 别的低频用途;各用途都不能越过的硬上限是 [check](整份)。
+ * Judgment (sorting notifications) only uses [TRIAGE_SHARE_PERCENT]% of the upper limit of each item. Stop first ([triageExhausted]) and leave the rest to the active ability.
+ * Other low-frequency applications; the hard upper limit that cannot be exceeded for each application is [check](整份).
  */
 object ProactiveBudget {
-    // 真机上(不带思考的本地模型)一批判定连提示词在内实测 470–700 Token;带思考的模型会多出几倍。
-    // 2 万的话只够三四十批。
+    // On the real machine (local model without thinking), a batch of judgments including prompt words were measured 470–700 Token; the model with thinking will be several times more.
+    // 20,000 would only be enough for thirty or forty batches.
     const val DEFAULT_DAILY_LIMIT = 200_000L
 
-    /** 每天请求数上限的下限:Token 上限设得再小也至少这么多次。 */
+    /** The lower limit of the maximum number of requests per day: Token No matter how small the upper limit is, it must be at least this many times. */
     const val CALL_LIMIT_FLOOR = 200L
 
     /**
-     * 每天请求数上限 = Token 上限 / 这个数。实测一次判定约 500 Token,按 250 算是两倍的余量:
-     * 报用量的服务商总是先到 Token 上限;这道上限只兜住不报用量(Token 数一直是 0)的情况。
+     * The upper limit of requests per day = Token upper limit / this number. According to the actual measurement, it is about 500 Token, and 250 is considered as twice the margin:
+     * The service provider that reports the usage always reaches the Token upper limit first; this upper limit only covers the situation where the usage is not reported (the Token number is always 0).
      */
     const val TOKENS_PER_CALL_ALLOWANCE = 250L
 
-    /** 判定能用的份额(百分比),Token 和请求次数各按这个比例算;余下的留给主动能力的其他用途。 */
+    /** To determine the usable share (percentage), Token and the number of requests are calculated according to this proportion; the rest is reserved for other uses of the active ability. */
     const val TRIAGE_SHARE_PERCENT = 80L
 
-    /** 用完的是哪一项上限。 */
+    /** Which limit has been exhausted. */
     enum class Limit { Tokens, Calls }
 
-    /** 每天最多实际发出的请求数(含重试),各服务商合计:跟着 Token 上限 [tokenLimit] 走,不低于 [CALL_LIMIT_FLOOR]。 */
+    /** The maximum number of actual requests sent per day (including retries), totaled by each service provider: follow Token upper limit [tokenLimit], no less than [CALL_LIMIT_FLOOR]. */
     fun callLimit(tokenLimit: Long): Long = maxOf(CALL_LIMIT_FLOOR, tokenLimit / TOKENS_PER_CALL_ALLOWANCE)
 
-    /** 某项上限 [limit] 里判定能用的那份。 */
+    /** The portion determined to be usable within the upper limit [limit] of a certain item. */
     fun triageShare(limit: Long): Long = limit * TRIAGE_SHARE_PERCENT / 100
 
     /**
-     * 今天已用 [tokensToday] Token、发了 [callsToday] 次时,按 Token 上限 [tokenLimit] 的整份算,哪一项用完了;都没用完为 null。
-     * 别的用途按整份用这个;判定用 [triageExhausted]。
+     * When you have used [tokensToday] Token and sent [callsToday] times today, the Token upper limit [tokenLimit] will be counted as a whole, whichever item is used up; if neither item is used up, it will be null.
+     * For other purposes, use this in full; for judgment, use [triageExhausted].
      */
     fun exhausted(tokensToday: Long, callsToday: Long, tokenLimit: Long): Limit? = when {
         !allowed(tokensToday, tokenLimit) -> Limit.Tokens
@@ -49,24 +49,24 @@ object ProactiveBudget {
         else -> null
     }
 
-    /** 同 [exhausted],但只算判定那份([TRIAGE_SHARE_PERCENT]%):判定到这里就自己停下。 */
+    /** Same as [exhausted], but only the judgment part is counted ([TRIAGE_SHARE_PERCENT]%): the judgment will stop here. */
     fun triageExhausted(tokensToday: Long, callsToday: Long, tokenLimit: Long): Limit? = when {
         !allowed(tokensToday, triageShare(tokenLimit)) -> Limit.Tokens
         !allowed(callsToday, triageShare(callLimit(tokenLimit))) -> Limit.Calls
         else -> null
     }
 
-    /** 设置里存的值;不在 [TokenBudgetLimits] 范围内(含没设)的按默认值。 */
+    /** The value stored in the setting; if it is not within the [TokenBudgetLimits] range (including no settings), the default value will be used. */
     fun limitOf(stored: Long?): Long = stored?.takeIf(TokenBudgetLimits::valid) ?: DEFAULT_DAILY_LIMIT
 
-    /** 今天已用 [usedToday] 时还能不能再发一次;用到上限即停,和服务商的每日预算同一个口径。 */
+    /** Can I send it again when [usedToday] has been used today? It will stop when the upper limit is used, which is the same as the service provider's daily budget. */
     fun allowed(usedToday: Long, limit: Long): Boolean = usedToday < limit
 
     /**
-     * 不能再发时抛 [ModelError.ProactiveBudgetExceeded];每次实际请求前调——一次调用开头调一次,适配器在同一次调用里
-     * 再发请求(兼容重试、刷新令牌后重发)之前也调(见 [metered] 的 beforeRetry)。
-     * [callsToday] 是今天已经发出的请求数(连同这次调用里已经发出、还没记进账本的),到 [callLimit] 也停(这时错误里的 [ModelError.ProactiveBudgetExceeded.byCalls] 为真)。
-     * 这是整份的硬上限,各用途共用。
+     * [ModelError.ProactiveBudgetExceeded] cannot be thrown when sending again; called before each actual request - once at the beginning of a call, the adapter is in the same call
+     * It is also adjusted before sending the request again (compatible with retry and resend after refreshing the token) (see [metered] of beforeRetry).
+     * [callsToday] is the number of requests that have been sent today (including those that have been sent in this call but have not yet been recorded in the ledger), and it stops at [callLimit] (at this time [ModelError.ProactiveBudgetExceeded.byCalls] in the error is true).
+     * This is the hard upper limit for the entire portion and is shared by all uses.
      */
     fun check(usedToday: Long, limit: Long, callsToday: Long = 0) {
         if (!allowed(usedToday, limit)) throw ModelError.ProactiveBudgetExceeded(limit, usedToday)

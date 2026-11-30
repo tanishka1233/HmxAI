@@ -3,7 +3,7 @@ package com.hmx.assistant.export
 import com.hmx.assistant.core.export.ToolStep
 import com.hmx.assistant.core.run.record.RunEvent
 
-/** 把运行事件里实际做过的事聚成导出用的工具步骤;最终回答(tool=null)不算一步。 */
+/** Gather what was actually done in the running event into tool steps for export; the final answer (tool=null) does not count as a step. */
 object RunEventToolSteps {
     fun of(events: List<RunEvent>): List<ToolStep> {
         val replies = events.filterIsInstance<RunEvent.ModelReply>()

@@ -16,7 +16,7 @@ class TaskMemoryRecorderTest {
         RunEvent.Observed(step * 100L, step, text, kind = ObsKind.Read.wire, place = place)
 
     @Test fun skipsFragmentsThatNeverActed() {
-        // 只读了一屏、没做动作:不记
+        // Only read one screen and took no action: don’t remember
         val events: List<RunEvent> = listOf(read(1, "一屏", Place.app("com.x")))
         assertNull(TaskMemoryRecorder.record("看看", events, 0L, "id"))
     }

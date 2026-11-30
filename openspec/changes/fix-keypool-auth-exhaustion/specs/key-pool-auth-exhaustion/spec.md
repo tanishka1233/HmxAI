@@ -1,25 +1,25 @@
 ## ADDED Requirements
 
-### Requirement: 认证失败的密钥永久标记耗尽
+### Requirement: Authentication failed key permanent tag exhausted
 
-HTTP 401/403（密钥无效、被封禁）的池内密钥被标记为耗尽（Exhausted），不再以限流冷却的方式在冷却期满后自动复活、反复参与轮询。
+HTTP 401/403 (Invalid key, banned) keys in the pool are marked as exhausted (Exhausted) and will no longer be automatically resurrected after the cool-down period and participate in polling repeatedly through current-limiting cooling.
 
-#### Scenario: 失效 key 不再复活毒化轮询
-- **WHEN** 池内有 keyA（已失效，请求返回 401）与 keyB（有效），任务持续运行超过限流冷却时长（60 秒）
-- **THEN** keyA 首次 401 后即被标记耗尽，其后轮询只选中 keyB；不会再出现"keyA 冷却期满复活 → 选中 → 401 → 再冷却"的循环
+#### Scenario: Invalid key No longer resurrects poison polling
+- **WHEN** There are keyA (invalid, request returns 401) and keyB (valid) in the pool, and the task continues to run beyond the current limit cooling time (60 seconds)
+- **THEN** keyA will be marked for exhaustion after the first 401. Subsequent polling will only select keyB; there will no longer be a cycle of "keyA Resurrection after cooldown → Select → 401 → Re-cooling"
 
-#### Scenario: 401 回调带状态码供接线处分流
-- **WHEN** 模型请求返回 401/403/429 中的任一状态
-- **THEN** 模型回调把 HTTP 状态码连同 key 与 Retry-After 一并交给密钥池接线处，由其按状态选择"限流冷却（429）"或"标记耗尽（401/403）"
+#### Scenario: 401 callback with status code for wiring shunting
+- **WHEN** Model request returns any status among 401/403/429
+- **THEN** The model callback sends the HTTP status code together with key and Retry-After to the key pool connection, which selects "Current Limiting Cooling (429)" or "Mark Exhausted (401/403)" according to the status.
 
-### Requirement: 限流冷却行为保持不变
+### Requirement: Current-limited cooling behavior remains unchanged
 
-HTTP 429 的密钥仍按 Retry-After（或默认冷却时长）临时避开，冷却期满自动回到轮询。
+The key of HTTP 429 is still temporarily avoided by Retry-After (or the default cooling time), and will automatically return to polling when the cooling period expires.
 
-#### Scenario: 429 仍然只是冷却
-- **WHEN** 池内某 key 请求返回 429（带或不带 Retry-After）
-- **THEN** 该 key 被标记限流并带上冷却时长，冷却期满后自动解冻参与轮询；未到期的 key 不被选中
+#### Scenario: 429 still just cool
+- **WHEN** A key request in the pool returns 429 (with or without Retry-After)
+- **THEN** The key is marked with current limit and has a cooling time. After the cooling period expires, it will be automatically unfrozen to participate in polling; the unexpired key will not be selected.
 
-#### Scenario: 单 key 池遇 401 仍如实失败
-- **WHEN** 池内唯一 key 请求返回 401
-- **THEN** 该 key 被标记耗尽，本次请求按原路径抛出认证错误（不因无 key 可换而吞掉错误或死循环）
+#### Scenario: Single key pool still fails with 401
+- **WHEN** The only key request in the pool returns 401
+- **THEN** The key is marked exhausted, and this request will throw an authentication error according to the original path (no errors or infinite loops will be swallowed because there is no key to replace)

@@ -1,6 +1,6 @@
 package com.hmx.assistant.calls.ui
 
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.hmx.assistant.R
 import com.hmx.assistant.calls.CallActionResult
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.hmx.assistant.memory.ui.Row
@@ -38,7 +38,7 @@ internal fun CallDtmfKeypadDialog(
     onSend: suspend (String, String) -> CallActionResult,
     externallyBusy: Boolean = false,
 ) {
-    val colors = MikaTheme.colors
+    val colors = MaxTheme.colors
     val scope = rememberCoroutineScope()
     var batch by remember { mutableStateOf(false) }
     var input by remember { mutableStateOf("") }
@@ -76,7 +76,7 @@ internal fun CallDtmfKeypadDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MikaShapes.Card, color = colors.surface) {
+        Surface(shape = MaxShapes.Card, color = colors.surface) {
             Column(
                 Modifier.fillMaxWidth()
                     .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp)
@@ -84,7 +84,7 @@ internal fun CallDtmfKeypadDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calls_dtmf_title), Modifier.weight(1f), style = MikaType.Title)
+                    Text(stringResource(R.string.calls_dtmf_title), Modifier.weight(1f), style = MaxType.Title)
                     TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("call-dtmf-close")) {
                         Text(stringResource(R.string.calls_dtmf_close))
                     }
@@ -92,7 +92,7 @@ internal fun CallDtmfKeypadDialog(
                 if (blocked || feedback != null) {
                     Text(
                         text = if (blocked) stringResource(R.string.calls_dtmf_sending) else feedback?.message.orEmpty(),
-                        style = MikaType.Caption,
+                        style = MaxType.Caption,
                         color = if (feedback?.ok == false) MaterialTheme.colorScheme.error else colors.ink2,
                         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag("call-dtmf-status"),
                     )
@@ -103,7 +103,7 @@ internal fun CallDtmfKeypadDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.calls_dtmf_batch), Modifier.weight(1f), style = MikaType.Body)
+                        Text(stringResource(R.string.calls_dtmf_batch), Modifier.weight(1f), style = MaxType.Body)
                         Switch(
                             checked = batch,
                             enabled = !blocked,
@@ -113,10 +113,10 @@ internal fun CallDtmfKeypadDialog(
                     }
                     Text(
                         stringResource(if (batch) R.string.calls_dtmf_batch_hint else R.string.calls_dtmf_hint),
-                        style = MikaType.Caption, color = colors.ink2,
+                        style = MaxType.Caption, color = colors.ink2,
                     )
                     if (batch) {
-                        MikaTextField(
+                        MaxTextField(
                             value = input,
                             onValueChange = { value ->
                                 if (value.length <= 32 && value.all { it in "0123456789*#" }) {
@@ -142,7 +142,7 @@ internal fun CallDtmfKeypadDialog(
                             },
                             enabled = !blocked, tag = "call-dtmf-key-$digit", minHeight = 56.dp, verticalPadding = 4.dp,
                         ) {
-                            Text(digit.toString(), style = MikaType.LargeTitle, textAlign = TextAlign.Center)
+                            Text(digit.toString(), style = MaxType.LargeTitle, textAlign = TextAlign.Center)
                         }
                     }
                     if (batch) {

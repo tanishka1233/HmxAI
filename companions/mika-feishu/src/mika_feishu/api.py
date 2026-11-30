@@ -1,4 +1,4 @@
-"""Versioned public Mika API; no dependency on upstream Python internals."""
+"""Versioned public MAX API; no dependency on upstream Python internals."""
 import ipaddress
 import http.client
 import json
@@ -68,7 +68,7 @@ class PrivateHTTPSConnection(http.client.HTTPSConnection, PrivateHTTPConnection)
     pass
 
 
-class MikaApi:
+class MaxApi:
     def __init__(self, url, token, timeout=12):
         self.base = validate_url(url)
         self.target = urllib.parse.urlsplit(self.base)

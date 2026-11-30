@@ -8,7 +8,7 @@ import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.chat.ConversationStore
 import java.util.UUID
 import kotlinx.coroutines.withContext
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.phone.a11y.MainScreenCapture
 import com.hmx.assistant.cap.phone.a11y.OverlayWindow
 import com.hmx.assistant.cap.phone.a11y.ScreenAccessibility
@@ -27,22 +27,22 @@ import com.hmx.assistant.capsule.CapsuleController.Companion.TAG
 import com.hmx.assistant.capsule.CapsuleController.Companion.IME_GONE_MS
 import com.hmx.assistant.capsule.CapsuleController.Companion.IME_POLL_MS
 
-// 胶囊:输入框、发送与截屏附图
-/** 点了输入框:这时才让浮层能接收键盘,输入法对着它弹出。 */
+// Capsule: input box, sending and screenshot attachment
+/** Click on the input box: Only then can the floating layer receive the keyboard, and the input method pops up against it. */
 internal fun CapsuleController.openInput() {
     if (inputUi.open) return
     cardWindow?.setFocusable(true)
     inputUi = inputUi.copy(open = true)
 }
 
-/** 收起输入框,立刻把焦点还给下面的 App。 */
+/** Close the input box and immediately return the focus to App below. */
 internal fun CapsuleController.closeInput() {
     if (!inputUi.open) return
     inputUi = inputUi.copy(open = false)
     cardWindow?.setFocusable(false)
 }
 
-/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。 */
+/** Return key: first close the input box, then close the enlarged screen, and finally close the card. */
 internal fun CapsuleController.back() {
     when {
         inputUi.open -> closeInput()
@@ -51,20 +51,20 @@ internal fun CapsuleController.back() {
     }
 }
 
-/** 放大或关掉画面;放大时卡片不能拖(没有标题栏)。 */
+/** Enlarge or close the screen; cards cannot be dragged when zoomed in (there is no title bar). */
 internal fun CapsuleController.zoom(on: Boolean) {
     zoomed = on
     applyDrag()
 }
 
 /**
- * 发出输入框里的话,和在对话页里发的走同一条路(都记进那个对话):在跑、等条件时插话给它,
- * Mika 问你时作为回答,办完后在同一个对话里接着说,空闲时接着最近的对话或开新对话;后两种之后卡片跟着那个对话的任务看回答。
+ * The words sent in the input box follow the same path as those sent in the dialogue page (both are recorded in that dialogue): insert words into it when running or waiting for conditions,
+ * MAX as an answer when asking you, continue it in the same conversation after finishing it, continue it with the most recent conversation or open a new conversation when you are free; after the latter two, the card will follow the task of that conversation to see the answer.
  */
 internal fun CapsuleController.send() {
-    val app = context.applicationContext as? com.hmx.assistant.MikaApp
-    // 暂停了 Mika:输入框里的话原样留着,不清掉、不发,恢复后还能接着发
-    if (com.hmx.assistant.settings.MikaPause.get(context).paused()) {
+    val app = context.applicationContext as? com.hmx.assistant.MaxApp
+    // Paused MAX: The words in the input box will remain as they are without being deleted or sent. You can continue to send them after resuming.
+    if (com.hmx.assistant.settings.MaxPause.get(context).paused()) {
         android.widget.Toast.makeText(context, com.hmx.assistant.i18n.tr(com.hmx.assistant.R.string.pause_blocked_task), android.widget.Toast.LENGTH_LONG).show()
         return
     }
@@ -84,7 +84,7 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** 按输入框此刻交给谁([kind])发出 [text];开始说时进 [conversationId](为 null 时新开一个)。 */
+/** Press the input box to whomever you want to give it to at the moment ([kind]) to pronounce [text]; start saying Shijin [conversationId](为 null 时新开一个). */
 internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: String, conversationId: String?, mode: FollowUpMode = FollowUpMode.Steer) {
     val run = when (c) {
         is CardView.Detail -> c.run.run
@@ -106,11 +106,11 @@ internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: St
 }
 
 /**
- * 截下的屏幕连同附言 [words] 发出:先存进这句话要去的那个对话(新对话这时就定下编号),
- * 再写成带屏幕的一句话([UserScreenMessage])照常发出;存不下就不发。
+ * The screenshot is sent with the postscript [words]: first save the conversation to which this sentence is going (the new conversation will be numbered at this time),
+ * Then write it into a sentence with a screen ([UserScreenMessage]) and send it as usual; if it cannot be saved, it will not be sent.
  */
 internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: CapturedScreen, words: String, mode: FollowUpMode = FollowUpMode.Steer) {
-    val access = (context.applicationContext as MikaApp).appAccess.current()
+    val access = (context.applicationContext as MaxApp).appAccess.current()
     if (shot.sourcePackages.isEmpty() || shot.sourcePackages.any { !access.canShare(it) }) {
         inputUi = inputUi.copy(screen = null)
         android.widget.Toast.makeText(context, tr(R.string.appaccess_share_expired), android.widget.Toast.LENGTH_SHORT).show()
@@ -118,9 +118,9 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
     }
     val conversationId = CapsuleCards.conversationOf(c) ?: ConversationStore.shared(context).newConversation()
     scope.launch {
-        val saved = runCatching { (context.applicationContext as MikaApp).userScreens.save(conversationId, shot) }
+        val saved = runCatching { (context.applicationContext as MaxApp).userScreens.save(conversationId, shot) }
             .onFailure { Log.w(TAG, "could not save the screen", it) }.getOrNull() ?: return@launch
-        val latest = (context.applicationContext as MikaApp).appAccess.current()
+        val latest = (context.applicationContext as MaxApp).appAccess.current()
         if (shot.sourcePackages.any { !latest.canShare(it) }) {
             inputUi = inputUi.copy(screen = null)
             android.widget.Toast.makeText(context, tr(R.string.appaccess_share_expired), android.widget.Toast.LENGTH_SHORT).show()
@@ -132,9 +132,9 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
 }
 
 /**
- * 双击或读屏的截屏操作:展开单击会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
- * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
- * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和单击一样只展开。
+ * Double-click or screen-reading screenshot operation: Expand the card that will be opened by clicking, and hang the current screen on the preview of the existing input box.
+ * Here we only take a screenshot and fill in [PendingScreen], but do not save it into the conversation or submit it. After the user checks the preview and presses the existing send key, [send] calls [deliver].
+ * When the card does not have an input box (requiring you to accept and agree), there is no place to preview it, and it will only expand like clicking.
  */
 internal fun CapsuleController.previewScreen() {
     val v = view ?: return
@@ -156,7 +156,7 @@ internal fun CapsuleController.previewScreen() {
     }
 }
 
-/** 卡片里的截屏按钮:截下来挂在输入框上面,补不补一句都行。 */
+/** Screenshot button in the card: take a screenshot and hang it on the input box, and you can add or not a sentence. */
 internal fun CapsuleController.captureForCard() {
     if (capturing) return
     scope.launch {
@@ -167,8 +167,8 @@ internal fun CapsuleController.captureForCard() {
 }
 
 /**
- * 截下用户此刻的屏幕:输入框开着先收起(等输入法下去),浮层藏起来、真的从屏幕上下去了再截,截完马上出来、一颗上闪一下;
- * 再在后台整理屏上的字。前台是 Mika 自己、截不到时为 null。
+ * Take a screenshot of the user's current screen: the input box is open and closed first (waiting for the input method to be removed), the floating layer is hidden, and it is really removed from the screen before taking a screenshot. It will come out immediately after the cut-off, and the icon will flash upward;
+ * Then organize the words on the screen in the background. The front desk is MAX itself, and when the deadline is not reached, it is null.
  */
 internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     val service = windowOn ?: return null
@@ -180,9 +180,9 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
             closeInput()
             withTimeoutOrNull(IME_GONE_MS) { while (imeTop != null) delay(IME_POLL_MS) }
         }
-        // 空着的那个窗口(展开时一颗那个、收起时卡片那个)不画东西,不用等它
+        // Don’t draw anything in the empty window (the one with a star when expanded, the one with cards when collapsed), so you don’t have to wait for it.
         suspend fun <T> OverlayWindow.hidden(block: suspend () -> T): T = if (height > 0) hiddenWhile(block) else block()
-        val store = (context.applicationContext as MikaApp).appAccess
+        val store = (context.applicationContext as MaxApp).appAccess
         val sources = MainScreenCapture.sourcePackages(service) ?: return null
         if (context.packageName in sources || !store.current().available) return null
         for (pkg in sources) {
@@ -210,8 +210,8 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
 }
 
 /**
- * 在对话 [conversationId] 里开始说 [text];别的任务在跑时排上,不丢。卡片接着跟这个对话;
- * 空闲卡片也改成接着这个对话(新开的对话标题就是这句话)。
+ * Start saying [text] in the dialogue [conversationId]; other tasks will be queued up while running and will not be lost. The card then talks to this;
+ * The idle card has also been changed to continue this conversation (the title of the new conversation is this sentence).
  */
 internal fun CapsuleController.startIn(conversationId: String, text: String) {
     TaskService.start(context, text, conversationId)

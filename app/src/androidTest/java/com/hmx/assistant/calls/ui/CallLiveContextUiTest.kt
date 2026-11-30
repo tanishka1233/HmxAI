@@ -18,7 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.R
 import com.hmx.assistant.calls.*
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +46,7 @@ class CallLiveContextUiTest {
             CallTranscriptLine("caller", "new caller line"),
             CallTranscriptLine("assistant", "   "),
         )))
-        compose.setContent { MikaTheme(dark = false) { Column { Card(state.value) } } }
+        compose.setContent { MaxTheme(dark = false) { Column { Card(state.value) } } }
         compose.onNodeWithText("new caller line").assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.calls_caller)).assertIsDisplayed()
         compose.onNodeWithText("older assistant line").assertDoesNotExist()
@@ -67,7 +67,7 @@ class CallLiveContextUiTest {
         val binding = CallTaskBinding(identity)
         binding.bind(CallTaskBrief("confirmed goal", context = "confirmed instructions"))
         val state = mutableStateOf(active.copy(activeTask = binding.visibleFor(identity, true, true)))
-        compose.setContent { MikaTheme(dark = false) { Column { Card(state.value) } } }
+        compose.setContent { MaxTheme(dark = false) { Column { Card(state.value) } } }
         compose.runOnIdle {
             state.value = state.value.copy(aiActive = false, canTakeOver = false,
                 activeTask = binding.visibleFor(identity, true, true))
@@ -88,7 +88,7 @@ class CallLiveContextUiTest {
         lateinit var reading: ScrollState
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 val holder = rememberSaveableStateHolder()
                 if (visible.value) holder.SaveableStateProvider("receive") {
                     val scroll = rememberScrollState()

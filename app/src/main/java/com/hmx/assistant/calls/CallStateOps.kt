@@ -22,7 +22,7 @@ import com.hmx.assistant.calls.CallRuntime.Tracked
 import com.hmx.assistant.calls.CallRuntime.Work
 import com.hmx.assistant.calls.CallRuntime.Companion.TOKEN
 
-// 电话运行时:状态发布、前置条件与通话判定
+// Phone runtime: status release, preconditions and call determination
 internal fun CallRuntime.publish() {
     dtmf.invalidate()
     val config = settings.state.value
@@ -249,7 +249,7 @@ internal suspend fun CallRuntime.readSims() {
     }
 }
 
-// 按通话账户取 SIM 的订阅号要 Android 11;更早的系统读不到,当作没有可选的 SIM。
+// The subscription number of SIM obtained by calling account needs to be Android 11; earlier systems cannot read it, so it is considered that there is no optional SIM.
 internal fun CallRuntime.subscription(handle: PhoneAccountHandle): Int? =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else runCatching {
         telephony?.createForPhoneAccountHandle(handle)?.subscriptionId?.takeIf { it >= 0 }

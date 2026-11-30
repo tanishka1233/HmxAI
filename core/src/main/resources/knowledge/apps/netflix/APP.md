@@ -2,31 +2,31 @@
 name: netflix
 display: Netflix
 packages: ["com.netflix.mediaclient"]
-aliases: ["Netflix", "netflix", "网飞", "奈飞"]
+aliases: ["Netflix", "netflix", "NETFLIX", "NETFLIX"]
 open: Netflix
-description: 影视剧流媒体:影片搜索、剧集选集与我的片单
+description: Movie and TV series streaming: movie search, series selections and my playlist
 ---
-## 是什么
-Netflix 是全球影视流媒体播放平台 App,包名 `com.netflix.mediaclient`。提供电影、电视剧、纪录片与动漫在线播放与离线下载。
+## what is
+Netflix is a global film and television streaming media playback platform App, package name `com.netflix.mediaclient`. Provides online streaming and offline downloading of movies, TV series, documentaries and animations.
 
-## 界面
-首次打开或切换应用时经常出现「谁在观看? (Who's watching?)」的用户档案选择页。
-- **首页 (Home)**:顶部常驻「剧集」「电影」「分类」胶囊导航,右上角为投屏图标和搜索放大镜。正上方展示当前主推大片海报;主体依次陈列「继续观看 (Continue Watching)」「热门精选」「今日 Top 10 榜单」「我的片单 (My List)」。
-- **底部导航**:包含「首页」「热门与最新 (New & Hot)」「我的 Netflix (包含下载内容与片单)」。
-- **影片详情页**:顶部为预告片或海报图,下方排列影视名称、上映年份、分级标识、季数、清晰度(HD/4K),紧跟黑白两个大按钮:白色的「播放 (Play)」与灰色的「下载 (Download)」。详情页下部有剧集选集(按季选择下拉菜单)、相似作品与演职员信息。
-- **全屏播放器**:轻点屏幕唤出控制栏:中间为暂停/播放、快退 10 秒、快进 10 秒;底部为进度条;下方工具栏提供「锁定」「剧集列表」「音频与字幕 (Audio & Subtitles)」「播放速度 (0.5x 至 1.5x)」「下一集」。
+## interface
+The user profile selection page "Who is watching? (Who's watching?)" often appears when opening or switching apps for the first time.
+- **Home Page (Home)**: The permanent capsule navigation of "Dramas", "Movies" and "Categories" is located at the top. The upper right corner is the screencast icon and search magnifying glass. The posters of currently featured blockbusters are displayed right above; the main body displays "Continue watching (Continue Watching)", "Popular Collection", "Today's Top 10 List" and "My Movie List (My List)" in order.
+- **Bottom Navigation**: Includes "Home", "Popular & Latest (New & Hot)" and "My Netflix (including download content and playlist)".
+- **Video details page**: The top is the trailer or poster image, and the bottom is arranged with the film name, release year, rating logo, season number, and resolution (HD/4K), followed by two large black and white buttons: white "Play (Play)" and gray "Download (Download)". The lower part of the details page has a selection of drama series (select drop-down menu by season), similar works and cast and crew information.
+- **Full-screen player**: Tap the screen to bring up the control bar: pause/play, rewind 10 seconds, fast forward 10 seconds; the bottom is a progress bar; the lower toolbar provides "Lock", "Episode List", "Audio and Subtitles (Audio & Subtitles)", "Playback Speed ​​(0.5x to 1.5x)" and "Next Episode".
 
-## 功能
-- **档案选择 (Profile) 导航**:
-  - 打开后若停留于档案选择网格,需点击目标用户头像进入该配置的主页。若档案设定了 4 位安全 PIN 码,需在数字键盘输入 PIN 解锁。
-- **搜索影片与类型**:
-  - 点击右上角搜索放大镜,输入影片中文或英文原名、演员或导演名称。搜索结果按海报网格展示。
-- **选集与换季**:
-  - 电视剧播放页向下滚动至「剧集 (Episodes)」区域,点击「第 1 季」下拉菜单切换到目标季度,再点击具体集数行开始播放。
-- **设置音频与字幕**:
-  - 在播放控制栏点击「音频和字幕」滑出选项面板,分别勾选目标原声音轨(如英语 5.1)与目标字幕(如简体中文)。设置后点击右上角应用。
+## Function
+- **File Selection (Profile) Navigation**:
+  - If you stay in the file selection grid after opening, you need to click on the target user's avatar to enter the home page of the configuration. If the file is set with a 4-digit security code PIN, you need to enter PIN on the numeric keyboard to unlock it.
+- **Search videos and genres**:
+  - Click the search magnifying glass in the upper right corner and enter the original Chinese or English title of the film, as well as the name of the actor or director. Search results are displayed in a poster grid.
+- **Anthology and Season Change**:
+  - Scroll down to the "Episodes (Episodes)" area on the TV series play page, click the "Season 1" drop-down menu to switch to the target season, and then click on the specific episode row to start playing.
+- **Set audio and subtitles**:
+  - Click "Audio and Subtitles" in the playback control bar to slide out the options panel and check the target original soundtrack (such as English 5.1) and the target subtitles (such as Simplified Chinese). After setting, click Apply in the upper right corner.
 
-## 已知现象
-- **DRM 画面录屏黑屏 (FLAG_SECURE)**:因受数字版权保护,视频播放区域在无障碍截图中呈现为全黑画面。**这是正常防护现象,切勿误判为加载失败或崩溃**。控制界面依赖控件元素树和屏幕操作完成。
-- **退出播放页**:全屏播放状态下,按系统返回键或点击左上角的向左箭头「←」退出播放器回到影片详情页。
-- **离线下载限制**:部分影片因授权原因没有下载按钮;移动网络下可能提示「仅限 Wi-Fi 下载」,属于系统防护。
+## Known phenomenon
+- **DRM Black screen in screen recording (FLAG_SECURE)**: Due to digital copyright protection, the video playback area appears as a completely black screen in accessible screenshots. **This is a normal protection phenomenon, do not misjudge it as a loading failure or crash**. The control interface relies on the control element tree and screen operations to complete.
+- **Exit the play page**: In full-screen playback mode, press the system return key or click the left arrow "←" in the upper left corner to exit the player and return to the video details page.
+- **Offline download restrictions**: Some videos do not have download buttons due to authorization reasons; "Only Wi-Fi downloads" may be prompted under the mobile network, which is a system protection.

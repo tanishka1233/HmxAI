@@ -11,11 +11,11 @@ import com.hmx.assistant.core.model.ToolSpec
 import kotlinx.coroutines.CancellationException
 
 /**
- * 按顺序排好的一串模型(主的在前,后面是备援),遇到可转移的错误换下一个。给前台(聊天和通话)用:
- * 它们不经过 [ModelCaller],也不像 [GroupPool] 那样有模型组和健康记录,只要一条有序的备援链。
+ * A series of models arranged in order (the main model is at the front, followed by the backup model), and when a transferable error is encountered, replace it with the next one. For front desk (chat and call) use:
+ * They do not go through [ModelCaller], nor do they have model groups and health records like [GroupPool], only an ordered backup chain.
  *
- * 换模型的语义和 [GroupPool] 的旁路转移一致:换到第二个起去掉别家模型的思考内容和工具调用私有字段
- * ([stripForeignPrivate]),流式里已经吐过字就先用 onText("") 清空再看下一个。
+ * The semantics of changing models are the same as the bypass transfer of [GroupPool]: switching to the second one removes the thinking content of other models and the private fields of tool calls
+ * ([stripForeignPrivate]), if you have spoken a word in the stream, use onText("") to clear it before looking at the next one.
  */
 class FallbackChatModel(
     private val models: List<ChatModel>,
@@ -43,7 +43,7 @@ class FallbackChatModel(
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         var last: Throwable? = null
         for ((index, model) in models.withIndex()) {
-            // 主模型看原样的上文;换到备援时它读不懂别家的私有字段,原样发过去常被直接拒绝
+            // The main model looks as it is above; when it is switched to the backup model, it cannot read other people’s private fields, and it is often directly rejected when sent as it is.
             val view = if (index == 0) messages else stripForeignPrivate(messages)
             try {
                 return if (onText != null && model is StreamingChatModel) {

@@ -30,7 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskBrainTest {
-    /** 假的流式模型：记下每次收到的 messages，回一句固定的话。 */
+    /** Fake streaming model: record every messages received and reply with a fixed sentence. */
     private class FakeModel(val answer: String = "好的") : StreamingChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
         val seen = mutableListOf<List<Message>>()
@@ -61,7 +61,7 @@ class DeskBrainTest {
         LlmBrain(model, "rules", emptyList()).notice("Task A finished: booked", ctx)
         val last = model.seen.single().last()
         assertEquals(Role.User, last.role)
-        assertEquals(Author.Mika, last.author)
+        assertEquals(Author.MAX, last.author)
         assertTrue(last.text().startsWith("[update] "))
         assertEquals("[update] Task A finished: booked", last.text())
         assertEquals("订好了，七点。", ctx.said.toString())
@@ -83,7 +83,7 @@ class DeskBrainTest {
     fun seedMergesSameRoleNeighboursAndDropsALeadingAssistantMessage() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        // 对话开头是后台写回的进展(只有结果、没有用户原话),中间有一轮用户说了话但没有回答
+        // The beginning of the conversation is the progress of the background write-back (only the results, no user's original words), and there is a round in the middle where the user spoke but did not answer.
         brain.seed(listOf(
             Turn("", "任务开始了", "desk"),
             Turn("订日料", "", "desk"),
@@ -101,7 +101,7 @@ class DeskBrainTest {
     fun seedEndingOnUnansweredUserTurnMergesTheNextUserMessage() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        // 上一轮前台只派了活、没说话(或者失败、被停下):存下来的最后一行只有用户原话
+        // In the last round, the front desk only dispatched work and did not speak (or failed or was stopped): the last line saved only contains the user's original words
         brain.seed(listOf(Turn("订日料", "好，我让后面去订", "desk"), Turn("再查下天气", "", "desk")))
         brain.reply("几点？", Recorder())
         val messages = model.seen.single()
@@ -119,7 +119,7 @@ class DeskBrainTest {
         val messages = model.seen.single()
         assertEquals(listOf(Role.User), messages.map { it.role })
         assertEquals("再查下天气\n[update] Task A finished: sunny", messages.single().text())
-        // 有用户原话的那条仍算用户说的,截断历史时不会被当成前台的说明丢掉
+        // The one with the user's original words is still counted as what the user said, and will not be discarded as a front-end explanation when truncating the history.
         assertEquals(Author.User, messages.single().author)
     }
 
@@ -133,7 +133,7 @@ class DeskBrainTest {
         assertEquals(listOf("在吗", "你好", "几点？"), model.seen.last().map { it.text() })
     }
 
-    // 刚写进对话的长结果,用户正看着它追问:最近一条带全文,更早的照旧截短
+    // The long result of the conversation has just been written. The user is looking at it and asking: the latest one has the full text, and the earlier one is still truncated.
     @Test
     fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
         val model = FakeModel()
@@ -173,20 +173,20 @@ class DeskBrainTest {
         brain.notice("Task A started", Recorder())
         brain.reply("几点？", Recorder())
 
-        // system 每次一字不差,缓存前缀稳定。
+        // system Correct every time, cache prefix is stable.
         assertEquals(listOf("rules", "rules", "rules"), model.systems)
         assertEquals(listOf("订日料", "订日料", "几点？"), asked)
         model.seen.forEachIndexed { i, messages ->
             val last = messages.last()
             assertEquals(Role.User, last.role)
-            assertEquals(Author.Mika, last.author)
+            assertEquals(Author.MAX, last.author)
             assertTrue(last.uncached)
             assertTrue(last.text().startsWith(LlmBrain.BACKGROUND_PREFIX))
             assertTrue(last.text().endsWith("BOARD v${i + 1}"))
-            // 背景只在最后一条,之前的(包括上一次的背景)都不在。
+            // The background is only in the last one, and none of the previous ones (including the last background) are there.
             messages.dropLast(1).forEach { assertFalse(it.text().contains("BOARD")); assertFalse(it.uncached) }
         }
-        // 下一次的前缀就是上一次去掉背景后的历史再往后接。
+        // The next prefix is ​​the history after removing the background last time and then continuing.
         assertEquals(model.seen[0].dropLast(1), model.seen[1].take(model.seen[0].size - 1))
     }
 
@@ -207,7 +207,7 @@ class DeskBrainTest {
         assertEquals(listOf(""), asked)
     }
 
-    // 背景画不出来(任务板或记忆源抛错)只少这条附注,这次回话照常说完。
+    // The background cannot be drawn (the task board or the memory source throws an error), only this note is missing, and the reply will be finished as usual this time.
     @Test
     fun throwingBackgroundDoesNotFailReply() = runBlocking {
         val model = FakeModel()

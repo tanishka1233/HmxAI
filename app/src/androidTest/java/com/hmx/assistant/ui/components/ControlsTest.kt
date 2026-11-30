@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,8 +34,8 @@ class ControlsTest {
     @Test fun defaultMediumButtonKeepsOriginalHeightPaddingAndSingleLine() {
         val text = "This default medium button label is deliberately much longer than its bounds"
         compose.setContent {
-            MikaTheme(dark = false, reduceMotion = true) {
-                MikaButton(
+            MaxTheme(dark = false, reduceMotion = true) {
+                MaxButton(
                     text, onClick = {}, modifier = Modifier.width(160.dp).testTag("default-medium"),
                     size = ButtonSize.Medium,
                 )
@@ -59,14 +59,14 @@ class ControlsTest {
             "Continue this important task right now please",
         )
         compose.setContent {
-            MikaTheme(dark = false, reduceMotion = true) {
+            MaxTheme(dark = false, reduceMotion = true) {
                 Column {
                     labels.forEachIndexed { index, text ->
-                        MikaButton(
+                        MaxButton(
                             text, onClick = {}, modifier = Modifier.width(112.dp).testTag("default-$index"),
                             size = ButtonSize.Medium,
                         )
-                        MikaButton(
+                        MaxButton(
                             text + " wrapped", onClick = {}, modifier = Modifier.width(112.dp).testTag("wrapped-$index"),
                             size = ButtonSize.Medium, maxLines = 2,
                         )

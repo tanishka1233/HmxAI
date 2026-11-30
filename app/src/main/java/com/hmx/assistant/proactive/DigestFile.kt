@@ -7,10 +7,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 当日消息归纳攒下的句子(见 [com.hmx.assistant.core.proactive.DigestPool])整份加密成 `proactive/digest.bin`
- * (AES-GCM,正式用 `KeystoreKeyCipher("mika-proactive-digest")`)。句子是模型照着通知写的,说的是别人发来的事:
- * 和通知日志一样,确实坏了的文件直接删掉,不改名另存;这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动——
- * 哪些算坏见 [StoreCodec]。
+ * The sentences summarized from the day's news (see [com.hmx.assistant.core.proactive.DigestPool]) are encrypted in their entirety into `proactive/digest.bin`
+ * (AES-GCM, formally `KeystoreKeyCipher("mika-proactive-digest")`). The sentence is written by the model according to the notice, and it talks about things sent by others:
+ * Just like the notification log, files that are indeed corrupted are deleted directly and saved without changing the name; files that cannot be read at the moment (the keystore is busy or there is an error in retrieving the key) are thrown as usual, and the file does not move——
+ * What are considered bad views [StoreCodec].
  */
 class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     private val poolDir = File(dir, "proactive")
@@ -40,7 +40,7 @@ class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     }
 
     companion object {
-        /** 这份存盘现在的写法是第几版;读到更新的就不碰(见 [StoreCodec])。改了写法、旧代码读了会出错或丢东西时加一。 */
+        /** What version is this save currently written in? If you read a newer version, don’t touch it (see [StoreCodec]). Add one when the writing method has been changed, old code will make errors when reading, or things are lost. */
         const val VERSION = 1
         const val FILE = "digest.bin"
         const val KEY_ALIAS = "mika-proactive-digest"

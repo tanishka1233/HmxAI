@@ -3,7 +3,7 @@ package com.hmx.assistant.settings.ui.models
 import com.hmx.assistant.R
 import com.hmx.assistant.core.model.chatgpt.ChatGptAuth
 import com.hmx.assistant.core.model.oauth.OpenRouterAuth
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.voice.SystemSpeech
 import com.hmx.assistant.settings.ChatGptSignIns
 import com.hmx.assistant.i18n.tr
@@ -51,13 +51,13 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RowChevron
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.ProgressDots
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.settings.ui.JevSettingsScreen
 import com.hmx.assistant.settings.ui.UsageAllowanceCard
 import com.hmx.assistant.settings.ui.UsageCopy
@@ -71,41 +71,41 @@ import com.hmx.assistant.voice.ui.VoiceHubSection
 import com.hmx.assistant.voice.ui.voiceState
 
 /**
- * 配置模型:用途(主模型、看图模型、轻量模型)和服务商两块。首次上手时 [onboarding] 为真
- * (服务商在前,底部有分页点和「下一步」);设置 › 模型([ModelsScreen])也是这一页,标题和引导语不同,没有底部按钮。
- * 选用途、服务商详情、服务商的全部模型是这一页里的子页面。上手时「下一步」选好主模型才可点,点了调 [onDone]。
+ * Configuration model: two parts: purpose (main model, graph viewing model, lightweight model) and service provider. [onboarding] is true when first started
+ * (The service provider comes first, with pagination points and "Next" at the bottom); Settings › Model ([ModelsScreen] is also on this page, with a different title and guide, and no bottom button.
+ * Select usage, service provider details, and all service provider models are subpages in this page. When getting started, click "Next Step" to select the main model, and click [onDone].
  */
 @Composable
 fun ModelSetupScreen(
     store: ProviderStore, onboarding: Boolean, onBack: () -> Unit, onDone: () -> Unit,
-    /** 设置里点「语音转文字」卡片去选择页;上手流程不传,卡片就不出现。 */
+    /** Click the "Speech to Text" card in the settings to go to the selection page; if you don't upload the onboarding process, the card will not appear. */
     onOpenSpeech: (() -> Unit)? = null,
-    /** 设置里点「声音模型」卡片去设置页;上手流程不传,卡片就不出现。 */
+    /** Click the "Sound Model" card in the settings to go to the settings page; if you don't upload the start-up process, the card will not appear. */
     onOpenVoice: (() -> Unit)? = null,
-    /** 设置里点「图片模型」卡片去设置页;上手流程不传,卡片就不出现。 */
+    /** Click the "Image Model" card in the settings to go to the settings page; if you don't upload the start-up process, the card will not appear. */
     onOpenImage: (() -> Unit)? = null,
-    /** 设置里点「视频模型」卡片去设置页;上手流程不传,卡片就不出现。 */
+    /** Click the "Video Model" card in the settings to go to the settings page; if you don't upload the start-up process, the card will not appear. */
     onOpenVideo: (() -> Unit)? = null,
-    /** 设置里查看 Token 用量;上手流程不传。 */
+    /** Check Token usage in settings; the getting started process will not be uploaded. */
     onOpenUsage: (() -> Unit)? = null,
-    /** 设置里打开统一语音模型目录;上手流程不传。 */
+    /** Open the unified voice model directory in settings; the getting started process will not be uploaded. */
     onOpenVoiceCatalog: (() -> Unit)? = null,
-    /** 设置里打开「语音通话」选择页;上手流程不传。 */
+    /** Open the "Voice Call" selection page in settings; the onboarding process will not be uploaded. */
     onOpenCallMode: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val vm = remember {
-        val signIns = (context.applicationContext as? MikaApp)?.chatGptSignIn ?: ChatGptSignIns(scope)
+        val signIns = (context.applicationContext as? MaxApp)?.chatGptSignIn ?: ChatGptSignIns(scope)
         val voiceModels = com.hmx.assistant.voice.model.VoiceModelEnvironment.get(context.applicationContext)
         val voiceAccounts = voiceModels.credentialStore?.let {
             com.hmx.assistant.voice.model.VoiceAccountManager(voiceModels.catalog, it)
         }
         ModelSetupViewModel(
             store, scope, browser = AndroidSignInBrowser(context.applicationContext), signIns = signIns,
-            speech = (context.applicationContext as? MikaApp)?.speech,
+            speech = (context.applicationContext as? MaxApp)?.speech,
             systemSpeech = {
-                val silent = (context.applicationContext as? MikaApp)?.speech?.systemSilent?.value ?: false
+                val silent = (context.applicationContext as? MaxApp)?.speech?.systemSilent?.value ?: false
                 SystemSpeech.capability(context.applicationContext, silent)
             },
             voiceAccounts = voiceAccounts,
@@ -115,7 +115,7 @@ fun ModelSetupScreen(
     val voiceSettings = if (onOpenVoice != null) (context.applicationContext as? VoiceSettings.Owner)?.voiceSettings else null
     val voiceState = voiceSettings?.state?.collectAsState()?.value
     val voiceChoice = voiceState?.choice
-    // 子页里改了朗读/通话的选择,回到这页要马上看到,所以直接跟目录走,不等 vm 下次同步
+    // The read/call options have been changed in the sub-page. You need to see it immediately when you return to this page, so just follow the directory without waiting. vm Synchronize next time
     val liveVoiceCatalog = if (onOpenCallMode != null) {
         remember { com.hmx.assistant.voice.model.VoiceModelEnvironment.get(context) }.catalog.state.collectAsState().value
     } else null
@@ -123,16 +123,16 @@ fun ModelSetupScreen(
     var pickingFallbackRole by rememberSaveable { mutableStateOf<ModelRole?>(null) }
     var pickingFallbackSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     var groupsOpen by rememberSaveable { mutableStateOf(false) }
-    // "" 表示新建,null 表示不在编辑组
+    // "" means create a new one, null means not in the editing group
     var groupEditing by rememberSaveable { mutableStateOf<String?>(null) }
     var openProvider by rememberSaveable { mutableStateOf<String?>(null) }
     var allModels by rememberSaveable { mutableStateOf(false) }
     var openDecision by rememberSaveable { mutableStateOf(false) }
     var showProviders by rememberSaveable { mutableStateOf(false) }
-    // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
+    // Account login panel: It can be opened in the add form and service provider details. It can be closed during login without interrupting login.
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
-    // 用账号登录成功:收起面板,打开这一家的详情(看账号和模型、设主模型)
+    // Successfully logged in with the account: close the panel and open the details of this company (see account and model, set the main model)
     LaunchedEffect(ui.signedInProvider) {
         val id = ui.signedInProvider ?: return@LaunchedEffect
         signInSheet = null
@@ -143,7 +143,7 @@ fun ModelSetupScreen(
         }
         vm.signedInShown()
     }
-    // ChatGPT 登录成功照旧留在这一页(第一次会说明在用套餐额度),面板收起
+    // ChatGPT If you log in successfully, you will still stay on this page (the current package amount will be explained for the first time), and the panel will be closed.
     LaunchedEffect(ui.chatGptAccount?.signedIn, ui.chatGptSignIn) {
         if (signInSheet == SignInKind.ChatGpt && ui.chatGptAccount?.signedIn == true && ui.chatGptSignIn == ListState.Idle) signInSheet = null
     }
@@ -156,7 +156,7 @@ fun ModelSetupScreen(
         testAndSave = vm::testAndSave,
         saveUntested = vm::saveWithoutTest,
         openForm = vm::openForm, closeForm = vm::closeForm,
-        // 从服务商页面进详情时留着 showProviders:返回落回服务商页面,不是模型页
+        // When entering details from the service provider page, leave showProviders: to return to the service provider page, not the model page.
         openProvider = {
             if (ui.formOpen) vm.closeForm()
             openProvider = it
@@ -174,7 +174,7 @@ fun ModelSetupScreen(
         openDecision = { openDecision = true }, openSignIn = { signInSheet = it },
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
-    // 内部子页:标识稳定(换数据不重演动画)、带着层级(决定滑动方向)
+    // Internal subpages: stable logo (no animation will be repeated when changing data), with hierarchy (determines the sliding direction)
     val origin: ModelSubPage = when {
         openDecision -> ModelSubPage.Decision
         groupEditing != null -> ModelSubPage.GroupEdit(groupEditing ?: "")
@@ -187,10 +187,10 @@ fun ModelSetupScreen(
         else -> ModelSubPage.Main
     }
     val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1) else origin
-    // 换页动画期间旧页还在渲染:服务商刚删掉时详情页也能从缓存里拿到数据画完退出
+    // The old page is still rendering during the page change animation: even when the service provider has just deleted it, the details page can also get the data from the cache and exit after drawing.
     var heldProviders by remember { mutableStateOf(ui.providers) }
     if (ui.providers.isNotEmpty()) heldProviders = ui.providers
-    // 子页的滚动位置等:返回到上一层时原样恢复,退出的子页丢掉(规则见 PageStates)
+    // The scroll position of sub-pages, etc.: restored when returning to the previous level, and the exited sub-pages are discarded (see PageStates for rules)
     val pageStates = rememberPageStates()
     NavSlide(subPage, depth = { it.depth }, states = pageStates) { page ->
     when (page) {
@@ -223,7 +223,7 @@ fun ModelSetupScreen(
                     showAll = { allModels = true },
                     retestModel = { model -> vm.retestModel(p.id, model) },
                     voiceUsage = vm::providerVoiceUsage,
-                    // ChatGPT 照旧直接去浏览器登录;xAI、OpenRouter 先打开说明面板
+                    // ChatGPT Go to the browser to log in directly as usual; xAI, OpenRouter Open the help panel first
                     signIn = { if (accountKind != null) signInSheet = accountKind else vm.signInWithChatGpt() },
                     signOut = { if (accountKind != null) vm.signOutAccount(p.id) else vm.signOutChatGpt(p.id) },
                     manageUsage = {
@@ -269,7 +269,7 @@ fun ModelSetupScreen(
             BackHandler { showProviders = false }
             Page(ModelsCopy.PROVIDERS, onBack = { showProviders = false }) {
                 ProvidersSection(ui, actions)
-                // 各服务商的当前额度跟着服务商走,不放在 Token 用量页
+                // The current quota of each service provider follows the service provider and is not placed on the Token usage page.
                 UsageAllowanceCard(ui.providers, store, onOpenUrl = { openInBrowser(context, it) })
             }
         }
@@ -349,7 +349,7 @@ fun ModelSetupScreen(
                 },
                 dismiss = {
                     signInSheet = null
-                    // 失败的原因看过了;还在登录的不打断
+                    // I have seen the reasons for the failure; if you are still logged in, do not interrupt.
                     if (!ui.accountSignIn.running) vm.dismissAccountFailure()
                 },
             ),
@@ -358,15 +358,15 @@ fun ModelSetupScreen(
 }
 
 /**
- * 模型页内部的子页:标识用稳定值(服务商 id、用途、槽位),数据变了不重演换页动画;
- * [depth] 决定滑动方向——主页 0,服务商列表和各选择页 1,详情 1(主页直进)或 2(从服务商列表进),全部模型再深一层。
+ * Subpages inside the model page: Use stable values for identification (service provider id, purpose, slot), and the page change animation will not be repeated if the data changes;
+ * [depth] Determine the sliding direction - homepage 0, service provider list and each selection page 1, details 1 (directly from the homepage) or 2 (from the service provider list), and all models are one level deeper.
  */
 private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
     data object Decision : ModelSubPage(1)
     data object Providers : ModelSubPage(1)
     data object Groups : ModelSubPage(1)
-    /** id 为空串表示新建组。 */
+    /** id is an empty string to create a new group. */
     data class GroupEdit(val id: String) : ModelSubPage(2)
     data class AddProvider(val level: Int) : ModelSubPage(level)
     data class Detail(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 2 else 1)
@@ -375,7 +375,7 @@ private sealed class ModelSubPage(val depth: Int) {
     data class RolePick(val role: ModelRole) : ModelSubPage(1)
 }
 
-/** 主页面上的全部动作。 */
+/** All actions on the main page. */
 class ModelSetupActions(
     val selectPreset: (String) -> Unit = {},
     val setKind: (ProviderConfig.Kind) -> Unit = {},
@@ -383,13 +383,13 @@ class ModelSetupActions(
     val setAccountId: (String) -> Unit = {},
     val setApiKey: (String) -> Unit = {},
     val setModel: (String) -> Unit = {},
-    /** 「手动填写模型名」的开和收。 */
+    /** Opening and closing of "Manually fill in model name". */
     val setManual: (Boolean) -> Unit = {},
     val setName: (String) -> Unit = {},
-    /** 添加时填的账号备注(见 [com.hmx.assistant.settings.Provider.nickname])。 */
+    /** Account notes filled in when adding (see [com.hmx.assistant.settings.Provider.nickname]). */
     val setNickname: (String) -> Unit = {},
     val testAndSave: () -> Unit = {},
-    /** 不测试,直接保存(见 [ModelSetupViewModel.saveWithoutTest])。 */
+    /** Do not test, save directly (see [ModelSetupViewModel.saveWithoutTest]). */
     val saveUntested: () -> Unit = {},
     val openForm: () -> Unit = {},
     val closeForm: () -> Unit = {},
@@ -399,36 +399,36 @@ class ModelSetupActions(
     val pickRoleFallback: (ModelRole, Int) -> Unit = { _, _ -> },
     val clearFallback: (ModelRole, Int) -> Unit = { _, _ -> },
     val moveFallback: (ModelRole, Int, Int) -> Unit = { _, _, _ -> },
-    /** 打开「服务商」页(已连接的服务商 + 添加表单)。 */
+    /** Open the "Service Provider" page (Connected Service Provider + Add Form). */
     val openProviders: () -> Unit = {},
-    /** 打开「语音转文字」的选择页;为 null 时不显示这张卡(上手流程)。 */
+    /** Open the "Speech to Text" selection page; this card will not be displayed when it is null (getting started). */
     val openSpeech: (() -> Unit)? = null,
-    /** 打开「声音模型」设置页;为 null 时不显示这张卡(上手流程)。 */
+    /** Open the "Sound Model" settings page; this card will not be displayed when it is null (getting started). */
     val openVoice: (() -> Unit)? = null,
-    /** 打开「图片模型」设置页;为 null 时不显示这张卡(上手流程)。 */
+    /** Open the "Image Model" settings page; this card will not be displayed when it is null (getting started). */
     val openImage: (() -> Unit)? = null,
-    /** 打开「视频模型」设置页;为 null 时不显示这张卡(上手流程)。 */
+    /** Open the "Video Model" settings page; this card will not be displayed when it is null (getting started). */
     val openVideo: (() -> Unit)? = null,
-    /** 打开 Token 用量;为 null 时不显示入口(上手流程)。 */
+    /** Open Token usage; when it is null, the entrance will not be displayed (getting started). */
     val openUsage: (() -> Unit)? = null,
-    /** 打开统一语音模型目录;为 null 时不显示入口(上手流程)。 */
+    /** Open the unified speech model directory; when it is null, the entrance will not be displayed (getting started). */
     val openVoiceCatalog: (() -> Unit)? = null,
-    /** 打开「语音通话」选择页;为 null 时不显示(上手流程)。 */
+    /** Open the "Voice Call" selection page; it will not be displayed when it is null (getting started). */
     val openCallMode: (() -> Unit)? = null,
     /** Independent opt-in decision service; the three model roles remain unchanged. */
     val openDecision: (() -> Unit)? = null,
     val next: () -> Unit = {},
-    /** 打开一家账号登录的说明面板。 */
+    /** Open the instructions panel for logging in to an account. */
     val openSignIn: (SignInKind) -> Unit = {},
-    /** 打开模型组管理页;上手流程不显示入口。 */
+    /** Open the model group management page; the entry will not be displayed for the getting started process. */
     val openGroups: () -> Unit = {},
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
 
 /**
- * 不带状态的主页面,便于测试。改动当场生效(测试通过就存下服务商,用途选完就用),
- * 所以设置里进来只有返回;上手时底部留「下一步」,键盘弹出时藏起来,把地方让给表单。
+ * The main page without state is convenient for testing. The changes will take effect on the spot (save the service provider if you pass the test, and use it after selecting the purpose),
+ * Therefore, the only way to enter the settings is to return; when you get started, leave "Next" at the bottom, hide the keyboard when it pops up, and give space to the form.
  */
 @Composable
 fun ModelSetupContent(
@@ -436,8 +436,8 @@ fun ModelSetupContent(
     voiceChoice: VoiceChoice? = null, readAloudOn: Boolean = false,
     liveVoiceCatalog: VoiceCatalogSnapshot? = null, onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
-    // 表单收起(测试通过存好了,或取消)后页面上没有要打字的地方,顺手收起键盘
+    val c = MaxTheme.colors
+    // After the form is closed (save it after passing the test, or cancel it), there is no place to type on the page, so you can easily close the keyboard
     val focus = LocalFocusManager.current
     LaunchedEffect(ui.showForm) { if (!ui.showForm) focus.clearFocus() }
     val onPick = actions.pickRole
@@ -446,40 +446,40 @@ fun ModelSetupContent(
     }
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(if (onboarding) ModelSetupCopy.TITLE else ModelsCopy.TITLE, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(if (onboarding) ModelSetupCopy.TITLE else ModelsCopy.TITLE, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp)) {
                 if (onboarding) {
                     Text(
                         ModelSetupCopy.LEAD, Modifier.padding(top = 4.dp, bottom = 12.dp),
-                        style = MikaType.Body, color = c.ink2,
+                        style = MaxType.Body, color = c.ink2,
                     )
                 }
-                // 上手时先连服务商再选模型;设置里先看用途
+                // When getting started, first connect to the service provider and then select the model; first look at the usage in the settings.
                 if (onboarding) {
                     ProvidersSection(ui, actions)
-                    // 上手时不放「上下文与压缩」,设置里再调
+                    // When getting started, leave "Context and Compression" in place and adjust it again in settings.
                     RolesSection(ui, onPick, actions.setReasoningEffort)
                     FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
                 } else {
-                    // 服务商入口的副标题:写服务商数,池里有多把 Key 时再带上 Key 数
+                    // Subtitle of the service provider entrance: Write the number of service providers. If there are many Key in the pool, please add the Key number.
                     val providerSubtitle = KeyPoolCopy.providersSubtitle(
                         ui.providers.size,
                         ui.providers.sumOf { p -> ui.providerKeyMap[p.id]?.size ?: 0 },
                     )
                     GroupCard {
-                        ListRow(MikaIcons.Key, ModelsCopy.PROVIDERS, providerSubtitle, first = true, onClick = actions.openProviders) {
+                        ListRow(MaxIcons.Key, ModelsCopy.PROVIDERS, providerSubtitle, first = true, onClick = actions.openProviders) {
                             RowChevron()
                         }
                     }
                     actions.openUsage?.let { openUsage ->
                         GroupCard {
-                            ListRow(MikaIcons.Chart, UsageCopy.TITLE, first = true, onClick = openUsage) { RowChevron() }
+                            ListRow(MaxIcons.Chart, UsageCopy.TITLE, first = true, onClick = openUsage) { RowChevron() }
                         }
                     }
-                    // 存下服务商、推荐的模型没试通过时的说明和「选主模型」(上手时在服务商一组下面)
+                    // Save the service provider, instructions when the recommended model fails, and "select the main model" (under the service provider group when getting started)
                     ProbeNote(ui, actions)
-                    // 迁移到语音目录后,三种用途和来源账号收成一组「语音」;迁移前仍是旧的分散入口
-                    // 设置页的 vm 不带语音控制器,迁移与否直接看目录本身
+                    // After migrating to the voice directory, the three purposes and source accounts receive a set of "voices"; before the migration, it was still the old scattered entrance.
+                    // vm on the settings page does not have a voice controller. Whether to migrate or not depends directly on the directory itself.
                     val voiceCatalog = liveVoiceCatalog?.takeIf { it.legacyMigrationComplete } ?: ui.sttCatalog
                     val hubOpen = voiceCatalog != null && actions.openSpeech != null && actions.openVoice != null &&
                         actions.openCallMode != null && actions.openVoiceCatalog != null
@@ -500,11 +500,11 @@ fun ModelSetupContent(
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
                     GroupCard(Modifier.padding(top = 8.dp)) {
-                        ListRow(MikaIcons.Leaf, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
+                        ListRow(MaxIcons.Leaf, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
                     }
                     actions.openDecision?.let { openDecision ->
                         GroupCard {
-                            ListRow(MikaIcons.Route, stringResource(R.string.jev_title),
+                            ListRow(MaxIcons.Route, stringResource(R.string.jev_title),
                                 first = true, onClick = openDecision) { RowChevron() }
                         }
                     }
@@ -514,18 +514,18 @@ fun ModelSetupContent(
                 }
                 Spacer(Modifier.height(16.dp))
             }
-            // 看键盘实际占的高度;isImeVisible 在系统第一次报告前默认是 true,会把按钮误藏
+            // Check the actual height of the keyboard; isImeVisible before the system reports for the first time, the default is true, which will hide the button by mistake.
             if (onboarding && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
                     ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Model), Modifier.padding(bottom = 14.dp))
-                    MikaButton(ModelSetupCopy.NEXT, actions.next, Modifier.fillMaxWidth().testTag("setup-next"), enabled = ui.canNext)
+                    MaxButton(ModelSetupCopy.NEXT, actions.next, Modifier.fillMaxWidth().testTag("setup-next"), enabled = ui.canNext)
                 }
             }
         }
     }
 }
 
-/** 配置模型页(上手时)和添加服务商表单的文字(纯函数,便于测试)。用途的说法在 [ModelsCopy]。 */
+/** Configure the model page (when getting started) and add the text of the service provider form (pure function, easy for testing). The purpose statement is [ModelsCopy]. */
 object ModelSetupCopy {
     val TITLE: String get() = tr(R.string.model_setup_title)
     val LEAD: String get() = tr(R.string.model_setup_lead)
@@ -538,7 +538,7 @@ object ModelSetupCopy {
     const val API_KEY = "API Key"
     val KEY_HINT: String get() = tr(R.string.model_key_hint)
     val KEY_OPTIONAL: String get() = tr(R.string.model_key_optional)
-    /** 填 Key 的大输入框:可以一次贴多把,逗号或换行分开,自动轮换。 */
+    /** Fill in the large input box of Key: you can paste multiple entries at one time, separated by commas or newlines, and automatically rotated. */
     val KEY_POOL_HINT: String get() = tr(R.string.model_key_pool_hint)
     val KEY_INVISIBLE_REMOVED: String get() = tr(R.string.model_key_invisible_removed)
     val KEY_ILLEGAL: String get() = tr(R.string.model_key_illegal_chars)
@@ -555,7 +555,7 @@ object ModelSetupCopy {
     val SAVE_UNTESTED_BODY: String get() = tr(R.string.model_save_untested_body)
     val SAVE_UNTESTED_CONFIRM: String get() = tr(R.string.model_save_untested_confirm)
 
-    /** 手填模型名时举的例子,按接口类型(各家模型名的样子不同)。 */
+    /** Examples of hand-filled model names, based on interface type (model names look different from company to company). */
     fun modelExample(kind: ProviderConfig.Kind): String = tr(
         when (kind) {
             ProviderConfig.Kind.Gemini -> R.string.model_example_gemini
@@ -566,7 +566,7 @@ object ModelSetupCopy {
         },
     )
 
-    /** 自定义地址是某家官方地址时的建议;接口类型和那家对不上时补一句。 */
+    /** It is recommended when the custom address is the official address of a certain company; add a supplement if the interface type does not match that company. */
     fun presetSuggestion(f: AddForm): String {
         val preset = f.suggestedPreset ?: return ""
         val match = tr(R.string.model_preset_match, preset.label)
@@ -579,7 +579,7 @@ object ModelSetupCopy {
 
     fun failed(reason: String) = tr(R.string.model_failed, reason)
 
-    /** 模型的能力标签:(文字, 是否强调色)。接口没给、用户也没说、按预设推断的标「未确认」。只作参考,不拦选择。 */
+    /** Model's ability label: (text, whether to accent color). The interface was not provided, the user did not say anything, and it was marked "Unconfirmed" based on the default inference. For reference only, does not prevent selection. */
     fun tags(o: ModelOption, forVision: Boolean = false): List<Pair<String, Boolean>> = buildList {
         val caps = o.capabilities
         val visionKnown = o.visionKnown || o.visionByUser != null

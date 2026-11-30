@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import com.hmx.assistant.ui.awaitOne
 import com.hmx.assistant.ui.clickInDialog
 
-/** 设置页「网站登录」:列表、单站退出(带「可能仍在」提示)、全部退出要二次确认。 */
+/** Settings page "Website login": list, single site exit (with "may still be there" prompt), all exit requires a second confirmation. */
 @RunWith(AndroidJUnit4::class)
 class WebSitesSectionTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

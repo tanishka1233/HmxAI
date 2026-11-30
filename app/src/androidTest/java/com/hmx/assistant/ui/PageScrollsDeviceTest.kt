@@ -31,8 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 在一处切页显示的页面从子页回来停在原来的位置:和设置页一个结构,切页的一方持有 [PageScrolls],各页从里面取自己的。
- * 列表页的行都带说明:简约列表里说明收到卡片下面当脚注,晚一帧才出来,页面首帧偏矮,停在底部附近时带着的位置会被截短。
+ * The page displayed when the page is cut at one place returns from the sub-page and stops at the original position: it has the same structure as the setting page. The side of the page cut holds [PageScrolls], and each page takes its own from it.
+ * Each line on the list page has a description: in the simple list, the description is received as a footnote under the card, and comes out one frame later. The first frame of the page is too short, and the position with it will be truncated when it stops near the bottom.
  */
 @RunWith(AndroidJUnit4::class)
 class PageScrollsDeviceTest {
@@ -68,7 +68,7 @@ class PageScrollsDeviceTest {
         }
     }
 
-    /** 这一行的屏幕纵坐标。滚出屏幕的行被裁剪后坐标是 0,所以先确认它真在屏幕里,免得两边都是 0 空过。 */
+    /** The screen ordinate of this row. The coordinate of the line that scrolls out of the screen is 0 after being cropped, so first make sure it is really on the screen, so as not to leave 0 empty on both sides. */
     private fun topOf(row: String): Float =
         compose.awaitOne(row).fetchSemanticsNode().boundsInRoot.top.also { assertTrue("$row 要在屏幕里", it > 0f) }
 
@@ -81,7 +81,7 @@ class PageScrollsDeviceTest {
         assertEquals(before, topOf(row), 1f)
     }
 
-    // 停在最底:返回的首帧卡片脚注还没出来,带着的位置被偏小的上限截短,要等上限长回来再放回去
+    // Stopped at the bottom: The footer of the returned first frame card has not yet come out, and the position it carries is truncated by the small upper limit. You have to wait for the upper limit to grow back before putting it back.
     @Test fun aPageScrolledToTheBottomComesBackWhereItWas() {
         show { PageScrolls() }
         compose.onNodeWithTag("end").performScrollTo()
@@ -96,7 +96,7 @@ class PageScrollsDeviceTest {
         roundTrip("第 ${ROWS / 2} 行")
     }
 
-    // 换界面语言、进程被回收后页面重建:位置经 PageScrolls.Saver 存下来,重建后接上。停在底部,重建的首帧同样被截短
+    // After the interface language is changed and the process is recycled, the page is rebuilt: the location is saved through PageScrolls.Saver and then reconnected. Stopped at the bottom, the reconstructed first frame is also truncated
     @Test fun positionsComeBackAfterThePageIsRebuilt() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { Screens(rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }) }
@@ -112,7 +112,7 @@ class PageScrollsDeviceTest {
     }
 
     private companion object {
-        /** 够长,手机竖屏上要滚好几屏。 */
+        /** It’s long enough to scroll several screens on a mobile phone’s vertical screen. */
         const val ROWS = 30
     }
 }

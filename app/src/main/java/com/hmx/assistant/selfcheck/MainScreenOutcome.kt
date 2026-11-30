@@ -4,9 +4,9 @@ import com.hmx.assistant.core.selfcheck.Advice
 import com.hmx.assistant.core.selfcheck.CheckOutcome
 
 /**
- * 「主屏不受打扰」的结论。虚拟屏没有自己的焦点(安卓 14 以下,或系统没给这个标志)时,
- * 按键和输入可能落到主屏,主屏最上面的任务跟着变是已知的系统限制:照实写出变化的节点,
- * 但按部分支持报,建议与虚拟屏那一项相同;有独立焦点还被动到才算失败。
+ * The conclusion of "home screen undisturbed". When the virtual screen does not have its own focus (under Android 14, or the system does not give this flag),
+ * Keystrokes and inputs may fall to the home screen, and the tasks at the top of the home screen will change accordingly. This is a known system limitation: write down the changed nodes truthfully,
+ * However, according to the partial support report, the recommendation is the same as that of the virtual screen; it is considered a failure if it has independent focus and is still passive.
  */
 internal object MainScreenOutcome {
     fun of(changed: List<String>, focusShared: Boolean, who: String): CheckOutcome {

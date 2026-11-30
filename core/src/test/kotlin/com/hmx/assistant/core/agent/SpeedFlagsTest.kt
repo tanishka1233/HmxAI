@@ -29,12 +29,12 @@ class SpeedFlagsTest {
     }
 
     @Test fun retiredKeyIgnored() {
-        // 阶梯式裁剪已转正,存着的旧设置照样读得出其余开关
+        // Stepped cropping has been corrected, and the remaining old settings can still read other switches.
         assertEquals(SpeedFlags(replay = true), SpeedFlags.parse("cacheFriendlyPrune,replay"))
     }
 
     @Test fun legacyParallelTasksKeyIsIgnored() {
-        // 「不同对话同时进行」开关已撤掉,旧存储里打开过的照样读得出其余开关
+        // The switch "Conducting different conversations at the same time" has been removed, and the other switches that have been opened in the old storage can still be read
         assertEquals(SpeedFlags(replay = true, tablesAtBirth = true), SpeedFlags.parse("parallelTasks,replay,tablesAtBirth"))
         assertEquals(SpeedFlags(replay = true), SpeedFlags.parse("parallelTasks=on,replay=on"))
         assertEquals("replay", SpeedFlags.parse("parallelTasks,replay").describe())

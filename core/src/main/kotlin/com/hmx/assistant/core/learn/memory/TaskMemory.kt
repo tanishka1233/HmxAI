@@ -2,7 +2,7 @@ package com.hmx.assistant.core.learn.memory
 
 import kotlinx.serialization.Serializable
 
-/** 一次任务时间线上的一步:什么时间、做了什么(给人看的一句话)、那一步读到的原文(按需单独取)。 */
+/** A step on the timeline of a task: when, what was done (a sentence to show to others), and the original text read at that step (taken separately as needed). */
 @Serializable
 data class TaskMemoryStep(
     val atMs: Long,
@@ -11,9 +11,9 @@ data class TaskMemoryStep(
 )
 
 /**
- * 一次任务的跨会话摘要:目标、一句话结论、动过的 App(包名)与网站(域名)、时间线上的步骤。
- * 任务结束时自动写,加密落盘;检索时分三层给:先索引(goal / conclusion / apps / sites 的紧凑条目),
- * 再时间线(steps 的 label),最后某一步的原文(detail)。App 存包名是为了按 App 稳定过滤与追溯。
+ * Cross-session summary of a task: goal, one-sentence conclusion, moved App (package name) and website (domain name), and steps on the timeline.
+ * Automatically write and encrypt disk at the end of the task; retrieval is divided into three levels: first index (compact entries of goal / conclusion / apps / sites,
+ * Then the timeline (steps of label), the original text of the last step (detail). App The purpose of saving package names is to stabilize filtering and tracing by App.
  */
 @Serializable
 data class TaskMemory(

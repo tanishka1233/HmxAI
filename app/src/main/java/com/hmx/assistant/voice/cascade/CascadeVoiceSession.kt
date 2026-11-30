@@ -85,14 +85,14 @@ class CascadeVoiceSession internal constructor(
     private var turnSerial = 0
     private val turns = Channel<Pair<Int, CompletableDeferred<Heard>>>(Channel.UNLIMITED)
     private var held = ""
-    /** 开了头、还没想完的用户话数:有这样的话在,说明用户在说或刚说完还没回。 */
+    /** The number of words that users started but haven't finished thinking yet: If there are such words, it means that the user is talking or has just finished talking but has not yet replied. */
     private var unheard = 0
 
     // Speaking state.
     @Volatile private var reply: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
     private val replyJobs = mutableSetOf<Job>() // guarded by lock
-    // 等着说的后台消息及各自的收尾回调:手上的回复说完、用户也没在说时才轮到;排着的用户插话也不丢。guarded by lock
+    // The background messages waiting to be said and their respective closing callbacks: the user's turn comes after the reply in hand is finished and the user is not talking; the users who are waiting in line do not miss the opportunity to interrupt. guarded by lock
     private val notices = ArrayDeque<Pair<String, (Boolean) -> Unit>>()
     @Volatile private var audibleUntil = 0L
     private val failures = AtomicInteger(0)
@@ -169,7 +169,7 @@ class CascadeVoiceSession internal constructor(
         return true
     }
 
-    /** 标准通话的汇报本来就是记进模型历史、由模型自己回的一轮(见 [DeskBrain.notice]),不是照念:提示走同一条路。 */
+    /** The report of the standard call is originally recorded in the model history and answered by the model itself (see [DeskBrain.notice]). It is not a reminder to follow the same path. */
     override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean = sendNotice(text, ended)
 
     override fun sendUserText(text: String): Boolean {
@@ -189,7 +189,7 @@ class CascadeVoiceSession internal constructor(
             notices.toList().also { notices.clear() }
         }
         scope.cancel()
-        // 没轮到说的消息也要有交代:算没说出去,调用方改走别的路
+        // Information that is not yet shared must also be explained: Even if it is not revealed, the caller will take another route.
         unspoken.forEach { (_, ended) -> ended(false) }
         pendingTools.values.forEach { it.cancel() }
         out.trySend(VolcRealtimeEvent.Closed)
@@ -260,7 +260,7 @@ class CascadeVoiceSession internal constructor(
             val stop = try {
                 think(result, current)
             } finally {
-                // 这句想完了(回复已经起头,或没听清):用户这会儿不在说话的话,轮到排着的消息
+                // I have finished thinking about this sentence (the reply has already started, or I did not hear it clearly): If the user is not talking at the moment, it is the turn of the queued message
                 synchronized(lock) {
                     unheard--
                     nextNotice()
@@ -326,8 +326,8 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     * 没在回复、用户也没在说(没有说到一半或刚说完还没回的话)时说下一条后台消息;
-     * 不然就等(回复结束、用户这句想完时会再来叫)。Called under [lock].
+     * Send the next background message when you are not replying and the user is not talking (not in the middle of the sentence or just finished but not yet replied);
+     * Otherwise, just wait (the user will call again when the reply is over and the user has finished thinking about this sentence). Called under [lock].
      */
     private fun nextNotice() {
         if (closed || reply?.isActive == true || detector.inSpeech || unheard > 0) return
@@ -335,7 +335,7 @@ class CascadeVoiceSession internal constructor(
         startReply(interruptCurrent = false, ended = ended) { brain.notice(text, it) }
     }
 
-    /** [ended] 在这段回复收尾时回一次:完整说完为 true,被打断、出错或通话断了为 false。 */
+    /** [ended] Reply once at the end of this reply: true if you have finished speaking, false if you were interrupted, made an error or the call was disconnected. */
     private fun startReply(
         interruptCurrent: Boolean = true,
         ended: ((Boolean) -> Unit)? = null,
@@ -350,7 +350,7 @@ class CascadeVoiceSession internal constructor(
                 previous.forEach { it.join() }
                 try {
                     speakReply(block)
-                    // 要交代说没说完的,等已经排出去的声音真的播完;这段里被插话打断照样算没说完
+                    // To explain what is unfinished, wait until the sound that has been expelled is actually finished; if the paragraph is interrupted by an interruption, it will still be considered unfinished.
                     if (ended != null) while (isAudible()) delay(chunkMs.toLong())
                     spoken = true
                 } catch (e: CancellationException) {

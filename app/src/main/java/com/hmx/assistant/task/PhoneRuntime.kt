@@ -36,15 +36,15 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 已接上的手机侧:shell、无障碍、虚拟屏、静音。 */
+/** Connected mobile phone side: shell, accessibility, virtual screen, mute. */
 internal class PhoneSide(
     val shell: IMikaShell, val a11y: ScreenAccessibility, val screen: AndroidScreen,
     val display: LazyAgentDisplay, val audio: AppMuter,
 )
 
 /**
- * 小窗直接操作的口子:把预览画面上的归一化坐标换算成虚拟屏逻辑坐标,交给内置助手注入。
- * 注入走后台线程:injectStroke 会按笔迹时长逐点 sleep,不能占着界面线程。
+ * The opening for direct operation of the small window: convert the normalized coordinates on the preview screen into logical coordinates of the virtual screen and give them to the built-in assistant for injection.
+ * Injection into the background thread: injectStroke will be done point by point according to the duration of the handwriting sleep, and cannot occupy the interface thread.
  */
 internal class PipInputImpl(
     private val shell: IMikaShell,
@@ -82,8 +82,8 @@ internal class PipInputImpl(
 }
 
 /**
- * 手机侧运行时:浮层声音、静音规则、目标 App 监视、浏览器页触摸暂停、以及若干手机侧小助手。
- * 原 TaskRun 里的对应函数整体搬到这里;需要读/写的 TaskRun 瞬时字段经 lambda 注入。
+ * When running on the mobile phone: floating layer sound, mute rules, target App monitoring, browser page touch pause, and several small assistants on the mobile phone.
+ * The corresponding functions in the original TaskRun are moved here as a whole; the TaskRun transient fields that need to be read/written are injected through lambda.
  */
 internal class PhoneRuntime(
     private val service: TaskService,
@@ -100,7 +100,7 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** Sound switch on the floating layer: If the sound has been restored, press it again to silence it; if it has not been restored, press it once to restore it (repeat the click to retry the actual action); it will not move when there is no mobile phone side or target App. */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val restored = pipSoundRestored()
@@ -123,7 +123,7 @@ internal class PhoneRuntime(
         }
     }
 
-    /** 小窗当前目标的声音是否已被用户恢复过:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。 */
+    /** Whether the sound of the current target of the small window has been restored by the user: check the handed-over package during takeover, otherwise check the virtual screen target; the key selection method is consistent with unmute/muteAgain. */
     fun pipSoundRestored(): Boolean {
         val p = phone() ?: return false
         val target = p.screen.target.value
@@ -151,8 +151,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 这次任务的静音规则(见 [AppMuter]):Mika 自己不静;没有桌面入口的系统包不静(系统界面、选择框一类);
-     * 用户在主屏上看得见的不静;没静成的记下,任务进度上提示可能出声。
+     * The mute rules for this task (see [AppMuter]): MAX will not mute itself; system packages without desktop entries will not mute (system interfaces, selection boxes, etc.);
+     * If the user can see it on the home screen, it is not quiet; if it is not quiet, the task progress prompt may sound.
      */
     fun appMuter(shell: IMikaShell, audio: AudioMute): AppMuter {
         val pm = service.packageManager
@@ -172,12 +172,12 @@ internal class PhoneRuntime(
         )
     }
 
-    /** 任务所属的用户 → 静音按哪一份:本来那份(或读不到)为 null,另一份用户里的为那个用户编号。 */
+    /** The user to whom the task belongs → Which copy to mute: the original copy (or cannot be read) is null, and the one in the other user copy is that user number. */
     fun copyUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != AppCopyReader.myUser }
 
     /**
-     * 系统在用户主屏上问打开哪一个(见 [AndroidScreen.userPick]):停在这里,胶囊上请用户在屏幕上选一下,选好自动接着做;
-     * 选出来的 App 要用户亲手处理的,留在主屏,请用户处理好了点继续。不在等时直接返回。
+     * The system asks the user on the home screen which one to open (see [AndroidScreen.userPick]): Stop here. The user is asked to select the capsule on the screen, and it will automatically continue after selecting;
+     * The selected App needs to be handled by the user personally and will be left on the home screen. Please continue when the user is done. Return directly without waiting.
      */
     suspend fun awaitUserPick(screen: AndroidScreen, gate: TaskGate, setWaiting: (TaskState?) -> Unit) {
         val pick = screen.userPick.value ?: return
@@ -188,7 +188,7 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 目标 App 换了就静音(启动前多半已静上,这里补上没静成的),并盯着它有没有被用户挪到主屏。
+     * After changing the target App, mute it (mostly it has been muted before starting, here are the ones that have not been muted), and keep an eye on whether it has been moved to the home screen by the user.
      */
     fun watchTarget(p: PhoneSide, states: DeviceStateWatcher) {
         val side = sideScope() ?: return
@@ -221,8 +221,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 用户在浏览器页上亲手摸了借给这个任务的页面:正在干活时马上显示暂停,下一个会改动屏幕的工具之前停下,
-     * 用户点「继续」再接着做(见 [TaskGate.onUserOnPage])。等用户回答、接管中等别的状态不动。主线程。
+     * The user touches the page assigned to this task on the browser page: it displays pause immediately while working, and stops before the next tool that will change the screen.
+     * The user clicks "Continue" and continues (see [TaskGate.onUserOnPage]). Waiting for the user to answer, taking over, and other states remain unchanged. main thread.
      */
     fun userOnPage() {
         if (state._state.value !is TaskState.Running) return
@@ -231,14 +231,14 @@ internal class PhoneRuntime(
         publish(state._state.value)
     }
 
-    /** 主屏上该包最上面那个窗口的标题;窗口按从上到下排列。 */
+    /** The title of the top window of this package on the Home screen; windows are arranged from top to bottom. */
     fun mainWindowTitle(a11y: ScreenAccessibility, packageName: String): String? = runCatching {
         a11y.windowsOn(Display.DEFAULT_DISPLAY).firstNotNullOfOrNull { w ->
             w.title?.toString()?.takeIf { it.isNotBlank() && w.root?.packageName?.toString() == packageName }
         }
     }.getOrNull()
 
-    /** 沙箱这一步的说明写到任务卡片上(当前这一步的 note)。 */
+    /** The instructions for the sandbox step are written on the task card (note for the current step). */
     fun sandboxNote(text: String) {
         val s = state._state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
@@ -247,8 +247,8 @@ internal class PhoneRuntime(
     fun sandboxOnline() = (sandbox().status() as? SandboxStatus.Ready)?.network == true
 
     /**
-     * 等另一个任务放开 [app] 的这段时间:对外的进展写「等另一个任务用完 [app]」,仍是 Running,不是暂停、也不要你处理;
-     * 等完(放开了、等不到、被停掉)把等之前那一句放回去。等之前不在干活(比如已经停下来要你处理)就不改。
+     * During the period of waiting for another task to be released [app]: the external progress is written as "waiting for another task to be released [app]", which is still Running, which is not a pause and does not require you to deal with it;
+     * After waiting (let go, unable to wait, stopped), put back the sentence before waiting. Don't change it until you are no longer working (for example, it has stopped and asked you to handle it).
      */
     suspend fun <T> waitingForApp(app: String, wait: suspend () -> T): T {
         val before = state._state.value as? TaskState.Running ?: return wait()
@@ -267,8 +267,8 @@ internal class PhoneRuntime(
     }
 
     private companion object {
-        const val TAG = "MikaTask"
-        /** Mika 屏上的前台 App 两次重读之间至少隔这么久。 */
+        const val TAG = "MaxTask"
+        /** MAX On-screen foreground App At least this long between rereads. */
         const val FOREGROUND_GAP_MS = 300L
     }
 }

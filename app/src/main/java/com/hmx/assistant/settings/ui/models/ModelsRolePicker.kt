@@ -26,25 +26,25 @@ import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.SearchField
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 class RolePickerActions(
-    /** (服务商 id, 模型名) */
+    /** (Service provider id, model name) */
     val pick: (String, String) -> Unit = { _, _ -> },
-    /** 手填的模型名(服务商 id, 模型名):先试调用,通了才选。 */
+    /** Manually filled model name (service provider id, model name): Try calling it first, and then select it after it passes. */
     val pickManual: (String, String) -> Unit = { _, _ -> },
-    /** 看图、轻量的固定选项(用主模型、不用)。 */
+    /** See pictures, lightweight fixed options (use the main model, not use it). */
     val choose: (RoleChoice) -> Unit = {},
-    /** 选一个模型组。 */
+    /** Select a model group. */
     val chooseGroup: (String) -> Unit = {},
-    /** 打开模型组管理页。 */
+    /** Open the model group management page. */
     val manageGroups: () -> Unit = {},
     val addProvider: () -> Unit = {},
 )
 
-/** 选择页顶上的固定选项:看图「用主模型」「不用」,轻量「用主模型」;主模型没有。 */
+/** Select the fixed options at the top of the page: "Use the main model" or "Don't use it" for the picture, "Use the main model" for the light version; there is no main model. */
 internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
     ModelRole.Main -> emptyList()
     ModelRole.Vision -> listOf(RoleChoice.SameAsMain, RoleChoice.Off)
@@ -52,8 +52,8 @@ internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
 }
 
 /**
- * 选择对话用途，按服务商分组展示可选模型。看图、轻量还提供固定选项。
- * 选主模型时先试调用(见 [ModelSetupViewModel.pick]),进度和原因显示在那一家下面。
+ * Select the purpose of the conversation and display optional models grouped by service provider. See pictures, lightweight also provides fixed options.
+ * When selecting the main model, try calling it first (see [ModelSetupViewModel.pick]), and the progress and reason will be displayed under that model.
  */
 @Composable
 fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActions, onBack: () -> Unit,
@@ -62,13 +62,13 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
     exclude: ((String, String) -> Boolean)? = null,
     clearAction: (() -> Unit)? = null, clearSelected: Boolean = false,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val providers = ui.providers
     val groups = providers.map { p -> p to ui.options(p) }
     Page(titleOverride ?: ModelsCopy.roleName(role), onBack) {
         val hint = hintOverride ?: ModelsCopy.roleHint(role)
         if (hint.isNotEmpty()) {
-            Text(hint, Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2)
+            Text(hint, Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaxType.Body, color = c.ink2)
         }
         if (ui.groups.isNotEmpty()) {
             GroupLabel(ModelsCopy.GROUPS)
@@ -84,7 +84,7 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
                 }
             }
             GroupCard(Modifier.padding(top = 8.dp)) {
-                ListRow(MikaIcons.Plus, ModelsCopy.GROUPS, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = actions.manageGroups)
+                ListRow(MaxIcons.Plus, ModelsCopy.GROUPS, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = actions.manageGroups)
             }
         }
         val fixed = fixedChoices(role)
@@ -115,13 +115,13 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
         )
         if (providers.isEmpty()) FooterNote(ModelsCopy.ROLE_EMPTY)
         GroupCard(Modifier.padding(top = 8.dp)) {
-            ListRow(MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = actions.addProvider)
+            ListRow(MaxIcons.Plus, ModelsCopy.ADD_PROVIDER, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = actions.addProvider)
         }
         FooterNote(ModelsCopy.PICKER_NOTE)
     }
 }
 
-/** 按服务商分组的单选列表。 */
+/** Radio list grouped by service provider. */
 @Composable
 internal fun ModelPickerRows(
     groups: List<Pair<Provider, List<ModelOption>>>,
@@ -133,7 +133,7 @@ internal fun ModelPickerRows(
     manualState: Map<String, ListState> = emptyMap(),
     listing: Map<String, ListState> = emptyMap(),
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var filter by rememberSaveable { mutableStateOf("") }
     val q = filter.trim()
     if (groups.sumOf { it.second.size } > FILTER_FROM) {
@@ -165,7 +165,7 @@ internal fun ModelPickerRows(
         val state = listing[provider.id]
         when {
             manual is ListState.Failed -> FooterNote(manual.message, Modifier.testTag("manual-model-failed"), color = c.bad)
-            // 选主模型先试调用;手填那一行自己显示进度
+            // Select the main model and try to call it first; manually fill in the line to display the progress.
             manual == ListState.Running && shown.isNotEmpty() -> FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("pick-probe-running"))
             state == ListState.Running -> FooterNote(ModelsCopy.LISTING)
             state is ListState.Failed -> FooterNote(ModelSetupCopy.failed(state.message), color = c.bad)
@@ -175,7 +175,7 @@ internal fun ModelPickerRows(
     if (q.isNotEmpty() && !anyShown) FooterNote(ModelsCopy.NO_MATCH)
 }
 
-/** 手填列表里找不到的模型名，由调用方处理提交;[state] 是进度(设主模型时先试调用)。 */
+/** Model names that cannot be found in the hand-filled list will be processed and submitted by the caller; [state] is the progress (try calling first when setting the main model). */
 @Composable
 internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -185,7 +185,7 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
     InputRow(ModelsCopy.MODEL_NAME, name, { name = it }, example, first = first, modifier = Modifier.testTag("manual-model")) {
         Text(
             if (running) ModelSetupCopy.TESTING else ModelsCopy.USE, Modifier.clickable(enabled = enabled) { onUse(name.trim()) }.testTag("manual-model-use"),
-            style = MikaType.Label, color = if (enabled) MikaTheme.colors.accent else MikaTheme.colors.ink3,
+            style = MaxType.Label, color = if (enabled) MaxTheme.colors.accent else MaxTheme.colors.ink3,
         )
     }
 }
@@ -193,7 +193,7 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
 private const val FILTER_FROM = 8
 private const val PICK_AT_MOST = 80
 
-/** 服务商详情里最多放几个模型;其余进「全部模型」页。 */
+/** You can put up to a few models in the service provider details; the rest go to the "All Models" page. */
 internal const val MODEL_PREVIEW = 3
 
-// ---------- 一个服务商 ----------
+// ---------- A service provider ----------

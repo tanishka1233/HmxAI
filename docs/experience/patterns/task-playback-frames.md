@@ -1,7 +1,7 @@
-# 任务回放：从点击到返回，中间详情页仍须可见
+# Task playback: from click to return, the intermediate details page must still be visible
 
-信号：列表上的点击接着是返回，回放却连续显示两次列表；或者点击圈出现在返回后的页面。仅按轮次选择一张图会同时丢失结果画面和标记的来源，批量动作还可能共享轮次。
+Signal: The click on the list is followed by return, but the playback displays the list twice in a row; or the click circle appears on the page after the return. Selecting only one image by round will lose both the result screen and the source of the markers, and batch actions may also share rounds.
 
-处理：按实际调用编号关联原图、结果图和错误。两张都有就按顺序展示；标记只属于原图。报告证据通过观测和调用编号定位结果截图。元素中心是位置示意，语义滚动只能表示方向。旧记录只有截图时不推断触点。未采集和引用文件已丢失分别处理。
+Processing: Associate the original image, the result image and the error according to the actual call number. If both are available, they will be displayed in order; the mark only belongs to the original image. Report evidence to locate result screenshots via observation and call numbers. The center of the element indicates position, and semantic scrolling can only indicate direction. Touch points are not inferred when old records only have screenshots. Uncollected and referenced files that have been lost are handled separately.
 
-验证范围：原 [PR #348](https://github.com/wangzan101/Mika/pull/348) 在一台手机上复现并验证过详情页、红圈和滑动。拆分后由 `PlaybackTest`、`TaskReportViewModelTest` 和 `TaskPlaybackActionsTest` 检查事件与画面关联；单元测试不能证明某个设备的元素估算位置与真实触点相同。
+Verification scope: The original [PR #348](https://github.com/tanishka1233/HmxAI/pull/348) reproduced and verified the details page, red circle and sliding on a mobile phone. After splitting, `PlaybackTest`, `TaskReportViewModelTest` and `TaskPlaybackActionsTest` are used to check the event and screen association; unit testing cannot prove that the estimated position of a device element is the same as the real contact point.

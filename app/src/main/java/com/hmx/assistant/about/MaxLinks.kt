@@ -4,19 +4,19 @@ import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import java.net.URLEncoder
 
-/** Mika 对外的地址都在这里:仓库、问题、检查更新用的两个来源。换地址只改这一处。 */
-object MikaLinks {
-    const val REPO = "https://github.com/wangzan101/Mika"
-    const val REPO_LABEL = "github.com/wangzan101/Mika"
+/** MAX The external addresses are all here: warehouse, issues, and two sources for checking and updating. When changing the address, only change this part. */
+object MaxLinks {
+    const val REPO = "https://github.com/tanishka1233/HmxAI"
+    const val REPO_LABEL = "github.com/tanishka1233/HmxAI"
     const val README = "$REPO#readme"
-    const val RELEASES = "$REPO/releases"
+    const val RELEASES = "https://github.com/wangzan101/Mika/releases"
     const val NEW_ISSUE = "$REPO/issues/new"
-    const val X = "https://x.com/wangzan101"
-    const val X_HANDLE = "@wangzan101"
-    /** 检查更新只问 GitHub 发布页(不登录,每小时有次数限制)。 */
+    const val X = REPO
+    const val X_HANDLE = "HMXPANEL"
+    /** To check for updates, please only ask the GitHub publishing page (no login required, limited number of times per hour). */
     const val LATEST_RELEASE_API = "https://api.github.com/repos/wangzan101/Mika/releases/latest"
 
-    /** 反馈时预先填进问题模板的设备与版本信息。 */
+    /** When giving feedback, pre-fill in the device and version information of the problem template. */
     data class Device(
         val manufacturer: String,
         val model: String,
@@ -26,7 +26,7 @@ object MikaLinks {
         val build: String,
     )
 
-    /** 预先填好的问题正文:机型、安卓版本、Mika 版本三行,下面留空几段给用户写。 */
+    /** Pre-filled question text: three lines of model, Android version, and MAX version. Leave a few blank paragraphs below for the user to write. */
     fun issueBody(d: Device): String {
         val model = if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}"
         return buildString {
@@ -34,7 +34,7 @@ object MikaLinks {
         }
     }
 
-    /** 新建问题的地址,标题留空、正文预先填好;参数按 URL 编码(空格写成 %20)。 */
+    /** Create the address of the new question, leave the title blank, and pre-fill the text; the parameters are encoded as URL (spaces are written as %20). */
     fun issueUrl(d: Device): String = "$NEW_ISSUE?title=&body=${encode(issueBody(d))}"
 
     private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")

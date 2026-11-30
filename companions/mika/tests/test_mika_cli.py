@@ -525,7 +525,7 @@ else:
             adb, env, _, calls = self.fake_adb(server, bootstrap_exit=1)
             result, body = self.invoke("connect", "--adb", str(adb), env=env)
             self.assertEqual("adb", body["error"]["code"])
-            self.assertIn("open Mika once", body["error"]["message"])
+            self.assertIn("open MAX once", body["error"]["message"])
             self.assertFalse(any("forward" in c for c in calls()))
 
     def test_unreadable_connection_info_asks_for_unlock_and_open(self):
@@ -533,7 +533,7 @@ else:
             adb, env, _, calls = self.fake_adb(server, cat_fails=True)
             result, body = self.invoke("doctor", "--adb", str(adb), env=env)
             self.assertEqual("connection_info", body["error"]["code"])
-            self.assertIn("open Mika once", body["error"]["message"])
+            self.assertIn("open MAX once", body["error"]["message"])
             self.assertFalse(any("forward" in c for c in calls()))
 
     def test_unrunnable_adb_is_adb_unavailable(self):
@@ -698,7 +698,7 @@ else:
             self.assertEqual("screen_unavailable", body["error"]["code"])
             self.assertFalse(any("exec-out" in c for c in calls()))
 
-    # app_process on a Mika build without the entry point: the stack trace arrives on exec-out's stdout.
+    # app_process on a MAX build without the entry point: the stack trace arrives on exec-out's stdout.
     OLD_APK = ("java.lang.ClassNotFoundException: com.hmx.assistant.shell.ScreenInspectMain\n"
                "\tat java.lang.Class.classForName(Native Method)\n"
                "\tat com.android.internal.os.RuntimeInit.main(RuntimeInit.java:355)\n")
@@ -771,7 +771,7 @@ else:
 
     def test_screen_quotes_the_apk_path_for_the_phone_shell(self):
         with api() as server:
-            apk = "/data/app/Mika's build/base.apk"
+            apk = "/data/app/MAX's build/base.apk"
             adb, env, _, calls = self.fake_adb(server, apk_path="package:" + apk)
             result, body = self.invoke("screen", "--adb", str(adb), env=env)
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)

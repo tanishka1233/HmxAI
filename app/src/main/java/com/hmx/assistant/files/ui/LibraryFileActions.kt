@@ -26,7 +26,7 @@ import com.hmx.assistant.chat.ui.PendingAttachment
 import com.hmx.assistant.settings.ui.models.use
 import com.hmx.assistant.voice.ui.nameOf
 
-/** 文件库的来源；工作区路径必须是 /workspace/ 下的路径。 */
+/** The source of the file library; the workspace path must be a path under /workspace/. */
 sealed interface LibraryFileHandle {
     data class Workspace(val conversationId: String, val path: String) : LibraryFileHandle
     data class Exported(val file: SharedFile) : LibraryFileHandle
@@ -34,21 +34,21 @@ sealed interface LibraryFileHandle {
 
 enum class LibraryAttachmentResult { Added, Full, Unavailable, Failed }
 
-/** 批量加入前的规划；[accepted] 已去掉重复来源并截到目标草稿的剩余槽位。 */
+/** Planning before batch joining; [accepted] Duplicate sources have been removed and the remaining slots of the target draft have been cut off. */
 data class LibraryAddPlan(
     val accepted: List<LibraryFileHandle>,
     val duplicates: Int,
     val overLimit: Int,
 )
 
-/** 已经复制好、等着合并的一项；[release] 在没被收下时释放副本。 */
+/** An item that has been copied and is waiting to be merged; [release] releases the copy if it is not accepted. */
 data class LibraryStaged(
     val attachment: PendingAttachment,
     val source: LibraryFileHandle,
     val release: () -> Unit,
 )
 
-/** 一批文件合并进草稿的结果；[unavailable] 表示目标草稿整批收不下。 */
+/** The result of merging a batch of files into a draft; [unavailable] means that the entire batch of target drafts cannot be accepted. */
 data class LibraryMergeResult(
     val added: Int,
     val duplicates: Int,
@@ -56,7 +56,7 @@ data class LibraryMergeResult(
     val unavailable: Boolean = false,
 )
 
-/** 文件库批量加入的最终结果，供界面汇总提示。 */
+/** The final result of batch adding to the file library is provided for interface summary prompts. */
 data class LibraryBatchOutcome(
     val added: Int,
     val duplicates: Int,
@@ -67,15 +67,15 @@ data class LibraryBatchOutcome(
     val accepted: Int get() = added + duplicates
 }
 
-/** 文件库多选分享的结果；[shared] 是交给系统分享面板的文件数。 */
+/** The result of multi-select sharing in the file library; [shared] is the number of files submitted to the system sharing panel. */
 data class LibraryShareOutcome(val shared: Int, val failed: List<String>)
 
-/** 文件库操作。工作区文件经闸门复制；导出文件预览和分享使用原 MediaStore URI。 */
+/** File vault operations. Workspace files are copied through the gate; exported files are previewed and shared using the original MediaStore URI. */
 object LibraryFileActions {
     private val startupLock = Any()
     private var orphanCleanupDone = false
 
-    /** 普通附件草稿不跨进程恢复；本进程首次创建副本前清理上次进程遗留的副本。 */
+    /** Ordinary attachment drafts are not restored across processes; the copies left by the previous process are cleaned up before this process creates a copy for the first time. */
     private fun cleanupOrphanedDraftCopies(context: Context) = synchronized(startupLock) {
         if (!orphanCleanupDone) {
             File(context.filesDir, "library-attachments").listFiles()?.forEach { it.deleteRecursively() }
@@ -83,7 +83,7 @@ object LibraryFileActions {
         }
     }
 
-    /** 即时检查，只代表检查时可读；后续操作仍会重新打开来源。 */
+    /** Instant inspection only means that it is readable during inspection; subsequent operations will still reopen the source. */
     suspend fun isAvailable(context: Context, source: LibraryFileHandle): Boolean = withContext(Dispatchers.IO) {
         try {
             when (source) {
@@ -112,8 +112,8 @@ object LibraryFileActions {
         show(context, source) { uri, name -> FileViewer.share(context, uri, name) }
 
     /**
-     * 多选分享：工作区文件先复制到缓存并换成 FileProvider URI，导出文件直接用原 URI。
-     * 部分文件准备失败时仍然分享其余文件，失败项交给界面汇总。
+     * Multi-select sharing: Copy the workspace file to the cache first and replace it with FileProvider URI, and use the original URI for the exported file.
+     * When some files fail to be prepared, the remaining files are still shared, and the failed items are summarized in the interface.
      */
     suspend fun shareAll(
         context: Context,
@@ -177,7 +177,7 @@ object LibraryFileActions {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         }.setType(shareMime(uris.map { runCatching { context.contentResolver.getType(it) }.getOrNull() }))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // ClipData 让授权覆盖所有 URI；部分接收方也靠它拿文件名和类型。
+        // ClipData allows authorization to cover all URI; some recipients also rely on it to obtain file names and types.
         val clip = runCatching { ClipData.newUri(context.contentResolver, "", uris.first()) }
             .getOrElse { ClipData.newRawUri("", uris.first()) }
         uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
@@ -191,7 +191,7 @@ object LibraryFileActions {
         false
     }
 
-    /** 先复制来源，再在主线程合并目标草稿；复制期间切换会话不会改变目标。 */
+    /** Copy the source first, then merge the target draft on the main thread; switching sessions during copying will not change the target. */
     suspend fun addToDraft(context: Context, viewModel: ChatViewModel, targetConversationId: String,
                            source: LibraryFileHandle): LibraryAttachmentResult {
         val caller = currentCoroutineContext()
@@ -212,8 +212,8 @@ object LibraryFileActions {
     }
 
     /**
-     * 批量加入:先按目标草稿规划,再逐个复制,最后一次合并。
-     * 复制期间取消时,当前文件复制完就停,没合并的副本全部释放。
+     * Batch addition: first plan according to the target draft, then copy one by one, and merge for the last time.
+     * When canceled during copying, the current file will stop copying and all unmerged copies will be released.
      */
     suspend fun addAllToDraft(
         context: Context,
@@ -230,7 +230,7 @@ object LibraryFileActions {
             } ?: return@withContext LibraryBatchOutcome(0, 0, 0, emptyList(), unavailable = true)
             val staged = mutableListOf<LibraryStaged>()
             val failed = mutableListOf<String>()
-            // 合并调用一旦返回,副本就归 ChatViewModel 管;取消或异常时只释放还没合并的。
+            // Once the merge call returns, the copy will be managed by ChatViewModel; in case of cancellation or exception, only the unmerged ones will be released.
             var committed = false
             try {
                 withContext(Dispatchers.Main.immediate) { onProgress(0, plan.accepted.size) }
@@ -303,8 +303,8 @@ object LibraryFileActions {
     }
 
     /**
-     * 副本的文件名:路径分隔符和控制字符换成 `_`,按 UTF-8 字节截短(文件名上限 255 字节,复制时还要接 `.tmp`),
-     * 保留扩展名、不劈开字(放进草稿、预览都按扩展名认类型),和导出、导入附件用的是同一个函数。
+     * The file name of the copy: the path separator and control character are replaced with `_`, and truncated by UTF-8 bytes (the upper limit of the file name is 255 bytes, and `.tmp` must be followed when copying),
+     * The extension is retained and the characters are not split (the type is determined by the extension when placed in drafts and previews), and the same function is used to export and import attachments.
      */
     internal fun copyName(raw: String): String =
         ShareRules.fitName(raw.replace(Regex("[\\\\/\\u0000-\\u001f]"), "_"))
@@ -356,7 +356,7 @@ object LibraryFileActions {
         }
 }
 
-/** 分享时用的 MIME：全是图片用 image/*，同一类型用具体类型，混合或未知用 */*。 */
+/** Use MIME when sharing: use image/* for all images, use specific types for the same type, use */* for mixed or unknown images. */
 internal fun shareMime(types: List<String?>): String {
     if (types.isEmpty() || types.any { it.isNullOrBlank() }) return "*/*"
     val known = types.filterNotNull()

@@ -8,31 +8,31 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * 小文件的「先写临时文件、再换到目标」和读不出来时的「坏文件留现场」。
+ * For small files, "write the temporary file first and then change to the target" and "leave the bad file on site" when it cannot be read.
  *
- * 各调用点原来的落盘策略并不相同，这里只把写法收成一处，**策略由调用点照原样传参**：
- * - [durable]：改名前 fsync（断电后不会留下改了名却是空的文件）。不传就不落盘。
- * - [Move]：临时文件怎么换到目标上。`renameTo` 失败只返回 false，`Files.move` 失败抛异常。
- * - [Fallback]：换不过去时怎么办（报给调用方 / 直接覆盖写目标 / 删掉目标再改名一次）。
+ * The original placement strategies of each call point are different. Here we only summarize the writing methods in one place. The **strategy is passed parameters from the call point as they are**:
+ * - [durable]: fsync before renaming (empty files that have been renamed will not be left after power outage). If you don't pass, you won't lose.
+ * - [Move]: How to change temporary files to the target. `renameTo` will only return false if it fails, and throw an exception if `Files.move` fails.
+ * - [Fallback]: What to do if the past tense cannot be changed (report to the caller/overwrite the target directly/delete the target and rename it again).
  *
- * 不建父目录：要建的调用点自己建（原来没建的，父目录不在就照旧失败）。
+ * Do not create a parent directory: Create the call point to be created by yourself (if it was not created originally, it will still fail if the parent directory is not there).
  */
 object AtomicFiles {
     enum class Move {
-        /** `File.renameTo`；失败返回 false。 */
+        /** `File.renameTo`; returns false on failure. */
         Rename,
-        /** `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`；失败抛异常。 */
+        /** `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`; throws exception on failure. */
         Atomic,
-        /** 先 `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`，抛异常就再试一次 `renameTo`。 */
+        /** First `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`, if an exception is thrown, try again `renameTo`. */
         AtomicThenRename,
     }
 
     enum class Fallback {
-        /** 不补救：返回 false，临时文件留着由调用方处理。 */
+        /** No remedy: false is returned, the temporary file is left for the caller to process. */
         None,
-        /** 直接覆盖写目标（退回非原子写），再删临时文件。 */
+        /** Directly overwrite the write target (return to non-atomic write), and then delete the temporary file. */
         WriteDirect,
-        /** 删掉目标再改名一次；这次的结果就是返回值。 */
+        /** Delete the target and rename it again; this time the result is the return value. */
         DeleteAndRetry,
     }
 
@@ -40,8 +40,8 @@ object AtomicFiles {
     fun tempFor(target: File): File = File(target.parentFile, target.name + ".tmp")
 
     /**
-     * 把 [bytes] 写到 [temp]，再按 [move] 换到 [target]；换不过去时按 [fallback] 处理。
-     * 返回内容是否已经在 [target] 上。写临时文件出错、[Move.Atomic] 换不过去时照常抛出。
+     * Write [bytes] to [temp], and then press [move] to change to [target]; if it cannot be changed, press [fallback].
+     * Returns whether the content is already on [target]. An error occurs when writing a temporary file, and [Move.Atomic] is thrown as usual when it cannot be replaced.
      */
     fun write(
         target: File,
@@ -61,7 +61,7 @@ object AtomicFiles {
         }
     }
 
-    /** 文本按 UTF-8 写，其余同 [write]。 */
+    /** The text is written as UTF-8, and the rest is the same as [write]. */
     fun write(
         target: File,
         text: String,
@@ -93,13 +93,13 @@ object AtomicFiles {
         RenameCorrupt("corrupt"),
         /** 改名成 `.bad-<毫秒>`。改名失败返回 null。 */
         RenameBad("bad"),
-        /** `Files.move(ATOMIC_MOVE)` 挪成 `.broken-<yyyyMMddHHmmss>`（本地时区）。挪不动抛异常。 */
+        /** `Files.move(ATOMIC_MOVE)` is moved to `.broken-<yyyyMMddHHmmss>` (local time zone). Can't move and throw exception. */
         MoveBroken("broken"),
     }
 
     /**
-     * 按 [style] 把 [file] 留成现场，返回留下的那份；[Quarantine.RenameCorrupt]、[Quarantine.RenameBad] 改名失败时返回 null。
-     * [dedupe] 为 false 时不查重名（同名已存在时由 `renameTo` 照系统行为处理），用于原来就不查的调用点。
+     * Press [style] to keep [file] as the scene and return to the left copy; [Quarantine.RenameCorrupt] or [Quarantine.RenameBad] will return to null if the name change fails.
+     * When [dedupe] is false, duplicate names will not be checked (when the same name already exists, `renameTo` will handle it according to system behavior), which is used for call points that are not checked originally.
      */
     fun quarantine(file: File, style: Quarantine, now: Long = System.currentTimeMillis(), dedupe: Boolean = true): File? {
         val stamp = if (style == Quarantine.MoveBroken) SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(now) else now.toString()

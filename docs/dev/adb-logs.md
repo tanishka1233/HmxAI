@@ -1,15 +1,15 @@
-# 在 USB 连接的手机上读取完整运行日志
+# Read the complete run log on the phone connected to USB
 
-`./gradlew :app:assembleLogs` 生成本地检查包 `app-logs.apk`，显示名称为
-**Mika Logs**，包名为 `com.hmx.assistant.logs`。它使用本机调试签名，
-与官方 Mika 并排安装，不覆盖原应用的对话、密钥和设置。
+`./gradlew :app:assembleLogs` Generate local inspection package `app-logs.apk`, the display name is
+**MAX Logs**, the package name is `com.hmx.assistant.logs`. It uses native debug signatures,
+Installs side-by-side with the official MAX without overwriting the original app's conversations, keys, and settings.
 
-该构建开启 Android `debuggable`，所以已获 USB 调试授权的电脑可以通过
-`adb run-as` 读取此应用的私有目录；它不改变其他应用的访问权限。
-详细 Trace 默认开启，也可在 Mika 的设置中关闭。运行结束后，现有的调试包
-逻辑还会把 `run.json`、`events.jsonl` 和截图镜像到外部文件目录 `runs/`。
+This build turns on Android `debuggable`, so computers with USB debugging authorization can pass
+`adb run-as` Reads this application's private directory; it does not change other applications' access permissions.
+Verbose Trace is on by default and can be turned off in the settings of MAX. After the run is completed, the existing debug package
+The logic also mirrors `run.json`, `events.jsonl` and screenshots to the external file directory `runs/`.
 
-安装并配置模型、手机助手后，执行一次任务，再拉取记录：
+After installing and configuring the model and mobile assistant, execute the task once and then pull the records:
 
 ```sh
 adb -s SERIAL install -r app/build/outputs/apk/logs/app-logs.apk
@@ -17,11 +17,11 @@ adb -s SERIAL shell run-as com.hmx.assistant.logs ls files/runs
 python3 tools/pull-logs.py --device SERIAL --output mika-logs.tar
 ```
 
-非 PATH 中的 adb 可通过 `--adb /absolute/path/to/adb` 指定。
-归档只包含 `files/runs`（概要、工具参数及结果、截图）和
-`no_backup/harness-traces`（已记录的详细 Trace），不导出模型密钥或整个应用数据。
-为得到一致的记录，请在任务完成后导出。Trace 沿用现有脱敏、长度限制及存储配额，
-不会包含模型的隐藏思考；运行前未记录的请求和响应不能事后恢复。
+adb other than PATH can be specified with `--adb /absolute/path/to/adb`.
+The archive only contains `files/runs` (summary, tool parameters and results, screenshots) and
+`no_backup/harness-traces` (documented details Trace), does not export model keys or entire app data.
+For consistent records, export the task after it is completed. Trace Keep existing masking, length limits, and storage quotas,
+Hidden reflections of the model will not be included; requests and responses that are not recorded before running cannot be recovered afterwards.
 
-官方版与本地包签名不同，无法直接覆盖安装。此包也不能读取官方版私有目录中的旧任务。
-其他构建类型的调试标记、Trace 默认值和包名保持原有配置。
+The official version has different signatures from the local package and cannot be directly overwritten and installed. This package also cannot read old tasks in the official version's private directory.
+The debug flags, Trace defaults, and package names for other build types remain as configured.

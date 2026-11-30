@@ -60,7 +60,7 @@ class TaskMemoryStoreTest {
         assertTrue(s.items.value.isEmpty())
         assertFalse(s.add(task("new"))) // 前两次读都失败,拒绝写入
         assertEquals(0, p.saves)
-        // 第三次读到了:原有的还在,新的加在后面
+        // I read it for the third time: the original ones are still there, and the new ones are added at the end.
         assertTrue(s.add(task("new")))
         assertTrue(s.available)
         assertEquals(listOf("old", "new"), p.stored.map { it.id })

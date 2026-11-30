@@ -15,7 +15,7 @@ import com.hmx.assistant.voice.model.voiceTestEnvironment
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 换朗读模型时音色回到新模型自己的默认([selectReadAloud]);重选同一个不动。 */
+/** When changing the reading model, the timbre will return to the new model's default ([selectReadAloud]); reselecting the same one will not change it. */
 class ReadAloudSelectionTest {
     private val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true).apply {
         upsertService(VoiceService("a", "A", VoiceAccount.None))
@@ -41,7 +41,7 @@ class ReadAloudSelectionTest {
     }
 
     @Test fun `while the old settings are still in charge the voice is left alone`() {
-        // 迁移没成功:朗读还按旧选择里记的音色读,这里选什么都不该把它清掉
+        // The migration was not successful: the reading was still based on the timbre recorded in the old selection. Nothing should be selected here to clear it.
         val legacy = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false).apply {
             upsertService(VoiceService("a", "A", VoiceAccount.None))
             upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))

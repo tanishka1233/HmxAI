@@ -38,7 +38,7 @@ class ContactPoolFileTest {
         file().save(data)
         assertEquals(data, file().load())
         assertEquals(ContactRelation.Classmate, file().load().contacts.single().relation)
-        // 和话题池各是各的文件、各用各的密钥
+        // and topic pool each have their own files and use their own keys.
         assertFalse(File(tmp.root, "proactive/topics.bin").exists())
         assertNotEquals(TopicPoolFile.KEY_ALIAS, ContactPoolFile.KEY_ALIAS)
         val bytes = bin.readBytes()
@@ -57,7 +57,7 @@ class ContactPoolFileTest {
         assertEquals(data, file().load())
     }
 
-    // 用户删了东西时:另存的旧文件删掉,现在的那份不动
+    // When the user deletes something: the old file saved separately is deleted, but the current one remains unchanged.
     @Test fun dropBrokenRemovesOnlyTheSetAsideCopies() {
         file().save(data)
         bin.writeBytes(byteArrayOf(1, 2, 3))
@@ -68,11 +68,11 @@ class ContactPoolFileTest {
         file().dropBroken()
         assertEquals(listOf("contacts.bin"), dir.list()!!.toList())
         assertEquals(data, file().load())
-        // 没有可删的也不出错
+        // There is nothing to delete and nothing wrong
         file().dropBroken()
     }
 
-    // 「清空全部」:文件、临时文件、另存的旧文件都删掉;目录还没有时也不出错
+    // "Clear All": Files, temporary files, and old files saved as files are deleted; no error occurs even when the directory is not there yet
     @Test fun wipeRemovesEverything() {
         file().wipe()
         file().save(data)

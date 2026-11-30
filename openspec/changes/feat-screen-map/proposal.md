@@ -1,41 +1,41 @@
-# 屏图：每个 App 一张可点击的页面结构图，随 APP.md 给模型
+# Screen map: Each App is a clickable page structure map, and APP.md is given to the model
 
 ## Why
 
-Mika 现在能把办成过的做法记成「路线」，并在任务开头不调模型地逐步回放（`core/learn/replay`）。但路线是一条条**平铺的线性路径**：每步的「前后屏锚点」是现算现扔的，没有一个跨任务存活的「屏」概念。后果：
+MAX Now you can record the completed methods as "routes" and play them back step by step without adjusting the model at the beginning of the task (`core/learn/replay`). But the route is a **tiled linear path**: the "front and rear screen anchor points" of each step are calculated and thrown away, and there is no concept of a "screen" that survives across tasks. Consequences:
 
-- 换一条没完整走过的路线，即使中间大部分屏都走过，也整条从头再规划。
-- 回放落错屏只报「第 N 步对不上」，说不出「现在落在哪个屏、从这屏还能怎么走」。
-- 屏身份只有一个「包名 + 最多 3 段稳定文字」的粗指纹，没有「这屏到底是不是我以为的那屏」的置信度。
+- Change a route that has not been completely traveled, even if most of the screens in the middle have been traveled, plan the entire route from scratch.
+- When the playback landed on the wrong screen, it only reported "The N step does not match", but it could not tell "which screen it landed on now and how to proceed from this screen".
+- The screen identity only has a thick fingerprint of "package name + up to 3 paragraphs of stable text", and there is no confidence in "whether this screen is the one I thought it was."
 
-更根本地：很多 App **页面结构固定、变化的只是内容文字**。这个固定结构（有哪些页、点哪去哪）是模型每次都要从零摸一遍的东西——它应该被沉淀成一张图，随 `APP.md` 一起给模型。
+More fundamentally: many App **the page structure is fixed, only the content text** changes. This fixed structure (which pages are there, where to click) is something that the model must touch from scratch every time - it should be precipitated into a picture and given to the model along with `APP.md`.
 
-一句话：**越来越聪明（知道自己在哪、能从此到彼、看得见 App 的结构地图）、干活越来越稳（已知路径不翻车、落错屏能识别并重试）。**
+In a word: ** is getting smarter (it knows where it is, can get from here to there, and can see the structural map of App), and its work is getting more and more stable (it will not overturn on a known path, and it can recognize and try again if it falls on the wrong screen). **
 
 ## What Changes
 
-- 新增**每 App 一张可点击的屏图**：节点 = 结构页（名字 + 锚点 + 层级 + 转移边），边 = 点击导航（在 A 屏点 X → 到 B 屏）。图由**重放运行记录**自学习长出来，确定性、可整体重建。
-- 认屏（身份）：用「骨架锚点 + 覆盖 + 稀有度」排序取代现在「取前 3 段稳定文字」的粗匹配；低于置信度说「不知道」，不猜。**只认固定骨架，不认内容文字**（内容每次变，骨架不变）。
-- 屏图随 `APP.md` 一起注入模型：`APP.md` 是文字说明解释，屏图是页面结构；模型进 App 拿到「说明 + 地图」，认出现在在哪屏后还能拿到「从这屏出发怎么走」。
-- 回放接图：每步认屏、落错屏重试一次；对不上交还「落在屏 X + 从这屏出发的路」，而不是只说「第 N 步失败」。
-- 相对导航：当前屏 → 目标屏在图里找路径、裁公共前缀，没完整走过的目标也能拼段。
+- Added **a clickable screen per App**: node = structure page (name + anchor point + level + transfer edge), edge = click navigation (click X on A screen → to B screen). The graph is grown by **Replay Run Record** self-learning, and can be reconstructed deterministically and holistically.
+- Screen recognition (identity): Use "skeleton anchor point + coverage + rarity" sorting to replace the current rough matching of "take the first 3 stable text paragraphs"; if it is lower than the confidence level, say "don't know" and do not guess. **Only recognize the fixed skeleton, not the content text** (Every time the content changes, the skeleton remains unchanged).
+- The screen image is injected into the model along with `APP.md`: `APP.md` is the text explanation, and the screen image is the page structure; the model enters App to get "Instructions + Maps", and after recognizing which screen you are on, you can also get "How to get there from this screen".
+- Playback and connection: retry each step to recognize the screen and land on the wrong screen; if you don't hand it over, return "falling on the screen X + the way from this screen" instead of just saying "step N failed".
+- Relative navigation: current screen → target screen Find the path in the picture, cut the common prefix, and segment the target that has not been completely traversed.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `screen-map`：屏图——屏实体存储、从运行记录确定性重建、认屏（骨架锚点 + 稀有度 + 置信度）、转移记账、相对导航、merge gate 自检。
+- `screen-map`: Screen map - screen entity storage, deterministic reconstruction from running records, screen recognition (skeleton anchor point + rarity + confidence), transfer accounting, relative navigation, merge gate self-test.
 
 ### Modified Capabilities
 
-- `replay`：回放从「沿固定路线」改为「沿图走」——每步认屏、落错屏重试、对不上交还「当前屏 + 可用路径」。
-- 知识注入（进入 App 时注入 `APP.md` 的那一步）：一并注入屏图（页面结构），与 `APP.md`（说明）互补。
-- 运行记录 `RunEvent.ActionTarget` 已有的 before/after 锚点继续作为建图原料（是否扩展捕获更多屏指纹见 design D4）。
+- `replay`: The playback is changed from "Follow the fixed route" to "Follow the map" - identify the screen at each step, retry if you land on the wrong screen, and return "current screen + available path" if not correct.
+- Knowledge injection (the step of injecting `APP.md` when entering App): Inject the screen image (page structure) together, which is complementary to `APP.md` (description).
+- Running record `RunEvent.ActionTarget` The existing before/after anchor points continue to be used as raw materials for mapping (whether to expand the capture of more screen fingerprints, see design D4 D4.
 
 ## Impact
 
-- core：新增 `screenmap` 模块（屏实体、图、认屏、重建、导航）；`Replayer`/`RouteReplay` 接入认屏与落屏校验；`RunLearning` 收尾时重放运行记录长图；`RouteAnchors` 的稳定骨架文字抽取复用于认屏；知识注入路径增加屏图段。
-- app：屏图落盘（可写知识区 `files/knowledge/apps/<x>/`，与 `APP.md` 同级互补），原子写 + revision 校验。
-- 行为变化：任务结束后的后台学习多一步「长图」；进入 App 的上下文多一段「页面结构地图」；回放对不上时的交还文案从「第 N 步失败」变成「落在屏 X，可从这里走」。
+- core: Added `screenmap` modules (screen entities, images, screen recognition, reconstruction, navigation); `Replayer`/`RouteReplay` access screen recognition and screen drop verification; `RunLearning` replays the running record long image at the end; `RouteAnchors`'s stable skeleton text extraction is reused for screen recognition; the knowledge injection path adds screen segments.
+- app: Screen image download (writable knowledge area `files/knowledge/apps/<x>/`, complementary to `APP.md` at the same level), atomic writing + revision verification.
+- Behavior changes: There is an additional "long picture" step in the background learning after the task is completed; an additional "page structure map" is added to the context of entering App; the return copy when the playback does not match up has changed from "Failed at step N" to "Falled on the screen X, you can go from here".
 
-Non-Goals 与反目标见 design。
+Non-Goals See design for the anti-target.

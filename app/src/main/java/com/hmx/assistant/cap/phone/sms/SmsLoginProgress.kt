@@ -10,7 +10,7 @@ import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.a11y.OverlayPlacement
 import com.hmx.assistant.cap.phone.a11y.ScreenAccessibility
 import com.hmx.assistant.settings.AppAccessStore
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,7 +20,7 @@ internal suspend fun <T> withSmsListening(service: ScreenAccessibility, store: A
     cancelled: CompletableDeferred<Unit>, block: suspend () -> T): T = withContext(Dispatchers.Main.immediate) {
     val protection = store.protectUi()
     val window = service.overlays().open(OverlayPlacement(Gravity.CENTER), secure = true) {
-        MikaTheme { Surface { Column(Modifier.widthIn(max = 340.dp).padding(20.dp)) {
+        MaxTheme { Surface { Column(Modifier.widthIn(max = 340.dp).padding(20.dp)) {
             Text(stringResource(R.string.sms_login_listening))
             TextButton({ cancelled.complete(Unit) }) { Text(stringResource(R.string.cancel)) }
         } } }

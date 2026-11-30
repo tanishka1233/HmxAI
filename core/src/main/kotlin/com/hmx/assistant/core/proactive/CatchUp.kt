@@ -1,8 +1,8 @@
 package com.hmx.assistant.core.proactive
 
 /**
- * 解锁后补收:通知栏里还在的通知,只取锁屏之后(且在打开功能之后)发出的。
- * 锁屏前发出的在解锁状态下已经实时收过;打开功能之前就在的积压一条都不收。
+ * Retrieve after unlocking: The notifications that are still in the notification bar will only be sent after the screen is locked (and after the function is turned on).
+ * The messages sent before locking the screen have been collected in real time in the unlocked state; none of the backlog that existed before the function was turned on has been collected.
  */
 object CatchUp {
     fun select(active: List<NoticeRecord>, enabledAtMs: Long, lastLockedAtMs: Long): List<NoticeRecord> {

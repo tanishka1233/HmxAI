@@ -5,28 +5,28 @@ packages: ["com.github.android"]
 aliases: ["GitHub", "github"]
 sites: ["github.com"]
 open: GitHub
-description: 代码托管与开源协作:仓库、议题、拉取请求与通知
+description: Code hosting and open source collaboration: repositories, issues, pull requests and notifications
 ---
-## 是什么
-GitHub 是开发者代码托管与项目协作平台 App,包名 `com.github.android`。网站知识见 `github.com`。
+## what is
+GitHub is a developer code hosting and project collaboration platform App, package name `com.github.android`. For website knowledge, see `github.com`.
 
-## 界面
-底部导航包含四个标签:「主页 (Home)」「通知 (Notifications)」「探索 (Explore)」「个人资料 (Profile)」。
-- **主页**:展示「我的工作 (My Work)」快捷入口:议题(Issues)、拉取请求(Pull Requests)、讨论(Discussions)、仓库(Repositories)、组织(Organizations)、星标(Starred)。下方为已固定的置顶仓库(Pinned)。
-- **仓库页面**:顶部显示仓库所有者/名称、分支切换器(Branch);下方分设「代码 (Code)」「议题 (Issues)」「拉取请求 (Pull Requests)」「讨论 (Discussions)」标签。
-- **通知页**:按收件箱(Inbox)、已保存(Saved)、已完成(Done)分类,可快速滑动将通知标记为 Done 或稍后查看。
-- **拉取请求(PR)与议题(Issue)详情**:展示标题、状态徽标(Open、Merged、Closed)、发件人与时间戳、时间线对话、审查状态(Reviewers)、检查运行(Checks)。PR 详情页包含「文件变动 (Files Changed)」「提交 (Commits)」。
+## interface
+The bottom navigation contains four tabs: "Home (Home)" "Notifications (Notifications)" "Explore (Explore)" "Profile (Profile)".
+- **Homepage**: Displays "My Work (My Work)" quick entry: issues (Issues), pull requests (Pull Requests), discussions (Discussions), repositories (Repositories), organizations (Organizations), stars (Starred). Below is the fixed top warehouse (Pinned).
+- **Warehouse page**: The top displays the warehouse owner/name and branch switcher (Branch); the bottom has "Code (Code)", "Issue (Issues)", "Pull Request (Pull Requests)" and "Discussion (Discussions)" tabs.
+- **Notification page**: Classified by Inbox (Inbox), Saved (Saved), Completed (Done), you can quickly swipe to mark the notification as Done or view it later.
+- **Pull request (PR) and issue (Issue) details**: display title, status logo (Open, Merged, Closed), sender and timestamp, timeline conversation, review status (Reviewers), check run (Checks). PR The details page includes "File Changes (Files Changed)" and "Submit (Commits)".
 
-## 功能
-- **浏览代码与分支**:
-  - 进入仓库后点击分支下拉菜单可切换特定开发分支或 Tag。在文件树中点击目录逐步深入,点击源码文件阅读渲染后的代码或 Markdown 说明。
-- **处理与回复 Issue/PR**:
-  - 在 Issue 或 PR 底部评论框键入回复文本,点击「Comment」提交。
-  - 维护者点击底部的「Close issue」关闭议题;在 PR 界面满足合并条件且 CI 全绿时,可点击「Merge pull request」并确认合并。
-- **双重身份验证 (2FA / GitHub Mobile)**:
-  - 在电脑端登录 GitHub 时,手机端常弹出全屏「是否正在尝试登录?」附带双位数字匹配核验,需点击手机屏幕上与电脑端一致的数字完成授权。
+## Function
+- **Browse code and branches**:
+  - After entering the warehouse, click the branch drop-down menu to switch to a specific development branch or Tag. Click the directory in the file tree to drill down, and click the source code file to read the rendered code or Markdown description.
+- **Processing and Reply Issue/PR**:
+  - Type the reply text in the comment box at the bottom of Issue or PR and click "Comment" to submit.
+  - The maintainer clicks "Close issue" at the bottom to close the issue; when the PR interface meets the merge conditions and CI is all green, he can click "Merge pull request" and confirm the merge.
+- **Two-factor authentication (2FA / GitHub Mobile)**:
+  - When logging in GitHub on the computer, the mobile phone often pops up a full-screen "Are you trying to log in?" with a double-digit matching verification. You need to click on the number on the phone screen that is consistent with the computer to complete the authorization.
 
-## 已知现象
-- **状态残留**:退出重开经常停留在上次查看的特定 Issue 或某行代码 Diff 视图中,左上角点击「←」可逐层返回仓库首页。
-- **CI 检查折叠**:PR 的 Checks 模块若包含多个自动化工作流,只展示汇总状态(如「13/14 passed」),需点击整行进入二级页面才能查看哪一项失败。
-- **合并方式选择**:点击 Merge pull request 时若仓库支持多种合并策略,会弹出「Create a merge commit」「Squash and merge」「Rebase and merge」菜单,需注意选择目标模式。
+## Known phenomenon
+- **Status Remaining**: Exit and reopen often staying in the last view of a specific Issue or a certain line of code Diff. Click "←" in the upper left corner to return to the warehouse homepage layer by layer.
+- **CI Check folding**: If the Checks module of PR contains multiple automated workflows, only the summary status will be displayed (such as "13/14 passed"). You need to click on the entire row to enter the secondary page to see which one failed.
+- **Merge method selection**: When clicking Merge pull request, if the warehouse supports multiple merge strategies, "Create a merge commit" "Squash and merge" will pop up "Rebase and merge" menu, please pay attention to select the target mode.

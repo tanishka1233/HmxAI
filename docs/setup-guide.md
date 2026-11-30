@@ -1,275 +1,275 @@
-# 设置手机操作：一步一步来
+# Set up phone operation: step by step
 
-简体中文 | [English](setup-guide.en.md)
+Simplified Chinese | [English](setup-guide.en.md)
 
-这份指南带你走完 Mika 里的「设置手机操作」。不需要懂技术，照着做就行，大约 3 到 5 分钟。
+This guide walks you through "setting up phone operations" in MAX. No need to be technical, just follow these instructions, it takes about 3 to 5 minutes.
 
-## 先了解一下
+## Learn about it first
 
-- **要什么**：一台安卓 12 及以上的手机（安卓 11 能装 Mika，但不能操作 App；推荐安卓 14 及以上），连着任意一个 Wi-Fi（不用能上网，连上就行）。
-- **为什么要这一步**：Mika 在一块看不见的「后台屏」上替你点 App，你照常用自己的屏幕。要做到这一点，Mika 需要借用安卓自带的「无线调试」启动一个内置的小助手。
-- **全在手机上完成**：不需要电脑，也不需要数据线。
-- **只做一次**：配对一次之后，Mika 会自己连接；以后就算系统把无线调试关了，Mika 也会在你允许的前提下把它重新打开。
-- **不设置也能用**：上网查资料、处理文件、聊天都不受影响；只有要操作手机 App 时才需要它。
+- **What you need**: A mobile phone with Android 12 and above (Android 11 can install MAX, but cannot operate App; Android 14 and above is recommended), connected to any Wi-Fi (it doesn’t need to be able to access the Internet, just be connected).
+- **Why this step**: MAX Click App on an invisible "background screen" for you, and you can still use your own screen. To do this, MAX need to borrow the "wireless debugging" that comes with Android to activate a built-in assistant.
+- **All done on your mobile phone**: No computer or data cable required.
+- **Only do it once**: After pairing once, MAX will connect by itself; even if the system turns off wireless debugging in the future, MAX will turn it back on with your permission.
+- **Can be used without setting up**: Searching information on the Internet, processing files, and chatting will not be affected; it is only needed when operating the mobile phone App.
 
-> 下面写的路径按安卓原版系统。有的手机菜单名字或位置不一样，找不到时可以在系统设置顶部的搜索框里搜关键字（比如「版本号」「开发者选项」「无线调试」）。
+> The path written below is based on the original Android system. Some mobile phone menus have different names or locations. If you can't find it, you can search for keywords in the search box at the top of the system settings (such as "version number", "developer options" and "wireless debugging").
 
-## 在哪里打开向导
+## Where to open the wizard
 
-- 第一次打开 Mika 时，配好模型后的最后一步就是「设置手机操作」。
-- 当时点了「稍后再说」也没关系：打开 Mika 的设置，点顶上状态卡片里的提示即可进入；或者进 设置 › 手机操作 › 重新配对。
-- 任务要用手机而还没设置时，对话里也会出现一行提示，点「去设置」即可。
+- When you open MAX for the first time, the last step after configuring the model is to "set up mobile phone operation".
+- It doesn't matter if you clicked "I'll talk about it later" at that time: open the settings of MAX and click on the prompt in the status card to enter; or go to Settings › Phone Operations › Re-pairing.
+- When the task requires the use of a mobile phone but has not been set up, a line of prompts will also appear in the dialogue, just click "Go to settings".
 
-向导是一张有编号的清单，一共六步。**做完一步会自动打勾**，Mika 会自己检查系统开关，一般不需要点「下一步」。当前这一步会亮起并带一个按钮，点它会直接跳到系统里对应的设置页；做完后按返回键回到 Mika 就行。
+The guide is a numbered list of six steps. **It will automatically check after completing one step**. MAX will check the system switch by itself. Generally, there is no need to click "Next". The current step will light up with a button. Clicking it will jump directly to the corresponding settings page in the system; when finished, just press the return key to return to MAX.
 
-有的手机读不到、或读不准这些开关：明明打开了，Mika 还停在这一步。这时点这一步下面的「我已经打开了,下一步」继续就行，向导不会把你卡住。最后以配对、连接成功为准：连上了就算设置好了。已经打勾的步骤可以点一下，回去重做。
+Some mobile phones cannot read these switches, or cannot read them accurately: they are obviously turned on, but MAX still stops at this step. At this time, just click "I have opened it, next step" below this step to continue. The wizard will not get you stuck. In the end, the pairing and connection are successful: if it is connected, it is set up. You can click on the steps that have been checked to go back and redo them.
 
 <!-- 截图：「设置手机操作」向导的六步清单 -->
 
 ---
 
-## 第 1 步：打开开发者选项
+## Step 1: Open Developer Options
 
-**在 Mika 里**：点「打开关于手机」。
+**In MAX**: Click "Open About Phone".
 
-**在系统里**：
+**In the system**:
 
-1. 来到 设置 › 关于手机。
-2. 一直往下滑，找到「版本号」。
-3. **连续快速点「版本号」7 次**。中途会提示「再点几次就进入开发者模式」；如果手机设了锁屏密码，会让你输一次密码。
-4. 看到「你已处于开发者模式」（或类似的提示）就好了。
+1. Go to Settings › About Phone.
+2. Scroll down all the way and find "Version Number".
+3. **Click "Version Number" 7 times in quick succession**. In the middle, you will be prompted "Click a few more times to enter developer mode"; if the phone has a lock screen password, you will be asked to enter the password once.
+4. It would be nice to see "You are in developer mode" (or similar prompt).
 
 <!-- 截图：关于手机页面里的「版本号」 -->
 
-**怎么知道成功了**：回到 Mika，第 1 步显示「已打开」并打勾。
+**How ​​to know if it is successful**: Go back to MAX, step 1 shows "Opened" and check it.
 
-**常见问题**：
+**FAQ**:
 
-- 找不到「版本号」：有的手机放在「关于手机」里面的「软件信息」或「版本信息」里。也可以在设置里搜「版本号」。
-- 点了没反应：要连续点，中间不要停太久。
-- 提示「已处于开发者模式」：说明之前开过了，直接回 Mika。
-- 明明开了，Mika 还停在这一步：点「我已经打开了,下一步」继续。
+- Can't find "version number": Some mobile phones put it in "Software Information" or "Version Information" in "About Phone". You can also search for "version number" in settings.
+- No response after clicking: Click continuously and don’t pause for too long.
+- Prompt "Already in developer mode": It means it has been opened before, just return to MAX.
+- It's obviously opened, but MAX still stops at this step: click "I've opened it, next step" to continue.
 
-## 第 2 步：打开 USB 调试
+## Step 2: Turn on USB debugging
 
-> 注意：开发者选项里，本指南没写到的开关都不要动。设置时只需要打开这一步的「USB 调试」和第 4 步的「无线调试」。有的开关会清除手机数据，比如「以 16KB 页面大小启动设备」，在一些手机上打开它会要求清除全部数据。看到要求清除数据、重新格式化或恢复出厂设置的提示，点「取消」，不要点「清除所有数据」。
+> Note: In the developer options, do not touch any switches that are not covered in this guide. When setting up, you only need to turn on "USB Debugging" in this step and "Wireless Debugging" in step 4. Some switches will clear phone data, such as "Start device with 16KB page size". Turning it on on some phones will require clearing all data. When you see a prompt asking to clear data, reformat, or restore factory settings, click "Cancel" instead of "Clear All Data."
 
-**在 Mika 里**：点「打开开发者选项」。
+**In MAX**: Click "Open Developer Options".
 
-**在系统里**：
+**In the system**:
 
-1. 来到 设置 › 系统 › 开发者选项（Mika 会直接带你过来）。
-2. 往下找到「USB 调试」，打开开关。
-3. 弹出「允许 USB 调试吗？」时点「确定」。
+1. Go to Settings › System › Developer Options (MAX will take you directly there).
+2. Scroll down to find "USB Debugging" and turn on the switch.
+3. When the message "Allow USB debugging?" pops up, click "OK".
 
 <!-- 截图：开发者选项里的「USB 调试」开关 -->
 
-**不需要插数据线**。打开它的作用是：配对好以后，就算断开 Wi-Fi，Mika 也能继续操作手机。
+**No need to plug in data cable**. The purpose of turning it on is: after pairing, Wi-Fi, MAX can continue to operate the phone even if Wi-Fi is disconnected.
 
-**怎么知道成功了**：回到 Mika，第 2 步打勾。
+**How ​​to know if it is successful**: Go back to MAX and check step 2.
 
-**常见问题**：
+**FAQ**:
 
-- 找不到「开发者选项」：安卓原版在 设置 › 系统 里面；有的手机放在「更多设置」「其他设置」里。在设置里搜「开发者选项」最快。
-- 以后请**一直开着** USB 调试，关掉后手机操作会停下。
-- 明明开了，Mika 还停在这一步：点「我已经打开了,下一步」继续。
+- Can't find "Developer Options": The original version of Android is in Settings › System; some phones are in "More Settings" and "Other Settings". Searching for "Developer Options" in settings is the fastest.
+- Please **keep it on** USB for debugging in the future. After turning it off, the phone operation will stop.
+- It's obviously opened, but MAX still stops at this step: click "I've opened it, next step" to continue.
 
-## 第 3 步：打开 Mika 的无障碍（建议先跳过）
+## Step 3: Turn on accessibility for MAX (recommended to skip first)
 
-**建议：直接点「跳过(配对后 Mika 会自己打开)」**，它就是这一步最上面那个按钮。
+**Suggestion: Just click "Skip (MAX will open by itself after pairing)"**, it is the button at the top of this step.
 
-为什么建议跳过：
+Why it is recommended to skip:
 
-- 配对完成后，Mika 会**自己**把它的无障碍服务打开（设置 › 恢复与修复 里的「替我打开无障碍」默认就是开着的），你不用去系统里找。
-- 自己打开反而容易卡住：如果 Mika 不是从应用商店装的（比如从网页下载的安装包），安卓会把无障碍标成「受限制的设置」，不让直接打开。由 Mika 配对后自己打开，就不会遇到这个限制。
+- After pairing is completed, MAX will turn on its accessibility service by itself ("Turn on accessibility for me" in Settings › Recovery and Repair is turned on by default), and you don't have to go to the system to find it.
+- Opening it yourself can easily get stuck: If MAX is not installed from the app store (such as an installation package downloaded from the web), Android will mark accessibility as "restricted settings" and will not allow you to open it directly. If you open it yourself after pairing with MAX, you will not encounter this restriction.
 
-跳过的代价只有一点：下一步配对时要你自己填一次 6 位配对码（很简单，见第 5 步）。
+There's only one price for skipping: you have to fill in a 6-digit pairing code yourself in the next step of pairing (it's very simple, see step 5).
 
-<!-- 截图：无障碍一步的「跳过(配对后 Mika 会自己打开)」按钮 -->
+<!-- 截图：无障碍一步的「跳过(配对后 MAX 会自己打开)」按钮 -->
 
-**如果你已经开过无障碍**：这一步会自动打勾，配对时 Mika 会自己读出配对码，更省事。
+**If you have already turned on accessibility**: This step will be automatically checked, and MAX will read the pairing code by itself during pairing, which saves trouble.
 
-**如果你一定要现在手动打开**：点「去无障碍设置」，在列表里找到 Mika，打开开关并确认。如果开关是灰的、或提示「受限制的设置」：
+**If you must turn it on manually now**: Click "Go to Accessibility Settings", find MAX in the list, turn on the switch and confirm. If the switch is grayed out or prompts "Restricted Settings":
 
-1. 先回到 Mika，点「打不开？先去应用信息里允许受限制的设置」（或者自己去 设置 › 应用 › Mika）。
-2. 在「应用信息」页右上角点 ⋮（三个点），选「允许受限制的设置」，按提示确认。
-3. 再回到无障碍设置，打开 Mika。
+1. First go back to MAX and click "Can't open? First go to the application information to allow restricted settings" (or go to Settings › Applications › MAX yourself.
+2. Click ⋮ (three dots) in the upper right corner of the "Application Information" page, select "Allow restricted settings", and follow the prompts to confirm.
+3. Go back to accessibility settings and turn on MAX.
 
 <!-- 截图：应用信息右上角 ⋮ 菜单里的「允许受限制的设置」 -->
 
-> 注意：⋮ 菜单里的「允许受限制的设置」，要你**先试着打开过一次**无障碍、被系统拦下之后才会出现。
+> Note: ⋮ The "Allow restricted settings" in the menu will only appear after you have tried to open it once and have it blocked by the system.
 
-如果打开时系统提示「应用遮挡了权限请求」：先关掉其他 App 的悬浮窗或气泡（比如聊天气泡、悬浮球），再试一次。
+If the system prompts "The application blocks the permission request" when opening: first close other App floating windows or bubbles (such as chat bubbles, floating balls) and try again.
 
-## 第 4 步：打开无线调试
+## Step 4: Turn on wireless debugging
 
-**先确认手机连着 Wi-Fi**（不需要能上网）。
+**First make sure your phone is connected to Wi-Fi** (you don’t need to be able to access the Internet).
 
-**在 Mika 里**：点「打开开发者选项」。
+**In MAX**: Click "Open Developer Options".
 
-**在系统里**：
+**In the system**:
 
-1. 在开发者选项里往下找到「无线调试」，打开它右边的**开关**。
-2. 系统问「要允许在此网络上进行无线调试吗？」时：**勾上「始终允许使用此网络」**，再点「允许」。勾上后，以后在这个 Wi-Fi 上 Mika 就能自己打开无线调试。
+1. Find "Wireless Debugging" in the developer options and turn on the **switch** on the right side of it.
+2. When the system asks "Do you want to allow wireless debugging on this network?": **Check "Always allow use of this network"**, and then click "Allow". After checking it, you can turn on wireless debugging by yourself on Wi-Fi MAX in the future.
 
 <!-- 截图：开发者选项里的「无线调试」 -->
 <!-- 截图：「允许无线调试」弹框和「始终允许使用此网络」勾选框 -->
 
-**怎么知道成功了**：回到 Mika，第 4 步打勾。
+**How ​​to know if it is successful**: Go back to MAX and check step 4.
 
-**常见问题**：
+**FAQ**:
 
-- 开关打开后自己又关了：多半是没连 Wi-Fi，或者在弹框里没点「允许」。连上 Wi-Fi 再开一次。
-- 开关明明开着，Mika 还停在这一步：有的手机读不到这个开关，点「我已经打开了,下一步」继续。
+- After the switch is turned on, it turns off again: most likely it is not connected to Wi-Fi, or you did not click "Allow" in the pop-up box. Connect Wi-Fi and open it again.
+- The switch is clearly on, but MAX still stops at this step: Some mobile phones cannot read this switch, click "I have already turned it on, next step" to continue.
 - 开发者选项里根本没有「无线调试」：点这一步里的「找不到无线调试？」，改用电脑启动（见下文[另一种办法](#另一种办法用电脑启动usb-数据线)）。
 
-## 第 5 步：用配对码配对
+## Step 5: Pair with code
 
-**先说最容易出错的一点**：配对码只在系统的配对窗口开着时有效。**窗口一关（切到别的 App、按返回、锁屏），这个码就作废了**。所以填码时请留在配对窗口上，不要切换 App。
+**Let’s talk about the most error-prone point first**: The pairing code is only valid when the system’s pairing window is open. **As soon as the window is closed (switch to another App, press return, lock screen), this code will be invalid**. So please stay on the pairing window when filling in the code and do not switch to App.
 
-**开始前**：Mika 到这一步会请求「发通知」的权限，请点「允许」——没有无障碍时，配对码就是填在 Mika 的通知里的。通知没开时，这一步最显眼的按钮就是先把它打开：
+**Before you start**: MAX At this step, you will be asked for permission to "send notifications", please click "Allow" - when there is no accessibility, the pairing code will be filled in the notification of MAX. When notifications are not turned on, the most conspicuous button in this step is to turn them on first:
 
-- 没允许 Mika 发通知：向导写着「配对码要在通知里填，先允许 Mika 发通知。」，点「允许通知」。
-- 允许了，但 Mika 的「配对」这一类通知被关掉了：点「打开「配对」通知」，在系统的通知设置里打开它。
-- 「配对」通知被调成了不弹出：向导会提醒一句，点「去打开」，打开「在屏幕上弹出」；不打开也行，下拉通知栏照样能填。
+- MAX is not allowed to send notifications: The wizard says "The pairing code needs to be filled in the notification. Please allow MAX to send notifications first." Click "Allow Notifications".
+- It is allowed, but MAX's "Pairing" notifications are turned off: Click "Turn on "Pairing" notifications" and turn it on in the system's notification settings.
+- The "pairing" notification has been adjusted not to pop up: the wizard will remind you, click "Open" and turn on "Pop up on screen"; it doesn't matter if you don't open it, you can still fill in the notification bar by pulling down.
 
-**在 Mika 里**：点「去无线调试」。
+**In MAX**: Click "Go to Wireless Debugging".
 
-**在系统里**：
+**In the system**:
 
-1. Mika 会带你到开发者选项，并标出「无线调试」那一行。**点「无线调试」这几个字**（不是开关），进入它的页面。
-2. 点「使用配对码配对设备」。
-3. 屏幕上弹出一个窗口，里面有 **6 位数字的配对码**，还有「IP 地址和端口」。
+1. MAX will take you to Developer Options and mark the "Wireless Debugging" line. **Click on the words "Wireless Debugging"** (not the switch) to enter its page.
+2. Click "Pair device using pairing code".
+3. A window pops up on the screen, which contains the **6-digit pairing code** and "IP address and port".
 
 <!-- 截图：无线调试页面里的「使用配对码配对设备」 -->
 <!-- 截图：显示 6 位配对码的配对窗口 -->
 
-接下来分两种情况：
+There are two situations below:
 
-### 情况 A：无障碍已经开着 —— 什么都不用做
+### Case A: Accessibility is already on - nothing to do
 
-Mika 的向导会显示绿色的提示「看到配对码后稍等几秒，Mika 会自己读出来并完成配对」。停在配对窗口上**等几秒**，Mika 会自己读出配对码并完成配对，窗口会自己关掉。
+MAX's wizard will display a green prompt "Wait a few seconds after seeing the pairing code, MAX will read it out by itself and complete the pairing." Stop on the pairing window and wait a few seconds. MAX will read out the pairing code and complete the pairing, and the window will close by itself.
 
-有的手机一进系统设置就会暂停 Mika 的无障碍，这时 Mika 读不到码。等了几秒没反应，就**从屏幕顶部往下拉**，在通知栏里 Mika 的「输入配对码」里填那 6 位数字（填法和下面情况 B 一样），配对窗口不会关。
+Some mobile phones will suspend the accessibility of MAX as soon as they enter the system settings. At this time, MAX cannot read the code. After waiting for a few seconds and no response, just pull down from the top of the screen and fill in the 6-digit number in the "Enter Pairing Code" in the notification bar MAX (the filling method is the same as the situation below B), and the pairing window will not close.
 
-### 情况 B：无障碍没开（跳过了第 3 步）—— 在通知里填码
+### Situation B: Accessibility is not enabled (step 3 is skipped) - fill in the code in the notification
 
-向导里这一步会画出三小步：① 点「使用配对码配对设备」 ② 屏幕顶部弹出 Mika 的通知；没看到就下拉通知栏 ③ 点「填配对码」，输入 6 位数字。具体是：
+This step in the wizard will draw three small steps: ① Click "Pair the device using the pairing code" ② A notification of MAX pops up at the top of the screen; if you don't see it, pull down the notification bar ③ Click "Fill in the pairing code" and enter the 6-digit number. Specifically:
 
-1. **不要离开配对窗口**，记下那 6 位数字。
-2. 配对窗口一出来，屏幕顶部就会弹出 Mika 的通知「输入配对码」，下面写着「把屏幕上的 6 位数字填在这里，不用离开配对窗口」。没人填的话，它会隔一会儿再弹，最多再弹三次。
-   - 如果通知没有弹出来，或者一闪就收起了：**从屏幕顶部往下拉**，打开通知栏，就能看到它。下拉通知栏不会关掉配对窗口。
-3. 点通知上的「填配对码」，会出现一个写着「6 位数字」的输入框。
-4. 填上那 6 位数字，点发送（输入框右边的箭头）。带空格、横线或全角数字都没关系。
-5. 通知变成「正在配对…」，几秒后变成「配对成功」，过一会儿自己消失。
+1. **Don't leave the pairing window**, write down the 6 digits.
+2. As soon as the pairing window comes out, a MAX notification "Enter pairing code" will pop up at the top of the screen. Below it says "Fill in the 6-digit number on the screen here without leaving the pairing window." If no one fills it, it will play again after a while, up to three times.
+   - If the notification doesn't pop up, or it disappears after a flash: **Pull down from the top of the screen** to open the notification bar and you can see it. Pulling down the notification bar will not close the pairing window.
+3. Click "Fill in the matching code" on the notification, and an input box with "6 digits" will appear.
+4. Fill in the 6 digits and click Send (the arrow to the right of the input box). It doesn't matter if it has spaces, dashes, or full-width numbers.
+5. The notification changes to "Pairing...", a few seconds later it changes to "Pairing successful", and disappears after a while.
 
-<!-- 截图：通知栏里 Mika 的「输入配对码」通知和输入框 -->
+<!-- 截图：通知栏里 MAX 的「输入配对码」通知和输入框 -->
 
-**小提示**：
+**Tips**:
 
-- 先允许 Mika 发通知。没允许的话，向导里会有提示和「允许通知」按钮。
-- 向导里如果出现一条橙色提示，说「需要你处理」和「任务结果」的通知不会弹出：这说的是以后任务里的通知，和配对无关。可以点「去打开」，也可以先不管。
-- 填的不是 6 位数字：通知马上提示「要填 6 位数字，再填一次」，输入框还在，不会拿去试。
-- 码不对或过期了：通知提示「配对码不对或已失效：在配对窗口重新点「使用配对码配对设备」拿新的码，再填一次」，输入框还在，拿到新码直接填。配对窗口已经关了也一样：回到「无线调试」再点一次「使用配对码配对设备」，会出现**新的**配对码，填新的。
-- 实在找不到通知：Mika 向导里有「通知没出来？在这里填」。不过回 Mika 会让配对窗口关掉，所以要用**分屏**：一边显示配对窗口，一边在 Mika 里填。万一 Mika 还没找到配对窗口，它会多要一个数字——配对窗口里「IP 地址和端口」冒号后面的那串数字。
+- Allow MAX to send notifications first. If not allowed, there will be a prompt and a "Allow Notification" button in the wizard.
+- If an orange prompt appears in the wizard, notifications saying "Need for your processing" and "Task Result" will not pop up: this refers to notifications from future tasks and has nothing to do with pairing. You can click "Open", or you can leave it alone.
+- The number you filled in was not a 6-digit number: the notification immediately said "You need to fill in a 6-digit number, fill it in again." The input box is still there and will not be used for testing.
+- The code is incorrect or expired: The notification prompts "The pairing code is incorrect or expired: Click "Pair device with pairing code" again in the pairing window to get a new code and fill it in again." The input box is still there, fill it in directly after getting the new code. The same applies if the pairing window has been closed: Go back to "Wireless Debugging" and click "Pair Device Using Pairing Code" again, a **new** pairing code will appear, fill in the new one.
+- Really can't find the notification: MAX There is "The notification didn't come out? Fill it in here" in the wizard. However, returning to MAX will close the pairing window, so you need to use **split screen**: while the pairing window is displayed, fill in MAX at the same time. In case MAX hasn't found the pairing window yet, it will ask for one more number - the string of numbers after the colon in the "IP address and port" in the pairing window.
 
-**怎么知道成功了**：回到 Mika，第 5 步显示「已配对」。
+**How ​​to know it is successful**: Return to MAX, step 5 displays "Paired".
 
-这一步没有「下一步」：配对要真的做成。通知和自动读码都不行时，用上面说的「通知没出来？在这里填」。
+There is no "next step" to this step: the match must actually be made. When neither notification nor automatic code reading works, use the above-mentioned "Notification didn't come out? Fill it in here."
 
-## 第 6 步：自动连接
+## Step 6: Automatically connect
 
-这一步不用你做任何事。配对好之后，Mika 会自己连上并准备好，一般几秒钟。看到「手机操作已经设置好了」就完成了。
+This step doesn't require you to do anything. After pairing, MAX will connect and be ready by itself, usually within a few seconds. When you see "Mobile phone operation has been set up", you are done.
 
 <!-- 截图：向导显示「手机操作已经设置好了」 -->
 
-如果第 3 步跳过了，这时 Mika 会自己把它的无障碍服务打开。可以在系统的无障碍设置里看到 Mika 已经是打开状态。
+If step 3 is skipped, MAX will turn on its accessibility service by itself. You can see that MAX is turned on in the system's accessibility settings.
 
-Mika 找无线调试的端口时，先试上次连上的、系统给的和局域网里公布的；都找不到时（有的路由器拦着这种公布），它会在这台手机自己身上找一遍，界面上显示「正在本机查找无线调试端口…」，最多十来秒。只找这台手机本身，不碰同一个 Wi-Fi 里的别的设备。
+MAX When looking for the wireless debugging port, first try the last connected port, the one provided by the system, and the one announced on the LAN; if it cannot be found (some routers block this kind of announcement), it will search for it on the phone itself, and the interface will display "Searching for the wireless debugging port on this machine..." for up to ten seconds. Only look for the phone itself, not other devices in the same Wi-Fi.
 
-还是找不到时，「自动连接」这一步会出现「填无线调试的端口」：打开系统的「无线调试」页面，看「IP 地址和端口」那一行，把**冒号后面的数字**（比如 `192.168.1.5:41235` 里的 `41235`）填进去，点「连接」。连上之后 Mika 会记住它；关掉再打开无线调试后这个数字会变，Mika 一般能自己找到新的，找不到再填一次就行。
+If it still cannot be found, the "Automatic Connection" step will show "Fill in the wireless debugging port": Open the "Wireless Debugging" page of the system, look at the "IP Address and Port" line, fill in the number after the colon (such as `41235` in `192.168.1.5:41235`), and click "Connect". After connecting, MAX will remember it; after turning off and on wireless debugging, the number will change. MAX Generally, you can find a new one by yourself. If you can't find it, just fill it in again.
 
-正在连接、连接失败时，底部都有「稍后再说」，随时可以先离开，以后从设置里接着弄。
+When connecting or when the connection fails, there is "I'll talk later" at the bottom. You can leave at any time and continue from the settings later.
 
-如果配对或连接没成功，Mika 会按它读到的情况，说出最可能是前面哪一步的问题（比如「「无线调试」好像没开」、「这台手机读不到「无线调试」的开关」），并给一个「回到「打开无线调试」」这样的按钮，点它回去重做那一步。
+If the pairing or connection is unsuccessful, MAX will tell you what the problem is most likely to be in the previous step based on what it reads (for example, ""Wireless debugging" does not seem to be turned on", "This phone cannot read the "Wireless debugging" switch"), and give a button like "Return to "Turn on wireless debugging"", click it to go back and redo that step.
 
-## 另一种办法：用电脑启动（USB 数据线）
+## Another way: start with computer (USB data cable)
 
-无线调试配对不成功（有些厂商系统根本没有能用的「无线调试」），或者想让电脑上的 AI 助手替你设置时，可以用一台装了 adb 的电脑，经 USB 数据线启动同一个内置助手。无线配对和 USB 启动要的都是 adb 的 shell 身份；USB 调试已经能提供这个身份，所以系统删掉「无线调试」入口时，不用再找配对页面或配对码，直接走这条路。
+If the wireless debugging pairing is unsuccessful (some manufacturers' systems do not have "wireless debugging" available at all), or if you want the AI assistant on your computer to set it up for you, you can use a computer with adb installed and start the same built-in assistant via the USB data cable. Wireless pairing and USB startup require the shell identity of adb; USB debugging can already provide this identity, so when the system deletes the "Wireless Debugging" entry, there is no need to look for the pairing page or pairing code, just go this way.
 
-1. 在手机上打开 Mika 一次（Mika 会准备好启动用的文件）。
-2. 做完第 1、2 步（开发者选项、USB 调试），用数据线连上电脑；手机上问要不要允许 USB 调试时点「允许」。系统安全确认要由你亲手点，不要让工具模拟点击。
+1. Open MAX once on your phone (MAX will prepare the startup files).
+2. After completing steps 1 and 2 (developer options, USB debugging), connect to the computer with a data cable; click "Allow" when asking if you want to allow USB debugging on your phone. System security confirmation needs to be clicked by yourself, not by tools simulating clicks.
 3. 在电脑上运行（连了多台设备时，改成 `adb -s <序列号> shell ...`）：
 
 ```
 adb shell sh /sdcard/Android/data/com.hmx.assistant/files/usb-start.sh
 ```
 
-看到 `Mika helper starting...` 就回到 Mika，「手机操作」显示已就绪即可。真正要紧的是这条命令以 adb 的 shell 身份运行，不一定非得是电脑：手机上已经有别的能以 shell 身份跑 adb 命令的通道时，用它运行同一个脚本也行。多数手机拔掉数据线后也能继续用；部分系统会在拔线时停止助手，重新插上数据线、再运行一次这条命令即可恢复。向导不会一直显示这条路：需要时，当前这一步里会出现「这台手机打不开无线调试？改用电脑启动」，里面有同一条命令和「复制」按钮。需要的情况是：手机没有无线调试、你在第 4 步点了「找不到无线调试？」、配对或连接没成功，或者在第 4 步、第 5 步（还没找到配对窗口时）、「自动连接」停了 45 秒左右没有进展。
+When you see `MAX helper starting...`, go back to MAX, and "Mobile Operation" will show that it is ready. What really matters is that this command is run as adb as shell, not necessarily the computer: if there is already another channel on the phone that can run the adb command as shell, you can use it to run the same script. Most mobile phones can continue to be used after unplugging the data cable; some systems will stop the assistant when unplugging the cable, replug the data cable and run this command again to recover. The wizard will not always show this path: when needed, "Wireless debugging cannot be turned on on this phone? Use a computer to start it instead" will appear in the current step, with the same command and "Copy" button. The necessary situation is: the phone does not have wireless debugging, you clicked "Can't find wireless debugging?" in step 4, pairing or connection failed, or in steps 4 and 5 (when the pairing window has not been found), "automatic connection" stopped for about 45 seconds and there was no progress.
 
-要知道的几点：
+Things to know:
 
-- **手机重启后要再运行一次。** 这样启动的助手在重启后就没了，不会自己回来；没配对过无线调试时 Mika 自己起不来，会显示「手机助手已停止」，并在「设置手机操作」里直接给出这条命令和「复制」按钮，不会再让你去找无线调试。重启后先打开一次 Mika（它会重新准备启动用的文件），再运行同一条命令。
-- 手机有能用的「无线调试」时，配对一次（第 4、5 步）之后，重启后 Mika 就能自己连回去，不用再接电脑。没有的手机只能每次重启后再运行命令。
-- 用这条路启动后，向导里第 4、5 步会标成「已跳过」；助手连着时不会提示去打开无线调试。
-- 提示 `Mika helper did not start` 或 `is not running` 时，先打开一次 Mika，再运行同一条命令。
-- Mika 更新后也要先打开一次 Mika，再运行。
-- 启动用的文件只在助手没连着时带一次性的口令，用过一次就作废；助手连着时文件里只有一句「已经在运行」。
+- **Run it again after restarting the phone. ** The assistant started in this way will disappear after restarting and will not come back on its own; when MAX has not been paired with wireless debugging and cannot get up by itself, "Mobile Assistant has stopped" will be displayed, and this command and the "Copy" button will be directly given in "Set Phone Operation", and you will not be asked to find wireless debugging again. After restarting, open MAX first (it will prepare the startup files again), and then run the same command.
+- When the mobile phone has "wireless debugging" available, after pairing once (steps 4 and 5), MAX can connect back by itself after restarting, without having to connect to the computer. If the phone does not have it, you can only run the command after restarting each time.
+- After starting with this path, steps 4 and 5 in the wizard will be marked as "skipped"; when the assistant is connected, it will not prompt you to turn on wireless debugging.
+- When prompted with `MAX helper did not start` or `is not running`, open MAX once before running the same command.
+- MAX After updating, you must open MAX first and then run it.
+- The file used for startup only contains a one-time password when the assistant is not connected, and it is invalid after being used once; when the assistant is connected, the file only has the sentence "already running".
 
-## 已 root 的手机：用 root 启动
+## Phones with root: Launch with root
 
-手机已经 root（能找到 `su`）时，可以不配对、不用电脑，直接用 root 启动同一个内置助手。Mika 检测到 `su` 才会在 设置 › 高级与其他 中显示 Root 入口：
+When the phone is root (can find `su`), you can directly use root to start the same built-in assistant without pairing or using a computer. MAX Only when `su` is detected will the Root entry appear in Settings › Advanced & Others:
 
-1. 到 设置 › 高级与其他 › Root，点「用 root 启动手机助手」那一行，明确允许 Mika 使用 root。
-2. 系统弹出 root 授权请求时，允许 Mika。
-3. 「手机操作」显示已就绪即可。授权后 Root 启动没有开关，会自动优先使用。
+1. Go to Settings › Advanced & Others › Root, click on the line "Launch Mobile Assistant with root" and explicitly allow MAX to use root.
+2. When the system pops up root authorization request, allow MAX.
+3. "Mobile operation" shows that it is ready. After authorization Root starts without switch, it will be automatically used first.
 
-要知道的几点：
+Things to know:
 
-- **重启后会自己恢复。** 手机重启、助手停了，Mika 会自己再用 root 把它启动，不用配对、不用电脑。
-- **助手的权限不变。** 用 root 启动的助手仍以和无线调试、电脑启动时相同的受限身份运行，Mika 能做的事和其他两种办法一样。
-- **不会在打开 App 时突然请求授权。** 首次需要你亲手确认；拒绝或没人回应时，Mika 不会反复弹框，Root 设置里会说明，点那一行再问一次。
-- **授权被撤销或 root 不可用时回退。** 已配对无线调试或曾用 USB 启动时，仍按原来的方式启动和恢复；否则 Root 设置会说明需要重新授权或换一种启动方式。
-- 有的 root 管理器默认不让普通 App 看到 `su`：看不到这个入口时，先在 root 管理器里允许 Mika。
-- **Root 命令（可选，默认关闭）**：同一页面里还有「允许 Mika 执行 root 命令」。打开并确认风险后，你要它做的事确实需要 root 时（比如读其他 App 的数据、整理系统文件），Mika 可以用 root 跑命令。Root 命令能修改或删除手机上的任何东西：询问模式下，每条会修改或删除东西的命令都会先在确认卡片上给你看完整的命令，你同意了才跑；只读的命令（列目录、看文件、查数据库）直接跑。不需要就别打开。
+- **It will recover by itself after restarting. ** When the phone restarts and the assistant is stopped, MAX will start it by itself using root without pairing or computer.
+- **The assistant's permissions remain unchanged. ** The assistant started with root still runs in the same restricted identity as wireless debugging and computer startup, and MAX can do the same things as the other two methods.
+- **Does not suddenly ask for authorization when opening App. ** You need to confirm it yourself for the first time; when you refuse or no one responds, MAX will not pop up the box repeatedly. Root will explain in the settings, click on that line and ask again.
+- ** Fallback when authorization is revoked or root is unavailable. ** When it has been paired for wireless debugging or has been started with USB, it will still be started and restored in the original way; otherwise the Root setting will indicate that re-authorization or a different startup method is required.
+- Some root managers do not allow ordinary App to see `su` by default: if you cannot see this entry, first allow MAX in the root manager.
+- **Root command (optional, turned off by default)**: There is also "Allow MAX to execute root commands" on the same page. After opening and confirming the risk, if what you want it to do really requires root (such as reading other App data, organizing system files), MAX can use root to run the command. Root Commands can modify or delete anything on the phone: in query mode, every command that will modify or delete something will first show you the complete command on the confirmation card, and then run it after you agree; read-only commands (listing directories, viewing files, and checking databases) are run directly. Don't open it if you don't need it.
 
 ---
 
-## 设置好以后
+## After setting up
 
-- **USB 调试请一直开着**。关掉后手机操作会停下。
-- **无线调试可能会被系统关掉**：安卓在断开 Wi-Fi、换 Wi-Fi、重启手机后会把它关掉。这很正常，Mika 平时用不着它，只有重新启动内置助手（比如重启手机、Mika 更新之后）时才要它开着。设置 › 恢复与修复 里的「自动打开无线调试」「重启后自动恢复」默认开着，Mika 会在连着 Wi-Fi 时替你重新打开，不用再输配对码。
-- **第一次到一个新的 Wi-Fi**：系统还没允许在这个网络上无线调试，Mika 打不开它。这时请亲手打开一次「无线调试」，在弹框里**勾选「始终允许使用此网络」**再点「允许」。以后在这个 Wi-Fi 上就不用管了。
-- **想重来一遍**：设置 › 手机操作 › 重新配对。
-- **不想用了**：设置 › 手机操作 › 解除配对。也可以到系统的 无线调试 › 已配对的设备 里把 Mika 删掉。
+- **USB Please keep debugging on**. Mobile phone operation will stop after turning it off.
+- **Wireless debugging may be turned off by the system**: Android will turn it off after disconnecting Wi-Fi, changing Wi-Fi, and restarting the phone. This is normal. MAX You don't need it at ordinary times. You only need to keep it on when you restart the built-in assistant (such as restarting the phone, MAX after updating). "Automatically turn on wireless debugging" and "Automatically restore after restart" in Settings › Recovery and Repair are turned on by default. MAX will turn it back on for you when Wi-Fi is connected, without having to enter the pairing code.
+- **First time to a new Wi-Fi**: The system has not yet allowed wireless debugging on this network, MAX cannot open it. At this time, please open "Wireless Debugging" by yourself, check "Always allow use of this network" in the pop-up box, and click "Allow". You don't have to worry about this Wi-Fi in the future.
+- **Want to do it all over again**: Settings › Phone operations › Re-pairing.
+- **No longer want to use it**: Settings › Phone operations › Unpairing. You can also go to the system's Wireless Debugging › Paired Devices and delete MAX.
 
-## 遇到问题
+## Encountered a problem
 
-| 现象 | 怎么办 |
+| Phenomenon | What to do |
 |---|---|
-| 找不到「开发者选项」 | 先做第 1 步（在「关于手机」里连点「版本号」7 次）。打开后，安卓原版在 设置 › 系统 › 开发者选项；别的手机可能在「更多设置」等地方，在设置里搜「开发者选项」。 |
-| 找不到「版本号」 | 在「关于手机」里往下滑；有的手机在「软件信息」「版本信息」里面。或者在设置里搜「版本号」。 |
-| 无线调试的开关打开后自己关掉 | 确认连着 Wi-Fi；打开时弹出的询问框要点「允许」，并勾选「始终允许使用此网络」。换了 Wi-Fi 后要在新网络上再允许一次。 |
-| 没看到 Mika 的配对通知 | 先确认允许了 Mika 发通知、「配对」通知没被关掉（向导会提示并给按钮）；从屏幕顶部往下拉通知栏找；还是没有，用向导里的「通知没出来？在这里填」配合分屏。 |
-| 配对通知只在通知栏里、不在屏幕顶部弹出 | 「配对」通知被调成了不弹出。点向导里的「去打开」，在系统设置里打开「在屏幕上弹出」；不打开也能下拉通知栏去填。 |
-| 提示「配对码不对或已过期」 | 每次打开配对窗口码都会换。回到「无线调试」，重新点「使用配对码配对设备」，填新的 6 位数字。 |
-| 提示「配对窗口关掉了」 | 填码时配对窗口要一直开着：不要切 App、不要按返回、不要锁屏。重新打开配对窗口再填。 |
-| 配对成功了，但「自动连接」失败 | 确认「无线调试」还开着、手机连着 Wi-Fi，然后点「重试」。还不行就点「重新配对」。向导指出了可能有问题的一步时，点「回到「…」」回去重做。 |
-| 一直停在「自动连接」/ 找不到无线调试的端口 | 关掉再打开「无线调试」后点「重试」；换用手机热点或家里的 Wi-Fi（有的路由器拦着设备互相发现）；或者在「填无线调试的端口」里填「无线调试」页面上「IP 地址和端口」冒号后面的数字，点「连接」。 |
-| 开关明明打开了，向导还停在那一步 | 有的手机读不准开关，点「我已经打开了,下一步」继续；最后以配对、连接成功为准。 |
-| 提示「这个 Wi-Fi 还没允许无线调试」 | 亲手打开一次「无线调试」，弹框里勾选「始终允许使用此网络」再点「允许」。 |
-| 提示「没有连上 Wi-Fi」 | 连上任意一个 Wi-Fi（不用能上网），Mika 会自己恢复。 |
-| 提示「配对失效了」 | 重新配对一次。在开发者选项里打开「停用 adb 授权超时功能」，以后就不会再失效。 |
-| 提示「手机助手已停止」 | 助手是用 USB 启动命令启动的，手机重启后不会自己回来。先打开一次 Mika，再运行一次 `adb shell sh /sdcard/Android/data/com.hmx.assistant/files/usb-start.sh`（「设置手机操作」里可以复制）。手机有能用的「无线调试」时，也可以配对一次，以后重启会自动恢复。 |
-| 提示「root 授权被拒绝了」或「root 没有回应」 | 到 设置 › 高级与其他 › Root，点「用 root 启动手机助手」那一行再请求一次，在系统弹出的授权请求里允许 Mika。Root 启动不可用时，已配对的无线调试仍会继续使用。 |
-| 提示「root 不可用了」 | 手机上找不到 `su` 了。改用无线调试配对或电脑启动；已经配对时 Mika 会自己回退到无线调试。 |
-| 无障碍里 Mika 的开关是灰的 / 提示「受限制的设置」 | 推荐的做法：跳过这一步，配对后 Mika 会自己打开。要手动打开的话：先试着打开一次被拦下，再去 设置 › 应用 › Mika，右上角 ⋮ › 允许受限制的设置，然后回无障碍设置打开 Mika。 |
-| 配对后无障碍还是没打开 | 确认 设置 › 恢复与修复 里「替我打开无障碍」是开着的，等几秒；还不行就按上一行手动打开。 |
-| 打开无障碍时提示「应用遮挡了权限请求」 | 先关掉其他 App 的悬浮窗或气泡（聊天气泡、悬浮球等），再回无障碍设置打开 Mika。 |
-| 卡住了，上面都对不上 | 点向导底部的「复制诊断信息」（失败时出错的那一步里也有；也可以在 关于 Mika › 反馈问题 里找到），看一眼内容再点「复制」或「分享」，发给作者（微信或 GitHub 问题）。里面有版本、机型、每一步的状态和最近一次出错的原因，不包含 API Key、聊天内容和屏幕内容。 |
+| "Developer Options" not found | Do step 1 first (click "Build Number" 7 times in "About Phone"). After opening, the original version of Android is in Settings › System › Developer Options; other phones may be in "More Settings" and other places, search for "Developer Options" in the settings. |
+| Can't find "Version Number" | Scroll down in "About Phone"; some phones are in "Software Information" and "Version Information". Or search for "version number" in settings. |
+| After turning on the wireless debugging switch, turn it off | Confirm that it is connected to Wi-Fi; click "Allow" in the inquiry box that pops up when it is turned on, and check "Always allow use of this network". After changing Wi-Fi, allow it again on the new network. |
+| I don’t see the pairing notification of MAX | First make sure you allow MAX to send notifications and that the "pairing" notification is not turned off (the wizard will prompt and give a button); pull down the notification bar from the top of the screen to find it; if you still don't see it, use "Notification didn't come out? Fill in here" in the wizard to match the split screen. |
+| The pairing notification only appears in the notification bar and does not pop up at the top of the screen | The "pairing" notification has been adjusted not to pop up. Click "Open" in the wizard and turn on "Pop on screen" in the system settings; you can also pull down the notification bar to fill it in without turning it on. |
+| Prompt "The pairing code is incorrect or expired" | The code will be changed every time the pairing window is opened. Return to "Wireless Debugging", click "Pair Device Using Pairing Code" again, and fill in the new 6-digit number. |
+| Prompt "The pairing window is closed" | The pairing window should always be open when filling in the code: do not switch to App, do not press return, and do not lock the screen. Reopen the pairing window and fill it out again. |
+| Pairing was successful, but "Automatic Connection" failed | Make sure "Wireless Debugging" is still on and the phone is connected Wi-Fi, and then click "Retry". If it still doesn't work, click "Repair". When the wizard points out a potentially problematic step, click "Back to "..." to go back and redo it. |
+| It keeps stuck at "Automatic Connection"/Cannot find the wireless debugging port | Turn off and on "Wireless Debugging" and click "Retry"; use a mobile hotspot or Wi-Fi at home (some routers prevent devices from discovering each other); or fill in the "Fill in the wireless debugging port" with the number after the colon of the "IP address and port" on the "Wireless Debugging" page, and click "Connect". |
+| The switch is clearly turned on, but the wizard still stops at that step | Some mobile phones cannot read the switch accurately, so click "I have already turned it on, next step" to continue; in the end, the pairing and connection will be successful. |
+| Prompt "This Wi-Fi does not allow wireless debugging yet" | Open "Wireless Debugging" personally, check "Always allow use of this network" in the pop-up box and click "Allow". |
+| Prompt "Not connected to Wi-Fi" | Connect to any Wi-Fi (you don't need to be able to access the Internet), MAX will recover by itself. |
+| Prompt "Pairing failed" | Pair again. Turn on "Disable adb authorization timeout function" in the developer options so that it will no longer expire in the future. |
+| Prompt "Mobile Assistant has stopped" | The assistant is started with the USB start command and will not come back after the phone is restarted. Open MAX first, and then run `adb shell sh /sdcard/Android/data/com.hmx.assistant/files/usb-start.sh` (you can copy it in "Set Phone Operations"). When the mobile phone has "wireless debugging" available, it can also be paired once, and it will automatically resume after restarting. |
+| Prompt "root Authorization denied" or "root No response" | Go to Settings › Advanced and Others › Root, click the line "Start Mobile Assistant with root" and request again, and allow MAX in the authorization request that pops up. Root Paired wireless debugging will continue to be used when startup is unavailable. |
+| Prompt "root is no longer available" | `su` cannot be found on the phone. Use wireless debugging pairing or computer startup instead; MAX will fall back to wireless debugging when paired. |
+| The switch of MAX in Accessibility is gray/prompts "Restricted Settings" | Recommended approach: Skip this step, MAX will turn on by itself after pairing. If you want to open it manually: first try to open it once but it is blocked, then go to Settings › Applications › MAX, in the upper right corner ⋮ › Allow restricted settings, and then go back to Accessibility Settings to open MAX. |
+| Accessibility is still not turned on after pairing | Confirm that "Turn on accessibility for me" in Settings › Recovery and Repair is turned on, wait a few seconds; if it still doesn't work, press the previous line to turn it on manually. |
+| When turning on accessibility, it prompts "The application blocks the permission request" | First close other App floating windows or bubbles (chat bubbles, floating balls, etc.), then go back to the accessibility settings and turn on MAX. |
+| Stuck, none of the above can match | Click "Copy Diagnostic Information" at the bottom of the wizard (it's also in the step where the error occurred when it failed; it can also be found in About MAX › Feedback Questions), take a look at the content and click "Copy" or "Share" to send it to the author (WeChat or GitHub for questions). It contains the version, model, status of each step and the cause of the latest error, excluding API Key, chat content and screen content. |
 
-## 设置好了却不好用：跑一次兼容性自检
+## It’s set up but it doesn’t work: run a compatibility self-check
 
-配对、连接都成功了，任务却打不开 App、点不动、过一会儿就卡住？打开 设置 › 恢复与修复 › **兼容性自检**，点「开始自检」。大约 1 分钟，Mika 在自己的虚拟屏上打开它自己的测试页和系统设置（只看不点），试一遍读屏、点按、打字、滚动和返回，再查内置浏览器和沙箱；不会操作你的其他 App，不改设置，不联网。检查时请停留在这一页。
+Pairing and connection are successful, but the task cannot be opened App, cannot be clicked, and gets stuck after a while? Open Settings › Recovery & Repair › **Compatibility Self-Test**, click "Start Self-Test". For about 1 minute, MAX opens its own test page and system settings on its own virtual screen (only viewing), tries to read the screen, click, type, scroll and return, and then checks the built-in browser and sandbox; it will not operate your other App, does not change settings, and is not connected to the Internet. Please stay on this page while checking.
 
-每一项都会写明通过、部分可用、未通过还是跳过，没通过的给出原因和下一步。跑完后点「去 GitHub 反馈」：报告会复制好，并打开「机型兼容性反馈」的新问题页，把报告粘贴到「自检报告」一栏再提交。报告里只有机型、系统版本和每一项的结果，不含账号、App 列表和你的内容，发出前可以先看一遍。
+Each item will be marked as passed, partially available, failed or skipped. If not passed, the reason and next step will be given. After running, click "Go to GitHub Feedback": the report will be copied, and the new question page of "Model Compatibility Feedback" will be opened. Paste the report into the "Self-Test Report" column and submit it again. The report only contains the model, system version and the results of each item. It does not include the account number, App list and your content. You can read it before sending it out.

@@ -4,12 +4,12 @@ import com.hmx.assistant.core.agent.AttachmentLines
 import com.hmx.assistant.core.agent.QuoteMessage
 import com.hmx.assistant.core.agent.AttachedPage
 
-/** 已保存消息里的文件记录。只读对话，不检查文件是否仍可打开。 */
+/** File record in saved message. Read-only conversation, does not check whether the file can still be opened. */
 class FileLibrary(private val conversations: ConversationStore) {
-    /** 每次重新读取；调用方可结合 ConversationStore.changes 在后台刷新。 */
+    /** Reread each time; caller can combine with ConversationStore.changes to refresh in the background. */
     fun list(): List<LibraryFile> = snapshot().files
 
-    /** 返回已读出的文件，并标记目录或任一对话是否读取失败；可再次调用重试。 */
+    /** Returns the file that has been read, and marks the directory or whether any session failed to read; it can be called again to try again. */
     fun snapshot(): FileLibrarySnapshot {
         val recordsSnapshot = conversations.allRecords()
         val result = mutableListOf<LibraryFile>()
@@ -36,7 +36,7 @@ class FileLibrary(private val conversations: ConversationStore) {
                 }
                 files.forEach { file ->
                     val occurrence = SharedFileSource(source, file)
-                    // 空 URI 无法证明是同一个文件；文件名、路径和摘要也不用于推断身份。
+                    // An empty URI cannot prove that it is the same file; the filename, path, and digest are not used to infer identity.
                     val uri = file.uri.takeIf { it.isNotBlank() }
                     val index = uri?.let { outputsByUri[it] }
                     if (index == null) {
@@ -55,7 +55,7 @@ class FileLibrary(private val conversations: ConversationStore) {
 
 data class FileLibrarySnapshot(val files: List<LibraryFile>, val hasReadFailures: Boolean)
 
-/** turnIndex 和 steerIndex 从零开始；steerIndex 为 null 表示该轮的首条用户消息。 */
+/** turnIndex and steerIndex start from zero; steerIndex to null represents the first user message of the round. */
 data class FileSource(
     val conversationId: String,
     val turnIndex: Int,
@@ -68,13 +68,13 @@ data class InputFileSource(val source: FileSource, val sizeLabel: String)
 data class SharedFileSource(val source: FileSource, val file: SharedFile)
 
 sealed interface LibraryFile {
-    /** 同一对话的相同路径聚合；路径可能被覆盖，不表示各次内容相同。 */
+    /** The same path of the same conversation is aggregated; the path may be overwritten, which does not mean that the content is the same each time. */
     data class Input(val path: String, val sources: List<InputFileSource>) : LibraryFile {
         val name: String get() = path.substringAfterLast('/')
         val latestAtMs: Long? get() = sources.mapNotNull { it.source.atMs }.maxOrNull()
     }
 
-    /** 相同非空 URI 的产物合并；每条来源保留当时记录的完整元数据。 */
+    /** Products of the same non-empty URI are merged; each source retains the complete metadata of the record at that time. */
     data class Output(val sources: List<SharedFileSource>) : LibraryFile {
         val latestAtMs: Long? get() = sources.mapNotNull { it.source.atMs }.maxOrNull()
     }

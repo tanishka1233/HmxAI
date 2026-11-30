@@ -36,16 +36,16 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 设置 › MCP 服务器 › 引导式连接:只呈现预设声明的字段,连接/授权/确认包/成功/失败按 [McpConnectorState]。 */
+/** Settings › MCP Server › Guided connection: Only present the fields declared by default, connection/authorization/confirmation package/success/failure by [McpConnectorState]. */
 @Composable
 fun McpConnectScreen(
     connector: McpConnectorState,
@@ -79,7 +79,7 @@ private fun ConnectForm(
     connector: McpConnectorState,
     onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val category = McpCategory.of(preset)
     val authLabel = stringResource(
         when {
@@ -98,7 +98,7 @@ private fun ConnectForm(
 
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(preset.name, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(preset.name, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             ) {
@@ -125,7 +125,7 @@ private fun ConnectForm(
                 if (needsConsent) {
                     GroupCard {
                         ListRow(
-                            MikaIcons.Download, stringResource(R.string.mcp_connect_package_title),
+                            MaxIcons.Download, stringResource(R.string.mcp_connect_package_title),
                             subtitle = "${spec.name} ${spec.version}", first = true, tone = TileTone.Warn,
                         )
                         FooterNote(stringResource(R.string.mcp_connect_package_body, spec.name, spec.version, spec.source))
@@ -142,9 +142,9 @@ private fun ConnectForm(
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (connecting) {
-                        MikaButton(stringResource(R.string.mcp_connect_cancel), { connector.cancel() }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                        MaxButton(stringResource(R.string.mcp_connect_cancel), { connector.cancel() }, Modifier.weight(1f), kind = ButtonKind.Secondary)
                     } else {
-                        MikaButton(
+                        MaxButton(
                             primaryLabel,
                             {
                                 when {
@@ -160,21 +160,21 @@ private fun ConnectForm(
                 if (connecting) {
                     Text(
                         stringResource(R.string.mcp_connect_connecting), Modifier.padding(top = 8.dp),
-                        style = MikaType.Caption, color = c.ink3,
+                        style = MaxType.Caption, color = c.ink3,
                     )
                 } else if (form.error != null) {
-                    Text(form.error, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.bad)
+                    Text(form.error, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = c.bad)
                 }
 
                 GroupLabel(stringResource(R.string.mcp_connect_about))
                 GroupCard {
                     ListRow(
-                        MikaIcons.Info, stringResource(R.string.mcp_connect_official), first = true,
+                        MaxIcons.Info, stringResource(R.string.mcp_connect_official), first = true,
                         titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
                     ) { RowChevron() }
                     if (preset.auth == "fields") {
                         ListRow(
-                            MikaIcons.Key, stringResource(R.string.mcp_connect_help),
+                            MaxIcons.Key, stringResource(R.string.mcp_connect_help),
                             titleColor = c.accent, onClick = { openBrowser(preset.officialSource) },
                         ) { RowChevron() }
                     }
@@ -190,24 +190,24 @@ private fun ConnectSuccess(tools: List<String>, onDone: () -> Unit, onBack: () -
     var showTools by remember { mutableStateOf(false) }
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
-            TopBar(stringResource(R.string.mcp_connect_success_title), MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(stringResource(R.string.mcp_connect_success_title), MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             ) {
                 GroupCard(Modifier.padding(top = 8.dp)) {
                     ListRow(
-                        MikaIcons.Check, stringResource(R.string.mcp_connect_success_title),
+                        MaxIcons.Check, stringResource(R.string.mcp_connect_success_title),
                         subtitle = stringResource(R.string.mcp_connect_success_tools, tools.size), first = true, tone = TileTone.Ok,
                     )
                 }
                 GroupCard {
                     ListRow(
-                        MikaIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
+                        MaxIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
                         onClick = { showTools = !showTools },
                     ) { RowChevron() }
                     if (showTools) tools.forEach { tool -> ListRow(null, tool) }
                 }
-                MikaButton(stringResource(R.string.mcp_connect_done), onDone, Modifier.fillMaxWidth().padding(top = 12.dp))
+                MaxButton(stringResource(R.string.mcp_connect_done), onDone, Modifier.fillMaxWidth().padding(top = 12.dp))
             }
         }
     }

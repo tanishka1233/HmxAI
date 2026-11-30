@@ -34,7 +34,7 @@ import java.io.IOException
 class ConversationStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    // 前台派出去的后台任务编号随那一轮存下,读回来不变;没有这一项的旧记录读成空
+    // The background task number sent by the front desk is saved with that round and remains unchanged when read back; old records without this item are read as empty
     @Test fun turnTasksRoundTrip() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -43,12 +43,12 @@ class ConversationStoreTest {
         assertEquals(listOf(turn), ConversationStore(dir).turns("p"))
         File(dir, "old.json").writeText("""[{"userText":"问题","outcome":"结果","status":"succeeded"}]""")
         assertEquals(emptyList<String>(), ConversationStore(dir).turns("old").single().deskTasks)
-        // 没有任务编号就不写这一项
+        // If there is no task number, do not write this item.
         store.append("plain", Turn("问题", "结果", "succeeded"))
         assertFalse("deskTasks" in File(dir, "plain.json").readText())
     }
 
-    // 前台派活开的子对话记着它的前台对话,不出现在对话列表里;删掉子对话连同这条关联一起删
+    // The sub-conversation activated in the foreground remembers its foreground conversation and does not appear in the conversation list; deleting the sub-conversation will delete the association as well.
     @Test fun deskChildrenHiddenFromList() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -64,12 +64,12 @@ class ConversationStoreTest {
         assertFalse(File(dir, "c1.desk_parent").exists())
     }
 
-    // 子对话只在前台对话还在时藏起来:前台对话删了(或重启后找不到),子对话回到列表里,不会再也找不到
+    // The sub-dialogue is only hidden when the foreground dialogue is still there: if the foreground dialogue is deleted (or cannot be found after restarting), the sub-dialogue returns to the list and will not be found again.
     @Test fun deskChildShownOnceParentIsGone() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
         store.append("c1", Turn("订明早的票", "订好了", "succeeded"))
-        // 前台对话这一轮还没存下来,但这个进程里刚派过活:照样藏着
+        // This round of front desk dialogue has not been saved, but it was just dispatched in this process: still hidden
         store.setDeskParent("c1", "p")
         assertEquals(emptyList<String>(), store.list().map { it.id })
         store.append("p", Turn("帮我订票", "在办", "desk"))
@@ -77,7 +77,7 @@ class ConversationStoreTest {
         store.delete("p")
         assertEquals(listOf("c1"), store.list().map { it.id })
         assertEquals(listOf("c1"), ConversationStore(dir).list().map { it.id })
-        // 重启后前台对话从没存下来过:子对话也列出来
+        // Foreground conversations are never saved after restarting: sub-conversations are also listed
         store.append("c2", Turn("查天气", "晴", "succeeded"))
         store.setDeskParent("c2", "never-saved")
         assertTrue("c2" in ConversationStore(dir).list().map { it.id })
@@ -164,15 +164,15 @@ class ConversationStoreTest {
         store.append("c", Turn("二", "乙", "succeeded", atMs = 42L))
         now = 3_000L
         store.append("c", Turn("三", "丙", "succeeded"))
-        // 自带时刻的排回它被说出的位置
+        // With its own moment, it returns to the place where it was said.
         assertEquals(listOf(42L, 1_000L, 3_000L), ConversationStore(dir).turns("c").map { it.atMs })
         val saved = Json.parseToJsonElement(java.io.File(dir, "c.json").readText()) as JsonArray
         assertEquals(listOf("42", "1000", "3000"), saved.map { (it as JsonObject).getValue("atMs").toString() })
     }
 
     /**
-     * 通话里最后一轮挂断时才写,期间任务办好的那一行先写进来了:那一轮仍排在汇报前面,不跑到后面。
-     * 同一时刻的按存进来的先后;没有时刻的老记录照旧在前。
+     * The last round of the call was written when I hung up, and the line that completed the tasks during the period was written in first: that round is still in front of the report, not behind.
+     * The records saved at the same time are in order; the old records without time are still first.
      */
     @Test fun lateTurnGoesBackToWhenItWasSaid() {
         val dir = tmp.newFolder("late")
@@ -211,7 +211,7 @@ class ConversationStoreTest {
         assertEquals(listOf(LegacyTurn("问题", "答案", "succeeded")), old)
     }
 
-    /** 留在后台运行的那一页(站点)和它后来关掉的原因跟着那一轮存下;没留页的轮次不写这两个字段。 */
+    /** The page (site) left running in the background and the reason for its subsequent shutdown are saved with that round; these two fields are not written in the round where no page is left. */
     @Test fun persistsKeptPage() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -224,7 +224,7 @@ class ConversationStoreTest {
         assertFalse("keptPage" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
     }
 
-    /** 这一轮用过的能力组跟着存下(下一轮开局据此预先展开);没用过的不写这个字段。 */
+    /** The ability groups used in this round will be saved accordingly (the next round will be pre-expanded accordingly); if they have not been used, this field will not be written. */
     @Test fun persistsUsedGroups() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -235,7 +235,7 @@ class ConversationStoreTest {
         assertFalse("groups" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
     }
 
-    /** 插话打断的那段回复和插话一一对应存下;没打断过的轮次不写这个字段,旧文件读出来是空的。 */
+    /** The reply interrupted by the interruption is stored in one-to-one correspondence with the interruption; this field is not written in the rounds that have not been interrupted, and the old file is empty when read. */
     @Test fun persistsInterruptedReplies() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -248,7 +248,7 @@ class ConversationStoreTest {
         assertFalse("interruptedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
     }
 
-    /** 取消占位结果的来源跟着存下;后续摘要清掉来源,旧文件和普通轮次读出来为空。 */
+    /** The source of the result of canceling the placeholder is saved; subsequent summaries clear the source, and old files and ordinary rounds are read out as empty. */
     @Test fun persistsOutcomeSystemType() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -261,7 +261,7 @@ class ConversationStoreTest {
         assertEquals(null, ConversationStore(dir).turns(id).first().outcomeSystemType)
     }
 
-    /** 插话之前已经说完的回复同样一一对应存下;没有时不写这个字段。 */
+    /** Replies that have been finished before interrupting are also stored in one-to-one correspondence; if there are none, this field will not be written. */
     @Test fun persistsFinishedReplies() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -272,7 +272,7 @@ class ConversationStoreTest {
         assertFalse("finishedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
     }
 
-    /** 删对话:对话文件、标题、挪到一边的损坏文件、临时文件都删掉,列表里没有了,别的对话不动;删完发一次改动。 */
+    /** Delete a conversation: The conversation file, title, damaged files that were moved aside, and temporary files are all deleted. They are no longer in the list, and other conversations remain unchanged. After deletion, post the changes. */
     @Test fun deleteRemovesTheConversationAndItsSidecars() = kotlinx.coroutines.runBlocking {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -302,7 +302,7 @@ class ConversationStoreTest {
         assertEquals(null, store.pinnedAt(id))
     }
 
-    /** 用户改的名字说了算:后台起标题晚到也不盖掉;起好了的标题用户照样能改;空的不改。 */
+    /** The name changed by the user has the final say: the title will not be overwritten even if it is late in the background; the user can still change the title that has been created; the title that is empty will not be changed. */
     @Test fun renameByUserWinsOverAutoTitle() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -324,7 +324,7 @@ class ConversationStoreTest {
         assertFalse(store.rename(other, "再改"))
     }
 
-    /** 置顶记在 `.pin` 里(置顶的时间),重开还在;列表带上置顶时间,不改对话的先后;取消置顶就没了。 */
+    /** The pin is recorded in `.pin` (the time it was pinned), and it will still be there when you reopen it; the list will have the pin time, and the order of the conversation will not be changed; if you cancel the pin, it will be gone. */
     @Test fun pinPersistsAndShowsInTheList() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -338,12 +338,12 @@ class ConversationStoreTest {
         assertTrue(again.setPinned("a", false))
         assertEquals(null, again.pinnedAt("a"))
         assertFalse(java.io.File(dir, "a.pin").exists())
-        // 删掉的对话不再置顶回来
+        // Deleted conversations will no longer be pinned back to the top
         again.delete("b")
         assertFalse(again.setPinned("b", true))
     }
 
-    /** 删之后才到的补写(后台起好的标题、收尾后补的结局)不把对话写回来;再存进一轮就是重新用这个编号。 */
+    /** The rewriting that comes after deletion (the title created in the background, the ending added after the ending) does not write back the dialogue; saving it for another round means using the same number again. */
     @Test fun lateWritesDoNotReviveADeletedConversation() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -432,7 +432,7 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        val f = SharedFile("图.png", 1234, "Download/Mika/图.png", "content://media/external/downloads/7")
+        val f = SharedFile("图.png", 1234, "Download/MAX/图.png", "content://media/external/downloads/7")
         a.append(id, Turn("画图", "好了", "succeeded"), listOf(f))
         a.append(id, Turn("再来", "好", "succeeded"))
         val b = ConversationStore(dir)
@@ -440,11 +440,11 @@ class ConversationStoreTest {
         assertEquals(2, b.turns(id).size)
     }
 
-    // 任务结束后补记忆提示、删记忆时,这一轮的文件卡片不能丢
+    // When adding memory reminders or deleting memories after the mission, the file cards for this round cannot be lost.
     @Test fun filesSurviveNoteUpdatesAndStrip() {
         val dir = tmp.newFolder("d")
         val store = ConversationStore(dir)
-        val f = SharedFile("表.csv", 10, "Download/Mika/表.csv", "content://media/external/downloads/8")
+        val f = SharedFile("表.csv", 10, "Download/MAX/表.csv", "content://media/external/downloads/8")
         store.append("c1", Turn("导出", "好了", "succeeded", runId = "r1"), listOf(f))
         val note = com.hmx.assistant.core.learn.memory.MemoryNote(com.hmx.assistant.core.learn.memory.NoteKind.added, "m1", "t1", null)
         store.updateTurn("c1", "r1") { it.copy(memoryNotes = listOf(note)) }
@@ -454,7 +454,7 @@ class ConversationStoreTest {
         assertTrue(r.first.memoryNotes.isEmpty())
     }
 
-    // 写过哪个对话就发出它的编号:存进一轮、改一轮、去掉记忆提示
+    // Each dialogue that has been written is assigned its number: save one round, change one round, remove memory prompts
     @Test fun announcesChangedConversations() = kotlinx.coroutines.test.runTest {
         val s = ConversationStore(tmp.newFolder("c"))
         val seen = mutableListOf<String>()
@@ -467,11 +467,11 @@ class ConversationStoreTest {
         s.updateTurn("a", "missing") { it }
         s.stripMemory(setOf("m1"))
         assertEquals(listOf("a", "b", "a", "a"), seen)
-        // 只有删对话才发 deletions
+        // Only send if the conversation is deleted deletions
         assertEquals(emptyList<String>(), deleted)
     }
 
-    /** 从哪一页开始的对话:记在旁边的 .page 文件里,列表里带着;旧对话没有它照常读;删对话一起删掉。 */
+    /** Which page does the conversation start from: record it in the .page file next to it, and it will be included in the list; the old conversation will be read as usual without it; delete the conversation and delete it together. */
     @Test fun pageOriginPersistsAndIsOptional() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
@@ -486,9 +486,9 @@ class ConversationStoreTest {
         val listed = b.list().associateBy { it.id }
         assertEquals("shop.example.com", listed.getValue(paged).page?.host)
         assertEquals(null, listed.getValue(plain).page)
-        // 对话文件的格式不变:没有多出来的字段
+        // The format of the conversation file remains unchanged: no extra fields
         assertFalse(java.io.File(dir, "$paged.json").readText().contains("shop.example.com"))
-        // 坏了的 .page 当作没有
+        // Broken .page Treat as no
         java.io.File(dir, "$plain.page").writeText("{not json")
         assertEquals(null, b.pageOrigin(plain))
         b.delete(paged)
@@ -497,8 +497,8 @@ class ConversationStoreTest {
     }
 
     /**
-     * 「用户此刻在哪个对话」也记下来:进程重启后胶囊据此接着那个对话,而不是靠文件时间猜最近的;
-     * 新开还没说话的对话记成 [CurrentChat.Fresh];删掉它时一起清掉;这个文件不进对话列表。
+     * "Which conversation the user is in at the moment" is also recorded: after the process is restarted, the capsule will continue that conversation accordingly, instead of guessing the latest one based on the file time;
+     * Newly opened conversations that have not yet been spoken are recorded as [CurrentChat.Fresh]; when deleting it, it will be cleared together; this file will not be entered into the conversation list.
      */
     @Test fun remembersTheConversationOnScreen() {
         val dir = tmp.newFolder("c")
@@ -509,23 +509,23 @@ class ConversationStoreTest {
 
         a.setCurrent(CurrentChat.Fresh)
         assertEquals(CurrentChat.Fresh, a.currentChat())
-        // 新开的对话还没有对话文件,重启后照样读得回来
+        // The newly opened conversation does not have a conversation file yet. You can still read it after restarting.
         assertEquals(CurrentChat.Fresh, ConversationStore(dir).currentChat())
         assertEquals(listOf(id), ConversationStore(dir).list().map { it.id })
 
         a.setCurrent(CurrentChat.Open(id))
         assertEquals(CurrentChat.Open(id), ConversationStore(dir).currentChat())
         assertEquals(CurrentChat.Open(id), ConversationStore(dir).current.value)
-        // 记在旁边的 current 文件里,不动对话文件、不进列表
+        // Note it in the current file next to it, and do not move the dialogue file or enter the list.
         assertEquals(setOf("$id.json", "current"), dir.list()!!.toSet())
         assertEquals(listOf(id), a.list().map { it.id })
 
-        // 删掉这个对话:指向它的记录一起清掉,胶囊回落到最近那个
+        // Delete this conversation: the records pointing to it will be cleared together, and the capsule will fall back to the most recent one.
         a.delete(id)
         assertEquals(null, ConversationStore(dir).currentChat())
     }
 
-    /** 分支复制到选定的那一轮(含在内),之后的不复制;源对话原样不动。 */
+    /** Branches are copied to the selected round (inclusive), and subsequent ones are not copied; the source conversation remains unchanged. */
     @Test fun branchCopiesThroughTheChosenTurn() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -539,11 +539,11 @@ class ConversationStoreTest {
             listOf(Turn("一", "甲", "succeeded", atMs = 11L), Turn("二", "乙", "succeeded", atMs = 22L)),
             ConversationStore(dir).turns(target),
         )
-        // 源对话仍是三轮
+        // Source dialogue is still three rounds
         assertEquals(listOf("一", "二", "三"), store.turns(source).map { it.userText })
     }
 
-    /** 分支带走标题、网页来源和分支来源,不带走置顶。 */
+    /** The branch takes away the title, web page source and branch source, but does not take away the top. */
     @Test fun branchCopiesTitlePageAndOriginButNotPin() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -563,7 +563,7 @@ class ConversationStoreTest {
         assertEquals(null, again.pinnedAt(target))
     }
 
-    /** 源不存在、源文件损坏、轮次越界、目标已有对话文件:都返回 false,什么都不写。 */
+    /** The source does not exist, the source file is damaged, the round is out of bounds, and the target already has a dialogue file: false will be returned and nothing will be written. */
     @Test fun branchRejectsBadInput() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -588,7 +588,7 @@ class ConversationStoreTest {
         assertEquals(listOf("已有"), store.turns(target).map { it.userText })
     }
 
-    /** 分支可以再分支,轮数按上一级的分支内容算,来源指向上一个对话。 */
+    /** Branches can branch again, the number of rounds is calculated based on the content of the branch at the previous level, and the source points to the previous conversation. */
     @Test fun branchOfBranchWorks() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -605,7 +605,7 @@ class ConversationStoreTest {
         assertEquals(source, store.branchOrigin(middle)?.parentId)
     }
 
-    /** 删对话时分支来源一起删掉。 */
+    /** When deleting a conversation, the branch source is also deleted. */
     @Test fun deleteRemovesBranchSidecar() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -620,7 +620,7 @@ class ConversationStoreTest {
         assertEquals(null, store.branchOrigin(target))
     }
 
-    /** 列表带上分支来源;普通对话、没有 .branch 的旧对话为 null。 */
+    /** List with branch source; normal dialogue, old dialogue without .branch is null. */
     @Test fun listExposesBranchOrigin() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -634,7 +634,7 @@ class ConversationStoreTest {
         assertEquals(null, listed.getValue(source).branchOf)
     }
 
-    /** 从用户消息重新问:只复制这一轮之前的轮次,来源记 after=false。 */
+    /** Ask again from the user message: Only copy the rounds before this round, the source is after=false. */
     @Test fun branchBeforeCopiesOnlyEarlierTurns() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -655,7 +655,7 @@ class ConversationStoreTest {
         assertEquals(listOf("一", "二", "三"), store.turns(source).map { it.userText })
     }
 
-    /** 第一轮之前没有轮次:分支是空的,不进侧栏;标题和来源已经写好,第一句话存进来后接着用。 */
+    /** There are no rounds before the first round: the branch is empty and does not enter the side column; the title and source have been written, and the first sentence is saved and used later. */
     @Test fun branchBeforeTheFirstTurnMakesAnEmptyBranch() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -676,8 +676,8 @@ class ConversationStoreTest {
         assertTrue(store.list().any { it.id == target })
     }
 
-    /** 重新问也拒绝坏输入:源不存在、轮次越界、目标已有文件。 */
-    /** 人格绑定读得回来;切换只记变化,同一个再写不重复记;null 表示回到默认。 */
+    /** Re-asking also rejects bad input: the source does not exist, the round is out of bounds, and the target already has a file. */
+    /** Personality binding can be read back; only the changes will be remembered when switching, and the same one will not be repeated if rewritten; null means returning to the default. */
     @Test fun personaBindingRoundTripsAndRecordsSwitches() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -695,7 +695,7 @@ class ConversationStoreTest {
         assertFalse(java.io.File(dir, "$id.persona").exists())
     }
 
-    /** 分支复制当前人格,不复制切换记录;删对话连旁文件一起删。 */
+    /** The branch copies the current personality and does not copy the switching record; deleting the conversation will also delete the adjacent files. */
     @Test fun personaBindingFollowsBranchesAndDeletion() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -712,7 +712,7 @@ class ConversationStoreTest {
         assertFalse(java.io.File(dir, "$source.persona").exists())
     }
 
-    /** 不合法的人格 id 不写;旁文件里的坏 id 当没有。 */
+    /** Illegal personality id will not be written; bad id in the side file will be ignored. */
     @Test fun personaBindingRejectsBadIds() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -723,7 +723,7 @@ class ConversationStoreTest {
         assertNull(store.persona(id))
     }
 
-    /** 归档的对话默认不进侧栏;要全部时用 includeArchived;换个实例也还在,取消归档后回来。 */
+    /** Archived conversations do not enter the sidebar by default; use includeArchived when you want all of them; they are still there when you change the instance, and you can come back after canceling the archive. */
     @Test fun archivedConversationsHiddenUntilRequested() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -745,7 +745,7 @@ class ConversationStoreTest {
         assertEquals(setOf("a", "b"), reopened.list().map { it.id }.toSet())
     }
 
-    /** 取消归档记下恢复时间(自动归档据此给一段宽限);删对话时一起删。 */
+    /** When canceling the archive, note the recovery time (automatic archiving will give you a grace period accordingly); delete the conversation as well when deleting it. */
     @Test fun unarchiveRecordsTheRestoreTime() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -761,7 +761,7 @@ class ConversationStoreTest {
         assertNull(ConversationStore(dir).restoredAt("a"))
     }
 
-    /** 删掉归档的对话时,旁文件一起删;用新实例看,免得进程里的删除记录挡住。 */
+    /** When deleting an archived conversation, the adjacent files are also deleted; use a new instance to view it to avoid being blocked by the deletion record in the process. */
     @Test fun deleteRemovesArchiveSidecar() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -776,7 +776,7 @@ class ConversationStoreTest {
         assertTrue(ConversationStore(dir).list(includeArchived = true).isEmpty())
     }
 
-    /** 从归档的对话分出来的分支是新的、活跃的,不继承归档。 */
+    /** Branches from archived conversations are new and active and do not inherit the archive. */
     @Test fun branchDoesNotInheritArchive() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -792,7 +792,7 @@ class ConversationStoreTest {
         assertTrue(store.list().none { it.id == source })
     }
 
-    /** 归档旁文件读不懂时当作没归档,不挡住列表。 */
+    /** If the file next to the archive cannot be read, it will be treated as not being archived and will not block the list. */
     @Test fun corruptArchiveFileIsTreatedAsActive() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -803,7 +803,7 @@ class ConversationStoreTest {
         assertEquals(listOf("a"), store.list().map { it.id })
     }
 
-    /** 归档的对话来了新的一轮就自动取消归档;只改已有那一轮、只改标题不算。 */
+    /** The archived conversation will be automatically unarchived when a new round comes; only changing the existing round and changing the title will not count. */
     @Test fun appendClearsArchiveButEditingAnExistingTurnDoesNot() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -845,20 +845,20 @@ class ConversationStoreTest {
         assertTrue(store.branch(a, branched, 0))
         assertEquals("proj-1", ConversationStore(dir).projectId(branched))
 
-        // 删除源对话连带清掉它的 .project 旁文件,分支保留
+        // Delete the source conversation and clear its .project side files, and keep the branches.
         store.delete(a)
         assertNull(store.projectId(a))
         assertFalse(File(dir, "$a.project").exists())
         assertFalse(store.setProject(a, "proj-2"))
         assertEquals("proj-1", store.projectId(branched))
 
-        // 解绑回到独立对话
+        // Unbind and return to independent dialogue
         assertTrue(store.setProject(branched, null))
         assertNull(store.projectId(branched))
         assertFalse(File(dir, "$branched.project").exists())
     }
 
-    // 通话里说的轮次记着是哪一通;通话记录同编号替换、按接通时刻排,重开读回来不变,删对话连同记录一起删
+    // The turn mentioned in the call is recorded; the call record is replaced with the number and arranged according to the connection time. It can be read back unchanged after reopening. If the conversation is deleted, the record will be deleted as well.
     @Test fun callRecordsRoundTrip() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -905,7 +905,7 @@ class ConversationStoreTest {
         }
         val comp = RequestComposition("gpt-main", 2, 128_000, 100, 50, 20, 30, 10)
         val childMeter = store.meter("c1")
-        // 即使前台对话第一轮还没写盘（靠 liveDeskParents 识别），子任务用量和上下文也立即同步给父对话
+        // Even if the foreground conversation has not written to disk in the first round (identified by liveDeskParents), the subtask usage and context are immediately synchronized to the parent conversation.
         childMeter.request(comp)
         childMeter.record(Usage(120, 18, 80, cacheReported = true), 1)
         val expected1 = ConversationUsage(input = 120, output = 18, cached = 80, cacheReportedInput = 120, latest = comp)
@@ -914,7 +914,7 @@ class ConversationStoreTest {
         assertEquals(expected1, withTimeout(5_000) { firstUpdate.await() })
         observer.cancel()
 
-        // 父对话存盘并跨实例重开后继续转发；分支不继承子任务用量
+        // The parent conversation is saved and forwarded after being reopened across instances; branches do not inherit subtask usage
         store.append("p", Turn("帮我查", "好", "desk"))
         val reopened = ConversationStore(dir)
         reopened.meter("c1").record(Usage(30, 5, 10, cacheReported = true), 1)
@@ -924,7 +924,7 @@ class ConversationStoreTest {
         assertTrue(reopened.branch("p", "b", 0, origin = BranchOrigin("p", 0, true, 1)))
         assertEquals(ConversationUsage(), reopened.usageSnapshot("b"))
 
-        // 删除父对话后，子对话继续记账不再写回父对话的 .usage
+        // After deleting the parent conversation, the child conversation will continue accounting and will no longer write back the parent conversation's .usage
         reopened.delete("p")
         assertFalse(File(dir, "p.json.usage").exists())
         reopened.meter("c1").record(Usage(40, 6), 1)
@@ -936,7 +936,7 @@ class ConversationStoreTest {
         assertFalse(File(dir, "p.json.usage").exists())
     }
 
-    // 前台派出的子对话自己没选主模型:开局跟着前台对话的选择(模型或模型组),前台改选后排队中的任务也跟着走
+    // The sub-dialogue sent by the front desk does not select the main model: the start follows the selection of the front desk dialogue (model or model group), and the tasks in the queue will also follow after the front desk changes the selection.
     @Test fun deskChildRunsOnTheParentsMainChoice() {
         val store = ConversationStore(tmp.newFolder())
         store.setDeskParent("c1", "p")
@@ -945,11 +945,11 @@ class ConversationStoreTest {
         assertEquals(ModelChoice.Group("group-1"), store.runMainChoice("c1"))
         store.setSettings("p", ConversationSettings(ModelChoice.Model("cfg-x")))
         assertEquals(ModelChoice.Model("cfg-x"), store.runMainChoice("c1"))
-        // 子对话没写旁文件,配置清理不会因为它把这份配置一直留着
+        // The sub-dialogue did not write a side file, and the configuration cleanup will not be done because it keeps this configuration.
         assertEquals(ConversationSettings(), store.settings("c1"))
     }
 
-    // 前台对话的选择还没写进旁文件(通话里派活不经对话页发送):先认那一份,「跟随设置」也压过旧的旁文件
+    // The selection of the front-end dialogue has not yet been written into the side file (the tasks dispatched during the call are not sent through the conversation page): identify the copy first, and the "Follow Settings" also overrides the old side file.
     @Test fun deskChildPrefersTheParentsUnsavedChoice() {
         val store = ConversationStore(tmp.newFolder())
         store.setDeskParent("c1", "p")
@@ -960,7 +960,7 @@ class ConversationStoreTest {
         assertNull(store.runMainChoice("c1"))
     }
 
-    // 自己单独选过的对话照用自己的;不是前台派出的对话不看别人
+    // The dialogues that you have chosen individually will be used as your own; the dialogues that are not sent by the front desk will not be viewed by others.
     @Test fun ownMainChoiceWinsAndPlainChatsIgnoreOthers() {
         val store = ConversationStore(tmp.newFolder())
         store.setDeskParent("c1", "p")

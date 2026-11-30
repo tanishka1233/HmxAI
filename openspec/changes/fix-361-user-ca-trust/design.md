@@ -1,33 +1,33 @@
 ## Context
 
-`app/src/main/res/xml/network_security_config.xml` 当前 `base-config`：`cleartextTrafficPermitted="true"`（为局域网 http 模型服务开明文，见注释与 `LocalHosts` 提示），trust-anchors 只声明 `system`。Android 规则：显式声明锚点后用户 CA 一律不信，所以装了公司 CA 也连不上自签端点（#361）。出站 HTTPS 通道众多（模型 API、搜索、下载、浏览器、MCP、OTLP……），OkHttp 客户端在 12 处各自构建（虽有 `NetProxy.shared.client()` 包装点但非人人走它）。
+`app/src/main/res/xml/network_security_config.xml` Currently `base-config`: `cleartextTrafficPermitted="true"` (open text for LAN http model services, see notes and `LocalHosts` tips), trust-anchors declares only `system`. Android Rules: Users CA will not believe it after explicitly declaring the anchor, so they cannot connect to the self-signed endpoint even after installing the company CA (#361). There are many outbound HTTPS channels (model API, search, download, browser, MCP, OTLP...), OkHttp clients are built separately at 12 (although there is a `NetProxy.shared.client()` packaging point, not everyone uses it).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 用户安装的 CA 被全部出站 HTTPS 通道信任，企业内网自签端点免 root 可用。
-- 改动最小（声明式一行 + 注释），不动任何 Kotlin 网络代码。
+- The CA installed by the user is trusted by all outbound HTTPS channels, and self-signed endpoints in the enterprise intranet are available without root.
+- Minimal changes (one declarative line + comment), no Kotlin networking code left.
 
 **Non-Goals:**
-- 不做设置开关 / 按端点 pinned trust（issue 方案 2/3）：客户端构建分散，运行时热切换范围失控；需要时维护者可在此基础上收紧。
-- 不动明文 http 的现有许可，不碰 core 模块。
+- Do not set the switch / press the endpoint pinned trust (issue Solution 2/3): The client build is scattered and the hot switch range is out of control at runtime; the maintainer can tighten it on this basis when necessary.
+- Leave the existing permissions of plaintext http untouched and the core module untouched.
 
 ## Decisions
 
-**在 `base-config` 加 `<certificates src="user"/>`，而不是运行时自定义 TrustManager。**
-- 一处声明覆盖所有通道（包括未来新增的客户端），无遗漏面；TrustManager 方案要逐客户端改 12 处，漏一处就是「有的能连有的不能」的疑难杂症。
-- 与现有先例一致：配置已为「用户自建服务」开全局明文 http；信任用户 CA 是同一姿态、更小的放宽（装 CA 需用户在系统设置主动操作确认，明文则零门槛）。
-- debug/release 共用 main 这一份配置，调试探活同样受益。
+**Add `<certificates src="user"/>` to `base-config` instead of runtime customizing TrustManager. **
+- One statement covers all channels (including new clients added in the future), and no aspects are missed; TrustManager The plan requires 12 changes on a client-by-client basis, and the omission of one point is the incurable problem of "some can connect and some cannot."
+- Consistent with existing precedents: the configuration has enabled global plaintext http for "user-built services"; trusting users CA is the same attitude, with a smaller relaxation (installation of CA requires active operation confirmation by the user in the system settings, while plaintext has zero threshold).
+- debug/release Sharing main this configuration will also benefit from debugging and exploration.
 
-**守护测试放 `app/src/test`（Robolectric/JUnit 读资源解析 XML），不做行为级真机自动化。**
-- 证书信任行为由系统网络栈解析该 XML 决定，单测里造不出来；真机手测（装 CA → 连自签端点）承担行为验证，测试只防「未来误删这一行」的回退。
+**The guard test puts `app/src/test` (Robolectric/JUnit read resource parsing XML) and does not perform behavioral-level real machine automation. **
+- The certificate trust behavior is determined by the system network stack parsing the XML and cannot be created in a single test; the real machine hand test (installing CA → connected to the self-signed endpoint) is responsible for behavioral verification, and the test only prevents the rollback of "accidentally deleting this line in the future".
 
 ## Risks / Trade-offs
 
-- [设备被装恶意用户 CA 后流量可被解密] → 攻击前提是攻击者已能在受害者设备系统设置里装证书；同一前提下明文许可早已允许无加密直连，攻击面不因此扩大。PR 描述里向维护者写明这一权衡。
-- [维护者可能更想要设置开关（默认关）] → 本变更与其不冲突：开关方案落地时可把锚点改回 system、由开关挂 user；PR 里说明。
-- [Robolectric 解析 resources 是否读到 xml/] → xml/ 资源在单测里可经 `XmlResourceParser` 或直接文件流读取；实现时先验证读取路径，不行就退化为从仓库相对路径读文件断言（仍守护同一事实）。
+- [The traffic can be decrypted after the device is installed with a malicious user CA] → The premise of the attack is that the attacker has been able to install the certificate in the system settings of the victim device; under the same premise, the clear text permission has already allowed unencrypted direct connection, so the attack surface will not be expanded. PR Make this trade-off clear to maintainers in the description.
+- [Maintainers may prefer to set the switch (default off)] → This change does not conflict with it: when the switch scheme is implemented, the anchor point can be changed back to system, and the switch is hung user; PR as explained in PR.
+- [Robolectric Parse resources Whether it reads xml/] → xml/ The resource can be read through `XmlResourceParser` or direct file stream in a single test; when implementing, verify the read path first, if not, it will degenerate to reading the file assertion from the warehouse relative path (still protecting the same fact).
 
 ## Migration Plan
 
-合入即生效，无数据迁移；回滚 = 删掉那一行。
+It takes effect immediately after merging, no data migration; rollback = delete that row.

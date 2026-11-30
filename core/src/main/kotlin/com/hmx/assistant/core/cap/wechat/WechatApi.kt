@@ -164,7 +164,7 @@ private data class SendRequest(
 class WechatApiException(val code: Int, message: String) : IOException(message)
 class WechatHttpException(val httpCode: Int) : IOException("WeChat HTTP $httpCode")
 
-/** 微信 Bot 的 HTTPS JSON 客户端。只负责协议，不持有任务或安卓生命周期。 */
+/** HTTPS JSON client of WeChat Bot. Only responsible for the protocol and does not hold tasks or the Android life cycle. */
 class WechatApi(
     private val client: OkHttpClient,
     private val channelVersion: String,
@@ -192,7 +192,7 @@ class WechatApi(
     fun updates(account: WechatAccount, cursor: String): WechatUpdates =
         execute(updatesRequest(account, cursor), WechatUpdates.serializer())
 
-    /** 长轮询随调用协程取消，避免停止或换账号后旧请求继续与新请求并行。 */
+    /** Long polling is canceled when the coroutine is called, preventing old requests from continuing to run in parallel with new requests after stopping or changing accounts. */
     suspend fun updatesCancellable(account: WechatAccount, cursor: String): WechatUpdates =
         executeCancellable(updatesRequest(account, cursor), WechatUpdates.serializer())
 

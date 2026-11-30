@@ -54,7 +54,7 @@ class TaskMemoryFileTest {
         assertEquals("task_memory.bin.broken-$stamp", broken.name)
         assertArrayEquals(original, broken.readBytes())
         assertFalse(bin.exists())
-        // 之后的写入不碰另存的文件
+        // Subsequent writing does not touch the saved file.
         f.save(items.take(1))
         assertArrayEquals(original, broken.readBytes())
         assertEquals(items.take(1), file(other).load())

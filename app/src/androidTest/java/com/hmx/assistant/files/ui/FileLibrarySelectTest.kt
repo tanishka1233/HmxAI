@@ -33,7 +33,7 @@ import java.util.UUID
 import com.hmx.assistant.chat.ui.ChatViewModel
 import com.hmx.assistant.chat.ui.TaskActions
 
-/** 文件库多选:勾两行、底部计数、全选/取消、加入待发栏。复制用假实现,不碰真实工作区。 */
+/** File library multi-selection: check two lines, count at the bottom, select/cancel, and add to the pending column. The copy is implemented with a fake and does not touch the real workspace. */
 @RunWith(AndroidJUnit4::class)
 class FileLibrarySelectTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

@@ -76,18 +76,18 @@ import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.KeyboardDismissArea
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.TopBar
 import com.hmx.assistant.ui.components.keepsKeyboard
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSpace
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSpace
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDateTime
@@ -106,11 +106,11 @@ fun PlanEditorDialog(
     onSave: (TriggerDefinition) -> Unit,
     initialDraft: PlanDraft? = null,
     deviceAccess: DeviceAccessSettings? = null,
-    /** 小时制跟系统设置,编辑器里不另给开关;测试可固定成某一种。 */
+    /** The hour format and system settings are not switched separately in the editor; the test can be fixed to a certain one. */
     use24Hour: Boolean = systemUses24Hour(),
 ) {
     val locale = uiLocale()
-    // 时区选择器要用的本地化索引建起来较慢,编辑器一打开就在后台预热,点开选择器时直接有列表。
+    // The localized index used by the time zone selector is slow to build. The editor is preheated in the background as soon as it is opened. When you click on the selector, there is a list directly.
     LaunchedEffect(locale) { withContext(Dispatchers.Default) { PlanZoneIndex.get(locale) } }
 
     val newId = remember(original?.id) { original?.id ?: UUID.randomUUID().toString() }
@@ -197,11 +197,11 @@ fun PlanEditorDialog(
             Column(Modifier.fillMaxSize().imePadding()) {
                 TopBar(
                     title = tr(titleRes),
-                    left = MikaIcons.Close,
+                    left = MaxIcons.Close,
                     onLeft = onDismiss,
                     leftLabel = tr(R.string.cancel),
                     right = {
-                        MikaButton(
+                        MaxButton(
                             tr(R.string.save),
                             onClick = {
                                 val saved = runCatching {
@@ -221,9 +221,9 @@ fun PlanEditorDialog(
                         Modifier.weight(1f).fillMaxWidth()
                             .verticalScroll(rememberScrollState())
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                            .padding(horizontal = MikaSpace.Page),
+                            .padding(horizontal = MaxSpace.Page),
                     ) {
-                        Spacer(Modifier.height(MikaSpace.S8))
+                        Spacer(Modifier.height(MaxSpace.S8))
                         SegmentedControl(
                             listOf(tr(R.string.plans_task_mode), tr(R.string.plans_reminder_mode)),
                             if (draft.reminder) 1 else 0,
@@ -238,7 +238,7 @@ fun PlanEditorDialog(
                             },
                             tags = listOf("plan-editor-task", "plan-editor-reminder"),
                         )
-                        Spacer(Modifier.height(MikaSpace.S12))
+                        Spacer(Modifier.height(MaxSpace.S12))
                         GroupCard {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                                 OutlinedTextField(
@@ -282,7 +282,7 @@ fun PlanEditorDialog(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         PickerTapTile(
-                                            icon = MikaIcons.Calendar,
+                                            icon = MaxIcons.Calendar,
                                             label = tr(R.string.plans_date),
                                             value = PlanTimeFormat.formatFriendlyDate(
                                                 parsedFirst.toLocalDate(),
@@ -296,7 +296,7 @@ fun PlanEditorDialog(
                                             onClick = { pickingDate = true },
                                         )
                                         PickerTapTile(
-                                            icon = MikaIcons.Clock,
+                                            icon = MaxIcons.Clock,
                                             label = tr(R.string.plans_time),
                                             value = PlanTimeFormat.formatTime(parsedFirst.toLocalTime(), use24Hour, locale),
                                             tag = "plan-editor-first-time-pick",
@@ -318,16 +318,16 @@ fun PlanEditorDialog(
                                         Spacer(Modifier.height(8.dp))
                                         Row(
                                             Modifier.fillMaxWidth()
-                                                .clip(MikaShapes.Tile)
-                                                .background(MikaTheme.colors.warn.copy(alpha = 0.12f))
+                                                .clip(MaxShapes.Tile)
+                                                .background(MaxTheme.colors.warn.copy(alpha = 0.12f))
                                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                         ) {
                                             Text(
                                                 tr(R.string.plans_time_past_hint),
-                                                style = MikaType.Caption,
-                                                color = MikaTheme.colors.warn,
+                                                style = MaxType.Caption,
+                                                color = MaxTheme.colors.warn,
                                                 modifier = Modifier.weight(1f),
                                             )
                                             TextButton(
@@ -393,7 +393,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                     ChipRow {
-                                        // 「工作日」「周末」按周一至周五、周六周日算(ISO 星期,与存储一致)
+                                        // "Working days" and "weekends" are calculated from Monday to Friday, Saturday and Sunday (ISO week, consistent with storage)
                                         listOf(
                                             R.string.plans_every_day to setOf(1, 2, 3, 4, 5, 6, 7),
                                             R.string.plans_weekdays_workdays to setOf(1, 2, 3, 4, 5),
@@ -415,7 +415,7 @@ fun PlanEditorDialog(
                             GroupLabel(tr(R.string.plans_preauth_call_title))
                             GroupCard {
                                 ListRow(
-                                    icon = MikaIcons.Phone,
+                                    icon = MaxIcons.Phone,
                                     title = tr(R.string.plans_preauth_call_title),
                                     subtitle = tr(R.string.plans_preauth_call_sub),
                                     first = true,
@@ -424,7 +424,7 @@ fun PlanEditorDialog(
                                         if (!callPreauthExpanded) draft = draft.copy(preauthorizedCallNumber = "")
                                     },
                                 ) {
-                                    MikaSwitch(
+                                    MaxSwitch(
                                         checked = callPreauthExpanded,
                                         onCheckedChange = { on ->
                                             callPreauthExpanded = on
@@ -454,13 +454,13 @@ fun PlanEditorDialog(
                             GroupLabel(tr(R.string.plans_smart_condition))
                             GroupCard {
                                 ListRow(
-                                    icon = MikaIcons.Search,
+                                    icon = MaxIcons.Search,
                                     title = tr(R.string.plans_smart_condition),
                                     subtitle = tr(R.string.plans_smart_condition_sub),
                                     first = true,
                                     onClick = { conditionExpanded = !conditionExpanded },
                                 ) {
-                                    MikaSwitch(
+                                    MaxSwitch(
                                         checked = conditionExpanded,
                                         onCheckedChange = { on ->
                                             conditionExpanded = on
@@ -526,8 +526,8 @@ fun PlanEditorDialog(
                                             Spacer(Modifier.height(8.dp))
                                             Text(
                                                 tr(R.string.plans_window_off_peak_hint),
-                                                style = MikaType.Caption,
-                                                color = MikaTheme.colors.ink3,
+                                                style = MaxType.Caption,
+                                                color = MaxTheme.colors.ink3,
                                             )
                                         }
                                         PlanExecutionWindow.Custom -> {
@@ -553,7 +553,7 @@ fun PlanEditorDialog(
                                                             .testTag("plan-editor-window-start-pick"),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        Icon(MikaIcons.Clock, tr(R.string.plans_pick_time), Modifier.size(20.dp), tint = MikaTheme.colors.ink3)
+                                                        Icon(MaxIcons.Clock, tr(R.string.plans_pick_time), Modifier.size(20.dp), tint = MaxTheme.colors.ink3)
                                                     }
                                                 },
                                             )
@@ -571,15 +571,15 @@ fun PlanEditorDialog(
                                                             .testTag("plan-editor-window-end-pick"),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        Icon(MikaIcons.Clock, tr(R.string.plans_pick_time), Modifier.size(20.dp), tint = MikaTheme.colors.ink3)
+                                                        Icon(MaxIcons.Clock, tr(R.string.plans_pick_time), Modifier.size(20.dp), tint = MaxTheme.colors.ink3)
                                                     }
                                                 },
                                             )
                                             Spacer(Modifier.height(6.dp))
                                             Text(
                                                 tr(R.string.plans_window_custom_hint, draft.executionZone),
-                                                style = MikaType.Caption,
-                                                color = MikaTheme.colors.ink3,
+                                                style = MaxType.Caption,
+                                                color = MaxTheme.colors.ink3,
                                             )
                                         }
                                         PlanExecutionWindow.Anytime -> Unit
@@ -592,7 +592,7 @@ fun PlanEditorDialog(
                         GroupCard {
                             val zoneLabel = remember(pickerZone.id, locale) { zoneSummary(pickerZone.id, locale) }
                             ListRow(
-                                icon = MikaIcons.Globe,
+                                icon = MaxIcons.Globe,
                                 title = tr(R.string.plans_timezone),
                                 subtitle = zoneLabel,
                                 first = true,
@@ -605,11 +605,11 @@ fun PlanEditorDialog(
                                 subtitle = tr(R.string.plans_when_idle_sub),
                                 onClick = { draft = draft.copy(whenIdle = !draft.whenIdle) },
                             ) {
-                                MikaSwitch(draft.whenIdle, { draft = draft.copy(whenIdle = it) }, Modifier.testTag("plan-editor-idle"))
+                                MaxSwitch(draft.whenIdle, { draft = draft.copy(whenIdle = it) }, Modifier.testTag("plan-editor-idle"))
                             }
                         }
 
-                        Spacer(Modifier.height(MikaSpace.S12))
+                        Spacer(Modifier.height(MaxSpace.S12))
                         GroupCard {
                             ListRow(
                                 icon = null,
@@ -618,12 +618,12 @@ fun PlanEditorDialog(
                                 first = true,
                                 onClick = { draft = draft.copy(enabled = !draft.enabled) },
                             ) {
-                                MikaSwitch(draft.enabled, { draft = draft.copy(enabled = it) }, Modifier.testTag("plan-editor-enabled"))
+                                MaxSwitch(draft.enabled, { draft = draft.copy(enabled = it) }, Modifier.testTag("plan-editor-enabled"))
                             }
                         }
 
                         preview?.let { plan ->
-                            Spacer(Modifier.height(MikaSpace.S12))
+                            Spacer(Modifier.height(MaxSpace.S12))
                             val upcomingRuns = upcoming(plan, nowMs, 3)
                             GroupCard {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -633,21 +633,21 @@ fun PlanEditorDialog(
                                         val rel = formatDuration(firstAtMs - nowMs, locale)
                                         Text(
                                             tr(R.string.plans_next_in, friendly, rel),
-                                            style = MikaType.Body,
+                                            style = MaxType.Body,
                                             fontWeight = FontWeight.Medium,
-                                            color = MikaTheme.colors.ink,
+                                            color = MaxTheme.colors.ink,
                                         )
                                         Spacer(Modifier.height(4.dp))
                                     }
-                                    Text(tr(R.string.plans_preview), style = MikaType.Caption, color = MikaTheme.colors.ink3)
+                                    Text(tr(R.string.plans_preview), style = MaxType.Caption, color = MaxTheme.colors.ink3)
                                     upcomingRuns.forEachIndexed { index, at ->
                                         val zdt = Instant.ofEpochMilli(at).atZone(pickerZone)
                                         val formatted = "${PlanTimeFormat.formatFriendlyDate(zdt.toLocalDate(), todayInZone, tr(R.string.plans_today), tr(R.string.plans_tomorrow), locale)} ${PlanTimeFormat.formatTime(zdt.toLocalTime(), use24Hour, locale)}"
                                         Text(
                                             "${index + 1}  $formatted (${pickerZone.id})",
                                             Modifier.testTag("plan-editor-preview-$index"),
-                                            style = MikaType.Caption,
-                                            color = MikaTheme.colors.ink3,
+                                            style = MaxType.Caption,
+                                            color = MaxTheme.colors.ink3,
                                         )
                                     }
                                 }
@@ -656,12 +656,12 @@ fun PlanEditorDialog(
 
                         if (attempted && preview == null) {
                             val reason = (candidate.exceptionOrNull() as? PlanValidationException)?.reason
-                            Spacer(Modifier.height(MikaSpace.S8))
+                            Spacer(Modifier.height(MaxSpace.S8))
                             Text(
                                 reason?.let { planValidationText(it) } ?: tr(R.string.op_failed),
                                 Modifier.testTag("plan-editor-error"),
-                                style = MikaType.Caption,
-                                color = MikaTheme.colors.bad,
+                                style = MaxType.Caption,
+                                color = MaxTheme.colors.bad,
                             )
                         }
                         Spacer(Modifier.height(48.dp))
@@ -672,7 +672,7 @@ fun PlanEditorDialog(
     }
 }
 
-/** 系统设置里的 12/24 小时制。 */
+/** 12/24 hour format in system settings. */
 @Composable
 internal fun systemUses24Hour(): Boolean {
     val context = LocalContext.current

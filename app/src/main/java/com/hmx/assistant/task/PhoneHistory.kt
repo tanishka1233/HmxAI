@@ -75,12 +75,12 @@ class PhoneHistory(
         turn.runId?.let { put("run_id", it) }
         turn.remoteTaskId?.let { put("source_task_id", it) }
         started?.let { put("started_at_ms", it) }
-        // A notice turn lists other apps' notifications (third-party text Mika showed the user). It is not an answer to a task,
-        // and the remote client would read it as Mika's own words, so the text stays on the phone.
+        // A notice turn lists other apps' notifications (third-party text MAX showed the user). It is not an answer to a task,
+        // and the remote client would read it as MAX's own words, so the text stays on the phone.
         val answer = if (NoticeTurn.isNotice(turn)) "" else turn.outcome
         put("goal", turn.userText.take(TEXT_LIMIT)); put("answer", answer.take(TEXT_LIMIT))
         put("text_truncated", turn.userText.length > TEXT_LIMIT || answer.length > TEXT_LIMIT)
-        // 前台回的话、前台的汇报都算办完了的回话;前台那句没回出来时,原因记在 note 里
+        // The response from the front desk and the report from the front desk are considered completed responses; when the front desk does not reply, the reason is recorded in note
         put("status", when {
             Conversation.replied(turn) -> "done"
             turn.status == "cancelled" -> "cancelled"

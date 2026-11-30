@@ -13,7 +13,7 @@ import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.core.model.decision.DecisionConfig
 import com.hmx.assistant.settings.AesGcmKeyCipher
 import com.hmx.assistant.settings.DecisionSettings
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +32,7 @@ class JevSettingsScreenTest {
 
     @Test fun enabledSettingsRequireAKeyAndChangesOnlyApplyAfterSaving() {
         val s = settings()
-        compose.setContent { MikaTheme { JevSettingsScreen(s, onBack = {}) } }
+        compose.setContent { MaxTheme { JevSettingsScreen(s, onBack = {}) } }
         compose.onNodeWithTag("jev-test").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("jev-enabled").performScrollTo().performClick()
         compose.onNodeWithTag("jev-save").performScrollTo().assertIsNotEnabled()
@@ -60,7 +60,7 @@ class JevSettingsScreenTest {
                 "typesafe-key",
             )
         }
-        compose.setContent { MikaTheme { JevSettingsScreen(s, onBack = {}) } }
+        compose.setContent { MaxTheme { JevSettingsScreen(s, onBack = {}) } }
         compose.onNodeWithTag("jev-preset-OpenRouter").performScrollTo().performClick()
         compose.onNodeWithTag("jev-endpoint").assertTextEquals(DecisionConfig.OPEN_ROUTER_ENDPOINT)
         compose.onNodeWithTag("jev-model").assertTextEquals(DecisionConfig.OPEN_ROUTER_MODEL)
@@ -75,7 +75,7 @@ class JevSettingsScreenTest {
 
     @Test fun googlePresetPrefillsStoredGeminiKeyAndSwitchingAwayClearsIt() {
         val s = DecisionSettings(tmp.root, AesGcmKeyCipher { aes }) { "AIza-stored-gemini-key" }
-        compose.setContent { MikaTheme { JevSettingsScreen(s, onBack = {}) } }
+        compose.setContent { MaxTheme { JevSettingsScreen(s, onBack = {}) } }
         compose.onNodeWithTag("jev-preset-Google").performScrollTo()
         compose.onNodeWithTag("jev-endpoint").assertTextEquals(DecisionConfig.GOOGLE_ENDPOINT)
         compose.onNodeWithTag("jev-model").assertTextEquals(DecisionConfig.GOOGLE_MODEL)

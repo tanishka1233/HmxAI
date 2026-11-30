@@ -49,9 +49,9 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
@@ -59,9 +59,9 @@ import com.hmx.assistant.ui.components.SearchField
 import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.voice.model.ThinkModel
 import com.hmx.assistant.voice.model.VoiceModelEnvironment
 import com.hmx.assistant.voice.model.VoiceSelections
@@ -96,7 +96,7 @@ fun CallThinkScreen(
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
     val s = snapshot.selections
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val scope = rememberCoroutineScope()
 
     var pickerMode by remember { mutableStateOf<PickerMode?>(null) }
@@ -130,7 +130,7 @@ fun CallThinkScreen(
         Text(
             stringResource(R.string.call_think_lead),
             Modifier.padding(top = 4.dp, bottom = 8.dp),
-            style = MikaType.Body,
+            style = MaxType.Body,
             color = c.ink2,
         )
 
@@ -169,7 +169,7 @@ fun CallThinkScreen(
                 GroupLabel(stringResource(R.string.call_think_own_primary))
                 GroupCard {
                     ListRow(
-                        MikaIcons.Spark,
+                        MaxIcons.Spark,
                         ownCfg?.model ?: stringResource(R.string.call_think_pick_model),
                         subtitle = ownCfg?.let { store.provider(it.providerId)?.let { p -> ModelsCopy.providerName(p) } },
                         first = true,
@@ -195,7 +195,7 @@ fun CallThinkScreen(
                     }
                     if (ownCfg != null && ownBackups.size < VoiceSelections.MAX_THINK_FALLBACKS) {
                         ListRow(
-                            MikaIcons.Plus,
+                            MaxIcons.Plus,
                             stringResource(R.string.call_think_add_backup),
                             first = ownBackups.isEmpty(),
                             titleColor = c.accent,
@@ -217,20 +217,20 @@ fun CallThinkScreen(
                 stringResource(R.string.call_think_use_fallback_empty)
             }
             ListRow(
-                MikaIcons.Shield,
+                MaxIcons.Shield,
                 stringResource(R.string.call_think_use_fallback),
                 subtitle = backupSummary,
                 first = true,
                 modifier = Modifier.testTag("call-think-use-fallback"),
             ) {
-                MikaSwitch(s.thinkUseFallbackChain, {
+                MaxSwitch(s.thinkUseFallbackChain, {
                     catalog.setThinkUseFallbackChain(it)
                     testStatus = TestStatus.Idle
                 })
             }
             if (s.think != ThinkModel.Own) {
                 ListRow(
-                    MikaIcons.Spark,
+                    MaxIcons.Spark,
                     stringResource(R.string.call_think_manage_models),
                     onClick = onOpenModels,
                     modifier = Modifier.testTag("call-think-manage-models"),
@@ -243,7 +243,7 @@ fun CallThinkScreen(
         GroupCard {
             val isRunning = testStatus is TestStatus.Running
             ListRow(
-                MikaIcons.Check,
+                MaxIcons.Check,
                 stringResource(R.string.call_think_test),
                 subtitle = when (val st = testStatus) {
                     TestStatus.Idle -> null
@@ -258,10 +258,10 @@ fun CallThinkScreen(
                     else -> TileTone.Neutral
                 },
             ) {
-                MikaButton(
+                MaxButton(
                     stringResource(if (isRunning) R.string.call_think_testing else R.string.call_think_test),
                     onClick = {
-                        if (isRunning) return@MikaButton
+                        if (isRunning) return@MaxButton
                         testStatus = TestStatus.Running
                         scope.launch {
                             val start = System.currentTimeMillis()
@@ -274,7 +274,7 @@ fun CallThinkScreen(
                                 runCatching {
                                     model.complete(
                                         system = "Reply with OK.",
-                                        messages = listOf(Message(Role.User, listOf(Part.Text("OK")), Author.Mika)),
+                                        messages = listOf(Message(Role.User, listOf(Part.Text("OK")), Author.MAX)),
                                         tools = emptyList(),
                                     )
                                 }
@@ -394,7 +394,7 @@ private fun ThinkModelPickerDialog(
         }
     }
 
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.call_think_pick_model)) },
         text = {
@@ -411,8 +411,8 @@ private fun ThinkModelPickerDialog(
                             if (providers.isEmpty()) R.string.call_think_no_providers
                             else R.string.call_think_no_matching_models,
                         ),
-                        style = MikaType.Body,
-                        color = MikaTheme.colors.ink3,
+                        style = MaxType.Body,
+                        color = MaxTheme.colors.ink3,
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
                 } else {

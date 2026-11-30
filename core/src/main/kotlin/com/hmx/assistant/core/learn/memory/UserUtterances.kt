@@ -3,25 +3,25 @@ package com.hmx.assistant.core.learn.memory
 import java.text.Normalizer
 
 /**
- * 用户本人在这次任务里说的话:开局、插话和追问的回答里他自己的话(带的屏幕、浏览器页的页面说明、引的 Mika 的回答和附件行不算,
- * 引的他自己说过的话算)、接管交回时的备注。
- * 记忆的 `quote` 必须是其中某句的子串(全半角统一、去首尾空白后比较)——屏幕、网页、工具结果里的字不算。
+ * What the user himself said in this task: his own words in the opening, interjection and follow-up answers (the accompanying screen, the page description of the browser page, the quoted MAX answers and attachment lines are not counted.
+ * The person who quoted it shall have his own word for it), and the remarks made when taking over and handing over.
+ * The memorized `quote` must be a substring of one of the sentences (all half-widths are unified, and the leading and trailing blanks are removed before comparison) - words on the screen, web pages, and tool results are not counted.
  */
 class UserUtterances {
     private val texts = mutableListOf<String>()
-    /** 唯一可跨轮引用的原话:上一轮用户明确确认了再上一轮助手的建议/提问。 */
+    /** The only original words that can be quoted across rounds: the user in the previous round explicitly confirmed the assistant’s suggestions/questions in the previous round. */
     private var previousConfirmation: String? = null
 
     @Synchronized fun add(text: String) {
         if (text.isNotBlank()) texts += text
     }
 
-    /** 本轮用户的话;自动提取也只用它,不把上一轮确认当成这轮又说了一遍。 */
+    /** For users in this round, only use it for automatic extraction, and do not regard the previous round of confirmation as saying it again in this round. */
     val all: List<String> @Synchronized get() = texts.toList()
 
     /**
-     * 登记仅有的跨轮例外。[confirmation] 是上一轮用户自己的话,[proposal] 是紧挨着它之前那轮助手的回答。
-     * 建议/提问与明确肯定都要由原文看出来;否定、纠错、普通陈述和更早轮次一律不登记。
+     * Register the only cross-wheel exception. [confirmation] is the user's own words in the previous round, and [proposal] is the answer of the assistant in the round immediately before it.
+     * Suggestions/questions and clear affirmations must be read from the original text; negations, corrections, general statements and earlier rounds will not be registered.
      */
     @Synchronized fun addPreviousConfirmation(confirmation: String, proposal: String, proposalStatus: String) {
         previousConfirmation = null
@@ -32,33 +32,33 @@ class UserUtterances {
         previousConfirmation = text
     }
 
-    /** 每次任务开始清空:上一个任务里说的话不算这次的,跨轮确认也必须按本次上文重新登记。 */
+    /** Each time the mission starts to be cleared: what was said in the previous mission does not count this time, and cross-round confirmation must be re-registered as above. */
     @Synchronized fun clear() {
         texts.clear()
         previousConfirmation = null
     }
 
     /**
-     * [content] 里的具体值在 [quote] 和用户本次说的话里都找不到的那些:模型转述时从屏幕上抄来的值。
-     * 具体值 = 引号内的内容、数字(中文数字、分隔开的数字先统一成一串阿拉伯数字)、3 个字母以上的英文/编号、
-     * 地址片段(地名标志字连同前两个字,如「张江路」「一品苑」;只取两个字,模型多补一个区名不至于误拒)。
-     * 标志字里单个字的那些(道、里、园、市、号…)也是很多普通词的结尾或开头:「知道」「公园」「城市」不是地址,
-     * 转述时换个说法带出它们不算补了具体值([ordinaryWord])。
-     * 比较前两边都去掉「用户(的)」「我(的)」,免得第三人称转述本身造成误拒。
+     * The specific values ​​in [content] cannot be found in [quote] or in what the user said this time: the values ​​copied from the screen when the model is paraphrasing.
+     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), English letters/numbers of more than 3 letters,
+     * Address fragment (the place name symbol plus the first two characters, such as "Zhangjiang Road" and "Yipinyuan"; only two characters are taken, so that the model will add an extra district name so that it will not be mistakenly rejected).
+     * The single characters in sign characters (road, li, garden, city, number...) are also the end or beginning of many common words: "know", "park", "city" are not addresses,
+     * Paraphrasing them to bring them out does not add up to the specific value ([ordinaryWord]).
+     * In the first two terms of comparison, remove "user(s)" and "I(s)" to avoid misrejection caused by the third-person narration itself.
      *
-     * 局限:没加引号的中文人名、无标志字的地名认不出来(「发给王小明」);这类靠提示词和结果卡片上用户过目。
+     * Limitations: Chinese names without quotation marks and place names without logo characters cannot be recognized ("Send to Wang Xiaoming"); this type of recognition depends on the user's review of the prompt words and result cards.
      */
     @Synchronized fun unsupportedSpecifics(content: String, quote: String): List<String> =
         unsupportedSpecifics(content, quote, texts)
 
     /**
-     * 改一条记忆时用:同 [unsupportedSpecifics],另外把 [known](那一条原来的内容和关键词)里有的也算数——
-     * 原样带过来的具体值不是新补的。「把那条改得简洁一点」时用户不会把里面的地址、数字再说一遍。
+     * When changing a memory, use: the same as [unsupportedSpecifics], in addition, the contents in [known](那一条原来的内容和关键词) also count——
+     * The specific values brought over as they are are not newly added. When "make that one more concise", the user will not say the address and numbers in it again.
      */
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
         unsupportedSpecifics(content, quote, texts + known)
 
-    /** memory_save 只有引文本身来自上一轮确认时才让那段话参与具体值核对;普通本轮写入保持原校验。 */
+    /** memory_save Only when the citation itself comes from the previous round of confirmation, the paragraph will be included in the specific value check; for ordinary writing in this round, the original check will be maintained. */
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
         val sources = if (matches(quote, texts)) texts else texts + listOfNotNull(previousConfirmation)
         return unsupportedSpecifics(content, quote, sources)
@@ -76,9 +76,9 @@ class UserUtterances {
     private fun comparable(s: String) = PERSON.replace(NumberText.collapse(s), "")
 
     /**
-     * [PLACE] 命中的这一段其实是个普通词,不是地址:以单个标志字结尾的常用词(「知道」「公园」「手机号」),
-     * 或者标志字其实是后面那个词的开头(「城市」里的「城」、「里面」里的「里」)。
-     * 名字正好以这些词结尾的地方(「朝阳公园」)因此认不出来;地址里通常还带着路名、门牌号,那些照查。
+     * [PLACE] The hit paragraph is actually a common word, not an address: common words ending with a single sign word ("know", "park", "mobile phone number"),
+     * Or the sign word is actually the beginning of the following word ("城" in "city", "里" in "内").
+     * Places whose names happen to end with these words ("Chaoyang Park") are therefore unrecognizable; the address usually also comes with the road name and house number, so check them out.
      */
     private fun ordinaryWord(text: String, m: MatchResult): Boolean {
         val v = m.value
@@ -88,16 +88,16 @@ class UserUtterances {
         return "${v[2]}$next" in ORDINARY_STARTS
     }
 
-    /** 不足 2 个字的引文不算数:一两个字在哪句话里都找得到。普通写入只认本轮。 */
+    /** Quotations of less than 2 words do not count: one or two words can be found in any sentence. Ordinary writing only recognizes this round. */
     @Synchronized fun contains(quote: String): Boolean = matches(quote, texts)
 
-    /** 改删记忆时用完整原话检查引文的上下文，例如引文前的否定。 */
+    /** When modifying or deleting the memory, check the context of the quotation with the complete original words, such as the negation before the quotation. */
     @Synchronized internal fun matchingCurrentMessages(quote: String): List<String> =
         matchingMessages(quote, texts).toList()
 
     /**
-     * 引文落在本轮哪句话里、压着其中哪几个分句(按句读切开):每句话一组;本轮没有哪句含着引文时为空。
-     * 「别记我的地址,记住我喜欢喝茶」里引「别记我的地址」只压着前半句——后半句的「记住」不能借给它。
+     * Which sentence in this round the quotation falls in, and which clauses are included in it (cut according to sentence reading): each sentence is in one group; it is empty when there is no sentence in this round that contains a quotation.
+     * The quote "Don't remember my address" in "Don't remember my address, remember I like to drink tea" only covers the first half of the sentence - the "remember" in the second half of the sentence cannot be lent to it.
      */
     @Synchronized internal fun quotedClauses(quote: String): List<List<String>> {
         val q = norm(quote)
@@ -120,7 +120,7 @@ class UserUtterances {
         return out
     }
 
-    /** memory_save 另认已登记的上一轮明确确认;助手建议本身永远不是可引用的用户原话。 */
+    /** memory_save Also recognizes the last round of explicit confirmations registered; assistant suggestions themselves are never quoteable user quotes. */
     @Synchronized fun containsMemoryQuote(quote: String): Boolean =
         matches(quote, texts + listOfNotNull(previousConfirmation))
 
@@ -136,7 +136,7 @@ class UserUtterances {
 
     private companion object {
         const val MIN_QUOTE = 2
-        // 句读(含日文逗号、阿拉伯文逗号和问号);英文句号只在后面是空白或结尾时算(3.5、example.com 里的点不算)
+        // Sentence reading (including Japanese commas, Arabic commas and question marks); English periods are only counted when followed by a blank or at the end (3.5, dots in example.com are not counted)
         val CLAUSE_END = Regex("[,،、。;；!！?？؟\\n]|\\.(?=\\s|$)")
         val CONFIRMATION = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好的?|好呀|好嘞|行|可以|对的?|是的?|没错|同意|就这样|就这么|ok(?:ay)?|yes|yeah|yep|sure|correct|exactly|agreed|sounds\s+good|go\s+ahead)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE)
         val NEGATION = Regex("""不|别|算了|取消|但是|不过|\b(?:no|not|don't|do\s+not|stop|cancel|wrong|but)\b""", RegexOption.IGNORE_CASE)
@@ -146,9 +146,9 @@ class UserUtterances {
         val LATIN = Regex("[A-Za-z][A-Za-z0-9._-]{2,}")
         val PLACE = Regex("\\p{IsHan}{2}(?:小区|大厦|广场|公寓|花园|单元|路|街|巷|弄|镇|村|号|楼|栋|室|区|县|市|省|园|苑|城|道|里|湾)")
         val PERSON = Regex("用户的|用户|我的|我")
-        // 以 [PLACE] 里单个标志字结尾、却不是地名的常用词。只收标志字明显属于这个词本身的:「大街」「家园」「大楼」「社区」
-        // 这类同时也是真地名后缀的(长安大街、幸福家园)不收,宁可偶尔多拒一次。「一路」「马路」「山区」也不收:
-        // 「科技一路」「二马路」「宝山区」都是真地名
+        // A common word that ends with a single sign character in [PLACE] but is not a place name. Only the signs whose words clearly belong to the word itself will be accepted: "street", "home", "building", "community"
+        // We will not accept those that also have real place name suffixes (Chang'an Avenue, Happy Home), and would rather reject them once in a while. "All the way", "road" and "mountain area" are also not accepted:
+        // "Technology 1st Road", "Erma Road" and "Baoshan District" are all real place names
         val ORDINARY_ENDINGS = setOf(
             "知道", "味道", "频道", "渠道", "通道", "地道", "报道", "难道", "道路", "思路", "套路", "出路", "销路",
             "这里", "那里", "哪里", "家里", "心里", "手里", "夜里", "屋里", "城里", "公里",
@@ -157,10 +157,10 @@ class UserUtterances {
             "地区", "市区", "郊区", "上楼", "下楼", "节省", "反省",
             "教室", "卧室", "浴室", "办公室", "会议室", "实验室", "休息室", "上街", "逛街", "乡村", "农村", "城镇", "乡镇",
         )
-        // 标志字打头的常用词:前面两个字加上它被 [PLACE] 当成了地名。「路上」「路口」「街上」「村里」这类跟在真地名后面的
-        // 方位说法不收(「人民路上的店」里的「人民路」是真的)。
-        // 省、市、区、县、镇、村打头的一个也不收:行政区划后面常直接跟着机构名,「南京市民政局」「朝阳区分局」
-        // 「广东省事业单位」「李家村民委员会」拆开看正好是「市民」「区分」「省事」「村民」,真地名会被当成普通词漏掉
+        // Common words starting with sign characters: the first two characters plus it are regarded as place names by [PLACE]. "On the road", "intersection", "street", "in the village", etc. that follow the real place name
+        // We do not accept directions (the "Renmin Road" in "The Shop on Renmin Road" is true).
+        // None of the names starting with province, city, district, county, town or village will be accepted: Administrative divisions are often followed directly by the agency name, "Nanjing Civil Affairs Bureau" and "Chaoyang District Bureau"
+        // "Guangdong Provincial Institutions" and "Lijia Village Committee" are separated into "citizens", "differentiated", "trouble-saving" and "villagers". The real place names will be missed as ordinary words.
         val ORDINARY_STARTS = setOf(
             "城市", "道理", "道歉", "道具", "道德", "里面", "里边", "里头",
             "号码", "号称", "号召", "楼梯", "室内", "室外", "栋梁",

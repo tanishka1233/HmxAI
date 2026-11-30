@@ -1,31 +1,31 @@
-# MCP 服务品牌 logo
+# MCP Service Brand logo
 
-日期：2026-11-22
+Date: 2026-11-22
 
-## 意图
+## intention
 
-MCP 服务目录 / 列表 / 管理页现在用通用分类图标（10 大类）和统一的 Link 图标，分不出具体是哪个服务。改成每个服务的真实品牌轮廓 + 官方品牌色，一眼认出。
+MCP The service directory/list/management page now uses general classification icons (10 categories) and unified Link icons, making it impossible to tell which service it is. Change to each service’s authentic brand outline + official brand colors for instant recognition.
 
-## 目标 / 非目标
+## target / non-target
 
-- 目标：有品牌的远程服务显示品牌轮廓 + 官方品牌色；无品牌的 stdio 包和自定义服务器沿用现有图标兜底。
-- 非目标：不追官方 press-kit；不在运行时联网拉图；不碰连接逻辑和秘密；不新增用户可见文案（无 12 语言翻译负担）。
+- Goal: Branded remote services display brand outline + official brand colors; unbranded stdio packages and custom servers use existing icons for cover.
+- Non-target: do not follow the official press-kit; do not pull the map online at runtime; do not touch the connection logic and secrets; do not add user-visible copy (no 12 language translation burden).
 
-## 约束
+## constraint
 
-- CLAUDE.md：品牌标归各自品牌，署名进 `licenses/THIRD_PARTY_NOTICES.md`；图标集来源不写进代码 / 文档 / 提交信息（只进 notices）。
-- 数据在本机：logo 打包进 assets，不在运行时拉取（断网可用、不泄露浏览记录）。
-- 现有 UI 图标槽是 `ImageVector`；项目无图片加载库，不引入。
+- CLAUDE.md: The brand mark belongs to the respective brand, and the signature is entered into `licenses/THIRD_PARTY_NOTICES.md`; the source of the icon set is not included in the code/documentation/submission information (only notices is entered).
+- The data is on the local machine: logo is packaged into assets and is not pulled during runtime (it can be used when disconnected from the Internet and does not leak browsing records).
+- The existing UI icon slot is `ImageVector`; the project does not have an image loading library and will not be introduced.
 
-## 方案（已选：A + 官方品牌色）
+## Scheme (selected: A + official brand color)
 
-- 来源：CC0 品牌图标集，钉死版本。`tools/mcp/build_logos.py` 一次性抓取，生成 `app/src/main/assets/mcp/mcp-logos.json`（`id → {d, color}`），与 `catalog.json` 分离（目录只管连接，logo 是展示层）。
-- 渲染：`McpLogos` 用 Compose `PathParser` 把 path 转 `ImageVector` 并缓存；列表行的图标槽仍是 `ImageVector`，改动收敛在调用处。
-- 颜色 / 深色模式：官方品牌色原样用。深色品牌（GitHub 黑、Slack 紫、Notion 黑等）在深色模式下会看不见，所以 logo 放在**固定浅色 tile**（两种模式下都浅色）上，品牌色作前景——即各 App「已连接账号」页的通用做法。
-- 兜底规则：自定义服务器（无 `presetId`）→ Link；无品牌的 stdio 包 → 分类图标。
+- Source: CC0 Brand icon set, nailed version. `tools/mcp/build_logos.py` is captured in one go, generating `app/src/main/assets/mcp/mcp-logos.json` (`id → {d, color}`), separated from `catalog.json` (the directory is only connected, logo is the display layer).
+- Rendering: `McpLogos` Use Compose `PathParser` to convert path to `ImageVector` and cache it; the icon slot of the list row is still `ImageVector`, and the changes are converged at the calling location.
+- Color/Dark Mode: Use official brand colors as is. Dark branding (GitHub black, Slack purple, Notion black, etc.) will not be visible in dark mode, so logo is placed on a fixed light color tile** (light color in both modes), with the brand color as the foreground - a common practice for all App "Connected Account" pages.
+- Bottom line: custom server (no `presetId`) → Link; unbranded stdio package → category icon.
 
-## 留给实现者
+## left to implementers
 
 - 212 个 `presetId → 品牌 slug` 的策展映射表（多数直映，少数要手配，约 22 个 stdio 无 slug）。
-- PathParser → ImageVector 的构建细节、缓存、浅色 tile 的 token。
-- 测试：`mcp-logos.json` 解析、slug 覆盖率、fallback 路径。
+- PathParser → ImageVector for build details, cache, light color tile for token.
+- Tests: `mcp-logos.json` parsing, slug coverage, fallback paths.

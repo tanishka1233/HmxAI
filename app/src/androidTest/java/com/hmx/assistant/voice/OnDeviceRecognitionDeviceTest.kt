@@ -21,21 +21,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:用真的 sherpa-onnx 和 SenseVoice 语音包识别一段自带的 3 秒多英文录音(`assets/ondevice/en-weather.wav`,
- * macOS `say` 合成的 "Hello, the weather is really nice today. Let's go for a walk.",16 kHz 单声道 16 位),
- * 记下加载和识别用时(logcat 标签 `OnDeviceSttTest`)。
+ * Real machine: Use real sherpa-onnx and SenseVoice voice packets to recognize a built-in English recording of more than 3 seconds (`assets/ondevice/en-weather.wav`,
+ * macOS `say` Synthesized "Hello, the weather is really nice today. Let's go for a walk.",16 kHz mono 16-bit),
+ * Note the loading and recognition times (logcat tag `OnDeviceSttTest`).
  *
- * 语音包不随测试安装,没装时跳过(assumeTrue)。装法:在 App 的语音包界面下载 SenseVoice Small,
- * 或者手动放进调试包的安装目录 `files/voice-models/sensevoice-small-int8/<清单里的版本>/`(由 [VoicePackStore] 定),
- * 文件名、大小都要和 catalog.json 一致,许可证文件 `LICENSE` 也要在,否则 [VoicePackStore.installed] 不认
- * (`-PdevInstall` 构建时包名是 `com.hmx.assistant.dev`):
+ * The voice package is not installed with the test and will be skipped if not installed (assumeTrue). Installation method: Download SenseVoice Small in the voice package interface of App,
+ * Or manually put it into the installation directory of the debugging package `files/voice-models/sensevoice-small-int8/<清单里的版本>/` (determined by [VoicePackStore]),
+ * The file name and size must be consistent with catalog.json, and the license file `LICENSE` must also be there, otherwise [VoicePackStore.installed] will not recognize it.
+ * (`-PdevInstall` The package name when building is `com.hmx.assistant.dev`):
  * ```
  * adb push model.int8.onnx tokens.txt LICENSE /data/local/tmp/sv/
  * adb shell run-as com.hmx.assistant mkdir -p files/voice-models/sensevoice-small-int8/1
  * adb shell run-as com.hmx.assistant cp /data/local/tmp/sv/model.int8.onnx /data/local/tmp/sv/tokens.txt \
  *     /data/local/tmp/sv/LICENSE files/voice-models/sensevoice-small-int8/1/
  * ```
- * 非 arm64 设备也跳过(这个后端只带 arm64-v8a 的库)。
+ * Non-arm64 devices are also skipped (this backend only carries the arm64-v8a library).
  */
 @RunWith(AndroidJUnit4::class)
 class OnDeviceRecognitionDeviceTest {

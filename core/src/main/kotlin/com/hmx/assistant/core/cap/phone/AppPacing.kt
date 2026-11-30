@@ -5,52 +5,52 @@ import kotlin.random.Random
 import com.hmx.assistant.core.screen.uistate.IdleScroll
 
 /**
- * 在 App 里一步一步操作的节奏(纯逻辑,不碰时钟和界面):人点完一下总要看一眼才点下一下,到了新的一屏还要先看一会儿。
- * 每做完一个改动屏幕的动作([noteAction])按它有没有换到新的一屏定下离下一个动作至少隔多久;下一个动作之前问 [waitBefore]:
- * 还没隔够就补足余下的时间。
+ * The rhythm of the step-by-step operation in App (pure logic, without touching the clock and interface): After clicking, people always have to take a look before clicking the next one, and they have to look at the new screen for a while.
+ * After each action of changing the screen ([noteAction], press it to see if it changes to a new screen. Determine how long it will take before the next action. Before the next action, ask [waitBefore]:
+ * If the interval is not enough, make up the remaining time.
  *
- * - 同一屏上接着做(打字、拨开关、只变了一两个元素):停 [Limits.sameScreenMs] 里随机取的一段;
- * - 换到了新的一屏(界面大变、换了 App):停 [Limits.newScreenMs] 里的一段,另按这一屏上的字数加一段读的时间
- *   ([Limits.readMsPerChar],至多 [Limits.maxReadMs]);
- * - 偶尔([Limits.pauseChance])多停一会儿([Limits.pauseMs]);一次停留不超过 [Limits.maxDwellMs];
- * - 停留从上一个动作做完算起,模型想、读屏花掉的时间都算在内,只补不够的部分。
- * - 这个 App 的实际节奏是 [AppTempo.CAREFUL](设置里像人、按应用覆盖、App 知识说它限制浏览快慢)时按 [careful] 的范围停(更久);
- *   [AppTempo.FAST] 的 App 里做完的动作不记停留,还把之前记下的清掉:里面不等,出去也不补旧的停留。
- * - 限制浏览快慢的 App([capped] 为真)换到新的一屏的次数照样记;给了 [screenCap] 时一个任务里换屏至多这么多次,到了之后 [capReached] 为真,
- *   调用方不再换屏;用户答过话([userAnswered])后重新计数;本任务在这个 App 里做成过对外动作([outwardDone],发送、提交一类)
- *   之后不再设上限。默认不设上限([screenCap] 为 null):硬停下来问人会让读、汇总一类的任务和没人在旁边的任务做不完,
- *   被拦的风险靠更久的停留去压。和网页一页一页看的节奏([com.hmx.assistant.core.cap.web.PagePacing])是同一套说法。
+ * - Continue doing things on the same screen (typing, flipping switches, only changing one or two elements): stop a random paragraph in [Limits.sameScreenMs];
+ * - Switched to a new screen (big change in the interface, changed to App): Stop a paragraph in [Limits.newScreenMs], and press the number of words on this screen to add a period of reading time
+ * ([Limits.readMsPerChar], at most [Limits.maxReadMs]);
+ * - Occasionally ([Limits.pauseChance]) stop for a while ([Limits.pauseMs]); do not stay more than [Limits.maxDwellMs] at a time;
+ * - The pause is calculated from the completion of the previous action, including the time spent on model thinking and screen reading, and only the insufficient part is made up.
+ * - When the actual rhythm of this App is [AppTempo.CAREFUL](设置里像人、按应用覆盖、App 知识说它限制浏览快慢), press the range of [careful] to stop (longer);
+ * The actions completed in [AppTempo.FAST] in App will not be recorded as stops, and the previously recorded actions will be cleared: there will be no waiting inside, and the old stops will not be made up when going out.
+ * - When App ([capped] that limits browsing speed is true, the number of times to switch to a new screen is still recorded; when [screenCap] is given, the maximum number of screen changes in a task is so many times, after that [capReached] is true,
+ * The caller will no longer change the screen; the count will be restarted after the user has answered the question ([userAnswered]); this task has performed external actions ([outwardDone], send and submit in this App
+ * There will be no upper limit thereafter. There is no upper limit by default ([screenCap] is null): Hardly stopping to ask someone will make tasks such as reading and summarizing and tasks where no one is around can be completed.
+ * The risk of being stopped can be reduced by staying longer. This is the same statement as the rhythm of reading page after page of a web page ([com.hmx.assistant.core.cap.web.PagePacing]).
  *
- * [Off] 从不等待,也不设上限(「快」、测试、不需要节奏的调用方用它)。
+ * [Off] never waits and has no upper limit (use it for "fast", test, and callers that don't need rhythm).
  */
 class AppPacing(
     private val random: Random?,
     val limits: Limits = Limits(),
     val careful: Limits = Limits.CAREFUL,
-    /** 限制浏览快慢的 App 一个任务里(用户答话之间)最多换到多少次新的一屏;null 为不设上限(默认)。 */
+    /** App limits the browsing speed. The maximum number of times the user can switch to a new screen in a task (between answering); null has no upper limit (default). */
     val screenCap: Int? = null,
 ) {
-    /** 时长单位毫秒。 */
+    /** The duration unit is milliseconds. */
     data class Limits(
-        /** 同一屏上接着做时的停留范围。 */
+        /** The staying range when continuing to work on the same screen. */
         val sameScreenMs: LongRange = 500L..1_200L,
-        /** 换到新的一屏之后的停留范围(不含读的时间)。 */
+        /** The stay range after switching to a new screen (excluding reading time). */
         val newScreenMs: LongRange = 900L..2_000L,
-        /** 新的一屏上每个字加多少读的时间;0 为不加。 */
+        /** How much reading time is added to each word on the new screen; 0 means no addition. */
         val readMsPerChar: Long = 0L,
-        /** 读的时间的上限。 */
+        /** The upper limit of the reading time. */
         val maxReadMs: Long = 0L,
-        /** 多停一会儿的机会。 */
+        /** A chance to stop a little longer. */
         val pauseChance: Double = 0.05,
-        /** 多停一会儿时另加的范围。 */
+        /** Additional range when stopping for a while. */
         val pauseMs: LongRange = 600L..1_500L,
-        /** 一次停留的上限。 */
+        /** Maximum limit for one stay. */
         val maxDwellMs: Long = 3_500L,
-        /** 新的一屏上停得够久时,停留里可以轻轻滚几下(见 [com.hmx.assistant.core.screen.uistate.IdleScroll])。 */
+        /** When you stay on the new screen for long enough, you can scroll a few times while staying (see [com.hmx.assistant.core.screen.uistate.IdleScroll]). */
         val idleScroll: Boolean = false,
     ) {
         companion object {
-            /** 限制浏览快慢的 App(和「像人」时所有 App):停得更久,按字数读,停留里轻轻滚几下。 */
+            /** App that limits browsing speed (all App for "Like a Man"): pause longer, read by the number of words, and scroll a few times while staying. */
             val CAREFUL = Limits(
                 sameScreenMs = 900L..2_200L, newScreenMs = 2_500L..5_000L, readMsPerChar = 15L, maxReadMs = 8_000L,
                 pauseChance = 0.1, pauseMs = 2_000L..5_000L, maxDwellMs = 15_000L, idleScroll = true,
@@ -62,24 +62,24 @@ class AppPacing(
 
     private var last: Last? = null
 
-    /** 本任务里(上次用户答话以来)各个限制浏览快慢的 App 换到过几次新的一屏。 */
+    /** In this task (since the last time the user answered), App, which limits the browsing speed, has been changed to a new screen several times. */
     private val screens = HashMap<String, Int>()
 
-    /** 本任务里做过对外动作的 App:屏数上限对它们不再算;用户答话也不清。 */
+    /** App: who have performed external actions in this task will no longer count towards the maximum number of screens; the user's responses will also be unclear. */
     private val outward = HashSet<String>()
 
-    /** 有节奏(不是 [Off])。 */
+    /** Rhythmic (not [Off]). */
     val paced: Boolean get() = random != null
 
     /**
-     * 在 [app](包名;不知道为 null)里做完了一个改动屏幕的动作:[newScreen] 是换到了新的一屏,
-     * [counts] 时这一屏算进限制浏览快慢的 App 的屏数(往下滚读同一页余下的内容不算)。
-     * [tempo] 是这个 App 的实际节奏([AppTempo.FAST] 的不记停留),[capped] 说它是否限制浏览快慢(计屏数、受上限)。
+     * Completed an action to change the screen in [app](包名;不知道为 null): [newScreen] is to switch to a new screen,
+     * [counts] When this screen counts, it counts toward the number of App that limits browsing speed (scrolling down to read the rest of the same page does not count).
+     * [tempo] is the actual rhythm of this App ([AppTempo.FAST] does not remember to stay), [capped] tells whether it limits the browsing speed (counting screens, subject to upper limit).
      */
     @Synchronized
     fun noteAction(app: String?, nowMs: Long, newScreen: Boolean, tempo: AppTempo = AppTempo.NORMAL, counts: Boolean = newScreen, capped: Boolean = false) {
         val r = random ?: return
-        // 「快」的 App 里做完的动作把之前记下的停留清掉:里面不等,出去也不补旧的停留
+        // "Quick" action completed in App clears the previously recorded stops: it does not wait inside, and it does not make up for the old stops when going out.
         if (tempo == AppTempo.FAST) {
             last = null
             return
@@ -92,8 +92,8 @@ class AppPacing(
     }
 
     /**
-     * 下一个动作之前还要等多久:上一个动作之后还没停够时是余下的时间,否则 0。
-     * [textChars] 是此刻这一屏上的字数:上一个动作换到了新的一屏时按它加读的时间。[Off] 恒为 0。
+     * How long to wait before the next action: the remaining time if the last action has not stopped enough, otherwise 0.
+     * [textChars] is the number of words on this screen at this moment: when the previous action changes to a new screen, press it to add the reading time. [Off] is always 0.
      */
     @Synchronized
     fun waitBefore(nowMs: Long, textChars: Int = 0): Long {
@@ -103,36 +103,36 @@ class AppPacing(
         return (dwell - (nowMs - l.atMs)).coerceIn(0, l.limits.maxDwellMs)
     }
 
-    /** 这次停留里可以轻轻滚几下:上一个动作换到了新的一屏,且按的范围允许。 */
+    /** You can scroll a few times during this stay: the previous action has changed to a new screen, and the pressing range allows. */
     @Synchronized
     fun idleAllowed(): Boolean = last?.let { it.newScreen && it.limits.idleScroll } == true
 
-    /** 本任务里(上次用户答话以来)[app] 换到过几次新的一屏。 */
+    /** In this task (since the last time the user answered) [app] has changed to a new screen several times. */
     @Synchronized
     fun screensIn(app: String): Int = screens[app] ?: 0
 
-    /** [app] 换到新的一屏的次数已到上限([capped] 的 App 才查):再换屏之前要先停下(用户答应了再看)。普通 App、做过对外动作的 App、[Off] 恒为 false。 */
+    /** [app] The number of times to switch to a new screen has reached the upper limit (check only after [capped]'s App): Stop before changing the screen again (check again after the user agrees). Ordinary App, App that have taken external actions, [Off] are always false. */
     @Synchronized
     fun capReached(app: String?, capped: Boolean): Boolean =
         random != null && app != null && capped && app !in outward && screenCap != null && screensIn(app) >= screenCap
 
-    /** 本任务在 [app] 里做了一次对外动作(发送、提交):这个 App 余下的时间里不再设屏数上限。 */
+    /** This task performed an external action (send, submit) in [app]: This App will no longer have an upper limit on the number of screens for the remaining time. */
     @Synchronized
     fun outwardDone(app: String) {
         if (random != null) outward += app
     }
 
-    /** 用户答过话(回答了追问、交回了接管):各 App 的屏数重新算。 */
+    /** The user answered the question (answered the question and handed over the takeover): The number of screens for each App is recalculated. */
     @Synchronized
     fun userAnswered() = screens.clear()
 
     private fun limitsFor(tempo: AppTempo) = if (tempo == AppTempo.CAREFUL) careful else limits
 
     companion object {
-        /** 从不等待。 */
+        /** Never wait. */
         val Off = AppPacing(null)
 
-        /** 像人在 App 里一步一步操作的节奏;[random] 可换成固定种子(测试)。 */
+        /** Like the rhythm of a person operating step by step in App; [random] can be replaced with a fixed seed (test). */
         fun human(random: Random = Random.Default, limits: Limits = Limits(), careful: Limits = Limits.CAREFUL) =
             AppPacing(random, limits, careful)
     }

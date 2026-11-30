@@ -14,8 +14,8 @@ import com.hmx.assistant.voice.model.VoiceModelError
 import java.io.File
 
 /**
- * 内置 Android 系统 TTS:一次合成一个完整 WAV,非流式,能力声明不交给云端或第二套播放路径。
- * 用哪个引擎看绑定里的 [com.hmx.assistant.voice.model.TtsBinding.engine](空 = 手机默认引擎)。
+ * The built-in Android system TTS: synthesizes a complete WAV at a time, non-streaming, and the capability statement is not handed over to the cloud or a second set of playback paths.
+ * Which engine to use to see [com.hmx.assistant.voice.model.TtsBinding.engine](空 = 手机默认引擎) in the binding.
  */
 class AndroidSystemTtsAdapter(
     private val engineFactory: (context: Context, enginePackage: String?) -> SystemTtsEngine =

@@ -12,7 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
-/** 用真实的 Activity 方向请求重现横屏游戏;不依赖任何第三方应用。 */
+/** Reproduce landscape gameplay with true Activity orientation requests; no dependencies on any third-party apps. */
 public class RotationTestActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);

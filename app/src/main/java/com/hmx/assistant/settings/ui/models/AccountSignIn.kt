@@ -37,23 +37,23 @@ import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.ui.openInBrowser
 
-/** 「添加模型」里「用账号登录」那一组的三家。ChatGPT 的登录另有一套,xAI、OpenRouter 对应 [AccountProvider]。 */
+/** The three companies in the "Log in with account" group in "Add Model". There is another set of logins for ChatGPT, xAI and OpenRouter correspond to [AccountProvider]. */
 enum class SignInKind(val account: AccountProvider?, val label: String, val tag: String) {
     ChatGpt(null, "ChatGPT", "chatgpt"),
     Xai(AccountProvider.Xai, "xAI / Grok", "xai"),
     OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter");
 
-    /** 「改用 API Key」时选的预设;ChatGPT 没有这一项。 */
+    /** The default selected when using "Use API Key instead"; ChatGPT does not have this option. */
     val keyPreset: String? get() = when (this) {
         ChatGpt -> null
         Xai -> "xAI"
@@ -65,7 +65,7 @@ enum class SignInKind(val account: AccountProvider?, val label: String, val tag:
     }
 }
 
-/** 这一家在账号登录里的样子:已登录的服务商 id(没有或已退出为 null)、正在登录、失败的原因。 */
+/** What this company looks like in the account login: Logged-in service provider id (none or logged out as null), logging in, reason for failure. */
 internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean, String?> = when (kind) {
     SignInKind.ChatGpt -> Triple(
         providers.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }?.id?.takeIf { chatGptAccount?.signedIn == true },
@@ -84,8 +84,8 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
 }
 
 /**
- * 「用账号登录 · 不用填 Key」:ChatGPT、xAI / Grok、OpenRouter 各一行。已登录的写「已登录」,点进服务商详情;
- * 没登录的点开说明面板([onOpen]),在面板里才开始登录。正在登录的写「登录中…」,点开看进度。
+ * "Log in with an account · No need to fill in Key": ChatGPT, xAI / Grok, OpenRouter, one line each. If you are logged in, write "logged in" and click on the service provider details;
+ * If you are not logged in, click on the description panel ([onOpen]) to start logging in. If you are logging in, write "Logging in..." and click to see the progress.
  */
 @Composable
 internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit) {
@@ -109,7 +109,7 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
     }
 }
 
-/** 登录面板的动作:开始、取消、改用 API Key(选好那家的预设、打开填 Key 的表单)、关掉。 */
+/** Login panel actions: start, cancel, switch to API Key (select that company's default, open the form filled in Key), close. */
 class SignInSheetActions(
     val start: (SignInKind) -> Unit = {},
     val cancel: (SignInKind) -> Unit = {},
@@ -118,24 +118,24 @@ class SignInSheetActions(
 )
 
 /**
- * 一家账号登录的面板。先说明会发生什么(和风险),点「继续登录」才开始;登录中:xAI 显示短码(复制并重新打开确认页)、
- * 别的写「在浏览器里完成」,都可以取消;失败在面板里说原因,可以再试。成功后由页面关掉面板、打开详情。
+ * An account login panel. First explain what will happen (and the risks), click "Continue to log in" to start; logging in: xAI displays the short code (copy and reopen the confirmation page),
+ * Otherwise, if you write "complete in browser", you can cancel it; if it fails, the reason will be stated in the panel, and you can try again. After success, close the panel and open the details from the page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SignInSheet(ui: ModelSetupUi, kind: SignInKind, actions: SignInSheetActions) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     ModalBottomSheet(
         onDismissRequest = actions.dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
         SignInSheetBody(ui, kind, actions)
     }
 }
 
-/** 面板里的内容(不带面板本身,便于测试)。 */
+/** The content in the panel (without the panel itself, convenient for testing). */
 @Composable
 internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignInSheetActions) {
     val (_, running, failure) = ui.signInState(kind)
@@ -143,7 +143,7 @@ internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignIn
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("signin-sheet-${kind.tag}")) {
         when {
             code != null -> DeviceCodeBody(ui.accountSignIn, code) { actions.cancel(kind) }
-            // 同一时刻只有一次登录:别家正在登录时这里不能开始
+            // There is only one login at the same time: you cannot start here while someone else is logging in.
             else -> IntroBody(kind, running, failure, busy = !running && (ui.chatGptSignIn == ListState.Running || ui.accountSignIn.running), actions)
         }
     }
@@ -151,65 +151,65 @@ internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignIn
 
 @Composable
 private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy: Boolean, actions: SignInSheetActions) {
-    val c = MikaTheme.colors
-    Text(ModelsCopy.signInTitle(kind), Modifier.fillMaxWidth(), style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center)
-    Text(ModelsCopy.signInBody(kind), Modifier.padding(top = 10.dp), style = MikaType.Caption, color = c.ink2)
+    val c = MaxTheme.colors
+    Text(ModelsCopy.signInTitle(kind), Modifier.fillMaxWidth(), style = MaxType.Title, color = c.ink, textAlign = TextAlign.Center)
+    Text(ModelsCopy.signInBody(kind), Modifier.padding(top = 10.dp), style = MaxType.Caption, color = c.ink2)
     ModelsCopy.signInRisk(kind)?.let { Note(it, c.warnSoft, c.warn, Modifier.testTag("signin-risk")) }
     ModelsCopy.signInInfo(kind)?.let { Note(it, c.fill, c.ink2) }
-    MikaButton(
+    MaxButton(
         ModelsCopy.signInStart(kind), { actions.start(kind) },
         Modifier.fillMaxWidth().padding(top = 16.dp).testTag("signin-start"), enabled = !running && !busy,
     )
-    if (busy) Text(ModelsCopy.SIGN_IN_BUSY, Modifier.padding(top = 10.dp).testTag("signin-busy"), style = MikaType.Caption, color = c.ink2)
+    if (busy) Text(ModelsCopy.SIGN_IN_BUSY, Modifier.padding(top = 10.dp).testTag("signin-busy"), style = MaxType.Caption, color = c.ink2)
     if (running) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(ModelsCopy.signInWaiting(kind), Modifier.weight(1f), style = MikaType.Caption, color = c.ink2)
+            Text(ModelsCopy.signInWaiting(kind), Modifier.weight(1f), style = MaxType.Caption, color = c.ink2)
             Text(
                 ModelSetupCopy.CANCEL,
                 Modifier.clickable { actions.cancel(kind) }.padding(start = 12.dp, top = 4.dp, bottom = 4.dp).testTag("signin-cancel"),
-                style = MikaType.Caption, color = c.accent,
+                style = MaxType.Caption, color = c.accent,
             )
         }
     }
     failure?.let {
-        Text(it, Modifier.padding(top = 10.dp).testTag("signin-failed"), style = MikaType.Caption, color = c.bad)
+        Text(it, Modifier.padding(top = 10.dp).testTag("signin-failed"), style = MaxType.Caption, color = c.bad)
     }
     if (kind.keyPreset != null && !running) {
-        MikaButton(
+        MaxButton(
             ModelsCopy.SIGN_IN_USE_KEY, { actions.useApiKey(kind) },
             Modifier.fillMaxWidth().padding(top = 4.dp).testTag("signin-use-key"), kind = ButtonKind.Text, size = ButtonSize.Medium,
         )
     }
 }
 
-/** xAI 设备码:和浏览器确认页上一样的短码、有效期;复制并重新打开确认页;等待中可以取消。 */
+/** xAI Device code: the same short code and validity period as on the browser confirmation page; copy and reopen the confirmation page; you can cancel while waiting. */
 @Composable
 private fun DeviceCodeBody(s: AccountSignInUi, code: String, cancel: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
-    Text(ModelsCopy.XAI_CODE_TITLE, Modifier.fillMaxWidth(), style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center)
+    Text(ModelsCopy.XAI_CODE_TITLE, Modifier.fillMaxWidth(), style = MaxType.Title, color = c.ink, textAlign = TextAlign.Center)
     Text(
         ModelsCopy.XAI_CODE_BODY, Modifier.fillMaxWidth().padding(top = 10.dp),
-        style = MikaType.Caption, color = c.ink2, textAlign = TextAlign.Center,
+        style = MaxType.Caption, color = c.ink2, textAlign = TextAlign.Center,
     )
     Text(
         code, Modifier.fillMaxWidth().padding(top = 16.dp).testTag("signin-code"),
-        fontFamily = FontFamily.Monospace, style = MikaType.Display, letterSpacing = 4.sp,
+        fontFamily = FontFamily.Monospace, style = MaxType.Display, letterSpacing = 4.sp,
         fontWeight = FontWeight.SemiBold, color = c.ink, textAlign = TextAlign.Center,
     )
     if (s.expiresAtMs > 0) {
         val minutes = ((s.expiresAtMs - System.currentTimeMillis()) / 60_000).coerceAtLeast(1)
-        Text(ModelsCopy.codeValid(minutes.toInt()), Modifier.fillMaxWidth().padding(top = 4.dp), style = MikaType.Hint, color = c.ink3, textAlign = TextAlign.Center)
+        Text(ModelsCopy.codeValid(minutes.toInt()), Modifier.fillMaxWidth().padding(top = 4.dp), style = MaxType.Hint, color = c.ink3, textAlign = TextAlign.Center)
     }
-    MikaButton(
+    MaxButton(
         ModelsCopy.XAI_CODE_COPY_REOPEN, { copyAndReopen(context, code, s.openUrl) },
         Modifier.fillMaxWidth().padding(top = 16.dp).testTag("signin-copy-reopen"), kind = ButtonKind.Tonal,
     )
     Text(
         ModelsCopy.XAI_CODE_WAITING, Modifier.fillMaxWidth().padding(top = 14.dp),
-        style = MikaType.Caption, color = c.ink2, textAlign = TextAlign.Center,
+        style = MaxType.Caption, color = c.ink2, textAlign = TextAlign.Center,
     )
-    MikaButton(
+    MaxButton(
         ModelSetupCopy.CANCEL, cancel, Modifier.fillMaxWidth().padding(top = 4.dp).testTag("signin-cancel"),
         kind = ButtonKind.Text, size = ButtonSize.Medium,
     )
@@ -218,8 +218,8 @@ private fun DeviceCodeBody(s: AccountSignInUi, code: String, cancel: () -> Unit)
 @Composable
 private fun Note(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
     Text(
-        text, modifier.fillMaxWidth().padding(top = 12.dp).background(bg, MikaShapes.Chip).padding(horizontal = 12.dp, vertical = 10.dp),
-        style = MikaType.Hint, color = fg,
+        text, modifier.fillMaxWidth().padding(top = 12.dp).background(bg, MaxShapes.Chip).padding(horizontal = 12.dp, vertical = 10.dp),
+        style = MaxType.Hint, color = fg,
     )
 }
 

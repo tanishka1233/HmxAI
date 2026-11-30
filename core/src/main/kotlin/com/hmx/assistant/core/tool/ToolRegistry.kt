@@ -4,8 +4,8 @@ import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.prompt.Prompts
 
 /**
- * 本任务的工具:[all] 是各能力与核心可能提供的全部工具(按发给模型的顺序),本任务能调用的按配置筛过。
- * 每次调用按名字找到工具再执行,分发器不认识具体工具。[groupOf] 给出工具所属的组(见 [ToolGroups];一直都在为 null)。
+ * The tools for this task: [all] are all the tools that may be provided by each capability and core (in the order sent to the model). The tools that can be called by this task are filtered by configuration.
+ * Every time it is called, the tool is found by name and then executed. The distributor does not know the specific tool. [groupOf] gives the group to which the tool belongs (see [ToolGroups]; always null).
  */
 internal class ToolRegistry(
     private val ctx: ToolContext,
@@ -25,14 +25,14 @@ internal class ToolRegistry(
         if (dynamic(tool)) tool.takeIf { it.available(ctx) } else tools[name]
     }
 
-    /** 按名字查工具的声明(风险、判定目标……),本任务没提供的也查得到;不认识的为 null。 */
+    /** Search the tool's statement (risk, determination target...) by name. You can also find the statements not provided in this task; the ones you don't recognize are null. */
     fun declared(name: String): AgentTool? = declared[name]
 
     private data class RegisteredSlot(val tool: AgentTool, val slot: ToolGroups.Slot)
 
     /**
-     * 普通工具第一次取目录时冻结定义;动态能力也冻结不可变的定义文本,但每次按当前端口过滤。
-     * 入口的短说明在 prompts/entries/<工具名>.md,参数和全文一样。
+     * Ordinary tools freeze definitions when fetching the directory for the first time; dynamic capabilities also freeze immutable definition text, but filter by the current port each time.
+     * The short description of the entry is in prompts/entries/<Tool name>.md, and the parameters are the same as the full text.
      */
     private val frozen: List<RegisteredSlot> by lazy {
         all.filter { dynamic(it) || tools.containsKey(it.name) }
@@ -51,23 +51,23 @@ internal class ToolRegistry(
         !dynamic(registered.tool) || registered.tool.available(ctx) && registered.tool.offered(ctx)
     }.map { it.slot }
 
-    /** 本任务此刻提供的全部工具(每组都展开、全文)。 */
+    /** All tools provided for this task at this time (each group is expanded, full text). */
     fun definitions(): List<ToolSpec> = currentSlots().map { it.full }
 
-    /** 此刻发给模型的工具:只展开 [expanded] 里的组(见 [ToolGroups.layout])。 */
+    /** Tools sent to the model at the moment: Expand only groups in [expanded] (see [ToolGroups.layout]). */
     fun layered(expanded: Set<String>, extra: Map<String, List<ToolSpec>>): List<ToolSpec> =
         ToolGroups.layout(currentSlots(), expanded, extra)
 
-    /** 组 [group] 里此刻有发给模型的入口工具。 */
+    /** Group [group] currently contains the entry tools issued to the model. */
     fun hasEntry(group: String): Boolean = currentSlots().any { it.group == group && it.entry != null }
 
-    /** 组 [group] 里此刻发给模型的工具名(按登记的顺序)。 */
+    /** Group [group] contains the tool names sent to the model at this time (in the order of registration). */
     fun members(group: String): List<String> = currentSlots().filter { it.group == group }.map { it.full.name }
 
-    /** 能放进 do_steps 的工具名(本任务没提供的也列),按登记的顺序。 */
+    /** Tool names that can be put into do_steps (those not provided in this task are also listed), in the order of registration. */
     fun batchable(): List<String> = declared.values.filter { it.batchable }.map { it.name }
 
-    /** 「未知工具」的说明里列出的名字:此刻可用的那些(不动屏幕的一组看运行环境就绪,不列)。 */
+    /** The names listed in the description of "Unknown Tools": those available at the moment (the group that does not move the screen to see if the operating environment is ready, is not listed). */
     fun listedNames(): List<String> = all.filter { tool ->
         !tool.offScreen && if (dynamic(tool)) tool.available(ctx) else tools.containsKey(tool.name)
     }.map { it.name }

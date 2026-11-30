@@ -17,7 +17,7 @@ class RemoteTaskRecordTest {
         for (s in states) assertEquals(s, RemoteTaskRecord.decode(RemoteTaskRecord.encode(s)).state)
     }
 
-    // 盘上的字自己定,不随枚举名;存下来的格式改了要改这里
+    // The words on the disk are determined by yourself and do not follow the enumeration name; if the saved format is changed, you need to change it here.
     @Test fun storedFormatIsIndependentOfDomainNames() {
         assertEquals("""{"type":"failed","reason":"x","kind":"step_limit"}""",
             RemoteTaskRecord.encode(TaskState.Failed("x", FailKind.StepLimit)))
@@ -26,19 +26,19 @@ class RemoteTaskRecordTest {
         assertEquals("""{"type":"cancelled"}""", RemoteTaskRecord.encode(TaskState.Cancelled))
     }
 
-    // 回答的证据账本不进远程收件
+    // The evidence ledger of the answer will not be received remotely.
     @Test fun sourcesAreNotStored() {
         val s = TaskState.Succeeded("a", sources = listOf(com.hmx.assistant.core.safety.verify.AnswerSource(1, "screen", null, null, 1)))
         assertEquals(s.copy(sources = emptyList()), RemoteTaskRecord.decode(RemoteTaskRecord.encode(s)).state)
     }
 
     @Test fun legacyAndUnknownValuesDecodeSafely() {
-        // 合入前直接序列化领域类型写下的样子:类别是枚举名
+        // Directly serialize the field type before merging and write it like this: the category is the enumeration name
         assertEquals(TaskState.Failed("stopped", FailKind.Interrupted),
             RemoteTaskRecord.decode("""{"type":"failed","reason":"stopped","kind":"Interrupted"}""").state)
         assertEquals(TaskState.Succeeded("a", verified = false, note = "n", unconfirmed = listOf("x")),
             RemoteTaskRecord.decode("""{"type":"done","answer":"a","verified":false,"note":"n","sources":[],"unconfirmed":["x"]}""").state)
-        // 更新的版本写的类别、多出来的字段
+        // Categories and extra fields written in the updated version
         assertEquals(TaskState.Failed("r", FailKind.Environment),
             RemoteTaskRecord.decode("""{"type":"failed","reason":"r","kind":"something_new","extra":1}""").state)
         for (bad in listOf("", "not json", "[]", "{}", """{"type":"paused"}""", """{"type":"done"}""", """{"type":"done","answer":3}"""))

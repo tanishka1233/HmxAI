@@ -18,14 +18,14 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.net.ssl.SSLException
 
-/** Android 上的 adb 身份与 TLS:钥匙用 Keystore 里的 AES 密钥包装后放在 App 私有目录;导出密钥走平台 TLS。 */
+/** The adb identity and TLS: key on Android are wrapped with the AES key in Keystore and placed in the App private directory; export the key through the platform TLS. */
 object AndroidAdb {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val WRAP_ALIAS = "mika_adb_key_wrap"
-    private const val TAG = "MikaAdbKey"
+    private const val TAG = "MaxAdbKey"
 
-    // 设备端导出时不带 context;TLS 1.3 里空 context 与不带 context 的结果相同(RFC 8446 §7.5)
-    // 平台导出接口要 Android 12;内置 shell 本身也只在 12 起启用
+    // When exporting on the device side without context;TLS 1.3, empty context will have the same result as without context (RFC 8446 §7.5
+    // The platform export interface requires Android 12; the built-in shell itself is only enabled in 12
     val exporter = KeyingMaterialExporter { socket, label, length ->
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) throw SSLException("keying material export needs Android 12")
         SSLSockets.exportKeyingMaterial(socket, label, ByteArray(0), length) ?: throw SSLException("keying material export failed")
@@ -33,23 +33,23 @@ object AndroidAdb {
 
     @Volatile private var source: AdbIdentitySource? = null
 
-    /** 本进程唯一的一份身份来源:配对和连接都从这里拿,拿到的是同一把钥匙。 */
+    /** The only source of identity in this process: pairing and connection are obtained from here, and the same key is obtained. */
     fun identities(context: Context): AdbIdentitySource = source ?: synchronized(this) {
         source ?: AdbIdentitySource(keyStore(context), { "hmx@${Build.MODEL}" }) { msg, e -> Log.w(TAG, msg, e) }.also { source = it }
     }
 
-    /** 连接用的身份;存着的钥匙读不出时抛 [com.hmx.assistant.core.device.adb.AdbKeyUnreadableException]。 */
+    /** The identity used for connection; [com.hmx.assistant.core.device.adb.AdbKeyUnreadableException] is thrown when the stored key cannot be read. */
     fun identity(context: Context): AdbIdentity = identities(context).forConnect()
 
-    /** 配对用的身份:存着的钥匙读不出时换一把新的(见 [AdbIdentitySource.forPairing])。 */
+    /** Identity for pairing: Replace with a new one if the stored key cannot be read (see [AdbIdentitySource.forPairing]). */
     fun pairingIdentity(context: Context): AdbIdentity = identities(context).forPairing()
 
     fun tls(identity: AdbIdentity) = AdbTls(identity, exporter)
 
-    /** 删除钥匙和本进程里的缓存(「解除配对」用);设备那边的授权记录要由用户在系统设置里撤销。 */
+    /** Delete the key and the cache in this process (for "unpairing"); the authorization record on the device must be revoked by the user in the system settings. */
     fun forget(context: Context) = identities(context).forget()
 
-    /** 钥匙文件 + 包装它的 Keystore 密钥:清掉时两样一起删。 */
+    /** Key file + the Keystore key that wraps it: both are deleted when cleared. */
     private fun keyStore(context: Context): AdbKeyStore {
         val file = WrappedKeyFile(File(context.applicationContext.noBackupFilesDir, "adb/adbkey.bin")) { wrappingKey() }
         return object : AdbKeyStore by file {

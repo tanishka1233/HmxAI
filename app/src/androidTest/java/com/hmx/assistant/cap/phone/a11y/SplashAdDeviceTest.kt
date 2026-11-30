@@ -14,8 +14,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:在 Mika 的屏上冷启动几个常带开屏广告的 App,打开之后跑 [SplashAdSkipper],看点没点掉、点完还在不在广告页。
- * 广告不是每次都出,所以只要求出了广告的那几个都点掉了。要测的 App 没装就跳过。
+ * Real machine: Cold-start several apps App that often have open-screen advertisements on the screen of MAX. After opening them, run [SplashAdSkipper]. The interesting points are not clicked, and they are still on the ad page after clicking.
+ * Advertisements are not published every time, so only those who have advertisements clicked on them. The App to be tested will be skipped if it is not installed.
  */
 @RunWith(AndroidJUnit4::class)
 class SplashAdDeviceTest {
@@ -46,7 +46,7 @@ class SplashAdDeviceTest {
             val t1 = System.currentTimeMillis()
             val taps = SplashAdSkipper.run(agent.screen, pkg) { println("SplashPoll $pkg $it") }.tapped
             val t2 = System.currentTimeMillis()
-            // 交出屏幕之后的后台监视,和打开工具里一样;盯完再看一秒,还停在带「跳过」的页面上就是没点掉
+            // The background monitoring after handing over the screen is the same as opening the tool; after staring for another second, it still stops on the page with "skip" but has not clicked it.
             val late = mutableListOf<String>()
             SplashAdSkipper.watch(this, agent.screen, pkg) { late += "$it at ${System.currentTimeMillis() - t1}" }.join()
             println("SplashWatch $pkg late=$late")
@@ -61,7 +61,7 @@ class SplashAdDeviceTest {
         assertTrue("still on a splash ad: $stuck", stuck.isEmpty())
     }
 
-    /** 对比:整个打开步骤(打开、跳广告、等稳再读一屏给模型)有跳过和没跳过各要多久,最后那屏是不是还在广告上。手动跑,不做断言。 */
+    /** Comparison: How long does the entire opening step (opening, skipping ads, waiting for stability, and then reading a screen to the model) take with and without skipping, and whether the final screen is still on the ads. Run manually without making assertions. */
     @Test fun launchTimeWithAndWithoutSkip() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("abRounds") != null)
         val rounds = InstrumentationRegistry.getArguments().getString("abRounds")!!.toInt()

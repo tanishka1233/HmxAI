@@ -8,12 +8,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
-/** 删掉一个项目会连带什么:有多少条对话、多少个运行中或排队中的任务、以及绑在这些对话上的定时任务数(定时计划保留)。 */
+/** What will be associated with deleting a project: how many conversations there are, how many running or queued tasks, and the number of scheduled tasks tied to these conversations (scheduled plans are retained). */
 data class ProjectDeleteImpact(val conversations: Int, val runningTasks: Int, val schedules: Int)
 
 /**
- * 删掉一个项目:停掉项目内所有对话在跑或排队的任务并等它们收尾,删除项目内对话历史和项目定义,
- * 然后删除项目共享工作区(`p-<projectId>`)并清理对应导入记录。定时计划保留。
+ * Delete a project: Stop all running or queued tasks in the project and wait for them to finish, delete the conversation history and project definitions in the project,
+ * Then delete the project shared workspace (`p-<projectId>`) and clean up the corresponding import records. Scheduled reservations.
  */
 class ProjectDeleter(
     private val projects: ProjectStore,
@@ -44,7 +44,7 @@ class ProjectDeleter(
             withTimeoutOrNull(stopWaitMs) { active.first { current -> current.none { it in memberSet } } }
         }
         val deletedIds = withContext(io) {
-            // 停完任务后重新收集一次成员(期间可能有新落盘的旁文件)，然后删记录与项目定义
+            // After stopping the task, collect the members again (there may be newly added side files during this period), and then delete the records and project definitions.
             val allMembers = (memberIds + memberConversationIds(projectId)).distinct()
             for (id in allMembers) {
                 forgetRemoteTasks(id)
@@ -58,9 +58,9 @@ class ProjectDeleter(
     }
 
     /**
-     * 项目里的对话:存下了首轮、旁文件指向这个项目的,加上任务在跑或排队、首轮还没存下的。
-     * 新对话发出首句时先写 `.project` 旁文件,首轮等任务收尾才写进对话文件,[ConversationStore.list] 里还没有它;
-     * 漏掉它,删项目时它的任务不停,收尾时又把对话写回来。
+     * Dialogue in the project: The first round has been saved and the side files point to this project, plus the tasks are running or queued and the first round has not been saved.
+     * When the first sentence of a new dialogue is issued, the `.project` side file is first written. It is not written into the dialogue file until the end of the first round of tasks. It is not yet in [ConversationStore.list];
+     * Miss it, keep it busy when deleting the project, and write back the dialogue when finishing.
      */
     fun memberConversationIds(projectId: String): List<String> =
         (conversations.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id } +

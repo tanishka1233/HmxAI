@@ -13,12 +13,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 加载好的本机识别模型都放这里:每个包(id + 版本)只加载一次,之后常驻;
- * 闲置 [idleMs] 或系统内存紧张([release])时释放,下次用到再加载。
+ * The loaded native recognition models are placed here: each package (id + version) is only loaded once and will be resident thereafter;
+ * Released when idle [idleMs] or system memory is tight ([release], and will be loaded again next time it is used.
  *
- * 加载在 [scope] 里跑,不跟着调用方:按下说话时 [prewarm] 开始加载,调用方取消或等超时,加载照样做完留着用。
- * 释放时正在识别的那次不会被拆掉原生对象,而是等它结束再关;那次照常拿到文字,之后再用这个句柄才报 [OnDeviceSttException]。
- * 识别本身也在 [scope] 里跑(见 [Held.transcribe]):原生解码取消不了,调用方的超时要能立刻返回。
+ * Loading runs in [scope] and does not follow the caller: when you press Talk, [prewarm] starts loading, and the caller cancels or waits for a timeout, and the loading is still completed and reserved for use.
+ * The original object that is being recognized during release will not be dismantled, but will be closed after it is finished; the text will be obtained as usual, and the handle will be reported [OnDeviceSttException] after that.
+ * The recognition itself also runs in [scope] (see [Held.transcribe]): native decoding cannot be canceled, and the caller's timeout must return immediately.
  */
 class OnDeviceEngines(
     private val backends: OnDeviceBackends,
@@ -27,28 +27,28 @@ class OnDeviceEngines(
     private val options: EngineOptions = EngineOptions.default(),
     private val loadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** 一个包的加载:[ready] 完成后就是可用的模型。 */
+    /** Loading of a package: [ready] After completion, the model is available. */
     private inner class Slot(val version: Int) {
         val ready = CompletableDeferred<Held>()
         @Volatile var held: Held? = null
-        /** 有人等这次加载等到了超时;之后再来的不再干等,直接报超时,直到它真加载完。 */
+        /** Someone waits for this loading until it times out; those who come again do not wait anymore and directly report a timeout until it is really loaded. */
         @Volatile var timedOut = false
     }
 
     private val lock = Any()
     private val slots = HashMap<String, Slot>()
 
-    /** 提前在后台加载(按下说话时调),不等结果;出错留到 [engine] 时再报。 */
+    /** Load in the background in advance (tune it when you press the button to speak) without waiting for the result; errors will be reported until [engine]. */
     fun prewarm(pack: InstalledVoicePack) {
         if (usable(pack)) slot(pack)
     }
 
-    /** 这个包加载好的模型;还没加载就加载,最多等 [OnDeviceTimeout.LOAD_TIMEOUT_MS]。 */
+    /** This package has loaded models; load them before they are loaded, and wait at most [OnDeviceTimeout.LOAD_TIMEOUT_MS]. */
     suspend fun engine(pack: InstalledVoicePack): OnDeviceSttEngine {
         if (!usable(pack)) throw OnDeviceSttException(OnDeviceSttException.Kind.Unsupported, "no backend for ${pack.entry.backend}/${pack.entry.family} on this device")
         val slot = slot(pack)
         val timeout = { OnDeviceSttException(OnDeviceSttException.Kind.Timeout, "loading ${pack.entry.id} took over ${OnDeviceTimeout.LOAD_TIMEOUT_MS} ms") }
-        // 卡住的加载还没做完:不再每次干等一整个上限;它晚些做完了照常用
+        // Stuck loading is not finished yet: no longer waits for a full limit each time; it will still be used when it is finished later
         if (slot.timedOut && !slot.ready.isCompleted) throw timeout()
         val held = withTimeoutOrNull(OnDeviceTimeout.LOAD_TIMEOUT_MS) { slot.ready.await() }
             ?: run {
@@ -59,13 +59,13 @@ class OnDeviceEngines(
         return held
     }
 
-    /** 释放所有模型(系统内存紧张时调)。 */
+    /** Release all models (when system memory is tight). */
     fun release() {
         val all = synchronized(lock) { slots.values.toList().also { slots.clear() } }
         all.forEach { retire(it, OnDeviceSttException.Kind.OutOfMemory) }
     }
 
-    /** 释放一个包(删除或换版本时调)。 */
+    /** Release a package (called when deleting or changing versions). */
     fun release(packId: String) {
         synchronized(lock) { slots.remove(packId) }?.let { retire(it, OnDeviceSttException.Kind.Missing) }
     }
@@ -73,7 +73,7 @@ class OnDeviceEngines(
     private fun usable(pack: InstalledVoicePack): Boolean =
         backends.find(pack.entry.backend)?.let { it.supports(pack.entry.family) && it.abiSupported() } == true
 
-    /** 当前版本的加载(在做或做完);没有就开始一个。旧版本先释放,不和新版本同时占内存。 */
+    /** The current version is loaded (in progress or finished); if not, start one. The old version is released first and does not occupy memory at the same time as the new version. */
     private fun slot(pack: InstalledVoicePack): Slot {
         var stale: Slot? = null
         var created = false
@@ -106,11 +106,11 @@ class OnDeviceEngines(
                 onSuccess = { engine ->
                     val held = Held(pack.entry.id, slot, engine)
                     slot.held = held
-                    // 加载途中被释放了:直接关掉,不留着
+                    // It was released during loading: turn it off directly without keeping it.
                     if (slot.ready.complete(held)) held.touch() else engine.close()
                 },
                 onFailure = { error ->
-                    // 失败的加载不留:下次用到重新试
+                    // Failed loading will not be retained: try again next time
                     synchronized(lock) { if (slots[pack.entry.id] === slot) slots.remove(pack.entry.id) }
                     slot.ready.completeExceptionally(error)
                 },
@@ -118,32 +118,32 @@ class OnDeviceEngines(
         }
     }
 
-    /** 还在加载的,等它加载完就关;已经加载好的,等正在进行的识别结束再关。 */
+    /** If it is still loading, wait until it is loaded and then close it; if it is already loaded, wait until the ongoing recognition is completed and then close it. */
     private fun retire(slot: Slot, kind: OnDeviceSttException.Kind) {
         if (slot.ready.completeExceptionally(OnDeviceSttException(kind, "voice pack released"))) return
         slot.held?.retire(kind)
     }
 
-    /** 闲置到时:没在识别就释放;正在识别的那次结束后会重新计时。 */
+    /** When idle: released when it is not being recognized; the timer will be restarted after the time it is being recognized. */
     private fun idle(held: Held) {
         synchronized(lock) {
             if (slots[held.packId] === held.slot && held.retireIfIdle()) slots.remove(held.packId)
         }
     }
 
-    /** 交给调用方的句柄:记着正在进行的识别,释放时等它们结束再关原生模型。 */
+    /** Handle handed to the caller: remember the ongoing recognition, wait for them to finish before closing the native model when releasing. */
     private inner class Held(val packId: String, val slot: Slot, private val inner: OnDeviceSttEngine) : OnDeviceSttEngine {
         private var inFlight = 0
-        /** 调用方已经不等、但原生解码还没结束的次数。 */
+        /** The number of times the caller has waited but native decoding has not yet completed. */
         private var abandoned = 0
         private var retired: OnDeviceSttException.Kind? = null
         private var idleJob: Job? = null
 
         /**
-         * 原生解码会一直占着线程(JNI 调用,取消不了),所以放在 [scope] 里单独跑,调用方只是等它:
-         * 调用方超时或取消就立刻返回,解码在后台跑完。[inFlight] 按解码真正结束算,
-         * 释放或闲置都等它结束才关原生模型。被丢下的解码还没结束时,新的识别直接报超时(换下一个),
-         * 不再排队等同一把锁,也不会一次次占住更多线程。
+         * Native decoding will always occupy the thread (JNI call, which cannot be canceled), so it is run separately in [scope], and the caller just waits for it:
+         * If the caller times out or cancels, it will return immediately, and the decoding will be completed in the background. [inFlight] According to the actual end of decoding,
+         * Release or idle wait until it ends before closing the native model. Before the decoding of the discarded one is completed, the new identification will directly report a timeout (replace with the next one).
+         * No more queuing is equivalent to a lock, nor will it occupy more threads again and again.
          */
         override suspend fun transcribe(pcm: ShortArray, language: String?): String {
             synchronized(this) {
@@ -168,17 +168,17 @@ class OnDeviceEngines(
                 }
                 throw e
             }.getOrThrow()
-            // 解码途中被释放(删除、换版本、内存紧张)也照常交出文字:原生对象等这次解码结束才关,
-            // 后端把解码和关闭排在一起,文字是有效的;只有之后再来的识别才报已释放
+            // Even if the text is released during decoding (deletion, version change, memory shortage), the text will be handed over as usual: the original object will not be closed until the decoding is completed.
+            // The backend arranges decoding and closing together, and the text is valid; only subsequent recognition will report it as released.
             return text
         }
 
-        /** 一次识别:调用方有没有丢下它;只在 synchronized(Held) 里读写。 */
+        /** One-time identification: whether the caller dropped it; only read and write in synchronized(Held). */
         private inner class Call {
             var gaveUp = false
         }
 
-        /** 真正的解码;错误都装进结果里,不让它从 [scope] 里往外抛。 */
+        /** Real decoding; errors are loaded into the result and are not thrown out from [scope]. */
         private suspend fun decode(pcm: ShortArray, language: String?): Result<String> = try {
             Result.success(inner.transcribe(pcm, language))
         } catch (e: CancellationException) {
@@ -188,11 +188,11 @@ class OnDeviceEngines(
         } catch (e: OutOfMemoryError) {
             Result.failure(OnDeviceSttException(OnDeviceSttException.Kind.OutOfMemory, "out of memory transcribing with $packId", e))
         } catch (e: Throwable) {
-            // 模型已经加载成功,解码出意外不是文件损坏:报 Failed,界面只说「请重试」,不让用户重新下载
+            // The model has been loaded successfully, but the decoding error indicates that the file is not damaged: Failed is reported. The interface only says "Please try again" and does not allow the user to download it again.
             Result.failure(OnDeviceSttException(OnDeviceSttException.Kind.Failed, "on-device model $packId failed to transcribe: ${e.message}", e))
         }
 
-        /** 一次解码真正结束(不管调用方还等不等):已释放且没有别的在跑就关原生模型,否则重新计闲置。 */
+        /** A decoding is actually completed (regardless of whether the caller is waiting): the native model has been released and there is nothing else running, otherwise it will be recalculated as idle. */
         private fun finished(call: Call) {
             val closeNow = synchronized(this) {
                 inFlight--
@@ -209,14 +209,14 @@ class OnDeviceEngines(
 
         fun touch() = synchronized(this) { if (retired == null && inFlight == 0) scheduleIdle() }
 
-        /** 没有正在进行的识别时释放并关掉,返回是否释放了;检查和释放是一步,不会撞上刚开始的识别。 */
+        /** Release and turn off when there is no ongoing recognition, and return whether it has been released; checking and releasing is a step and will not run into the initial recognition. */
         fun retireIfIdle(): Boolean {
             synchronized(this) {
                 if (retired != null || inFlight > 0) return false
                 retired = OnDeviceSttException.Kind.OutOfMemory
                 idleJob?.cancel()
             }
-            // 在 scope 里闲置到时调用,原生 close 出错不能往外抛
+            // Called when scope is idle, native close errors cannot be thrown out
             runCatching { inner.close() }
             return true
         }
@@ -228,13 +228,13 @@ class OnDeviceEngines(
                 idleJob?.cancel()
                 inFlight == 0
             }
-            // 可能在主线程上(onTrimMemory)调用,原生 close 出错不能往外抛
+            // May be called on the main thread (onTrimMemory), native close errors cannot be thrown out
             if (closeNow) runCatching { inner.close() }
         }
 
         /**
-         * 不做事:这是共用的模型,调用方 `engine(pack).use {}` 不该把它扔掉。
-         * 释放只经 [OnDeviceEngines.release]、`release(packId)` 和闲置计时。
+         * Doing nothing: This is a shared model and the caller `engine(pack).use {}` should not throw it away.
+         * Release is only done by [OnDeviceEngines.release], `release(packId)` and idle timers.
          */
         override fun close() = Unit
 
@@ -252,7 +252,7 @@ class OnDeviceEngines(
     companion object {
         const val IDLE_MS = 5 * 60_000L
 
-        /** App 里共用的一份;`MikaApp.onTrimMemory` 内存紧张时调 [release]。 */
+        /** A shared copy among App; `MaxApp.onTrimMemory` adjusts [release] when memory is tight. */
         val shared: OnDeviceEngines by lazy {
             OnDeviceEngines(OnDeviceBackends(), CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }

@@ -14,39 +14,39 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** 经已配对的无线调试连接,以 shell 身份跑一条命令,返回它的输出。连接断了就抛异常。 */
+/** With a paired wireless debugging connection, run a command as shell and return its output. An exception is thrown when the connection is broken. */
 fun interface ShellCommandRunner {
     suspend fun exec(command: String): String
 }
 
 /**
- * 手机操作的几项能力:默认打开(连接可用时 Mika 自己补上),都能在设置里关掉,解除配对时一并收回。
- * [RestoreAfterReboot] 和 [AutoWirelessDebugging] 用的是同一份修改系统设置的授权(都只用来打开无线调试),
- * 两项都关掉才收回。
+ * Several capabilities of mobile phone operation: turned on by default (MAX can be added by yourself when the connection is available), can be turned off in the settings, and taken back together when unpairing.
+ * [RestoreAfterReboot] and [AutoWirelessDebugging] use the same authorization to modify system settings (both are only used to enable wireless debugging),
+ * Take it back after both items are turned off.
  */
 enum class RecoveryCapability {
     Accessibility, BatteryWhitelist, RestoreAfterReboot,
-    /** 要重新启动内置助手、无线调试却关着时替用户打开(见 [WirelessDebuggingAutoOn])。 */
+    /** To re-enable the built-in assistant, turn wireless debugging on for the user if it is turned off (see [WirelessDebuggingAutoOn]). */
     AutoWirelessDebugging;
 
-    /** 要靠修改系统设置的授权。 */
+    /** It depends on the authorization to modify the system settings. */
     val writesSecureSettings: Boolean get() = this == RestoreAfterReboot || this == AutoWirelessDebugging
 }
 
 /**
- * 每项能力的两件事分开记:[applied] 是 Mika 已经替用户在系统里打开、此刻有效的;
- * [declined] 是用户亲手关掉的,之后不再自动打开。两边都没有的就是「没动过」,按默认打开。
+ * Two things for each ability are recorded separately: [applied] is MAX that has been opened in the system for the user and is valid at this moment;
+ * [declined] is turned off by the user and will no longer be turned on automatically afterwards. If there is nothing on both sides, it means "untouched" and is turned on by default.
  */
 data class RecoveryConsent(
     val applied: Set<RecoveryCapability> = emptySet(),
     val declined: Set<RecoveryCapability> = emptySet(),
 ) {
-    /** 用户要不要这一项:没亲手关掉就是要(开关显示的就是它)。 */
+    /** Does the user want this item? You just want it without turning it off personally (it is what the switch displays). */
     fun wants(c: RecoveryCapability): Boolean = c !in declined
 
     fun isApplied(c: RecoveryCapability): Boolean = c in applied
 
-    /** 用户要、却还没生效的几项:连接一可用就补上。 */
+    /** A few things that users want but haven't taken effect yet: add them as soon as the connection becomes available. */
     val pending: List<RecoveryCapability> get() = RecoveryCapability.entries.filter { wants(it) && !isApplied(it) }
 
     fun chose(c: RecoveryCapability, on: Boolean): RecoveryConsent = copy(declined = if (on) declined - c else declined + c)
@@ -61,20 +61,20 @@ interface RecoveryConsentStore {
 
 sealed interface PermissionResult {
     data object Done : PermissionResult
-    /** 手机操作还没设置好,没有能用的连接。 */
+    /** The mobile phone operation has not been set up yet and there is no working connection. */
     data object NoRunner : PermissionResult
     data class Failed(val detail: String) : PermissionResult
 }
 
-/** 这几项能力对应的 shell 命令(原版 pm / cmd deviceidle / settings 的写法)。 */
+/** The shell commands corresponding to these abilities (original pm / cmd deviceidle / settings are written in the original way. */
 object PermissionCommands {
     const val WRITE_SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
     const val READ_ACCESSIBILITY = "settings get secure enabled_accessibility_services"
     const val EXIT_MARK = "__mika_exit="
 
     fun accessibilityService(pkg: String): String {
-        // 包名(applicationId)可能带后缀(并存安装的版本),服务类却仍在 App 的命名空间里:包名是类名前缀时用简写,否则写完整类名
-        val service = "com.hmx.assistant.a11y.MikaAccessibilityService"
+        // The package name (applicationId) may have a suffix (version installed concurrently), but the service class is still in the namespace of App: use the abbreviation when the package name is a prefix of the class name, otherwise write the full class name
+        val service = "com.hmx.assistant.a11y.MaxAccessibilityService"
         return "$pkg/${if (service.startsWith("$pkg.")) service.removePrefix(pkg) else service}"
     }
     fun grantWriteSecureSettings(pkg: String) = "pm grant $pkg $WRITE_SECURE_SETTINGS"
@@ -82,21 +82,21 @@ object PermissionCommands {
     fun whitelistAdd(pkg: String) = "cmd deviceidle whitelist +$pkg"
     fun whitelistRemove(pkg: String) = "cmd deviceidle whitelist -$pkg"
 
-    /** 写回整张无障碍服务列表。空了就删掉这一项并关总开关,免得留下一个空字符串。 */
+    /** Write back the entire list of accessibility services. If it is empty, delete this item and turn off the main switch to avoid leaving an empty string. */
     fun writeAccessibility(list: String): List<String> =
         if (list.isEmpty()) listOf("settings delete secure enabled_accessibility_services", "settings put secure accessibility_enabled 0")
         else listOf("settings put secure enabled_accessibility_services ${quote(list)}", "settings put secure accessibility_enabled 1")
 
     fun quote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
-    /** exec 服务拿不到退出码:在输出末尾补一行标记。pm、cmd 失败时多半只在输出里写一句,不能只看有没有输出。 */
+    /** exec The service cannot get the exit code: add a line of markers at the end of the output. pm, cmd When it fails, most of the time you just write a sentence in the output, you can't just see whether there is output. */
     fun checked(command: String): String = "$command 2>&1; echo $EXIT_MARK\$?"
 
     fun exitCode(output: String): Int? =
         output.lineSequence().map { it.trim() }.lastOrNull { it.startsWith(EXIT_MARK) }?.removePrefix(EXIT_MARK)?.toIntOrNull()
 }
 
-/** `enabled_accessibility_services` 是冒号分隔的组件名;组件名有「包名/.类名」和「包名/完整类名」两种写法。 */
+/** `enabled_accessibility_services` is a colon-separated component name; component names can be written in two ways: "package name/.class name" and "package name/complete class name". */
 object AccessibilityList {
     fun entries(raw: String?): List<String> {
         val v = raw?.trim().orEmpty()
@@ -124,33 +124,33 @@ object AccessibilityList {
 }
 
 /**
- * 按用户的选择打开或收回这几项能力。都要靠已配对的连接(shell 身份)去改系统设置,[runner] 为 null 就是还没有能用的连接。
- * 用户的选择([RecoveryConsent.declined])和系统里是否生效([RecoveryConsent.applied])分开记:
- * 打开的选择没连接时也先记下,等 [applyPending] 补上;命令失败时两样都保持原样,界面如实显示。
- * 几个入口串着执行,自动补上和用户拨开关不会交错。
+ * These capabilities can be turned on or off at the user's option. You have to rely on the paired connection (shell identity) to change the system settings. If [runner] is null, it means there is no usable connection yet.
+ * The user's choice ([RecoveryConsent.declined] and whether it takes effect in the system ([RecoveryConsent.applied]) are recorded separately:
+ * If the open selection is not connected, write it down first and wait for [applyPending] to fill it in; when the command fails, both will remain the same and the interface will be displayed faithfully.
+ * Several entries are executed in series, and automatic filling and user-toggle switches will not overlap.
  */
 class RecoveryPermissions(
     private val runner: () -> ShellCommandRunner?,
     private val store: RecoveryConsentStore,
     private val packageName: String,
-    /** 用户暂停了 Mika(读持久化的暂停标记):暂停期间不自动打开任何一项,也不把无障碍加回去。 */
+    /** The user paused MAX (read persistent pause mark): no items will be automatically opened during the pause, and accessibility will not be added back. */
     private val paused: () -> Boolean = { false },
 ) {
     private val lock = Mutex()
     private val _autoFailed = MutableStateFlow<Set<RecoveryCapability>>(emptySet())
 
-    /** 自动补上时没成功的几项(不打扰用户,只在设置页那一项下面说一句);之后成功了就去掉。 */
+    /** Several items that were not successful when automatically added (do not disturb the user, just say one sentence under the item on the settings page); remove them after they are successful. */
     val autoFailed: StateFlow<Set<RecoveryCapability>> = _autoFailed.asStateFlow()
 
-    /** 用户拨开关:打开直接执行,不再确认;关掉马上收回,并记下「用户亲手关掉」。 */
+    /** The user flips the switch: turn it on and execute it directly without confirming; turn it off and take it back immediately, and write down "turn it off by the user". */
     suspend fun set(capability: RecoveryCapability, on: Boolean): PermissionResult = lock.withLock {
         val now = store.consent.value
         val shell = runner()
         if (shell == null) {
             return@withLock when {
-                // 先记下要,连接可用时自动补上;界面提示先完成设置
+                // Make a note of it first, and it will be automatically added when the connection is available; the interface prompts you to complete the settings first.
                 on -> PermissionResult.NoRunner.also { store.save(now.chose(capability, true)) }
-                // 没生效过,没有要收回的
+                // It has never taken effect and there is no need to withdraw it.
                 !now.isApplied(capability) -> PermissionResult.Done.also { store.save(now.chose(capability, false)) }
                 else -> PermissionResult.NoRunner
             }
@@ -164,8 +164,8 @@ class RecoveryPermissions(
     }
 
     /**
-     * 连接刚可用时调:把用户没关掉、也还没生效的几项打开。不弹任何东西;失败的记进 [autoFailed],
-     * 下次连接可用时再试。没有连接就什么都不做。
+     * Adjust when the connection is just available: open several items that the user has not turned off and have not yet taken effect. Play nothing; failure is scored as [autoFailed],
+     * Try again the next time a connection is available. Does nothing without connection.
      */
     suspend fun applyPending(): PermissionResult = lock.withLock {
         if (paused()) return@withLock PermissionResult.Failed(PAUSED)
@@ -180,7 +180,7 @@ class RecoveryPermissions(
         failure ?: PermissionResult.Done
     }
 
-    /** 一直看着内置助手的状态:每次变成运行中(连接刚可用)就 [applyPending];明确退出期间不动系统设置。 */
+    /** Keep looking at the status of the built-in assistant: every time it becomes running (the connection has just become available), [applyPending]; clearly do not leave the system settings during exit. */
     suspend fun applyWhenRunning(status: Flow<BuiltinShellStatus>, active: Flow<Boolean> = flowOf(true)) {
         combine(status, active, ::Pair).collect { (state, allowed) ->
             if (allowed && state == BuiltinShellStatus.Running) applyPending()
@@ -188,13 +188,13 @@ class RecoveryPermissions(
     }
 
     /**
-     * 解除配对时用:收回 Mika 在这里打开过的每一项,外加修改系统设置的授权(无论记录如何都收一次,收不存在的授权无害)。
-     * 用户自己在系统里开的无障碍或白名单不是这里给的,不动。「已生效」无论成败都清空:配对没了,这些能力也不再生效;
-     * 用户的选择留着:再配对时没关掉的几项照样自动打开,亲手关掉的仍然关着。
+     * To unpair, use: Retract MAX Every item that has been opened here, plus the authorization to modify the system settings (receive it once regardless of the record, and it is harmless to receive non-existing authorizations).
+     * The accessibility or whitelist created by the user in the system is not given here and will not change. "Effective" is cleared regardless of success or failure: the matching is gone and these abilities are no longer effective;
+     * The user's choice remains: the items that were not turned off during pairing will still be turned on automatically, and the items that were turned off by hand will still be turned off.
      */
     suspend fun revokeAll(): PermissionResult = lock.withLock {
         val now = store.consent.value
-        // 修改系统设置的授权两项共用,收一次就够:只留 RestoreAfterReboot 那一条
+        // The two authorizations for modifying system settings are shared. It is enough to collect them once: only the RestoreAfterReboot one is left.
         val granted = now.applied.filterNot { it.writesSecureSettings }.toSet() + RecoveryCapability.RestoreAfterReboot
         store.save(now.copy(applied = emptySet()))
         _autoFailed.value = emptySet()
@@ -203,9 +203,9 @@ class RecoveryPermissions(
     }
 
     /**
-     * 让 Mika 的无障碍服务重新运行起来(服务没在运行时用,见 [AccessibilityRepair]),别的服务一个不动:
-     * 列表里没有 Mika 就直接加上;有却没绑定,就先去掉,等 [gapMs] 让系统处理完,再重读列表加回去。
-     * 去掉之后一定会加回去,中途被取消也一样,免得把服务留在关着的状态(只有这期间用户暂停了 Mika 才不加回);加回失败时写回原来的列表,仍报失败。不改 [RecoveryConsent]:这不是打开或收回能力。
+     * Let MAX's accessibility service run again (the service is not used at runtime, see [AccessibilityRepair]), leaving all other services unchanged:
+     * If there is no MAX in the list, add it directly; if it is but not bound, remove it first, wait for [gapMs] to be processed by the system, and then re-read the list and add it back.
+     * It will be added back after being removed, even if it is canceled midway, so as not to leave the service in a closed state (only if the user pauses MAX during this period, it will not be added back); when the addition fails, the original list will be written back, and a failure will still be reported. Unchanged [RecoveryConsent]: This is not an ability to open or retract.
      */
     suspend fun restartAccessibility(gapMs: Long): PermissionResult = lock.withLock {
         if (paused()) return@withLock PermissionResult.Failed(PAUSED)
@@ -213,19 +213,19 @@ class RecoveryPermissions(
         val me = PermissionCommands.accessibilityService(packageName)
         try {
             val current = shell.exec(PermissionCommands.READ_ACCESSIBILITY)
-            // 不在列表里(被强行停止时系统会拿掉):直接加上;在列表里却没绑定:去掉再加回,系统才会重新绑定
+            // Not in the list (the system will remove it when it is forcibly stopped): add it directly; it is in the list but not bound: remove it and add it back, and the system will rebind it.
             if (!AccessibilityList.contains(current, me)) return@withLock runAll(shell, PermissionCommands.writeAccessibility(AccessibilityList.with(current, me)))
             val removed = runAll(shell, PermissionCommands.writeAccessibility(AccessibilityList.without(current, me)))
             if (removed != PermissionResult.Done) return@withLock removed
             withContext(NonCancellable) {
                 delay(gapMs)
-                // 去掉之后、加回之前用户暂停了 Mika:不加回,暂停本来就要无障碍关着
+                // After removing it and before adding it back, the user paused MAX: without adding it back. The pause should be disabled in the first place.
                 if (paused()) return@withContext PermissionResult.Failed(PAUSED)
                 val now = shell.exec(PermissionCommands.READ_ACCESSIBILITY)
                 val back = runAll(shell, PermissionCommands.writeAccessibility(AccessibilityList.with(now, me)))
-                // 加回失败时把原来的列表(连同总开关)写回:宁可回到「有却没绑定」,也不让 Mika 从列表里消失;
-                // 写回只是兜底,这次仍按加回失败报
-                // (读到的原样带着换行;它本来就有 Mika,with 只把它整理成干净的列表,内容不变)
+                // When adding back fails, write back the original list (together with the main switch): it would rather go back to "there is but no binding" than to let MAX disappear from the list;
+                // Writing back is just to give the bottom line, this time it will still be reported as failed to add back.
+                // (Read it as it is with line breaks; it originally has MAX, with, just organize it into a clean list, the content remains unchanged)
                 if (back != PermissionResult.Done) runCatching { runAll(shell, PermissionCommands.writeAccessibility(AccessibilityList.with(current, me))) }
                 back
             }
@@ -240,7 +240,7 @@ class RecoveryPermissions(
         const val PAUSED = "paused"
     }
 
-    /** 每项各自执行,一项失败不挡住后面的;返回第一处失败。 */
+    /** Each item is executed independently, and the failure of one item does not block the subsequent ones; the first failure is returned. */
     private suspend fun run(shell: ShellCommandRunner, capabilities: List<RecoveryCapability>, on: Boolean): PermissionResult {
         var failure: PermissionResult? = null
         for (c in capabilities) {
@@ -259,7 +259,7 @@ class RecoveryPermissions(
     private suspend fun commands(shell: ShellCommandRunner, c: RecoveryCapability, on: Boolean): List<String> = when (c) {
         RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging -> when {
             on -> listOf(PermissionCommands.grantWriteSecureSettings(packageName))
-            // 另一项还要用这份授权:只记下关掉,不收回
+            // Another thing that needs to be used is this authorization: just record it and turn it off, not take it back.
             RecoveryCapability.entries.any { it != c && it.writesSecureSettings && store.consent.value.isApplied(it) } -> emptyList()
             else -> listOf(PermissionCommands.revokeWriteSecureSettings(packageName))
         }

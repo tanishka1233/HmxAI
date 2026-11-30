@@ -25,13 +25,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.PhoneServices
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 
 @Composable
 fun SmsLoginSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val runtime = remember { PhoneServices.of(context).smsLogin }
-    val access = remember { (context.applicationContext as com.hmx.assistant.MikaApp).appAccess }
+    val access = remember { (context.applicationContext as com.hmx.assistant.MaxApp).appAccess }
     DisposableEffect(access) { val protection = access.protectUi(); onDispose { protection.close() } }
     val consent by runtime.settings.state.collectAsState()
     var permitted by remember { mutableStateOf(runtime.permitted(context)) }
@@ -60,9 +60,9 @@ fun SmsLoginSettingsScreen(onBack: () -> Unit) {
     fun toggle(on: Boolean) { if (on) disclosure = true else save(false) }
     PageScaffold(stringResource(R.string.sms_login_title), onBack) {
         GroupCard {
-            ListRow(MikaIcons.Shield, stringResource(R.string.sms_login_enable),
+            ListRow(MaxIcons.Shield, stringResource(R.string.sms_login_enable),
                 stringResource(R.string.sms_login_default_off), first = true, onClick = { toggle(!consent.enabled) }) {
-                MikaSwitch(consent.enabled, ::toggle, Modifier.testTag("sms-login-enabled"))
+                MaxSwitch(consent.enabled, ::toggle, Modifier.testTag("sms-login-enabled"))
             }
         }
         FooterNote(stringResource(R.string.sms_login_limits))
@@ -70,13 +70,13 @@ fun SmsLoginSettingsScreen(onBack: () -> Unit) {
         TextButton({ selected = null; editing = true }) { Text(stringResource(R.string.add)) }
         consent.profiles.forEach { p ->
             GroupCard {
-                ListRow(MikaIcons.Shield, p.app, first = true, onClick = { selected = p; editing = true }) { RowChevron() }
+                ListRow(MaxIcons.Shield, p.app, first = true, onClick = { selected = p; editing = true }) { RowChevron() }
                 TextButton({ error = runCatching { runtime.settings.removeProfile(p.app) }.isFailure }) { Text(stringResource(R.string.confirm_delete)) }
             }
         }
         FooterNote(stringResource(R.string.sms_profile_help))
         GroupCard {
-            ListRow(MikaIcons.Shield, stringResource(R.string.sms_login_permission),
+            ListRow(MaxIcons.Shield, stringResource(R.string.sms_login_permission),
                 stringResource(if (permitted) R.string.state_on else R.string.state_off), first = true,
                 onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { RowChevron() }
         }
@@ -126,7 +126,7 @@ private fun SmsProfileEditor(initial: SmsLoginProfile?, onCancel: () -> Unit, on
     AlertDialog(onDismissRequest = onCancel, title = { Text(stringResource(R.string.sms_profile_title)) }, text = {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sms_profile_help))
-            labels.forEach { (key, label) -> MikaTextField(values.getValue(key), { values[key] = it.trim().take(250) },
+            labels.forEach { (key, label) -> MaxTextField(values.getValue(key), { values[key] = it.trim().take(250) },
                 label = { Text(stringResource(label)) }, singleLine = true,
                 visualTransformation = if (key == "account") PasswordVisualTransformation() else VisualTransformation.None) }
             if (failed) Text(stringResource(R.string.sms_login_error))

@@ -6,15 +6,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 同一条通知(同一个键)先后显示过的一段文字;[atMs] 是那次的发出时间。 */
+/** A piece of text that has been displayed successively for the same notification (same key); [atMs] is the sending time of that time. */
 data class NoticeLine(val title: String, val text: String, val atMs: Long)
 
 /**
- * 收件箱:只在内存里,最多 [capacity] 条,满了丢最旧的;同一个通知键的更新只留最新一条(挪到最新的位置)。
- * 有些 App(比如微信)每来一句就把同一条通知重发一遍、只换正文,不带会话样式的消息列表:
- * 这种通知另按键记下先后见过的不同文字(由旧到新,最多 [historyLimit] 段,和上一段一样的不记),免得前面的话被盖掉。
- * 带消息列表的通知自己就带着前面的消息,不另记。
- * 另记当天的两个计数:收到(过了白名单的)和筛后(过了筛选和去重、进了收件箱的);换了一天从零算。
+ * Inbox: only in memory, up to [capacity] items, discard the oldest item when it is full; only the latest item will be kept for updates of the same notification key (moved to the latest position).
+ * Some App (such as WeChat) resend the same notification every time it comes, changing only the text and not having a conversational style message list:
+ * This kind of notification also presses the button to record the different words that have been seen successively (from old to new, up to [historyLimit] paragraphs, and the same paragraph as the previous paragraph will not be recorded), so as to avoid the previous words being blocked.
+ * Notifications with a message list will carry the previous messages themselves, without remembering them separately.
+ * Also record two counts for the day: received (those that have passed the whitelist) and filtered (those that have passed screening and deduplication and entered the inbox); if the day is changed, count from zero.
  */
 class NoticeInbox(
     private val capacity: Int = DEFAULT_CAPACITY,
@@ -23,8 +23,8 @@ class NoticeInbox(
     private val historyLimit: Int = HISTORY_LIMIT,
 ) {
     /**
-     * [records] 由旧到新,每条是这个键的最新状态;[day] 是计数所在那天(本地日期的纪元日)。
-     * [history] 按键给出没有消息列表的通知先后见过的文字(由旧到新,最后一段就是记录现在的文字)。
+     * [records] From old to new, each entry is the latest status of this key; [day] is the day of counting (the epoch day of the local date).
+     * [history] Press the button to give a notification that there is no message list. Texts that have been seen successively (from old to new, the last paragraph is to record the current text).
      */
     data class Snapshot(
         val records: List<NoticeRecord>,
@@ -42,14 +42,14 @@ class NoticeInbox(
     private val mutable = MutableStateFlow(Snapshot(emptyList(), day, 0, 0))
     val state: StateFlow<Snapshot> = mutable.asStateFlow()
 
-    /** 一条过了白名单的通知到了(不管后面留不留)。 */
+    /** A notification has arrived that has passed the whitelist (regardless of whether it will be kept later). */
     @Synchronized fun noteReceived() {
         rollDay()
         received++
         publish()
     }
 
-    /** 放进一条已筛过、去过重的记录。 */
+    /** Put in a filtered and overweighted record. */
     @Synchronized fun add(record: NoticeRecord) {
         rollDay()
         kept++
@@ -61,15 +61,15 @@ class NoticeInbox(
         publish()
     }
 
-    /** 用户已经看过(点开或划掉)的通知。 */
+    /** Notifications that the user has already viewed (clicked on or crossed out). */
     @Synchronized fun remove(key: String) {
         history.remove(key)
         if (records.remove(key) != null) publish()
     }
 
     /**
-     * 和通知栏对一遍:[active] 是通知栏里现在有的全部通知的键,不在里面的记录去掉(锁屏期间被用户处理了、被 App 撤回了、
-     * 超时了——那一阵监听是解绑的,没收到移除的回调)。返回去掉了几条。只能拿一次读成了的通知栏来对:读不出来不是「空的」。
+     * Check it with the notification bar: [active] is the key for all notifications currently in the notification bar. Records that are not in it are removed (processed by the user during the lock screen, withdrawn by App,
+     * Timed out - that period of monitoring was unbound and no removal callback was received). I went back and removed a few. We can only use the notification bar that has been read once to correct it: if it cannot be read, it is not "empty".
      */
     @Synchronized fun retainKeys(active: Set<String>): Int {
         val gone = records.keys.filter { it !in active }
@@ -79,7 +79,7 @@ class NoticeInbox(
         return gone.size
     }
 
-    /** 某个 App 不再勾选时,它的记录一并去掉。 */
+    /** When a certain App is no longer checked, its records will be removed as well. */
     @Synchronized fun removePackages(keep: (String) -> Boolean) {
         if (records.values.removeAll { !keep(it.packageName) }) {
             dropOrphanHistory()
@@ -99,7 +99,7 @@ class NoticeInbox(
         return mutable.value
     }
 
-    /** 带消息列表的不另记(并丢掉以前记的);和上一段文字一样的不记;只留最近 [historyLimit] 段。 */
+    /** Do not remember the ones with a message list (and discard the previous ones); do not remember the same text as the previous paragraph; only keep the most recent [historyLimit] paragraph. */
     private fun remember(record: NoticeRecord) {
         if (record.messages.isNotEmpty()) {
             history.remove(record.key)
@@ -107,12 +107,12 @@ class NoticeInbox(
         }
         val before = history[record.key].orEmpty()
         val last = before.lastOrNull()
-        // 群里的每一段带上是谁说的(见 [NoticeRecord.said])
+        // Who said each paragraph in the group (see [NoticeRecord.said])
         if (last != null && last.title == record.title && last.text == record.said) return
         history[record.key] = (before + NoticeLine(record.title, record.said, record.postedAtMs)).takeLast(historyLimit)
     }
 
-    /** 记录没了(满了被挤掉、按包名去掉)的键,它的文字记录也不留。 */
+    /** If the key is no longer recorded (it will be squeezed out when it is full, or removed according to the package name), its text record will not be retained. */
     private fun dropOrphanHistory() {
         history.keys.retainAll(records.keys)
     }

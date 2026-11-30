@@ -3,26 +3,26 @@ package com.hmx.assistant.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 中文两端对齐只在字与字之间摊间距,决定「哪里能摊」的是 [cjkGapRanges]。 */
+/** Alignment in Chinese only spreads the spacing between characters. What determines "where to spread" is [cjkGapRanges]. */
 class JustifiedTextTest {
     private fun ranges(text: String) = cjkGapRanges(text, 0, text.length)
 
     @Test
     fun gapsBetweenHanCharacters() {
-        // 四个字之间有 3 个相邻字对
+        // There are 3 adjacent word pairs between the four words.
         assertEquals(listOf(0..0, 1..1, 2..2), ranges("中文字数"))
     }
 
     @Test
     fun noGapsAroundPunctuation() {
-        // 「，」两侧不摊:中文标点自带全角空隙,再拉就散了
+        // "," is not spread out on both sides: Chinese punctuation has a full-width gap, and it will fall apart if you pull it.
         assertEquals(listOf(0..0), ranges("中文，字"))
     }
 
     @Test
     fun noGapsAroundLatinAndDigits() {
         assertEquals(emptyList<IntRange>(), ranges("App123"))
-        // 汉字与英文相邻处也不摊,英文单词内部更不能被拉开
+        // Chinese characters and English words cannot be separated when they are adjacent to each other, nor can they be separated within English words.
         assertEquals(emptyList<IntRange>(), ranges("读PDF"))
         assertEquals(listOf(1..1), ranges("a中文b"))
     }
@@ -34,7 +34,7 @@ class JustifiedTextTest {
 
     @Test
     fun surrogatePairsStayWhole() {
-        // 扩展 B 区的字是代理对,区间不能劈开
+        // The words in the extended B area are surrogate pairs, and the interval cannot be split
         val text = "𠀀𠀁" // 𠀀𠀁
         assertEquals(listOf(0..1), ranges(text))
     }

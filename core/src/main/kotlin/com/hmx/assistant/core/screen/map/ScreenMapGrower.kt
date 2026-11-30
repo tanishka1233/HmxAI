@@ -1,8 +1,8 @@
 package com.hmx.assistant.core.screen.map
 
 /**
- * 收尾长图:把本次运行长出的屏/边片段([ScreenMapBuilder.apply] 的产物)按屏 id 并进已存图。
- * 每 App 读旧图 → [ScreenGraph.mergedWith] 合并 → 写回;读写失败往上抛,由调用方 guarded(design D4:失败不影响任务)。
+ * Finalizing the long picture: Press the screen/edge fragment grown in this run (the product of [ScreenMapBuilder.apply] to the screen id and merge it into the saved picture.
+ * Every App read the old image → [ScreenGraph.mergedWith] merge → write back; read and write failures are thrown upward, and the caller guarded (design D4: failure does not affect the task).
  */
 object ScreenMapGrower {
     fun grow(store: ScreenMapStore, fragments: Map<String, ScreenGraph>) {

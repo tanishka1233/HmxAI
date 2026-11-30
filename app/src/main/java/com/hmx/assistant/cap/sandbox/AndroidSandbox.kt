@@ -53,7 +53,7 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
-/** 启动器自己有时限;Kotlin 侧多等这么久仍没结束就强杀。 */
+/** The launcher itself has a time limit; Kotlin If you wait for so long, you will kill it before it ends. */
 private const val FALLBACK_GRACE_MS = 10_000L
 private const val DESTROY_GRACE_MS = 3_000L
 private const val READER_GRACE_MS = 2_000L
@@ -63,12 +63,12 @@ internal val FALLBACK_DNS = listOf("1.1.1.1", "8.8.8.8")
 private const val TAG = "AndroidSandbox"
 internal const val SHARE_MAX_FILES = 20
 internal const val SHARE_MAX_BYTES = 500L shl 20
-/** 打开用户终端前要求的最低剩余空间(和 run_command 一致)。 */
+/** The minimum remaining space required before opening the user terminal (same as run_command). */
 private const val MIN_FREE_BYTES = 500L shl 20
 
 /**
- * 一个任务(一个 AndroidSandbox)的导出额度,share_file 与 `mika share` 共用。
- * 复制前按文件大小预留,复制完按实际字节结算;导出失败不占额度。
+ * The export quota of a task (a AndroidSandbox), share_file is shared with `mika share`.
+ * It is reserved based on the file size before copying, and is settled based on actual bytes after copying; export failure does not account for the quota.
  */
 internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private val maxBytes: Long = SHARE_MAX_BYTES) {
     private var files = 0
@@ -91,36 +91,36 @@ internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private v
 }
 
 /**
- * 启动沙箱进程的专用线程,进程存活期间一直在。启动器设了 PR_SET_PDEATHSIG,
- * 它跟的是 fork 出它的那个线程:线程池回收空闲线程时,那条线程起的命令会被当成「Mika 死了」而杀掉。
- * 协程调度器把 start() 的异常交回调用方,线程本身不会因异常退出。
+ * A dedicated thread that starts the sandbox process and remains active while the process is alive. The launcher is set to PR_SET_PDEATHSIG,
+ * It follows the thread that fork issued it: when the thread pool recycles idle threads, the command issued by that thread will be killed as "MAX is dead".
+ * The coroutine scheduler returns the exception of start() to the caller, and the thread itself will not exit due to exception.
  */
 private val launcherThread = Executors.newSingleThreadExecutor { r -> Thread(r, "mika-sandbox-launcher").apply { isDaemon = true } }
     .asCoroutineDispatcher()
 
-/** [SandboxPort] 的安卓实现:启动器 + PRoot 跑命令,文件类操作直接读写宿主目录。 */
+/** Android implementation of [SandboxPort]: launcher + PRoot to run commands and file operations to directly read and write the host directory. */
 class AndroidSandbox internal constructor(
     private val dirs: SandboxDirs,
     private val currentStatus: () -> SandboxStatus,
     private val dnsServers: () -> List<String>,
-    /** 每次运行开一个桥会话;JVM 测试里没有安卓套接字,传 false。 */
+    /** Open a bridge session for each run; JVM There is no Android socket in the test, pass false. */
     private val bridges: Boolean = false,
     private val version: String = "",
-    /** 存到「下载/Mika」:(已过关口核实的文件, 保存名) → 导出的文件;为空时不能导出。 */
+    /** Save to "Download/MAX": (File that has passed the checkpoint verification, save name) → Exported file; cannot be exported when it is empty. */
     private val exporter: (suspend (GatedFile, String) -> SharedFile)? = null,
-    /** 导出成功后告诉任务(文件卡片)。 */
+    /** Notify the task (file card) after the export is successful. */
     private val onShared: (SharedFile) -> Unit = {},
-    /** 每次运行前做的准备(把技能目录核对成打包的那份)。 */
+    /** Preparations made before each run (check the skill catalog into the packaged copy). */
     private val sync: suspend () -> Unit = {},
-    /** 随 App 打包的技能脚本(技能目录下的相对路径 → 内容);清单和脚本都以它为准。 */
+    /** Skill scripts packaged with App (relative path under the skills directory → content); manifests and scripts are subject to it. */
     private val skillFiles: () -> Map<String, ByteArray> = { emptyMap() },
-    /** 开始(或拿到正在进行的)运行环境准备;不需要准备为 null。 */
+    /** Start (or get ongoing) runtime environment preparation; no preparation is required for null. */
     private val startPreparing: () -> Job? = { null },
-    /** 用户的联网设置;不给时按就绪状态里的。 */
+    /** The user's networking settings; click in the ready state when not given. */
     private val allowNetwork: (() -> Boolean)? = null,
-    /** 网络代理(设置 › 网络代理,见 [NetProxyStore]);空串不用。只在允许联网的命令里给。 */
+    /** Network proxy (Settings › Network proxy, see [NetProxyStore]); the empty string is not used. Only given in commands that allow networking. */
     private val proxy: () -> String = { "" },
-    /** APK 内的桥客户端；已有运行环境也要随 APK 更新。 */
+    /** Bridge clients in APK; existing operating environments must also be updated with APK. */
     private val clientScript: () -> ByteArray? = { null },
     override val folderFiles: com.hmx.assistant.core.cap.sandbox.FolderFiles? = null,
 ) : SandboxPort {
@@ -162,28 +162,28 @@ class AndroidSandbox internal constructor(
     override suspend fun runWithPhone(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit,
         phone: PhoneCommandHandler?): CommandResult {
         val network = (status() as? SandboxStatus.Ready)?.network == true
-        // 调用方给的 cwd 再核一遍:必须规范化后仍在工作区里
+        // The cwd given by the caller is checked again: it must still be in the workspace after normalization.
         val rel = cwd?.takeIf { it.isNotEmpty() }?.let { c ->
             val n = SandboxPaths.normalize(c)?.takeIf(SandboxPaths::isWritable)
                 ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
-        // 技能脚本没同步上不挡命令:脚本跑不了时 run_bundled_script 会照实报
+        // Skill scripts are not synchronized and do not block commands: when the script cannot run run_bundled_script will report accordingly
         prepare()
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
-        // 建目录到命令结束都在许可里:命令也往工作区里写,重置要等它跑完再删
+        // The permissions are in the directory from the creation of the directory to the end of the command: the command is also written to the workspace, and you have to wait until it finishes running before deleting it.
         val o = tree.shared {
             val ws = withContext(Dispatchers.IO) {
                 dir(workspace).also {
                     dirs.ensureBindSources(it)
                     syncClientScript()
-                    // cwd 在工作区里不存在就建上(逐段、不跟随链接);建不了的不建,让 PRoot 自己报错
+                    // If cwd does not exist in the workspace, build it (section by section, without following links); if it cannot be built, do not build it, and let PRoot report the error by itself
                     rel.takeIf { c -> c.isNotEmpty() }?.let { c -> runCatching { files.mkdirs(it, c) } }
                     if (network) writeResolvConf()
                 }
             }
             val cmd = ProcRunner.argv(dirs, ws, rel, timeoutSec, network, standIns(), argv)
-            // 命令结束(含超时、被杀、取消)就关掉桥:旧的名字和令牌不再能用
+            // When the command ends (including timeout, kill, cancellation), the bridge is closed: the old name and token can no longer be used.
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
             try {
                 launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else ""), timeoutSec * 1000L + FALLBACK_GRACE_MS)
@@ -209,12 +209,12 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * 在沙箱里启动长驻 stdio 进程。和一次性命令一样先准备运行环境、建工作区、写 resolv.conf;不提供手机工具桥
-     * (stdio server 只拿它自己的 stdin/stdout)。
+     * Start the resident stdio process in the sandbox. Just like the one-time command, first prepare the operating environment, build the workspace, and write resolv.conf; no mobile tool bridge is provided
+     * (stdio server only takes its own stdin/stdout).
      *
-     * 进程存活期间拿着树的租约([SandboxTree.lease]),不是普通的 shared:要独占的(换根文件系统、重置、清工作区)
-     * 一来就先停掉进程、收回许可,不会被一个任务里开着的 server 挡上一个小时;之后再调这个进程就报连接已断。
-     * 建目录到启动这一段另拿一次短的 shared,独占的要等它做完才删,启动完再核一次有没有被收回。
+     * While the process is alive, it holds the lease of the tree ([SandboxTree.lease]), which is not exclusive to ordinary shared: (changing the root file system, resetting, clearing the workspace)
+     * Stop the process and withdraw the permission as soon as it comes, and you will not be blocked by server that is open in a task for an hour; if you adjust the process later, it will report that the connection has been disconnected.
+     * Get another short shared in the period from directory creation to startup. Exclusive ones will not be deleted until it is finished. Check again after startup to see if they have been taken back.
      */
     override suspend fun openProcess(workspace: String, argv: List<String>, cwd: String?, environment: Map<String, String>): SandboxProcess {
         val network = (status() as? SandboxStatus.Ready)?.network == true
@@ -242,7 +242,7 @@ class AndroidSandbox internal constructor(
                     sandboxProcess(cmd, env, mergeStderr = false).start()
                 }
                 started.set(p)
-                // 收回落在拿到租约和登记进程之间时 onRevoke 没看见它:这里补停
+                // When the retraction falls between getting the lease and registering the process onRevoke I didn’t see it: make up for it here
                 if (lease.revoked) {
                     stopNow(p)
                     throw SandboxError("sandbox_busy", "The sandbox is being reset; try again later.", recoverable = true)
@@ -260,8 +260,8 @@ class AndroidSandbox internal constructor(
     suspend fun openShell(key: WorkspaceKey, cols: Int = 80, rows: Int = 24): SandboxShell = openShell(key.wire, cols, rows)
 
     /**
-     * 用户自己打开的终端:在 [workspace] 里起一个带伪终端的 `/bin/sh`。和一次性命令同一套启动器、
-     * 同一份工作区、同一个联网状态;不接手机桥,不设时限,由用户关掉或树锁收回结束。
+     * The terminal opened by the user: Create a `/bin/sh` with a pseudo terminal in [workspace]. The same set of launchers as the one-time command,
+     * The same workspace, the same network status; no mobile phone bridge is connected, no time limit is set, and it ends when the user turns it off or the tree lock is withdrawn.
      */
     override suspend fun openShell(workspace: String, cols: Int, rows: Int): SandboxShell {
         val ready = status() as? SandboxStatus.Ready
@@ -332,7 +332,7 @@ class AndroidSandbox internal constructor(
 
     override val files: WorkspaceFileGate get() = dirs.gate
 
-    // 只有写(调用方持有 SandboxTree 的许可)才建工作区目录:读和查路径不持有许可,建了会和重置的删除撞上
+    // Only write (the caller holds SandboxTree permission) can create the workspace directory: reading and checking the path do not hold permission, and the creation will conflict with the reset deletion.
     override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = when {
         SandboxPaths.isWritable(normalized) -> dir(workspace).also { if (forWrite) it.mkdirs() } to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         forWrite -> null
@@ -341,7 +341,7 @@ class AndroidSandbox internal constructor(
 
     fun uploadCheck(key: WorkspaceKey, sandboxPath: String): WorkspacePathCheck = uploadCheck(key.wire, sandboxPath)
 
-    /** web_upload 的路径检查:只认这个工作区里过得了关口的普通文件;技能目录和工作区外都算越界。 */
+    /** web_upload path check: only ordinary files in this workspace that pass the threshold are recognized; the skill directory and outside the workspace are considered out of bounds. */
     fun uploadCheck(workspace: String, sandboxPath: String): WorkspacePathCheck {
         hostPath(workspace, sandboxPath, forWrite = true) ?: return WorkspacePathCheck.Outside
         val n = SandboxPaths.normalize(sandboxPath) ?: return WorkspacePathCheck.Outside
@@ -355,8 +355,8 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * [file] 已由 ShareRules 按工作区检查过;导出时经关口打开一次(根目录是它所在的那个工作区),额度按句柄上的大小算,
-     * 复制也从这个句柄读。意外的错误只记在 Mika 这边,交出去的只有错误码和一句话,不带 Mika 的私有路径。
+     * [file] has been checked by workspace by ShareRules; it is opened once through the gateway when exporting (the root directory is the workspace where it is located), and the amount is calculated based on the size on the handle.
+     * Replication also reads from this handle. Unexpected errors are only recorded here MAX, and only the error code and a sentence are handed over, without the private path of MAX.
      */
     override suspend fun share(file: File, name: String): String {
         val export = exporter ?: throw SandboxError("share_unavailable", "Saving files to Downloads is not available in this version.")
@@ -388,7 +388,7 @@ class AndroidSandbox internal constructor(
         else -> e
     }
 
-    /** 文件所在的那个工作区目录(work/ 下的第一层)与工作区里的相对路径;不在任何工作区里为 null。 */
+    /** The relative path between the workspace directory where the file is located (the first level under work/ and the workspace; if it is not in any workspace, it is null. */
     private fun workspaceOf(file: File): Pair<File, String>? {
         val work = dirs.work.canonicalFile
         val rel = file.canonicalFile.toRelativeString(work).takeIf { !it.startsWith("..") && it.isNotEmpty() && !File(it).isAbsolute } ?: return null
@@ -400,7 +400,7 @@ class AndroidSandbox internal constructor(
 
     fun workspaceBytes(key: WorkspaceKey): Long = workspaceBytes(key.wire)
 
-    /** 不跟随链接地累加;缓存一分钟,本工作区跑过命令后作废。 */
+    /** Accumulate without following the link; cache for one minute, and become invalid after running commands in this workspace. */
     override fun workspaceBytes(workspace: String): Long {
         val ws = dir(workspace)
         val cacheKey = ws.name
@@ -411,7 +411,7 @@ class AndroidSandbox internal constructor(
         return bytes
     }
 
-    /** 经关口在 .mika/ 里新建(不覆盖已有的);.mika 被换成链接等时抛出,不写任何东西。 */
+    /** The pass is created in .mika/ (does not overwrite the existing one); it is thrown when .mika is replaced by a link, etc., and nothing is written. */
     @Synchronized
     override fun saveOutput(workspace: String, text: String): String {
         val root = dir(workspace).apply { mkdirs() }
@@ -429,7 +429,7 @@ class AndroidSandbox internal constructor(
         throw IOException("cannot save output: too many files")
     }
 
-    /** 读随 App 打包的那份清单:沙箱里的那份命令改得动,不能信。 */
+    /** Read the list packaged with App: The command in the sandbox can be changed, so you can’t trust it. */
     override fun scriptManifest(skillPath: String): List<ScriptEntry> {
         val bytes = skillFiles()["$skillPath/scripts/manifest.json"] ?: return emptyList()
         return ScriptManifest.parse(bytes.toString(Charsets.UTF_8))
@@ -441,7 +441,7 @@ class AndroidSandbox internal constructor(
 
     private val bundledClient: ByteArray? by lazy(clientScript)
 
-    /** 已安装的根文件系统版本可能没变，但 APK 中的桥客户端已经更新。 */
+    /** The installed root file system version may not have changed, but the bridge client in APK has been updated. */
     private fun syncClientScript() {
         val expected = bundledClient ?: return
         val rel = "usr/local/bin/mika"
@@ -459,7 +459,7 @@ class AndroidSandbox internal constructor(
         return withContext(Dispatchers.IO) { SkillsSync.matches(dirs, rel, expected) }
     }
 
-    /** `mika share` 与 share_file 走同一套路径规则。 */
+    /** `mika share` and share_file follow the same set of path rules. */
     private fun bridgeFor(workspace: String, network: Boolean, onProgress: (String) -> Unit, phone: PhoneCommandHandler?): SandboxBridge {
         return SandboxBridge(
         onProgress = onProgress,
@@ -475,15 +475,15 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * 启动器超时退出码是 124,但命令自己也可能以 124 退出,启动器不另作标记。
-     * 所以只有跑满了时限(留 [TIMEOUT_SLACK_MS] 余量)的 124 才算超时;提前以 124 退出的照实算命令的退出码。
+     * The launcher timeout exit code is 124, but the command itself may also exit with 124, and the launcher does not mark it otherwise.
+     * Therefore, only 124 that runs out of the time limit (leaving [TIMEOUT_SLACK_MS] margin is considered a timeout; those that exit with 124 in advance will be counted as the actual exit code of the command.
      */
     internal fun launcherTimedOut(exitCode: Int, durationMs: Long, timeoutSec: Int): Boolean =
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
 
     private fun standIns(): List<String> = dirs.procStandIns.list()?.sorted().orEmpty()
 
-    /** 联网时把当前网络的 DNS 写进根文件系统:经关口整份换上(根文件系统里的东西命令改得了,原来是链接也只是被换掉)。 */
+    /** When connecting to the Internet, write DNS of the current network into the root file system: replace the entire file through the gateway (the commands in the root file system can be changed, but the original links are only replaced). */
     private fun writeResolvConf() {
         val servers = runCatching(dnsServers).getOrNull().orEmpty().ifEmpty { FALLBACK_DNS }
         files.replace(dirs.rootfs, "etc/resolv.conf", servers.joinToString("") { "nameserver $it\n" }.toByteArray())
@@ -515,16 +515,16 @@ class AndroidSandbox internal constructor(
         }
 
         /**
-         * 在专用线程上 start(),其余在 IO 线程:读输出(上限 1 MB)、等结束。到 [limitMs] 仍没结束就强杀。
-         * 协程取消时先 SIGTERM(启动器收到后清掉整个进程树),[DESTROY_GRACE_MS] 后还在就 SIGKILL。
+         * start() on dedicated thread, rest on IO thread: read output (upper limit 1 MB), etc. end. If [limitMs] is still not over, kill him by force.
+         * When canceling the coroutine, SIGTERM first (the launcher clears the entire process tree after receiving it), [DESTROY_GRACE_MS] and then SIGKILL.
          */
         internal suspend fun launch(
             cmd: List<String>, env: Map<String, String>, limitMs: Long,
             start: (ProcessBuilder) -> Process = ProcessBuilder::start,
         ): ProcOutcome {
             val begin = System.nanoTime()
-            // 启动本身不可取消。withContext 把结果交回原协程时若已取消会丢掉结果,
-            // 所以进程在块里就记下来:丢了结果也知道要杀谁
+            // The startup itself cannot be canceled. withContext If the result is canceled when returning it to the original coroutine, the result will be lost.
+            // So the process is written down in the block: even if the result is lost, you will know who to kill.
             var started: Process? = null
             try {
                 withContext(launcherThread + NonCancellable) {
@@ -535,19 +535,19 @@ class AndroidSandbox internal constructor(
                 throw e
             }
             val p = started!!
-            // 读输出用普通线程:阻塞的 read 取消不了,放在协程里会让取消一直等下去
+            // Use ordinary threads to read output: blocked read cannot be canceled. Putting it in a coroutine will make cancellation wait forever.
             val collector = OutputCollector(ProcRunner.OUTPUT_LIMIT)
             val reader = thread(isDaemon = true, name = "mika-sandbox-output") { runCatching { p.inputStream.use(collector::drain) } }
             try {
-                // 启动期间已被取消:在这里抛出,由下面的 catch 杀掉刚起的进程
+                // Canceled during startup: thrown here, kill the newly started process by catch below
                 currentCoroutineContext().ensureActive()
                 p.outputStream.close()
                 val finished = runInterruptible(Dispatchers.IO) { p.waitFor(limitMs, TimeUnit.MILLISECONDS) }
                 if (!finished) p.destroyForcibly()
                 val code = runInterruptible(Dispatchers.IO) { p.waitFor() }
-                // 正常时启动器退出前已清掉整个进程树,管道随之关闭;万一还有后代占着管道,不无限等
+                // Normally, the entire process tree has been cleared before the launcher exits, and the pipeline is closed; in case there are still descendants occupying the pipeline, the wait will not be infinite.
                 runInterruptible(Dispatchers.IO) { reader.join(READER_GRACE_MS) }
-                // 还有后代占着管道:关掉我们这一端,读线程随之结束
+                // There are still descendants occupying the pipe: turn off our end, and the reading thread will end.
                 if (reader.isAlive) runCatching { p.inputStream.close() }
                 val (bytes, dropped) = collector.snapshot()
                 return ProcOutcome(code, bytes, dropped, !finished, (System.nanoTime() - begin) / 1_000_000)
@@ -557,7 +557,7 @@ class AndroidSandbox internal constructor(
             }
         }
 
-        /** 先 SIGTERM(启动器收到后清掉整个进程树),[DESTROY_GRACE_MS] 后还在就 SIGKILL。 */
+        /** First SIGTERM (the launcher clears the entire process tree after receiving it), [DESTROY_GRACE_MS] and then SIGKILL. */
         private fun abandon(p: Process) {
             p.destroy()
             reapAsync(p, "mika-sandbox-reaper")
@@ -565,7 +565,7 @@ class AndroidSandbox internal constructor(
     }
 }
 
-/** 沙箱进程的 ProcessBuilder:环境变量只用 [env](不继承 Mika 的);[mergeStderr] 为真时标准错误并进标准输出。 */
+/** The ProcessBuilder: environment variable of the sandbox process only uses [env](不继承 MAX 的); when [mergeStderr] is true, the standard error is merged into the standard output. */
 private fun sandboxProcess(cmd: List<String>, env: Map<String, String>, mergeStderr: Boolean): ProcessBuilder =
     ProcessBuilder(cmd).redirectErrorStream(mergeStderr).apply {
         environment().clear()
@@ -573,8 +573,8 @@ private fun sandboxProcess(cmd: List<String>, env: Map<String, String>, mergeStd
     }
 
 /**
- * 另起守护线程 [name] 兜底:[DESTROY_GRACE_MS] 内 [p] 还没退就 SIGKILL,之后(无论成败)调 [after]。
- * 不发 SIGTERM:调用方自己决定先后(终端要先布好兜底再 destroy)。
+ * Create a new daemon thread [name]. The bottom line is: [DESTROY_GRACE_MS] [p] before retreating SIGKILL, then (regardless of success or failure) adjust [after].
+ * If SIGTERM: is not sent, the caller decides on his own (the terminal must first set up the cover and then destroy).
  */
 private fun reapAsync(p: Process, name: String, after: () -> Unit = {}) {
     thread(isDaemon = true, name = name) {
@@ -586,7 +586,7 @@ private fun reapAsync(p: Process, name: String, after: () -> Unit = {}) {
     }
 }
 
-/** 先 SIGTERM 启动器(它会清掉整棵进程树),[DESTROY_GRACE_MS] 内没退就 SIGKILL;阻塞着等到进程没了。 */
+/** First SIGTERM launcher (it will clear the entire process tree), then SIGKILL if it does not exit within [DESTROY_GRACE_MS]; block until the process is gone. */
 private fun stopNow(p: Process) {
     runCatching { p.outputStream.close() }
     p.destroy()
@@ -596,7 +596,7 @@ private fun stopNow(p: Process) {
     }
 }
 
-/** [AndroidSandbox.openProcess] 的长驻进程:关闭时先 SIGTERM 启动器(它会清掉整棵进程树),再兜底 SIGKILL,并交还租约。 */
+/** [AndroidSandbox.openProcess]'s resident process: When shutting down, first SIGTERM the launcher (it will clear the entire process tree), then SIGKILL, and return the lease. */
 private class SandboxProcessHandle(
     private val process: Process,
     private val lease: com.hmx.assistant.core.workspace.SandboxTree.Lease,
@@ -608,14 +608,14 @@ private class SandboxProcessHandle(
     override fun close() {
         runCatching { process.outputStream.close() }
         runCatching { process.destroy() }
-        // 进程树退干净了才交还租约:还在写工作区的进程不该和重置撞上(重置会先收回、自己停进程,不等这里)
+        // The lease must be returned only after the process tree is cleared: processes that are still writing the workspace should not collide with the reset (the reset will be taken back first and the process will be stopped by itself, without waiting here)
         reapAsync(process, "mika-sandbox-stdio-reaper") { lease.close() }
         runCatching { process.inputStream.close() }
         runCatching { process.errorStream.close() }
     }
 }
 
-/** 关闭时先 SIGTERM 启动器，再兜底 SIGKILL。等待线程在进程退出后交还租约。 */
+/** When closing, first SIGTERM launcher, then SIGKILL. The waiting thread hands back the lease after the process exits. */
 private class SandboxShellHandle(
     private val process: Process,
     override val exited: Deferred<Int>,

@@ -85,24 +85,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * App 容器:进程里共用的服务都在这里建一份,经各自的 Owner 接口交给安卓入口(界面、服务、广播、provider),
- * 其余代码经构造参数拿到。助手进程(HelperMain、ShellService)没有这个对象,不用这里的任何服务。
+ * App Container: All services shared in the process are built here and handed over to the Android portal (interface, service, broadcast, provider) through their respective Owner interfaces.
+ * The rest of the code is obtained through the construction parameters. The helper processes (HelperMain, ShellService) do not have this object and do not use any services here.
  */
-class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, PhoneServices.Owner,
+class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, PhoneServices.Owner,
     MemoryRuntime.Owner, ProviderStore.Owner, FileRouteStore.Owner, TaskRecovery.Owner,
     com.hmx.assistant.settings.VoiceSettings.Owner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** 比页面长寿的作用域:页面销毁后仍要跑完的收尾(如通话转写写回)放这里。 */
+    /** Scope that outlives the page: the finishing touches that still need to be run after the page is destroyed (such as call transfer and writeback) are placed here. */
     val appScope: CoroutineScope get() = scope
 
-    /** 手机能力的服务:内置助手、共用的 shell 连接、配对、「去设置」提示。 */
+    /** Phone-capable services: built-in assistant, shared shell connection, pairing, "go to settings" prompt. */
     override val phone: PhoneServices by lazy { PhoneServices(this) }
 
-    /** 网页标签的 DevTools 会话入口:整个进程一份;连不上时经内置助手代连。 */
+    /** The DevTools session entry of the web page tag: one copy of the entire process; if the connection fails, the built-in assistant will connect on behalf of you. */
     override val webDevtools: WebDevtools by lazy { WebDevtools(phone.hub::openDevtoolsSocket) }
 
-    /** 各任务的标签池共用的标签总数上限。 */
+    /** The upper limit of the total number of tags shared by the tag pools of each task. */
     val resources = ResourceScheduler()
     val detailedTraces by lazy { DetailedTraces(this) }
 
@@ -110,7 +110,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     internal fun workflowInterrupted(attemptId: String) {
         scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", "interrupted") }
     }
-    /** 这一步到了任务服务门口用户已暂停了 Mika:记失败,流程停在待确认,恢复后由用户决定。 */
+    /** At this step, the user has paused MAX: at the task service door. The failure is recorded, and the process is stopped pending confirmation. It is up to the user to decide after resumption. */
     internal fun workflowPaused(attemptId: String) {
         scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", com.hmx.assistant.core.run.PauseFlag.REASON) }
     }
@@ -120,35 +120,35 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 java.io.File(filesDir, com.hmx.assistant.workflow.WorkflowStore.FILE),
                 com.hmx.assistant.settings.KeystoreKeyCipher("mika-workflows"),
             ),
-            com.hmx.assistant.settings.MikaPause.get(this),
+            com.hmx.assistant.settings.MaxPause.get(this),
         ) { dispatch -> TaskService.startWorkflow(this, dispatch.attemptId) }
     }
 
 
-    /** 通话功能：设置页负责开关与凭证；CallRuntime 是本地状态与实时语音的宿主，AndroidPhoneCallPort 是交给模型的工具入口。 */
+    /** Call function: The settings page is responsible for switches and credentials; CallRuntime is the host of local status and real-time voice, and AndroidPhoneCallPort is the tool entrance to the model. */
     private val callRuntime = lazy { com.hmx.assistant.calls.CallRuntime(this) }
     val calls by callRuntime
     internal val runningCalls get() = if (callRuntime.isInitialized()) calls else null
     val callPort by lazy { com.hmx.assistant.calls.AndroidPhoneCallPort(calls) }
 
-    /** Web 控制台读的对话与运行中任务;只读,不参与任务执行。 */
+    /** Web Console read dialogue and running tasks; read-only, does not participate in task execution. */
     val remoteCompanion by lazy {
         com.hmx.assistant.chat.RemoteConversationReader(conversations) { taskState.runs.value }
     }
 
-    /** 微信渠道：凭证、监听和渠道适配器整个进程一份；任务仍由 TaskService 执行。 */
+    /** WeChat channel: One copy of the entire process of credentials, monitoring and channel adapters; tasks are still performed by TaskService. */
     val wechat by lazy {
         com.hmx.assistant.wechat.WechatRuntime(this,
             com.hmx.assistant.wechat.WechatStore(java.io.File(filesDir, "wechat"),
                 com.hmx.assistant.settings.KeystoreKeyCipher("mika-wechat-account")))
     }
 
-    /** 本机授权的主屏唤醒/解锁；电脑连接和无人值守定时任务共用同一条确定性流程。 */
+    /** Locally authorized home screen wake/unlock; computer connection and unattended scheduled tasks share the same deterministic process. */
     val deviceAccess by lazy { com.hmx.assistant.device.AndroidDeviceAccess(this) { phone.hub.shell.value } }
 
     /**
-     * 电脑连接(MCP):开关、访问令牌(和服务商的 Key 一样加密存)、监听。局域网那种默认关着;
-     * USB 那种由电脑经 adb 打开,只到这次关机为止(开机编号和 shell 里 `settings get global boot_count` 读到的一样)。
+     * Computer connection (MCP): switch, access token (encrypted and stored the same as the service provider's Key), monitoring. The LAN type is turned off by default;
+     * USB The kind that is opened by the computer through adb until it is shut down this time (the startup number is the same as what is read in `settings get global boot_count` in shell.
      */
     val mcp by lazy {
         val settingsDir = java.io.File(filesDir, "settings")
@@ -166,7 +166,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
 
-    /** 外部 MCP server 的设置(与「连接电脑」的 inbound 设置分开)。 */
+    /** Settings for external MCP server (separate from inbound settings for Connect to Computer). */
     val mcpServers by lazy {
         com.hmx.assistant.settings.McpServerStore(
             java.io.File(filesDir, "settings"),
@@ -184,39 +184,39 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             packageProvisioner = com.hmx.assistant.mcp.McpPackageManager(AndroidSandbox(this, SandboxState.get(this))),
         )
     }
-    /** 已安装的插件:zip 安装、启停与只读技能;任务开始时给技能目录一份固定快照。 */
+    /** Installed plug-ins: zip Install, start, stop and read-only skills; give a fixed snapshot of the skill directory when the task starts. */
     val plugins by lazy {
         com.hmx.assistant.plugin.PluginRegistry(filesDir, scope,
-            log = { msg, e -> Log.w("MikaPlugin", msg, e) })
+            log = { msg, e -> Log.w("MaxPlugin", msg, e) })
     }
 
-    /** 人格:命名的自定义提示词层,存在 settings 目录;不加密,不含密钥。 */
+    /** Personality: Named custom prompt word layer, exists in settings directory; not encrypted, does not contain a key. */
     val personas by lazy { com.hmx.assistant.settings.PersonaStore(java.io.File(filesDir, "settings")) }
     override val tabBudget get() = resources.tabBudget
 
-    /** 任务结束后留在后台接着运行的那一页;关掉时在来源对话那一轮记下原因(对话页那一轮下面显示「后台网页已关闭」)。 */
+    /** The page that stays in the background and continues to run after the task is completed; when it is closed, write down the reason in the round of the source dialogue ("Background web page has been closed" is displayed below the round of the dialogue page). */
     override val pageKeeper: com.hmx.assistant.cap.web.PageKeeper by lazy {
         com.hmx.assistant.cap.web.PageKeeper(this, tabBudget).also { k ->
             k.onClosed = { p, reason ->
                 p.runId?.let { runId ->
                     scope.launch(Dispatchers.IO) {
                         runCatching { conversations.updateTurn(p.conversationId, runId) { it.copy(keptPageClosed = reason.wire) } }
-                            .onFailure { android.util.Log.w("MikaApp", "could not note the kept page closing", it) }
+                            .onFailure { android.util.Log.w("MaxApp", "could not note the kept page closing", it) }
                     }
                 }
             }
         }
     }
 
-    /** 记忆、个人技能、开关与结果卡片提示。 */
+    /** Memory, personal skills, switch and outcome card prompts. */
     override val memory: MemoryRuntime by lazy { MemoryRuntime(this) }
 
-    /** 本机的 token 用量账本:经模型配置建出的每个模型的每次调用都记在这里。 */
+    /** The local token usage ledger: every call of each model created through model configuration is recorded here. */
     val usage: UsageLedger by lazy { UsageLedger(java.io.File(filesDir, "usage-v1.json")) }
 
-    /** 模型配置与 Key;建出的模型都套上计量,记到 [usage]。 */
+    /** The model configuration is the same as Key; the built models are all measured and recorded as [usage]. */
     override val providers: ProviderStore by lazy {
-        ProviderStore.create(this, usage, "Mika/${BuildConfig.VERSION_NAME}", usage::providerTokensToday,
+        ProviderStore.create(this, usage, "MAX/${BuildConfig.VERSION_NAME}", usage::providerTokensToday,
             proactiveUsage = usage::proactiveTokensToday, proactiveLimit = { FeatureFlags.get(this).proactiveDailyTokenBudget() },
             proactiveCalls = usage::proactiveCallsToday,
             externalConfigReferences = {
@@ -231,37 +231,37 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }
     }
 
-    /** 语音转文字的选择:整个进程一份,设置页改了输入框立刻看得到(两份实例互相看不到对方的 set)。 */
+    /** Speech-to-text selection: one copy of the entire process, and the input box can be seen immediately after changing the settings page (the two instances cannot see each other's set). */
     val speech: com.hmx.assistant.voice.SpeechSettings by lazy { com.hmx.assistant.voice.SpeechSettings.get(this) }
 
-    /** 语音输入的入口,输入框和悬浮胶囊共用。 */
+    /** The voice input entrance, input box and floating capsule are shared. */
     val voice: com.hmx.assistant.voice.VoiceInput by lazy { com.hmx.assistant.voice.VoiceInput(this, speech, providers) }
 
-    /** 用 ChatGPT 登录:跑在 App 的作用域里,期间开前台服务撑住进程(见 [com.hmx.assistant.settings.ChatGptSignIns])。 */
+    /** Log in with ChatGPT: run in the scope of App, during which the foreground service is opened to support the process (see [com.hmx.assistant.settings.ChatGptSignIns]). */
     val chatGptSignIn by lazy {
         com.hmx.assistant.settings.ChatGptSignIns(scope,
             keepAlive = { com.hmx.assistant.settings.ChatGptSignInService.start(this) },
-            log = { msg, e -> Log.w("MikaChatGpt", msg, e) })
+            log = { msg, e -> Log.w("MaxChatGpt", msg, e) })
     }
 
-    /** 经验路线。 */
+    /** Experience route. */
     override val routes: FileRouteStore by lazy { FileRouteStore.create(this) }
 
-    /** 异常退出后留下的系统改动的恢复;在跑的任务登记在这里。 */
+    /** Recovery of system changes left after abnormal exit; running tasks are registered here. */
     override val taskRecovery: TaskRecovery by lazy { TaskRecovery(this, phone.sharedShell) }
 
-    /** 运行账本与送达账本:整个进程一份,任务服务和启动时的恢复共用(同一个文件不能有两份实例)。 */
+    /** Running ledger and delivery ledger: one copy for the entire process, shared by the task service and recovery at startup (the same file cannot have two instances). */
     val runStore: RunStore by lazy { FileRunStateStore(java.io.File(filesDir, "runs-v3.json")) }
     val outbox: Outbox by lazy { Outbox(FileOutboxStore(java.io.File(filesDir, "outbox-v3.json"))) }
 
-    /** 同对话下一件任务的持久队列:用户明确排队的和引导 fallback 都在这里,任务服务与界面共用。 */
+    /** The persistent queue for the next task in the same conversation: the user's explicitly queued and guided fallback are both here, and the task service is shared with the interface. */
     val followUpQueue: com.hmx.assistant.task.FollowUpQueue by lazy {
         com.hmx.assistant.task.FollowUpQueue(
             com.hmx.assistant.task.FileFollowUpQueueStore(java.io.File(filesDir, "followups-v1.json")),
         )
     }
 
-    /** 没结束的运行的善后(标中断、补送、告知):进程里只做一次,App 启动和任务服务启动都调它。 */
+    /** The aftermath of an unfinished operation (standard interruption, supplementary delivery, notification): only do it once in the process, and call it both when App starts and when the task service starts. */
     val runRecovery: RunRecovery by lazy {
         val app = this
         fun localChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
@@ -280,24 +280,24 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             scheduledLocalChannel = localChannel(scheduled = true))
     }
 
-    /** 站点登记表(登录过的网站等):设置页和标签池共用。 */
+    /** Site registration form (logged-in websites, etc.): shared by the settings page and tag pool. */
     override val webSites: SiteRegistry by lazy { SiteRegistry(java.io.File(filesDir, "web")) }
 
-    /** `files/sandbox/` 的树锁:安装、重置、命令、下载、附件都在它的许可里写。 */
+    /** `files/sandbox/`'s tree lock: installation, reset, commands, downloads, attachments are all written in its permission. */
     override val sandboxTree = SandboxTree()
 
-    /** 任务从 App 拿的模型来源、评测钩子、屏幕画面的开关。 */
+    /** The task takes the model source, evaluation hook, and screen switch from App. */
     override val tasks = TaskEnvironment()
 
-    /** 沙箱状态:安装服务更新的,设置页与 Agent 看到的是同一份。 */
+    /** Sandbox status: The installation service has been updated, and the settings page seen by Agent is the same. */
     override val sandboxState: SandboxState by lazy { SandboxState(this) }
 
-    /** 对话记录:整个进程一份,任务服务、聊天界面、结果卡片的按钮共用。 */
+    /** Conversation record: one copy of the entire process, shared buttons for task services, chat interface, and result cards. */
     val conversations: ConversationStore by lazy { ConversationStore(this) }
 
     /**
-     * 电话里还没回的请示:问题写进所属会话,主人在会话里或通知里回,先到的算数。
-     * 写会话放在一条单独的 IO 线上,问题和回答按先后落盘。
+     * Requests for instructions that have not yet been answered on the phone: The question is written into the corresponding session, and the owner responds in the session or in the notification, whichever comes first counts.
+     * The writing session is placed on a separate IO line, and questions and answers are placed sequentially.
      */
     val ownerQuestions: com.hmx.assistant.calls.OwnerQuestions by lazy {
         val io = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
@@ -311,21 +311,21 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         )
     }
 
-    /** 项目定义:整个进程一份。 */
+    /** Project definition: one copy of the entire process. */
     val projects: ProjectStore by lazy { ProjectStore(this) }
 
-    /** 对话编号到工作区的解析器(不依赖 [chat] 避免循环 lazy)。 */
+    /** Parser of conversation numbers into workspaces (does not rely on [chat] to avoid loops lazy). */
     val workspaceResolver: WorkspaceResolver by lazy { WorkspaceResolver(conversations, projects) }
 
-    /** 系统分享尚未发送的草稿和它的私有附件副本。 */
+    /** The system shares a copy of an unsent draft and its private attachments. */
     val sharedDrafts: SharedDraftStore by lazy { SharedDraftStore(java.io.File(filesDir, "shared-drafts")) }
 
-    /** 用户自己打开的终端(按工作区):只从界面进,不交给任何任务,也不写运行记录。 */
+    /** The terminal opened by the user (according to the workspace): only enters from the interface, does not hand over any tasks, and does not write running records. */
     val terminals: com.hmx.assistant.terminal.TerminalHub by lazy {
         com.hmx.assistant.terminal.TerminalHub(this, conversations, projects)
     }
 
-    /** 删项目:停掉旗下对话的当前任务、删除项目内对话与项目定义,并清掉共享工作区 `p-<id>`。 */
+    /** Delete a project: Stop the current task of its dialog, delete the dialog and project definition in the project, and clear the shared workspace `p-<id>`. */
     val projectDeleter: ProjectDeleter by lazy {
         val app = this
         ProjectDeleter(
@@ -346,17 +346,17 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     private val deskRegistry = lazy { DeskRegistry(this) }
 
-    /** 每条会话一个常驻前台:聊天页、语音通话等入口从这里拿同一个前台、它的工具执行器和背景。 */
+    /** There is a permanent front desk for each conversation: chat pages, voice calls, etc. have the same front desk, its tool executor and background from here. */
     val desks: DeskRegistry by deskRegistry
 
     /**
-     * 给任务服务问的:运行 runKey 以 end 收尾时,是不是有前台正跟着这次运行、会把结局说出来(见 [DeskRegistry.reportsEnding]);
-     * 是的话任务不再自己发「任务完成」。一个前台都还没建过时不为这一问去建。
+     * Asking the task service: When running runKey ends with end, is there a front desk that is following this run and will tell the ending (see [DeskRegistry.reportsEnding]);
+     * If so, the task will no longer issue "Task Completed" by itself. A front desk has not yet been built, so why not build one for this question?
      */
     val deskReportsEnding: (runKey: String, end: TaskState) -> Boolean =
         { runKey, end -> deskRegistry.isInitialized() && desks.reportsEnding(runKey, end) }
 
-    /** 删对话(侧栏长按):停掉它的当前任务并删工作区(同项目对话保留共享工作区),保留定时任务。 */
+    /** Delete a conversation (long press on the sidebar): Stop its current task and delete the workspace (the same project conversation retains the shared workspace), and retains the scheduled tasks. */
     val conversationDeleter: ConversationDeleter by lazy {
         val app = this
         ConversationDeleter(
@@ -367,7 +367,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             cancelTasks = { id -> taskState.runs.value.filter { it.conversationId == id }.forEach { TaskService.cancel(app, it.key) } },
             schedulesOf = { id -> TriggerRuntime.list(app).filter { it.threadId == id }.map { it.id } },
             deleteWorkspace = { id ->
-                // 工作区里有附件、用户发来的屏幕、任务写的文件;沙箱里的命令碰得到这里,和命令、导入、重置互斥着删
+                // There are attachments, screens sent by users, and files written by tasks in the workspace; commands in the sandbox can be accessed here, and are mutually exclusive with commands, imports, and resets.
                 SandboxDirs(app).deleteWorkspace(WorkspaceKey.Conversation(id))
             },
             isSharedWorkspace = { id -> workspaceResolver.isShared(id) },
@@ -375,17 +375,17 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         )
     }
 
-    /** 用户发来的屏幕(跟着各自的对话存在工作区里)。 */
+    /** Screens sent by users (stored in the workspace along with their respective conversations). */
     val userScreens: com.hmx.assistant.chat.UserScreenFiles by lazy { com.hmx.assistant.chat.UserScreenFiles(this) }
 
-    /** 全局的询问 / 自主:整个进程一份,设置页和各任务共用。 */
+    /** Global query/autonomous: One copy for the entire process, the settings page and each task are shared. */
     val approvals: ApprovalStore by lazy { ApprovalStore(java.io.File(filesDir, "approvals.json")) }
 
     val appAccess: com.hmx.assistant.settings.AppAccessStore by lazy {
         com.hmx.assistant.settings.AppAccessStore(java.io.File(filesDir, "app-access.json"))
     }
 
-    /** 主动能力:通知白名单、监听与本机收件箱。 */
+    /** Active capabilities: notification whitelisting, listening and native inbox. */
     val proactive by lazy {
         com.hmx.assistant.proactive.ProactiveRuntime.create(this,
             { com.hmx.assistant.proactive.AppGate.of(appAccess.current()) },
@@ -397,7 +397,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         )) { phone.shellManager.commandRunner }
     }
 
-    /** 首页推荐任务。文件还不存在时,由界面用当前语言的内置示例初始化一次。 */
+    /** Recommended tasks on the home page. When the file does not exist yet, the interface will initialize it once with the built-in example of the current language. */
     val recommendedTasks: com.hmx.assistant.settings.RecommendedTaskStore by lazy {
         com.hmx.assistant.settings.RecommendedTaskStore(java.io.File(filesDir, com.hmx.assistant.settings.RecommendedTaskStore.FILE))
     }
@@ -409,27 +409,27 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         )
     }
 
-    /** 全局的询问 / 自主和各任务自己的那一份;开发者选项里的「自主模式」经它改。 */
+    /** Global inquiry/autonomy and each task's own share; the "autonomous mode" in the developer options can be changed by it. */
     val approvalControl: ApprovalControl by lazy { ApprovalControl(approvals) }
 
-    /** 各 Run 的队列与展示状态跟 App 进程走，Service 重建时继续使用同一份。 */
+    /** The queue and display status of each Run follows the App process, and Service continues to use the same copy when rebuilding. */
     val taskState = TaskCenterState()
 
-    /** 长期个人主会话与其独立任务，由进程持有。 */
+    /** A long-term personal master session with its independent tasks, held by a process. */
     val personal by lazy { com.hmx.assistant.personal.PersonalRuntime(this) }
 
-    /** Mika 自己的界面此刻看不看得见。 */
+    /** MAX My interface is currently invisible. */
     val foreground = AppForeground()
 
-    /** 自身操作的进程内 UI 请求(开 Mika 的页/文件);任务服务发,MainActivity 处理。 */
+    /** In-process UI request for self-operation (open page/file of MAX); task service sends, MainActivity processing. */
     val selfUi = com.hmx.assistant.self.SelfUi()
 
-    /** 更新镜像:用户可增删改排序;检查更新和下载都按它走,官方 GitHub 始终兜底。 */
+    /** Update image: Users can add, delete, and change the order; check for updates and download according to this, the official GitHub always takes care of the details. */
     val updateMirrors: com.hmx.assistant.about.UpdateMirrorStore by lazy {
         com.hmx.assistant.about.UpdateMirrorStore(java.io.File(filesDir, com.hmx.assistant.about.UpdateMirrorStore.FILE))
     }
 
-    /** 检查更新:查到的新版本跟进程走,侧栏、设置首页、关于页的红点看同一份。 */
+    /** Check for updates: The new version found follows the process, and the red dots on the sidebar, settings homepage, and about page are the same. */
     val updates: com.hmx.assistant.about.UpdateChecker by lazy {
         com.hmx.assistant.about.UpdateChecker(java.io.File(filesDir, "update-v1.json"), BuildConfig.VERSION_NAME,
             mirrorSettings = updateMirrors::snapshot,
@@ -441,16 +441,16 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     }
     internal val automaticUpdates by lazy { com.hmx.assistant.about.AutomaticUpdates(this, apkUpdater) }
 
-    /** 浮在别的 App 上的悬浮胶囊。 */
+    /** A floating capsule that floats on top of other App. */
     val capsule: CapsuleController by lazy { CapsuleController(this, taskState, foreground, resources.takeoverQueue) }
 
-    /** Mika 自己的朗读播放器:全进程一个,聊天里的「朗读」和设置页的测试共用。 */
+    /** MAX Your own read-aloud player: one for the whole process. The "read-aloud" in the chat and the test of the settings page are shared. */
     val voicePlayer by lazy { com.hmx.assistant.voice.VoicePlayer(this) }
     override val voiceSettings by lazy {
         com.hmx.assistant.settings.VoiceSettings(getSharedPreferences(FeatureFlags.PREFS, MODE_PRIVATE))
     }
 
-    /** 播放工作区里的一段音频(生成结果);读不到时什么都不做。 */
+    /** Plays a piece of audio in the workspace (generates the result); does nothing if it cannot be read. */
     private suspend fun playWorkspaceAudio(conversationId: String, path: String) {
         val prefix = com.hmx.assistant.core.workspace.SandboxPaths.WORKSPACE + "/"
         if (!path.startsWith(prefix)) return
@@ -469,7 +469,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         voicePlayer.play(bytes, mime)
     }
 
-    /** 合成一句话并在本机播放;关闭或未配置时跳过,失败交给聊天页显示。 */
+    /** Synthesize a sentence and play it locally; skip it when it is closed or not configured, and display on the chat page if it fails. */
     internal suspend fun speak(
         text: String,
         synthesize: suspend (String) -> Unit = { words ->
@@ -494,8 +494,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     ) = synthesize(text)
 
     /**
-     * 在系统播放器里打开工作区的一段视频:经关口复制到缓存中转区再交出去,工作区本身不开放。
-     * 中转区只留最近一次的副本(换一段播放时删掉上一段),其余的启动时清掉。
+     * Open a video in the workspace in the system player: copy it to the cache transfer area through the gateway and then hand it over. The workspace itself is not open.
+     * Only the most recent copy is left in the transfer area (the previous section is deleted when playing another section), and the rest are cleared when starting.
      */
     private suspend fun playWorkspaceVideo(conversationId: String, path: String) {
         val dirs = com.hmx.assistant.cap.sandbox.SandboxDirs(this)
@@ -520,16 +520,16 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         runCatching { startActivity(intent) }
     }
 
-    /** 取工作区一段视频的首帧当聊天卡片封面(直接在闸门句柄上解码,不复制视频);读不出来返回 null。 */
+    /** Take the first frame of a video in the workspace as the chat card cover (decode it directly on the gate handle, without copying the video); if it cannot be read, return null. */
     private suspend fun videoPoster(conversationId: String, path: String): android.graphics.Bitmap? =
         com.hmx.assistant.media.AndroidVideoPort(this, conversationId).poster(path, maxSide = 320)
 
-    /** 人工示范。onCreate 里建好；在那之前的无障碍事件不采集。 */
+    /** Manual demonstration. onCreate is built; accessibility events before that are not collected. */
     lateinit var teach: TeachRuntime
         private set
     val teachReady: Boolean get() = ::teach.isInitialized
 
-    /** 对话页的状态跟进程走:界面关了再打开,正在跑的任务的步骤还在。 */
+    /** The status of the dialog page depends on the process: when the interface is closed and reopened, the steps of the running task are still there. */
     val chat: ChatViewModel by lazy {
         val app = this
         ChatViewModel(
@@ -556,7 +556,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 override fun decline(key: Int) = TaskService.decline(app, key)
                 override fun show(conversationId: String) = taskState.show(conversationId)
 
-                // 按下那一刻就换成该对话任务的编号:之后切了对话、或那个任务换了,动作也不会落到别的任务上
+                // The moment you press it, it changes to the number of the dialogue task: if you switch to the dialogue or change the task, the action will not fall on other tasks.
                 private fun key(conversationId: String) = taskState.run(conversationId)?.key
                 override fun cancelIn(conversationId: String) { key(conversationId)?.let { TaskService.cancel(app, it) } }
                 override fun resumeIn(conversationId: String) { key(conversationId)?.let { TaskService.resume(app, it) } }
@@ -571,15 +571,15 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             },
             conversations,
             mainModels = com.hmx.assistant.chat.ui.ProviderMainModelCatalog(providers),
-            // 通话里在等主人回话时,这个对话里的下一句就是回话
+            // When you are waiting for the host to reply during a call, the next sentence in the conversation is the reply.
             ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
             followUps = followUpQueue.changes,
             appLabel = { ConfirmationNotifier.appLabel(app, it) },
-            // 虚拟屏上打开过 App,或在用内置浏览器:画中画才有画面可看(只建了空屏的不算)
+            // App has been opened on the virtual screen, or the built-in browser is used: picture-in-picture only has pictures to view (those that only have a blank screen are not counted)
             screenOpen = tasks.previewOpen
                 .stateIn(scope, SharingStarted.Eagerly, tasks.agentAppShown.value || tasks.webScreenOpen.value),
             endedRunId = taskState.endedRunId,
-            // 按对话取它自己的任务,不用服务对外那一份(并行时那是显示中的别的任务)
+            // Take its own task according to the conversation, and do not need to serve the external one (that is another task displayed in parallel)
             liveRunId = { taskState.run(it)?.runId?.value },
             endedRunIds = taskState.endedRunIds,
             shownTask = taskState.shownTask,
@@ -590,7 +590,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),
-            // 附件进对话的工作区,不需要运行环境已准备好:设备支持就给附件按钮
+            // Attachments enter the workspace of the conversation, and the running environment does not need to be prepared: if the device supports it, just give the attachment button
             sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
                 .stateIn(scope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
             sharedFiles = taskState.sharedFiles,
@@ -618,7 +618,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             keptPage = pageKeeper.page,
             closeKept = { pageKeeper.close(com.hmx.assistant.core.cap.web.KeptPageClose.User) },
             branchWorkspace = AndroidBranchWorkspace(app),
-            // 标题后面加当前界面语言的「分支」后缀;源标题太长时先截短,后缀留着
+            // Add the "branch" suffix of the current interface language after the title; if the source title is too long, truncate it first and leave the suffix
             branchTitle = { base -> ChatCopy.branchTitle(base, tr(R.string.chat_branch_title_suffix)) },
             sharedDrafts = sharedDrafts,
             sharedDraftUri = { attachment ->
@@ -628,7 +628,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                     ).toString()
                 }.orEmpty()
             },
-            paused = com.hmx.assistant.settings.MikaPause.get(app)::paused,
+            paused = com.hmx.assistant.settings.MaxPause.get(app)::paused,
             onPausedBlocked = {
                 android.widget.Toast.makeText(app, tr(R.string.pause_blocked_task), android.widget.Toast.LENGTH_LONG).show()
             },
@@ -651,7 +651,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 projectDeleter.delete(pid)
             },
             workspaceResolver = workspaceResolver,
-            // 聊天走前台:和通话共用这条会话的前台与账本;没配思考模型时为 null,发出去会引导去设置
+            // Chat in the front desk: share the front desk and ledger of this conversation with the call; when there is no thinking model, it is null, and you will be guided to set it up when sending it.
             desk = com.hmx.assistant.chat.ui.DeskChatDeps(
                 desk = { id -> desks.desk(id) },
                 executor = { id, words -> desks.executor(id, words) },
@@ -666,19 +666,19 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                             com.hmx.assistant.core.frontdesk.DeskTools.specs(com.hmx.assistant.core.frontdesk.DeskToolSet.User)
                                 .map(com.hmx.assistant.core.frontdesk.LlmBrain::toolSpec),
                             background = desks.background(id),
-                            log = { Log.w("MikaDesk", it) },
+                            log = { Log.w("MaxDesk", it) },
                         )
                     }
                 },
-                // 前台接的新对话不经任务那边起标题,这里按第一句话起一次;轻量模型在前,主模型兜底,用量记在这条对话上
+                // The new dialogue received at the front desk does not have a title through the task. Here, click on the first sentence to start the title; the lightweight model comes first, the main model takes the bottom, and the usage is recorded on this dialogue.
                 title = { id, first ->
                     kotlinx.coroutines.withContext(conversations.meter(id)) {
                         com.hmx.assistant.chat.ConversationTitler.ensure(conversations, id, first, {
                             val session = com.hmx.assistant.core.model.ModelSession.of(id)
-                            val models = tasks.modelSnapshot(session = session, context = this@MikaApp,
+                            val models = tasks.modelSnapshot(session = session, context = this@MaxApp,
                                 mainOverride = conversations.settings(id).main)
                             listOfNotNull(models.light, models.main)
-                        }, language = AppLanguage.resolved(this@MikaApp).tag)
+                        }, language = AppLanguage.resolved(this@MaxApp).tag)
                     }
                 },
             ),
@@ -686,8 +686,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     }
 
     /**
-     * 系统内存紧张时释放本机识别模型(几百 MB),下次用到再加载。界面刚退到后台(UI_HIDDEN)不算紧张:
-     * 悬浮胶囊里的语音输入还在用。
+     * When the system memory is tight, release the local recognition model (several hundred MB) and load it again next time it is used. The interface has just retreated to the background (UI_HIDDEN) which is not stressful:
+     * The voice input in the floating capsule is still working.
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
@@ -700,97 +700,97 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         super.onCreate()
         // One-time legacy voice migration before any migrated consumer is initialized; a failure retains legacy behavior.
         runCatching { migrateLegacyVoice() }
-        // 上次进程在复制或绑定分享草稿途中退出时留下的临时文件;目录至多保留一份有效草稿。
+        // Temporary files left behind when the last process exited while copying or binding a shared draft; the directory retains at most one valid draft.
         runCatching { sharedDrafts.cleanup() }
         scope.launch(Dispatchers.IO) {
             runCatching { updateMirrors.ensureLoaded() }
-            runCatching { com.hmx.assistant.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this@MikaApp)) }
-                .onFailure { Log.w("MikaImport", "Could not clean device import staging", it) }
-            // 离线语音包:上次没下完的 staging、旧版本、清单里已没有的包
+            runCatching { com.hmx.assistant.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this@MaxApp)) }
+                .onFailure { Log.w("MaxImport", "Could not clean device import staging", it) }
+            // Offline voice package: staging that was not downloaded last time, old version, package that is no longer in the list
             runCatching {
-                // 和语音目录用同一份存放和清单(见 VoiceModelEnvironment)
-                val voice = com.hmx.assistant.voice.model.VoiceModelEnvironment.get(this@MikaApp)
+                // Use the same storage and list as the voice directory (see VoiceModelEnvironment)
+                val voice = com.hmx.assistant.voice.model.VoiceModelEnvironment.get(this@MaxApp)
                 val packs = voice.voicePacks
                 if (packs != null) {
                     val catalog = voice.voicePackCatalog!!()
                     packs.cleanup(catalog)
-                    // 上次在提交和写进语音目录之间被杀:文件装着、目录里没有模型,补上
+                    // Last time it was killed between submission and writing into the voice directory: the file was loaded and there was no model in the directory. Please add it.
                     com.hmx.assistant.voice.ondevice.VoicePackInstaller.restoreInstalled(catalog, packs, voice.catalog)
                 }
-            }.onFailure { Log.w("MikaVoice", "Could not clean voice packs", it) }
+            }.onFailure { Log.w("MaxVoice", "Could not clean voice packs", it) }
         }
-        // 界面以外的文字(通知、服务、悬浮胶囊)按 App 语言取
+        // For text outside the interface (notifications, services, floating capsules), press App to select the language.
         AppLanguage.applyDefaultLocale(this)
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
         teach = TeachRuntime(this, taskState)
         teach.recover()
         registerActivityLifecycleCallbacks(foreground)
         val flags = FeatureFlags.get(this)
-        // 用户点了「完全退出」:进程可能被无障碍服务重新拉起。胶囊照样接线(开关按退出算关着,见 CapsuleController),
-        // 但运行环境准备和没结束的运行的善后先不做,免得刚退出就冒出一条通知;用户下次打开 Mika 时补上(见 [resumeAfterQuit])。
+        // The user clicked "Complete Exit": the process may be restarted by the accessibility service. The capsule is still wired (press the switch to exit to count it as closed, see CapsuleController),
+        // However, the preparation of the running environment and the aftermath of the unfinished operation are not done first, so as not to pop up a notification just after exiting; the user will make up for it when he opens MAX next time (see [resumeAfterQuit]).
         val quit = flags.quitRequested()
-        // 设置 › 网络代理:Mika 自己的连接从第一个请求起就按它走;SOCKS 代理的账号密码经全进程的认证器给
+        // Settings › Network proxy: MAX Your own connection is processed from the first request; SOCKS The agent's account password is given by the authenticator of the whole process.
         com.hmx.assistant.settings.NetProxyStore.get(this)
         com.hmx.assistant.core.net.NetProxy.shared.installSocksAuth()
-        // 内置浏览器:设了代理才给 WebView 设上(读设置要解密,放到后台;没设代理不为此加载 WebView)
-        scope.launch(Dispatchers.IO) { runCatching { com.hmx.assistant.cap.web.WebProxy.apply(this@MikaApp) } }
+        // Built-in browser: Set WebView only if the proxy is set (read settings must be decrypted and placed in the background; if no proxy is set, it will not be loaded WebView)
+        scope.launch(Dispatchers.IO) { runCatching { com.hmx.assistant.cap.web.WebProxy.apply(this@MaxApp) } }
         capsule.start()
-        // 内置助手的真实现,并开始看着助手(Mika 进程起来后,还活着的助手会自己交接 Binder)
+        // Real implementation of the built-in assistant, and start watching the assistant (MAX After the process starts, the assistant that is still alive will hand over by itself Binder)
         phone.shellManager.start()
-        // 连接一可用就补上默认打开的几项能力
+        // Supplement several capabilities that are turned on by default as soon as the connection is available
         phone.recovery.start()
-        // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要;退出期间都不要)
+        // Tell the built-in assistant: MAX Do you want to pull it up after being killed (you only need to pull it up when the capsule is always displayed or there are tasks running; not during exit)
         com.hmx.assistant.cap.phone.setup.RestoreWishSync(
             phone.hub, flags.capsuleModeChanges(), taskState.busy, phone.recoverySettings.consent,
             phone.recovery.accessibility,
-            // 完全退出或暂停了 Mika:都不让助手把 Mika 拉起来
-            kotlinx.coroutines.flow.combine(flags.quitChanges(), com.hmx.assistant.settings.MikaPause.get(this).state) { q, p -> q || p },
+            // Completely exiting or pausing MAX: will not allow the assistant to pull up MAX
+            kotlinx.coroutines.flow.combine(flags.quitChanges(), com.hmx.assistant.settings.MaxPause.get(this).state) { q, p -> q || p },
         ).start()
-        // 上次异常退出时留下的改动(App 被静音)在这里恢复
+        // The changes left during the last abnormal exit (App were muted) are restored here
         scope.launch { taskRecovery.recover() }
-        // 上次进程被杀时没结束的运行:现在就标为中断并告知,不等任务服务起来
-        if (!quit) runRecovery.recover().let { if (it.isNotEmpty()) Log.w("MikaTask", "${it.size} runs interrupted by process restart") }
-        // 用户已绑定并打开微信渠道时恢复监听；完全退出期间由各运行入口统一拒绝补起
+        // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait for the task to be served.
+        if (!quit) runRecovery.recover().let { if (it.isNotEmpty()) Log.w("MaxTask", "${it.size} runs interrupted by process restart") }
+        // Monitoring is resumed when the user has bound and opened the WeChat channel; during the complete exit period, all operating entrances will uniformly refuse to re-start.
         wechat.ensureRunning()
         if (flags.proactive()) proactive.start(paused = quit)
-        // 先对一下设备时区;退出期间不排闹钟,重新打开时再补排
-        if (!quit) scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
-        // 自动归档:太久没新消息的对话收进归档(设置里开着才跑);退出期间等下次打开再补
+        // Check the device time zone first; the alarm will not be scheduled during exit and will be rescheduled when reopening.
+        if (!quit) scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MaxApp); TriggerRuntime.rearm(this@MaxApp) } }
+        // Automatic archiving: Conversations with no new messages for a long time are archived (run only when enabled in the settings); during exit, wait until the next time you open it to replenish it.
         if (!quit) autoArchiveNow()
-        // 给电脑跑的「经 USB 连接」脚本;顺带清掉上次开机留下的 USB 连接信息
-        scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { Log.w("MikaMcp", "cannot write USB script", it) } }
-        // 上次导出写到一半被杀留下的空壳条目
-        scope.launch { runCatching { ShareExporter(this@MikaApp).cleanPending() } }
-        // 上次存音乐库写到一半被杀留下的空壳条目
-        scope.launch { runCatching { com.hmx.assistant.cap.audio.AudioExporter(this@MikaApp).cleanPending() } }
-        scope.launch { runCatching { com.hmx.assistant.media.AudioShareExporter(this@MikaApp).cleanPending() } }
-        // 上次存相册写到一半被杀留下的空壳条目
-        scope.launch { runCatching { com.hmx.assistant.cap.image.ImageExporter(this@MikaApp).cleanPending() } }
-        // 上次分享图片、视频复制到一半被杀留下的空壳条目
-        scope.launch { runCatching { com.hmx.assistant.media.ShareFileExporter(this@MikaApp).cleanPending() } }
-        // 上次存影片库写到一半被杀留下的空壳条目
-        scope.launch { runCatching { com.hmx.assistant.media.VideoExporter(this@MikaApp).cleanPending() } }
-        // 上次进程留下的网页上传副本
-        scope.launch { runCatching { WebFiles.clearStale(this@MikaApp, SandboxDirs(this@MikaApp).gate) } }
-        // 上次进程留下的视频播放副本
+        // Run the "Connect via USB script for the computer; by the way, clear the USB connection information left behind by the last boot.
+        scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { Log.w("MaxMcp", "cannot write USB script", it) } }
+        // Empty shell entries left behind by being killed halfway through the last export.
+        scope.launch { runCatching { ShareExporter(this@MaxApp).cleanPending() } }
+        // The empty shell entry left behind when I was killed halfway through the last time I saved it to the music library.
+        scope.launch { runCatching { com.hmx.assistant.cap.audio.AudioExporter(this@MaxApp).cleanPending() } }
+        scope.launch { runCatching { com.hmx.assistant.media.AudioShareExporter(this@MaxApp).cleanPending() } }
+        // The last photo album I saved was an empty shell entry left after I was killed halfway through writing it.
+        scope.launch { runCatching { com.hmx.assistant.cap.image.ImageExporter(this@MaxApp).cleanPending() } }
+        // The last time I shared pictures and videos, I copied them half way through and was killed, leaving an empty shell entry.
+        scope.launch { runCatching { com.hmx.assistant.media.ShareFileExporter(this@MaxApp).cleanPending() } }
+        // The last empty entry in the video library that was half-written and killed.
+        scope.launch { runCatching { com.hmx.assistant.media.VideoExporter(this@MaxApp).cleanPending() } }
+        // Upload a copy of the web page left by the last process
+        scope.launch { runCatching { WebFiles.clearStale(this@MaxApp, SandboxDirs(this@MaxApp).gate) } }
+        // Copy of video playback left by the last process
         scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, VIDEO_PLAY_DIR).deleteRecursively() } }
-        // 上次进程下载到一半的生成视频
+        // The generated video that was halfway downloaded during the last process
         scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, com.hmx.assistant.media.AndroidVideoGenerationPort.CACHE_DIR).deleteRecursively() } }
-        // 更新已经装上后,关于页下好的安装包
+        // After the update has been installed, click the installation package under the About page.
         scope.launch(Dispatchers.IO) { runCatching { apkUpdater.dropInstalled() } }
-        // 运行环境没准备好(首次启动、Mika 升级后)就在后台准备,不联网、对用户不可见
+        // The operating environment is not ready (first startup, after MAX upgrade) and is prepared in the background, not connected to the Internet, and invisible to users.
         if (!quit) RuntimePreparer.ensure(this)
-        // 沙箱就绪(启动时已就绪,或刚装好)就把技能目录核对一次:App 更新带来的脚本马上能用
+        // When the sandbox is ready (ready at startup, or just installed), check the skill directory once: App The scripts brought by the update can be used immediately
         scope.launch {
-            SandboxState.get(this@MikaApp).status.first { it is SandboxStatus.Ready }
-            val state = SandboxState.get(this@MikaApp)
-            runCatching { SkillsSync.sync(SandboxDirs(this@MikaApp)) { state.status.value is SandboxStatus.Ready } }
+            SandboxState.get(this@MaxApp).status.first { it is SandboxStatus.Ready }
+            val state = SandboxState.get(this@MaxApp)
+            runCatching { SkillsSync.sync(SandboxDirs(this@MaxApp)) { state.status.value is SandboxStatus.Ready } }
         }
     }
 
     /**
-     * 按设置把太久没有新消息的对话收进归档:启动时跑一次,设置里改了天数也跑一次。
-     * 正在跑任务的对话和用户此刻在看的对话不动;之后再有新的一轮写进来会自动取消归档。
+     * According to the settings, conversations with no new messages for a long time are archived: run once when starting, and run once when the number of days is changed in the settings.
+     * The conversation that is running the task and the conversation that the user is watching at the moment will not move; if a new round of writing comes in later, the archive will be automatically cancelled.
      */
     fun autoArchiveNow() {
         val days = FeatureFlags.get(this).autoArchiveDays()
@@ -803,7 +803,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                     currentId = (conversations.currentChat() as? CurrentChat.Open)?.id,
                     isRunning = { it in taskState.activeConversations.value },
                 )
-            }.onFailure { Log.w("MikaChat", "could not auto archive conversations", it) }
+            }.onFailure { Log.w("MaxChat", "could not auto archive conversations", it) }
         }
     }
 
@@ -822,7 +822,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         environment.migrateLegacy(source)
     }
 
-    /** 用户重新打开 Mika:补上退出时略过的启动工作(见 [com.hmx.assistant.MikaQuit])。 */
+    /** The user reopens MAX: to make up for the startup work that was skipped when exiting (see [com.hmx.assistant.MaxQuit]). */
     fun resumeAfterQuit() {
         runRecovery.recover()
         RuntimePreparer.ensure(this)
@@ -832,12 +832,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         if (FeatureFlags.get(this).proactive()) proactive.start(paused = false)
         scope.launch(Dispatchers.IO) {
             runCatching {
-                TriggerRuntime.syncTimeZone(this@MikaApp)
-                TriggerRuntime.rearm(this@MikaApp)
-            }.onFailure { Log.w("MikaTrigger", "could not restore schedules after quit", it) }
+                TriggerRuntime.syncTimeZone(this@MaxApp)
+                TriggerRuntime.rearm(this@MaxApp)
+            }.onFailure { Log.w("MaxTrigger", "could not restore schedules after quit", it) }
         }
     }
 }
 
-/** 聊天视频卡片点开时的播放副本目录(cacheDir 下);和 res/xml/video_playback_files.xml 对应。 */
+/** The playback copy directory (under cacheDir when the chat video card is clicked); corresponds to res/xml/video_playback_files.xml. */
 private const val VIDEO_PLAY_DIR = "videoplay"

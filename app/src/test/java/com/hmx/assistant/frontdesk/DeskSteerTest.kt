@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 前台给子任务补话走本机插话([com.hmx.assistant.task.TaskRun.steer]),不走远程追加:
- * 远程追加要求任务带 MCP 外部编号,前台派出的子任务没有,走那条永远补不进去。
- * 真的 TaskRun 要跑着的任务服务才能建,JVM 测试建不了,这里按 TaskRun.steer 记下的去向判断收没收下。
+ * The front desk adds the subtask by inserting locally ([com.hmx.assistant.task.TaskRun.steer]), and does not add remotely:
+ * Remote addition requires the task to have an external number of MCP. The sub-task sent by the front desk does not have it, so you will never be able to make up for it by taking that route.
+ * Really TaskRun requires a running task service to be built, JVM test cannot be built, here you can judge whether to accept or not by the direction noted down by TaskRun.steer.
  */
 class DeskSteerTest {
     private class Steers(private val outcome: SteerState) {

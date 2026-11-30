@@ -121,11 +121,11 @@ class KeyPoolManagerTest {
         manager.register("provider1", "badKey, goodKey")
         assertEquals("badKey", manager.getActiveKey("provider1"))
 
-        // 坏 key 撞 401:是耗尽,不是限流冷却
+        // Bad key Crash 401: Exhaustion, not current limiting cooling
         manager.markRejected("provider1", "badKey", status = 401, retryAfterMs = 5_000L)
         assertEquals("goodKey", manager.getActiveKey("provider1"))
 
-        // 冷却时长过去也不会复活(耗尽是永久的)
+        // It will not be resurrected even if the cooldown time expires (exhaustion is permanent)
         fakeTime += 100_000L
         assertEquals("goodKey", manager.getActiveKey("provider1"))
     }
@@ -148,7 +148,7 @@ class KeyPoolManagerTest {
         manager.register("provider1", "key1, key2")
         assertEquals("key1", manager.getActiveKey("provider1"))
 
-        // 429 仍是临时冷却,冷却期满回到轮询
+        // 429 is still a temporary cooling, and will return to polling when the cooling period expires.
         manager.markRejected("provider1", "key1", status = 429, retryAfterMs = 5_000L)
         assertEquals("key2", manager.getActiveKey("provider1"))
         fakeTime += 6_000L

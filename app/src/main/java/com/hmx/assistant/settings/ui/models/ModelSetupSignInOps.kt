@@ -37,11 +37,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// 模型设置:ChatGPT 与账号登录、退出
+// Model settings: ChatGPT Log in and out with account
 /**
- * 打开浏览器登录 ChatGPT,回调后换令牌、核对,列出模型,存成(或更新)ChatGPT 服务商,回到 Mika。
- * 还没有主模型时选它的一个模型为主模型。第一次注册成功后说明一次在用套餐额度。失败说原因(并记下给诊断信息)。
- * 跑在 [signIns] 里:用户在浏览器里登录时 Mika 在后台,不能跟着界面走。
+ * Open the browser to log in ChatGPT, change the token after the callback, check, list the model, save (or update) the ChatGPT service provider, return to MAX.
+ * If there is no main model yet, select one of its models as the main model. After successful registration for the first time, the amount of the package currently used will be indicated. If it fails, state the reason (and write it down for diagnostic information).
+ * Running in [signIns]: When the user logs in in the browser, MAX is in the background and cannot follow the interface.
  */
 fun ModelSetupViewModel.signInWithChatGpt() {
     val browser = browser ?: return
@@ -85,7 +85,7 @@ fun ModelSetupViewModel.signInWithChatGpt() {
     }
 }
 
-/** 放弃正在进行的登录(本机回调随之关掉)。 */
+/** Abandon the ongoing login (the local callback is turned off). */
 fun ModelSetupViewModel.cancelChatGptSignIn() {
     signIns.cancel()
     _state.update { it.copy(chatGptSignIn = ListState.Idle) }
@@ -94,10 +94,10 @@ fun ModelSetupViewModel.cancelChatGptSignIn() {
 fun ModelSetupViewModel.dismissChatGptWelcome() = _state.update { it.copy(chatGptWelcome = false) }
 
 /**
- * 用账号登录 xAI 或 OpenRouter:xAI 在浏览器里打开核对过的验证页、界面留下短码,等用户确认;
- * OpenRouter 打开授权页,同意后回到本机回调、换到一把属于用户的 Key。
- * 成功后列出模型、存下这一家,还没有主模型时选一个,再打开它的详情页([ModelSetupUi.signedInProvider])。
- * 失败只说类别和错误代码(并记下给诊断信息)。和 ChatGPT 一样跑在 [signIns] 里:用户在浏览器里时 Mika 在后台。
+ * Log in with the account xAI or OpenRouter:xAI, open the verified verification page in the browser, leave a short code on the interface, and wait for user confirmation;
+ * OpenRouter Open the authorization page. After agreeing, return to the local callback and change to a Key belonging to the user.
+ * After success, list the models, save this one, select one if there is no main model, and then open its details page ([ModelSetupUi.signedInProvider]).
+ * On failure just say the category and error code (and write it down for diagnostic information). Runs in [signIns] like ChatGPT: MAX is in the background when the user is in the browser.
  */
 fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
     val browser = browser ?: return
@@ -137,7 +137,7 @@ fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
     if (!started) _state.update { it.copy(accountSignIn = AccountSignInUi()) }
 }
 
-/** xAI 设备码登录,列出模型,存成(或更新)那一家。 */
+/** xAI Log in with device code, list models, save (or update) which one. */
 internal suspend fun ModelSetupViewModel.connectXai(browser: SignInBrowser): Pair<Provider, ModelListResult> {
     val session = store.xaiAuth.signIn(openBrowser = browser::open, onChallenge = ::publishDevice)
     val existing = store.xaiProvider()
@@ -145,7 +145,7 @@ internal suspend fun ModelSetupViewModel.connectXai(browser: SignInBrowser): Pai
     return store.connectAccount(session, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty()) to listed
 }
 
-/** OpenRouter 授权换 Key,列出模型,按 OpenRouter 预设存下(或更新)那一家。 */
+/** OpenRouter Authorize to change Key, list the models, click OpenRouter to save (or update) which one by default. */
 internal suspend fun ModelSetupViewModel.connectOpenRouter(browser: SignInBrowser): Pair<Provider, ModelListResult> {
     val key = signInWithOpenRouter(store.openRouterAuth, browser::open, page = { e -> browser.page(e?.let(ModelsCopy::accountFailure)) })
     val existing = store.openRouterAccount()
@@ -153,11 +153,11 @@ internal suspend fun ModelSetupViewModel.connectOpenRouter(browser: SignInBrowse
     return store.connectOpenRouter(key, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty()) to listed
 }
 
-/** 把短码留在界面上。打开浏览器由登录流程自己做,这里不再开一次。 */
+/** Leave the shortcode on the interface. Opening the browser is done by the login process, so I won’t open it again here. */
 internal fun ModelSetupViewModel.publishDevice(c: DeviceChallenge) {
     val openUrl = c.verificationUriComplete ?: c.verificationUri
     val expiresAt = System.currentTimeMillis() + c.expiresInSec * 1000
-    // 界面经 signIns.device 接着显示(重建后的界面也收得到)
+    // The interface is then displayed via signIns.device (the reconstructed interface can also be received)
     signIns.showDevice(DevicePrompt(c.userCode, openUrl, expiresAt))
 }
 
@@ -168,10 +168,10 @@ fun ModelSetupViewModel.cancelAccountSignIn() {
 
 fun ModelSetupViewModel.dismissAccountFailure() = _state.update { it.copy(accountSignIn = AccountSignInUi()) }
 
-/** 详情页打开过了。 */
+/** The details page has been opened. */
 fun ModelSetupViewModel.signedInShown() = _state.update { it.copy(signedInProvider = null) }
 
-/** 退出账号登录:xAI 清本机令牌,OpenRouter 删本机的 Key;服务商和用途留着,再登录接着用。 */
+/** Log out of the account and log in: xAI clear the local token, OpenRouter delete the local token Key; keep the service provider and purpose, log in again and continue using it. */
 fun ModelSetupViewModel.signOutAccount(providerId: String) {
     scope.launch {
         withContext(io) {
@@ -182,7 +182,7 @@ fun ModelSetupViewModel.signOutAccount(providerId: String) {
     }
 }
 
-/** 退出 ChatGPT 登录:服务端注销、本机清令牌;服务商和用途不动,再登录就能接着用。 */
+/** Exit ChatGPT Log in: Log out of the server and clear the token locally; the service provider and purpose remain unchanged, and you can continue to use it by logging in again. */
 fun ModelSetupViewModel.signOutChatGpt(providerId: String) {
     scope.launch {
         val revoked = withContext(io) { store.signOutChatGpt(providerId) }

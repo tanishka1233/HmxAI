@@ -3,11 +3,11 @@ package com.hmx.assistant.cap.sandbox
 import com.hmx.assistant.chat.ProjectStore
 
 /**
- * 沙箱工作区标识:要么归属单条对话([Conversation]),要么归属整个项目([Project])。
+ * Sandbox workspace identification: either belongs to a single conversation ([Conversation]) or to the entire project ([Project]).
  *
- * 对话与内置固定工作区(`self-check`、`mcp-settings`)沿用原 ID 作为传输标识([wire]),
- * 宿主目录为 `c-<id>`(或 `h-<hash>`);项目工作区使用 `p:<id>` 作为传输标识,宿主目录为 `p-<id>`。
- * 合法对话编号不含 `:`,两者在磁盘目录和序列化键上不会撞名。
+ * Dialogs and built-in fixed workspaces (`self-check`, `mcp-settings`) continue to use the original ID as the transmission identifier ([wire]),
+ * The host directory is `c-<id>` (or `h-<hash>`); the project workspace uses `p:<id>` as the transfer identifier, and the host directory is `p-<id>`.
+ * The legal conversation number does not contain `:`, and the two will not conflict in the disk directory and serialization key.
  */
 sealed interface WorkspaceKey {
     val wire: String

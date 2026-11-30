@@ -8,7 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 强调色只换强调色那三项;每种颜色上的字不比默认蓝色难认,放在页面上也看得清。 */
+/** Only the three accent colors are changed; the words in each color are no more difficult to read than the default blue, and can be seen clearly on the page. */
 class AccentPaletteTest {
     @Test fun blueIsTheExistingPalette() {
         assertSame(LightColors, palette(dark = false, accent = ThemeAccent.Blue))
@@ -23,7 +23,7 @@ class AccentPaletteTest {
                 val (color, on) = accentTone(accent, dark)
                 assertEquals(color, c.accent)
                 assertEquals(on, c.onAccent)
-                // 淡底和原来同样的透明度,颜色跟着换
+                // The light base has the same transparency as the original, and the color changes accordingly.
                 assertEquals(base.accentSoft.alpha, c.accentSoft.alpha, 0.002f)
                 assertEquals(color.copy(alpha = 1f), c.accentSoft.copy(alpha = 1f))
                 assertEquals(base.bg, c.bg)
@@ -54,7 +54,7 @@ class AccentPaletteTest {
         for (dark in listOf(false, true)) {
             for (accent in ThemeAccent.entries) {
                 val c = palette(dark, accent)
-                // WCAG 对图形元素和大字的最低要求;链接、选中标记都是强调色画在页面背景上
+                // WCAG Minimum requirements for graphic elements and large text; links and checkmarks are all accent colors painted on the page background
                 val ratio = contrast(c.accent, c.bg)
                 assertTrue("$accent dark=$dark: ${"%.2f".format(ratio)}", ratio >= 3.0)
             }
@@ -66,7 +66,7 @@ class AccentPaletteTest {
         return (hi + 0.05) / (lo + 0.05)
     }
 
-    /** WCAG 2 相对亮度(sRGB)。 */
+    /** WCAG 2 Relative brightness (sRGB). */
     private fun luminance(c: Color): Double {
         fun channel(v: Float): Double = if (v <= 0.03928f) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
         return 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)

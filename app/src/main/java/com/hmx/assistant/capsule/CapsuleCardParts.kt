@@ -56,22 +56,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.StepItem
 import com.hmx.assistant.ui.components.StepState
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.flow.first
 
 /**
- * 干活中的步骤(旧的在上):按内容高、最多 [max] 高。放不下时最新一步留在底下,旧的在上面截掉、顶上淡出,往上滚看更早的;
- * 来了新的一步时,本来就在底部才跟着往下,往上翻着看时不拽回去(同 [ThreadList])。
- * [tags] 和 [steps] 一一对应:那一步在哪(「网页」「App」),写成步骤前面的小标签;没有为 null。
+ * Steps in the work (oldest on top): According to the highest content, up to [max] highest. When you can't put it down, keep the latest step at the bottom, cut off the old ones at the top, and fade them out at the top. Scroll up to see earlier ones;
+ * When a new step comes, follow it down when it is already at the bottom, and do not pull it back when you look up (same as [ThreadList]).
+ * [tags] and [steps] correspond one to one: where is that step ("Web page" "App"), written as a small label in front of the step; there is no null.
  */
 @Composable
 internal fun Steps(steps: List<String>, max: Dp, tags: List<String?> = emptyList()) {
-    val c = MikaTheme.colors
-    // 倒着排:第 0 项是最新一步,贴在底下
+    val c = MaxTheme.colors
+    // Arrange backwards: item 0 is the latest step, posted at the bottom
     val state = rememberLazyListState()
     var following by remember { mutableStateOf(true) }
     LaunchedEffect(state) {
@@ -90,13 +90,13 @@ internal fun Steps(steps: List<String>, max: Dp, tags: List<String?> = emptyList
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
-                // 上面还有更早的步骤:顶上淡出
+                // There is an earlier step above: top fade
                 if (state.canScrollForward) drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = fade), blendMode = BlendMode.DstIn)
             },
         state = state,
         reverseLayout = true,
     ) {
-        // 按从旧到新的序号作 key:往上翻着看时来了新的一步,看着的那几步留在原处
+        // According to the serial number from the oldest to the newest, do key:. When you scroll up and look at it, a new step comes, and the few steps you looked at stay in the same place.
         items(steps.size, key = { steps.lastIndex - it }) { j ->
             val i = steps.lastIndex - j
             val current = j == 0
@@ -122,21 +122,21 @@ private val FadeEdge = 28.dp
 
 @Composable
 internal fun Action(text: String, kind: ButtonKind, onClick: () -> Unit) {
-    MikaButton(text, onClick, Modifier.fillMaxWidth(), kind = kind, size = ButtonSize.Medium)
+    MaxButton(text, onClick, Modifier.fillMaxWidth(), kind = kind, size = ButtonSize.Medium)
 }
 
 @Composable
-internal fun TextLink(text: String, color: Color = MikaTheme.colors.accent, onClick: () -> Unit) {
+internal fun TextLink(text: String, color: Color = MaxTheme.colors.accent, onClick: () -> Unit) {
     Text(
-        text, Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+        text, Modifier.clip(MaxShapes.Pill).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
         style = Sub.copy(fontSize = 13.sp), color = color, textAlign = TextAlign.Center,
     )
 }
 
-/** 虚拟屏小画面,点一下放大。 */
+/** Virtual screen small picture, click to enlarge. */
 @Composable
 internal fun MiniScreen(frame: Bitmap, onZoom: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val image = remember(frame) { frame.asImageBitmap() }
     Box(
         Modifier.testTag("capsule-screen").width(ScreenWidth).aspectRatio(ratio(frame)).clip(ScreenShape)
@@ -153,13 +153,13 @@ internal fun MiniScreen(frame: Bitmap, onZoom: () -> Unit) {
     }
 }
 
-/** 放大的画面:点一下回到卡片。 */
+/** Enlarged screen: Click to return to the card. */
 @Composable
 internal fun Zoomed(frame: Bitmap, actions: CardActions) {
     val image = remember(frame) { frame.asImageBitmap() }
     val width = minOf(ZoomWidth, (LocalConfiguration.current.screenWidthDp * 0.72f).dp)
     Box(
-        Modifier.testTag("capsule-zoom").width(width).aspectRatio(ratio(frame)).glass(MikaTheme.colors, CardShape, need = false)
+        Modifier.testTag("capsule-zoom").width(width).aspectRatio(ratio(frame)).glass(MaxTheme.colors, CardShape, need = false)
             .clickable(role = Role.Image, onClickLabel = CardCopy.ZOOMED) { actions.zoom(false) }
             .semantics { contentDescription = CardCopy.ZOOMED },
     ) {
@@ -172,7 +172,7 @@ internal fun Zoomed(frame: Bitmap, actions: CardActions) {
     }
 }
 
-/** 画面的宽高比,夹在合理范围里(防止异常尺寸撑坏卡片)。 */
+/** The aspect ratio of the picture is within a reasonable range (to prevent abnormal sizes from damaging the card). */
 internal fun ratio(b: Bitmap): Float = ratio(b.width, b.height)
 
 internal fun ratio(width: Int, height: Int): Float = if (height <= 0) 0.45f else (width.toFloat() / height).coerceIn(0.3f, 1.8f)

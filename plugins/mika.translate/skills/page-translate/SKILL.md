@@ -1,78 +1,78 @@
 ---
 name: page-translate
-description: 把 Mika 浏览器里正在看的外文网页翻译成用户要的语言（默认简体中文，也可繁体、英文、日文、韩语或任何其他语言）。用户说「翻译这页」「这页写的什么，翻一下」「翻成英文」「转成繁体」「把这段外文翻一下」时用。也用于只翻译用户选中的一小段文字。
+description: Translate the foreign web page being viewed in the MAX browser into the language the user wants (default is Simplified Chinese, but can also be Traditional Chinese, English, Japanese, Korean or any other language). It is used when users say "translate this page", "what is written on this page, turn it over", "translate it into English", "convert it into traditional Chinese", "translate this foreign text". Also used to translate only a small section of text selected by the user.
 ---
 
-# 页面翻译
+# Page translation
 
-插件 `mika.translate` 已经装好。工具 `plugin_mika_translate_translate`（在本任务里第一次调用时要用户点头一次）负责切段与翻译，
-技能只负责「读页 → 翻 → 怎么摆给用户看」这一步。
+Plugin `mika.translate` has been installed. The tool `plugin_mika_translate_translate` (the user is required to nod once when called for the first time in this task) is responsible for segmentation and translation.
+The skill is only responsible for the step of "reading the page → turning → how to show it to the user".
 
-## 一、先读页面
+## 1. Read the page first
 
-按顺序试，第一个成功的就停：
+Try them in order, stopping on the first one that succeeds:
 
-1. **用户选中了文字** → 只翻选中的那一段（步骤二直接传这一段，不要读整页）。
-2. `web_read_page`（`maxChars` 设 `30000`）：读当前标签的整页正文。正文超过 30000 字时，用返回的 `nextOffset` 接着读。
-3. `web_read_page` 不可用（返回 `background_read_unavailable` 或 `page_not_loaded`）→ 改用 `run_command` 拉 HTML 再取正文：
+1. **The user selected text** → Only flip the selected paragraph (step 2 directly transfers this paragraph, do not read the entire page).
+2. `web_read_page` (`maxChars` set `30000`): Read the entire page of the current tag. When the text exceeds 30,000 words, use the returned `nextOffset` to continue reading.
+3. `web_read_page` is not available (returns `background_read_unavailable` or `page_not_loaded`) → use `run_command` instead and pull HTML to get the text:
    ```
    curl -sL --max-time 30 "<页面网址>" | sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' | tr -s ' \n' ' \n'
    ```
-   需要登录态的页面这条路拿不到正文，直接告诉用户「这页要登录，我在对话里翻不了，请贴一段过来」。
+   Pages that require login status cannot get the main text this way, and directly tell the user "This page requires login. I can't turn it in the conversation, please post a paragraph."
 
-不要用截图 + 看图的路线：又慢又不准。
+Don’t use screenshots + picture-viewing routes: they’re slow and inaccurate.
 
-## 二、翻译
+## 2. Translation
 
-先定目标语言——**用户说了就按他说的，没说就简体中文**：
+First determine the target language - **If the user says it, follow what he said, if not, use Simplified Chinese**:
 
 - 「翻译这页」「翻成中文」→ `target: 简体中文`
 - 「翻成繁体」「转成台湾用语」→ `target: 繁體中文`
 - 「译成英文 / 日文 / 韩语 / 德语…」→ 用他说的那个词原样传，`target: English` / `日本語` / `한국어` / `德语` 都行
-- 他一次要两种（「中文和英文各来一份」）→ 调两次，同一份正文，`target` 换掉
+- He wants two kinds at a time ("one each for Chinese and English") → transfer twice, the same text, `target` replace
 
-不要自己把语言名翻成英文再传；用户怎么说的就怎么传，脚本会自己归一化（简繁、日韩英都有别名，
-其他语言原样交给模型认）。用户没提语言、也没配默认时才是简体中文。
+Do not translate the language name into English before uploading it; upload it as the user says, and the script will normalize it by itself (simplified, traditional, Japanese, Korean, and English all have aliases,
+Other languages are handed over to the model for recognition as they are). Simplified Chinese is used when the user does not mention the language and does not configure the default setting.
 
-调用 `plugin_mika_translate_translate`：
+Calling `plugin_mika_translate_translate`:
 
-- `text`：页面正文，**整段原样传**（不用自己切，插件会按自然边界切段，一段一次接口调用）。
-- `target`：按上面「先定目标语言」的规则填；用户没说才留空（脚本回落 `MIKA_TRANSLATE_TARGET`，再回落简体中文）。
+- `text`: Page text, **pass the entire segment as it is** (you don’t need to cut it yourself, the plug-in will cut it into segments according to the natural boundaries, and call the interface one segment at a time).
+- `target`: Fill in according to the rules of "Determine the target language first" above; leave it blank if the user does not say it (the script falls back to `MIKA_TRANSLATE_TARGET`, and then falls back to Simplified Chinese).
 - `source`：能判断就填（`English`、`日本語`），判断不了留空。
-- `style`：一般留空；用户明确要「直译」填 `literal`，要「读起来顺」填 `polish`。
+- `style`: Generally left blank; if the user clearly wants a "literal translation", fill in `literal`, and if the user wants "smooth reading", fill in `polish`.
 
-一次任务里只调一次（用户要两种语言时是两次）。**不要**把正文拆成很多次调用——切段和限流都在插件里做完了。
+Only call it once in a task (twice when the user wants two languages). **Don't** split the text into many calls - the segmentation and current limiting are all done in the plug-in.
 
-返回分两种：
+There are two types of returns:
 
-- `mode: "translated"` → 直接用 `translation` 字段。
-- `mode: "segments"` → 说明用户还没配翻译接口。这时**你自己翻**：把每段的译文按 `n` 拼回去，
-  术语和专有名词前后一致，原文里的网址、代码、人名保持原样。翻完在回复末尾加一句：
-  「这次是对话里的主模型翻的。想让页面正文不走对话、更快更省，按 `translate_setup` 的说明配三个环境变量就行。」
+- `mode: "translated"` → Use the `translation` field directly.
+- `mode: "segments"` → It means that the user is not equipped with a translation interface. At this time **you translate it yourself**: press `n` to spell back the translation of each paragraph.
+  The terminology and proper nouns are consistent, and the URLs, codes, and names in the original text remain unchanged. After reading, add this sentence at the end of your reply:
+  "This time it is translated by the main model in the dialogue. If you want to make the page text without dialogue, faster and more economical, just follow the instructions of `translate_setup` to configure three environment variables."
 
-出错时看 `error`：
+Look at `error` when an error occurs:
 
-- `api_failed` → 把 `message` 里的 HTTP 状态码和服务端原话**原样**转告用户（多半是 Key 失效或模型名不对），
-  然后问他要不要重配；不要反复重试同一个错误。
-- `too_long` → 页面太长，改用 `web_read_page` 的 `offset` 分页，一次翻 2 万字左右，翻完接着读下一页。
-- `empty_text` → 正文没读到，回步骤一。
+- `api_failed` → Tell the user the HTTP status code and the original words of the server in `message` **as is** (mostly Key is invalid or the model name is wrong),
+  Then ask him if he wants to reconfigure; don't retry the same mistake over and over again.
+- `too_long` → The page is too long, use `web_read_page`'s `offset` paging instead, and read about 20,000 words at a time. After reading, continue reading the next page.
+- `empty_text` → The text has not been read, go back to step one.
 
-## 三、怎么摆给用户看
+## 3. How to show it to users
 
-用户要的是「看懂这页」，不是要一份报告。默认这样给：
+What users want is to "understand this page", not a report. By default it gives:
 
-1. 第一行先给**一句话结论**：这页在讲什么（从正文第一段和标题判断，不要编标题里没有的内容）。
-2. 然后按原文的章节/段落给译文。**长页面（正文超过 3000 字）不要整篇贴**：给「开头 3~5 段完整译文 + 后面每个小节一句话概括」，
-   末尾问一句「要我把哪一节完整翻出来？」
-3. 短页面（3000 字以内）可以整篇贴，保留原文的小标题和列表。
-4. 术语表/数据/日期：原文里的数字、网址、代码、商品型号**一个都不改**。
+1. In the first line, give a **one-sentence conclusion**: What is this page about (judge from the first paragraph of the text and the title, do not make up content that is not in the title).
+2. Then give the translation according to the chapters/paragraphs of the original text. **Do not post the entire page for long pages (the text exceeds 3,000 words)**: Give "the complete translation of the first 3~5 paragraphs + a one-sentence summary of each section following",
+   At the end, ask, "Which verse do you want me to translate completely?"
+3. Short pages (within 3,000 words) can be posted in their entirety, retaining the subtitles and lists of the original text.
+4. Glossary/Data/Date: **None of the numbers, URLs, codes, and product models in the original text shall be changed**.
 
-**不要**做的事：不要说「我无法访问网页」这类话（先按步骤一试）；不要贴出大段原文再贴译文（用户要的是中文）；
-不要在译文里加你自己的评论；不要总结成「这篇文章讨论了……」这种套话——直接翻。
+**Don't** things to do: Don't say things like "I can't access the webpage" (try the steps first); don't post a large paragraph of the original text and then post the translation (the user wants Chinese);
+Don’t add your own comments to the translation; don’t sum it up with clichés like “This article discusses…” – just translate.
 
-## 四、翻完可以顺手做
+## 4. You can do it easily after turning over
 
-- 用户说「存下来方便以后看」→ 把译文写到 `write_file` 的工作区文件，回复里给文件名。
-- 同一页反复翻 → 提醒他「这页刚翻过」，把上次的结果直接给。
-- 用户问「怎么让它翻得更快/不走对话」→ 调 `plugin_mika_translate_translate_setup`，把里面的三个环境变量念给他。
-- 用户问「能翻译哪些语言」「怎么改默认语言」→ 调 `plugin_mika_translate_translate_languages`，按里面的说法回答。
+- The user said "Save it for later reference" → Write the translation to the workspace file of `write_file` and give the file name in the reply.
+- Turn the same page over and over again → remind him that "this page has just been turned" and give him the last result directly.
+- The user asked "How to make it turn faster/without going through a dialogue" → Adjust `plugin_mika_translate_translate_setup` and read the three environment variables to him.
+- Users ask "What languages ​​can be translated?" "How to change the default language?" → Adjust `plugin_mika_translate_translate_languages` and answer according to the explanation inside.

@@ -20,9 +20,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:把兼容性自检完整跑一遍,和设置里点「开始自检」走的是同一个 [AndroidSelfCheck]。
- * 要内置助手在运行、Mika 的无障碍开着;报告打在 logcat(标签 MikaSelfCheck)。默认只要求跑完、每项都有结论;
- * 带 `-e selfcheck.strict true` 时还要求没有一项失败。
+ * Real machine: Run the compatibility self-test completely, which is the same [AndroidSelfCheck] as when you click "Start Self-Test" in the settings.
+ * To have the built-in assistant running, accessibility at MAX is on; reporting is at logcat(tab MaxSelfCheck). By default, it only requires running to completion and each item to have a conclusion;
+ * With `-e selfcheck.strict true` it is also required that nothing fails.
  */
 @RunWith(AndroidJUnit4::class)
 class SelfCheckDeviceTest {
@@ -31,7 +31,7 @@ class SelfCheckDeviceTest {
 
     @Test
     fun wholeSelfCheckCompletes() = runBlocking<Unit> {
-        // 和别的真机测试一样先占住共用的助手连接、促使无障碍重绑(启动测试时系统会强停 App)
+        // Like other real-device tests, the shared assistant connection is first occupied to facilitate barrier-free reconnection (the system will be forced to stop when starting the test App)
         DeviceSupport.shell()
         DeviceSupport.service()
         val monitor = SystemStatusMonitor(context, PhoneServices.of(context).shellControl)
@@ -47,6 +47,6 @@ class SelfCheckDeviceTest {
     }
 
     private companion object {
-        const val TAG = "MikaSelfCheck"
+        const val TAG = "MaxSelfCheck"
     }
 }

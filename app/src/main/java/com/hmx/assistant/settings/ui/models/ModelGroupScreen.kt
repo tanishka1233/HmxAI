@@ -43,20 +43,20 @@ import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.Hairline
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** 组成员列表要跟着编辑页一起扛过进程重建:每项压成一行,恢复时还原。 */
+/** The group member list must be reconstructed along with the editing page: each item is pressed into a line and restored during recovery. */
 private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     save = { members ->
         members.map { m ->
@@ -81,13 +81,13 @@ private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     },
 )
 
-/** 模型组列表:名称、成员数、用于哪些用途。点一行编辑。 */
+/** List of model groups: name, number of members, and what they are used for. Click a line to edit. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModelGroupsScreen(
     ui: ModelSetupUi, onBack: () -> Unit, onNew: () -> Unit, onEdit: (String) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Page(ModelsCopy.GROUPS, onBack) {
         Text(ModelsCopy.groupLead, Modifier.padding(top = 4.dp, bottom = 12.dp), fontSize = 14.5.sp, lineHeight = 22.sp, color = c.ink2)
         if (ui.groups.isEmpty()) {
@@ -102,7 +102,7 @@ fun ModelGroupsScreen(
                     val roles = androidx.compose.runtime.remember(g.id, ui.roles) { ModelsCopy.groupRoles(ui.roles, g.id) }
                     if (roles.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
-                            Text(roles, style = MikaType.Caption, color = c.ink3)
+                            Text(roles, style = MaxType.Caption, color = c.ink3)
                         }
                     }
                     if (i != ui.groups.lastIndex) Hairline()
@@ -110,15 +110,15 @@ fun ModelGroupsScreen(
             }
         }
         GroupCard(Modifier.padding(top = 8.dp)) {
-            ListRow(MikaIcons.Plus, ModelsCopy.NEW_GROUP, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = onNew)
+            ListRow(MaxIcons.Plus, ModelsCopy.NEW_GROUP, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = onNew)
         }
         FooterNote(ModelsCopy.groupFooter)
     }
 }
 
 /**
- * 组编辑页。[groupId] 为 null 是新建。保存失败(成员配置没了、主模型组不满足全员支持工具)时留在页上说明;
- * 删除是另一个确认按钮,删完返回列表。
+ * Group edit page. [groupId] is new for null. When the save fails (the member configuration is gone, the main model group does not meet the full support tool), a description will be left on the page;
+ * Delete is another confirmation button, and returns to the list after deletion.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,7 +129,7 @@ fun ModelGroupEditorScreen(
     ensureConfig: suspend (String, String) -> String?,
     onSetContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val scope = rememberCoroutineScope()
     val existing = remember(groupId, ui.groups) { groupId?.let { id -> ui.groups.firstOrNull { it.id == id } } }
     var name by rememberSaveable(groupId) { mutableStateOf(existing?.name.orEmpty()) }
@@ -147,13 +147,13 @@ fun ModelGroupEditorScreen(
         strategy = GroupStrategy.of(strategy),
         members = members.mapIndexed { i, m -> m.copy(priority = i) },
         sticky = sticky,
-        // 编辑页还没有这两项的控件;保存时保留已存的值,不要静默重置
+        // The editing page does not yet have controls for these two items; retain the saved values when saving and do not reset silently.
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
     val validMain = group.usableFor(com.hmx.assistant.core.model.ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
     val validVision = group.usableFor(com.hmx.assistant.core.model.ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
-    // 已经用做主模型的组不能失去工具支持;看图/轻量组不受这条限制
+    // The group that has been used as the main model cannot lose tool support; the picture viewing/lightweight group is not subject to this restriction
     val usedForMain = existing != null && ui.roles.resolveGroup(com.hmx.assistant.core.model.ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
 
@@ -161,14 +161,14 @@ fun ModelGroupEditorScreen(
         InputRow(ModelsCopy.GROUP_NAME, name, { name = it; error = null }, ModelsCopy.GROUP_NAME_HINT, first = true)
         GroupLabel(ModelsCopy.GROUP_STRATEGY, Modifier.padding(top = 8.dp))
         GroupCard {
-            // 费用档位还没有编辑界面,v1 先不露出 cost-first;文件和核心已经能读
+            // There is no editing interface for cost brackets yet, v1 will not be exposed for now cost-first; files and cores can already be read
             GroupStrategy.entries.filter { it != GroupStrategy.CostFirst }.forEachIndexed { i, s ->
                 RadioRow(ModelsCopy.strategyTitle(s), selected = strategy == s.wire, onClick = { strategy = s.wire }, first = i == 0, subtitle = ModelsCopy.strategyNote(s))
             }
         }
         GroupCard(Modifier.padding(top = 8.dp)) {
             ListRow(null, ModelsCopy.GROUP_STICKY, first = true) {
-                MikaSwitch(sticky, { sticky = it })
+                MaxSwitch(sticky, { sticky = it })
             }
         }
         FooterNote(ModelsCopy.GROUP_STICKY_NOTE)
@@ -181,10 +181,10 @@ fun ModelGroupEditorScreen(
                 val p = cfg?.let { ui.providerOf(it) }
                 ListRow(null, cfg?.model ?: m.configId, first = i == 0) {
                     RowValue(p?.let(ModelsCopy::providerName).orEmpty())
-                    MikaSwitch(m.enabled, { on -> members = members.toMutableList().also { it[i] = m.copy(enabled = on) } })
+                    MaxSwitch(m.enabled, { on -> members = members.toMutableList().also { it[i] = m.copy(enabled = on) } })
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(ModelsCopy.groupPriority(i + 1), style = MikaType.Caption, color = c.ink3, modifier = Modifier.weight(1f))
+                    Text(ModelsCopy.groupPriority(i + 1), style = MaxType.Caption, color = c.ink3, modifier = Modifier.weight(1f))
                     TextButton(onClick = { members = members.swapped(i, i - 1) }, enabled = i > 0, modifier = Modifier.testTag("group-up-$i")) { Text(ModelsCopy.GROUP_UP) }
                     TextButton(onClick = { members = members.swapped(i, i + 1) }, enabled = i < members.lastIndex, modifier = Modifier.testTag("group-down-$i")) { Text(ModelsCopy.GROUP_DOWN) }
                     TextButton(onClick = { contextFor = m.configId }, modifier = Modifier.testTag("group-context-$i")) {
@@ -197,14 +197,14 @@ fun ModelGroupEditorScreen(
             }
         }
         GroupCard(Modifier.padding(top = 8.dp)) {
-            ListRow(MikaIcons.Plus, ModelsCopy.GROUP_ADD_MEMBER, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = { adding = true })
+            ListRow(MaxIcons.Plus, ModelsCopy.GROUP_ADD_MEMBER, first = true, titleColor = c.accent, tone = TileTone.Accent, onClick = { adding = true })
         }
         if (!validMain && members.isNotEmpty()) FooterNote(ModelsCopy.GROUP_MAIN_NEEDS_TOOLS, color = c.bad)
         if (!validVision && members.isNotEmpty()) FooterNote(ModelsCopy.GROUP_VISION_NEEDS_EYES, color = c.warn)
         FooterNote(ModelsCopy.GROUP_PRIVACY)
         error?.let { FooterNote(it, Modifier.testTag("group-error"), color = c.bad) }
 
-        MikaButton(
+        MaxButton(
             ModelsCopy.SAVE, {
                 saving = true
                 error = null
@@ -220,7 +220,7 @@ fun ModelGroupEditorScreen(
         )
         if (existing != null) {
             GroupCard(Modifier.padding(top = 8.dp)) {
-                ListRow(MikaIcons.Trash, ModelsCopy.GROUP_DELETE, titleColor = c.bad, tone = TileTone.Bad, first = true, onClick = { confirmDelete = true })
+                ListRow(MaxIcons.Trash, ModelsCopy.GROUP_DELETE, titleColor = c.bad, tone = TileTone.Bad, first = true, onClick = { confirmDelete = true })
             }
         }
     }
@@ -266,12 +266,12 @@ private fun List<GroupMember>.swapped(i: Int, j: Int): List<GroupMember> {
     return toMutableList().also { it[i] = this[j]; it[j] = this[i] }
 }
 
-/** 添加成员:列出所有服务商的模型,已经在组里的不再列。 */
+/** Add members: List the models of all service providers, and those already in the group will not be listed. */
 @Composable
 private fun AddMemberDialog(
     ui: ModelSetupUi, existing: List<GroupMember>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(ModelsCopy.GROUP_ADD_MEMBER) },
@@ -287,7 +287,7 @@ private fun AddMemberDialog(
                             Modifier.fillMaxWidth().clickable { onAdd(p.id, o.id) }.padding(vertical = 10.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(o.id, style = MikaType.Body.copy(fontFamily = FontFamily.Monospace), color = c.ink, modifier = Modifier.weight(1f))
+                            Text(o.id, style = MaxType.Body.copy(fontFamily = FontFamily.Monospace), color = c.ink, modifier = Modifier.weight(1f))
                             Text(ModelsCopy.ADD, color = c.accent, fontSize = 13.sp)
                         }
                     }

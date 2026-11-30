@@ -22,11 +22,11 @@ import com.hmx.assistant.cap.phone.shell.ShellService.Companion.injectMode
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.sendPair
 import com.hmx.assistant.core.screen.uistate.PressKeys
 
-// 助手服务:向指定屏幕注入按键与触摸
+// Assistant service: Inject keys and touches into the specified screen
 internal inline fun ShellService.injectPair(down: InputEvent, up: InputEvent, displayId: Int, fallback: () -> Boolean): Boolean =
     sendPair({ inject(down, displayId) }, { inject(up, displayId) }, fallback)
 
-/** 同 [injectPair],但定向投给 [targetUid] 拥有的焦点窗口,不经过全局输入焦点。 */
+/** Same as [injectPair], but directed to the focus window owned by [targetUid], without passing through the global input focus. */
 internal inline fun ShellService.injectPairTo(down: InputEvent, up: InputEvent, displayId: Int, targetUid: Int, fallback: () -> Boolean): Boolean =
     sendPair({ injectTo(down, displayId, targetUid) }, { injectTo(up, displayId, targetUid) }, fallback)
 
@@ -42,9 +42,9 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
 }
 
 /**
- * 只投给 [targetUid] 拥有的焦点窗口,等处理完再返回;焦点不在它那里时系统拒绝,事件不会落到别的窗口。
- * 用安卓 13 起的隐藏重载 `injectInputEvent(event, mode, targetUid)`,没有这个重载时不注入。
- * 失败只记异常类型:被拒的原因里不含按键,但这条路径输入的是锁屏凭据,不留多余信息。
+ * Only cast to the focus window owned by [targetUid], and then return after processing; the system rejects it when the focus is not there, and the event will not fall to other windows.
+ * Use the hidden overload `injectInputEvent(event, mode, targetUid)` since Android 13, and it will not be injected without this overload.
+ * Only the exception type is recorded for failure: the reason for rejection does not include keystrokes, but the lock screen credentials are entered in this path, leaving no redundant information.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
@@ -57,14 +57,14 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     false
 }
 
-/** API 34 起注入入口在 InputManagerGlobal,更早在 InputManager。 */
+/** API The injection entrance is at InputManagerGlobal starting from 34, and InputManager earlier. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.inputManager(): Any = runCatching {
     Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
 }.getOrNull() ?: Class.forName("android.hardware.input.InputManager").getMethod("getInstance").invoke(null)!!
 
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
-    // 与 press_key 同一张白名单:即便调用方出错,也不从这里发出音量、电源、Home 之类的整机按键
+    // The same white list as press_key: Even if the caller makes an error, the volume, power, and other machine buttons such as Home will not be issued from here.
     if (!PressKeys.isAllowed(keyCode)) {
         Log.w(TAG, "refused key $keyCode")
         return false
@@ -72,9 +72,9 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     val now = SystemClock.uptimeMillis()
     val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
     val up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP)
-    // 按键由系统按输入焦点路由,不认 event 上的 displayId:不定向的话会投到主屏焦点,虚拟屏上的 App 收不到返回键。
-    // 解析到虚拟屏顶部任务的 uid 时定向投给它;定向没投出去再退回非定向注入(和旧路径一致),最后才走 shell 命令。
-    // 逐级实际走的通道记进日志,方便在真机上定位 back 注入失效(#622)。
+    // The key is routed by the input focus of the system. If the displayId: on event is not recognized, it will be cast to the main screen focus. App on the virtual screen will not receive the return key.
+    // When parsing to uid of the task at the top of the virtual screen, directional injection is given to it; if the directional injection is not made, non-directional injection is returned (consistent with the old path), and finally the shell command is executed.
+    // The actual channels taken step by step are recorded in the log to facilitate locating the back injection failure on the real machine (#622).
     val uid = topTaskUid(displayId)
     var channel = if (uid != null) "targeted" else "nontargeted"
     val ok = if (uid != null) {

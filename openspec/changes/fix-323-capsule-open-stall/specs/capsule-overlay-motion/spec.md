@@ -1,27 +1,27 @@
 ## ADDED Requirements
 
-### Requirement: 展开动效在有限时间内到达终态
-悬浮胶囊浮层的展开动效（卡片展开、边窗出现）SHALL 在有限时间内到达终态：动画值到达 1、展开完成回调已调用。帧时钟停摆（等待帧的挂起点不再返回）MUST NOT 使展开状态停留在中间值或使展开完成回调永远不执行。
+### Requirement: The expansion animation reaches the final state within a limited time
+The expansion animation of the floating layer of the suspended capsule (card expansion, side window appearance) SHALL reaches the final state within a limited time: the animation value reaches 1, and the expansion completion callback has been called. The frame clock is stalled (the suspension point of the waiting frame is never returned) MUST NOT Causes the unwind state to stay at an intermediate value or causes the unwind completion callback to never execute.
 
-#### Scenario: 帧停时展开仍落位
-- **WHEN** 浮层展开过程中帧时钟停摆（等待帧的挂起点不再恢复）
-- **THEN** 超过按动画时长与系统动画速度倍率换算的时限后，动画值直接归位到 1，展开完成回调被调用恰好一次
+#### Scenario: The expansion is still in place when the frame stops
+- **WHEN** The frame clock stalls during the floating layer expansion process (the suspension point of waiting frames will no longer be restored)
+- **THEN** After exceeding the time limit converted by the animation duration and the system animation speed ratio, the animation value directly returns to 1, and the expansion completion callback is called exactly once
 
-#### Scenario: 正常展开不受影响
-- **WHEN** 帧时钟正常、系统未减速
-- **THEN** 展开动画按原时长自然播完，动画值到达 1，展开完成回调在动画起步前照常调用，无兜底介入
+#### Scenario: Normal expansion is not affected
+- **WHEN** The frame clock is normal and the system is not slowing down.
+- **THEN** The expansion animation will finish naturally according to the original duration, and the animation value reaches 1. The expansion completion callback will be called as usual before the animation starts, without any intervention.
 
-#### Scenario: 系统慢动作下有足够时间
-- **WHEN** 系统动画速度倍率大于 1（慢动作）
-- **THEN** 兜底时限按倍率换算（极大倍率最多按 10 倍计），正常慢动作展开不被兜底打断
+#### Scenario: There is enough time for system slow motion
+- **WHEN** System animation speed multiplier is greater than 1 (slow motion)
+- **THEN** The pocket time limit is converted according to magnification (the maximum magnification is calculated as 10 times at most), and the normal slow-motion expansion is not interrupted by the pocket
 
-#### Scenario: 关闭动画时直接就位
-- **WHEN** 系统关闭了动画（reduce motion）
-- **THEN** 展开不播动画、直接就位并调用展开完成回调，不走超时路径
+#### Scenario: Directly in position when closing animation
+- **WHEN** The system turns off animation (reduce motion)
+- **THEN** Expand without playing animation, get into position directly and call the expansion completion callback without taking the timeout path
 
-### Requirement: 展开终态的卡片几何完整
-卡片展开完成后的可见状态 SHALL 与设计几何一致：卡片按缩放档位取完整宽度、水平居中于主屏，无贴边裁切或停留在半开缩放。
+### Requirement: The card geometry of the expanded final state is complete
+The visible state SHALL after the card is expanded is consistent with the design geometry: the card takes full width according to the zoom level, is horizontally centered on the home screen, and has no edge cropping or stays at half-open zoom.
 
-#### Scenario: 展开后卡片完整居中
-- **WHEN** 主屏竖屏、默认缩放档位下点开悬浮胶囊的卡片并等待展开完成
-- **THEN** 卡片区域整体在屏幕内，左右留边大体对称（居中），可见高度不小于该档位预期高度的下限
+#### Scenario: The card is fully centered after expansion
+- **WHEN** On the home screen in portrait mode and in the default zoom mode, click on the card of the floating capsule and wait for the expansion to complete.
+- **THEN** The entire card area is within the screen, the left and right edges are generally symmetrical (centered), and the visible height is not less than the lower limit of the expected height of the gear.

@@ -9,7 +9,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.ExperimentalFoundationApi
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import com.hmx.assistant.chat.Project
@@ -45,20 +45,20 @@ import androidx.compose.ui.unit.toSize
 import com.hmx.assistant.ui.components.keepsKeyboard
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 侧栏「项目」段头与「新建项目」入口。 */
+/** The "Project" section header and the "New Project" entry in the sidebar. */
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.Bottom) {
         Box(Modifier.weight(1f)) { SectionLabel(stringResource(R.string.drawer_projects)) }
         Row(
@@ -67,13 +67,13 @@ internal fun ProjectsHeader(onNewProject: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(MikaIcons.Plus, null, Modifier.size(13.dp), tint = c.ink3)
-            Text(stringResource(R.string.drawer_new_project), style = MikaType.Hint, color = c.ink2)
+            Icon(MaxIcons.Plus, null, Modifier.size(13.dp), tint = c.ink3)
+            Text(stringResource(R.string.drawer_new_project), style = MaxType.Hint, color = c.ink2)
         }
     }
 }
 
-/** 侧栏里一个项目的可折叠分组头:点按展开/收起，右侧加号新建项目内对话，长按打开项目操作菜单。 */
+/** The collapsible group header of a project in the sidebar: click to expand/collapse, the plus sign on the right to create a new conversation within the project, and long press to open the project operation menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectGroupHeader(
@@ -84,7 +84,7 @@ internal fun ProjectGroupHeader(
     onNewChat: () -> Unit,
     onActions: (Rect) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val haptic = LocalHapticFeedback.current
     val bounds = remember { mutableStateOf(Rect.Zero) }
     Row(
@@ -102,25 +102,25 @@ internal fun ProjectGroupHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            MikaIcons.Chevron, null,
+            MaxIcons.Chevron, null,
             Modifier.size(12.dp).rotate(if (collapsed) 0f else 90f),
             tint = c.ink3,
         )
-        Icon(MikaIcons.Folder, null, Modifier.size(15.dp), tint = c.ink2)
+        Icon(MaxIcons.Folder, null, Modifier.size(15.dp), tint = c.ink2)
         Text(project.name, Modifier.weight(1f), style = ConversationTitle, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (count > 0) Text("$count", style = MikaType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
+        if (count > 0) Text("$count", style = MaxType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
         Box(
             Modifier.size(26.dp).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.drawer_project_new_chat), onClick = onNewChat)
                 .testTag("project-new-chat"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(MikaIcons.Plus, stringResource(R.string.drawer_project_new_chat), Modifier.size(14.dp), tint = c.ink2)
+            Icon(MaxIcons.Plus, stringResource(R.string.drawer_project_new_chat), Modifier.size(14.dp), tint = c.ink2)
         }
     }
 }
 
-/** 新建 / 重命名项目的输入弹窗。 */
+/** Input popup window for creating/renaming a project. */
 @Composable
 internal fun ProjectNameDialog(
     title: String,
@@ -133,12 +133,12 @@ internal fun ProjectNameDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val ok = value.text.isNotBlank()
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             KeyboardDismissArea {
-                MikaTextField(
+                MaxTextField(
                     value, { value = it },
                     Modifier.fillMaxWidth().focusRequester(focus).keepsKeyboard().testTag("project-name-field"),
                     placeholder = { Text(stringResource(R.string.drawer_project_name_hint)) },
@@ -157,7 +157,7 @@ internal fun ProjectNameDialog(
     )
 }
 
-/** 删除项目的确认弹窗:写明会删除项目内全部对话与共享工作区文件。 */
+/** Confirmation pop-up window for deleting a project: It states that all conversations and shared workspace files in the project will be deleted. */
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,
@@ -170,13 +170,13 @@ internal fun DeleteProjectDialog(
         if (impact.runningTasks > 0) trPlural(R.plurals.drawer_delete_many_running, impact.runningTasks, impact.runningTasks) else null,
         if (impact.schedules > 0) trPlural(R.plurals.drawer_delete_many_schedules, impact.schedules, impact.schedules) else null,
     ).joinToString("\n")
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.drawer_project_delete_title)) },
         text = { Text(body, Modifier.testTag("delete-project-body")) },
         confirmButton = {
             TextButton(onClick = onConfirm, Modifier.testTag("confirm-delete-project")) {
-                Text(stringResource(R.string.confirm_delete), color = MikaTheme.colors.bad)
+                Text(stringResource(R.string.confirm_delete), color = MaxTheme.colors.bad)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

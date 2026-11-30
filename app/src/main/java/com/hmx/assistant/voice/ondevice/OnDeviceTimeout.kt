@@ -2,7 +2,7 @@ package com.hmx.assistant.voice.ondevice
 
 import com.hmx.assistant.voice.Wav
 
-/** 本机识别的时间预算:一段录音给它音频时长的 [FACTOR] 倍,至少 [MIN_MS];加载模型另算 [LOAD_TIMEOUT_MS]。 */
+/** The time budget for local recognition: [FACTOR] times the audio duration of a recording, at least [MIN_MS]; additional calculations for loading the model [LOAD_TIMEOUT_MS]. */
 object OnDeviceTimeout {
     const val MIN_MS = 30_000L
     const val FACTOR = 3

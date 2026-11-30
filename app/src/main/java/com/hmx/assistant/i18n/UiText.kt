@@ -7,15 +7,15 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
 /**
- * 界面文字从哪里取。App 里是按 App 语言取的安卓资源([ResourceTexts]);JVM 单测里换成直接读资源文件的实现。
- * Compose 里能用 stringResource 的地方照常用;这里给界面以外算文字的代码(状态文案、通知、服务、悬浮胶囊的数据)用。
+ * Where does the interface text come from? App is the Android resource fetched according to App language ([ResourceTexts]); JVM is replaced by the implementation of directly reading the resource file in the single test.
+ * Compose Where stringResource can be used, use it as usual; here it is used for codes that do not count text in the interface (status copy, notifications, services, data of suspended capsules).
  */
 interface UiTexts {
     fun string(@StringRes id: Int, args: Array<out Any?>): String
     fun plural(@PluralsRes id: Int, count: Int, args: Array<out Any?>): String
 }
 
-/** 进程里此刻用的 [UiTexts]:App 启动时装上。 */
+/** The [UiTexts]:App currently used in the process is loaded at startup. */
 object UiText {
     @Volatile
     var source: UiTexts? = null
@@ -23,13 +23,13 @@ object UiText {
     internal fun require(): UiTexts = source ?: error("UiText.source is not installed")
 }
 
-/** 取一条界面文字;有 [args] 时按格式填进去(和 Resources.getString 一样)。 */
+/** Take an interface text; if there is [args], fill it in according to the format (same as Resources.getString). */
 fun tr(@StringRes id: Int, vararg args: Any?): String = UiText.require().string(id, args)
 
-/** 取一条随数量变化的界面文字;不给 [args] 时把 [count] 当唯一的参数填进去。 */
+/** Take an interface text that changes with the number; if [args] is not given, fill in [count] as the only parameter. */
 fun trPlural(@PluralsRes id: Int, count: Int, vararg args: Any?): String = UiText.require().plural(id, count, args)
 
-/** 安卓资源实现;[resources] 每次取,换了语言就跟着换。 */
+/** Android resource implementation; [resources] Every time it is retrieved, the language will be changed accordingly. */
 class ResourceTexts(private val resources: () -> Resources) : UiTexts {
     override fun string(id: Int, args: Array<out Any?>): String =
         if (args.isEmpty()) resources().getString(id) else resources().getString(id, *args)
@@ -38,5 +38,5 @@ class ResourceTexts(private val resources: () -> Resources) : UiTexts {
         resources().getQuantityString(id, count, *(if (args.isEmpty()) arrayOf(count) else args))
 }
 
-/** 界面语言对应的 Locale:星期、月份的名字按它写。 */
+/** Write the names of the Locale: week and month corresponding to the interface language according to it. */
 fun uiLocale(): Locale = Locale.forLanguageTag(tr(R.string.ui_locale))

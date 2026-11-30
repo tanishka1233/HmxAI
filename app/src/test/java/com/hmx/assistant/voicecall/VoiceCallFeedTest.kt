@@ -31,9 +31,9 @@ class VoiceCallFeedTest {
         feed.onUser("天气", isFinal = true)
         feed.onAssistantDraft("好的,")
         feed.onAssistantDraft("好的,我看")
-        assertEquals(Triple(Speaker.Mika, "好的,我看", true), feed.said().last())
+        assertEquals(Triple(Speaker.MAX, "好的,我看", true), feed.said().last())
         feed.onAssistant("好的,我看", isFinal = false)
-        assertEquals(Triple(Speaker.Mika, "好的,我看", false), feed.said().last())
+        assertEquals(Triple(Speaker.MAX, "好的,我看", false), feed.said().last())
         feed.onAssistantDraft("明天多云")
         assertEquals("被打断后的新一段另起一条", 3, feed.items.value.size)
     }
@@ -55,7 +55,7 @@ class VoiceCallFeedTest {
 
     @Test fun `each desk task gets one card that collects its progress`() {
         val feed = VoiceCallFeed()
-        // 打开通话时已经收尾的是之前派的,不上卡;还在做的照常上卡。
+        // When the call is opened, the call that has been completed is the one sent before and will not be carded; the call that is still in progress will be carded as usual.
         feed.onTasks(listOf(view("old", DeskTaskPhase.Done, "上次办完了"), view("t0", DeskTaskPhase.Running, "打开日历")))
         assertEquals(listOf("t0"), feed.items.value.filterIsInstance<Task>().map { it.taskId })
         feed.onTasks(
@@ -81,7 +81,7 @@ class VoiceCallFeedTest {
     @Test fun `a new call starts empty and a task that ended before it gets no card`() {
         val feed = VoiceCallFeed()
         assertTrue(feed.items.value.isEmpty())
-        // 打开通话时任务板上已收尾的是之前派的:不上卡;之后新派的才上卡
+        // When the call is opened, the ones that have been completed on the task board are the ones sent before: they are not stuck; the newly sent ones are stuck after that.
         feed.onTasks(listOf(view("old", DeskTaskPhase.Done, "订好了")))
         assertTrue(feed.items.value.isEmpty())
         feed.onTasks(listOf(view("old", DeskTaskPhase.Done, "订好了"), view("t1", DeskTaskPhase.Running, "打开天气")))
@@ -91,7 +91,7 @@ class VoiceCallFeedTest {
     @Test fun `a step that scrolled out of the recent window is still kept from the full history`() {
         val feed = VoiceCallFeed()
         feed.onTasks(listOf(view("t0", DeskTaskPhase.Running, "b", recent = listOf("a", "b"), steps = listOf("a", "b"))))
-        // 收集方合并了两批进展:recent 窗口(3 条)已滚过 c,但快照的全程 steps 还带着
+        // The collector merged two batches of progress: recent The window (3 items) has rolled over c, but the entire snapshot steps is still with
         feed.onTasks(
             listOf(
                 view(

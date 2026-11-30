@@ -25,7 +25,7 @@ import com.hmx.assistant.core.model.usage.UsageRange
 import com.hmx.assistant.core.model.usage.UsageReport
 import com.hmx.assistant.core.model.usage.UsageRow
 import com.hmx.assistant.core.model.usage.UsageSnapshot
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +68,7 @@ class UsageScreenTest {
         onPreset: (UsagePreset) -> Unit = {}, onPickCustom: () -> Unit = {},
     ) {
         compose.setContent {
-            MikaTheme(dark = dark) { UsageContent(r, preset, today, null, onPreset, onPickCustom, onSelect = {}, onBack = {}) }
+            MaxTheme(dark = dark) { UsageContent(r, preset, today, null, onPreset, onPickCustom, onSelect = {}, onBack = {}) }
         }
     }
 
@@ -83,13 +83,13 @@ class UsageScreenTest {
         compose.onNodeWithTag("usage-chart").assertIsDisplayed()
         compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("点一家看它的模型").assertExists()
-        // 图例、服务商排行、胶囊各一处
+        // Legend, service provider ranking, capsule each one
         compose.onAllNodesWithText("旧服务商（已删除）").assertCountEquals(3)
         compose.onNodeWithTag("usage-rank-model-p1-chat-large").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("usage-rank-model-old-legacy").assertExists()
         compose.onNodeWithText("有 2 次调用服务商没报用量，没算进去。").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(UsageCopy.NOTE).performScrollTo().assertIsDisplayed()
-        // 不分用途
+        // Regardless of purpose
         compose.onAllNodesWithText("主模型").assertCountEquals(0)
     }
 
@@ -131,13 +131,13 @@ class UsageScreenTest {
         compose.onAllNodesWithTag("usage-missing").assertCountEquals(0)
     }
 
-    /** 点排行里的一家选中它(再点取消),模型排行只列这家的;胶囊和排行是同一个选择,总用量不变。 */
+    /** Click on a company in the ranking to select it (click Cancel again), and only this company will be listed in the model ranking; capsules and rankings are the same selection, and the total usage remains unchanged. */
     @Test
     fun selectingAProviderNarrowsTheModelRanking() {
         var selected by mutableStateOf<String?>(null)
         val r = report()
         compose.setContent {
-            MikaTheme { UsageContent(r, UsagePreset.Week, today, selected, onPreset = {}, onPickCustom = {}, onSelect = { selected = it }, onBack = {}) }
+            MaxTheme { UsageContent(r, UsagePreset.Week, today, selected, onPreset = {}, onPickCustom = {}, onSelect = { selected = it }, onBack = {}) }
         }
         compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().performClick()
         assertEquals("p1", selected)

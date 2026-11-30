@@ -3,12 +3,12 @@ package com.hmx.assistant.voicecall
 import com.hmx.assistant.core.agent.Turn as ChatTurn
 import com.hmx.assistant.core.frontdesk.DeskTaskPhase
 
-/** 点通话页的任务卡时打开哪一次运行的「运行过程」;给不出就退回打开那件任务的会话。 */
+/** When you click the task card on the call page, the "running process" of which task will be opened; if it cannot be displayed, it will return to the session that opened that task. */
 object VoiceCallTaskLink {
     /**
-     * [liveRun] 是这件任务此刻在跑的那次运行,[savedTurns] 是它的会话里存下的轮次。
-     * 排队中的还没开跑,会话里存的是上一次的运行,不拿来冒充;在办的只认在跑的那次;
-     * 收尾了的认在跑的那次(刚结束还没撤下),否则是会话里最近一次记下的运行。
+     * [liveRun] is the current run of this task, and [savedTurns] is the round saved in its session.
+     * The ones in the queue have not started running yet, so the last run is stored in the session and will not be used for impersonation; the ones in the queue only recognize the current run;
+     * The last one is the one that was run (it has just finished but has not been taken down yet), otherwise it is the last recorded run in the session.
      */
     fun runFor(phase: DeskTaskPhase, liveRun: String?, savedTurns: () -> List<ChatTurn>): String? = when (phase) {
         DeskTaskPhase.Queued -> null

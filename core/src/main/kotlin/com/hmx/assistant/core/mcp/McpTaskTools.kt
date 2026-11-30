@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** 电脑能用的工具:只给高层的「把事交给 Mika」,具体怎么做由手机上的 Mika 自己决定。 */
+/** Tools that can be used by computers: Only for high-level people to "leave things to MAX". The specific method of doing it is decided by MAX on the mobile phone. */
 class McpTaskTools(
     private val service: RemoteTaskService,
     device: DeviceAccess? = null,
@@ -36,7 +36,7 @@ class McpTaskTools(
     data class Tool(val name: String, val description: String, val schema: JsonObject, val readOnly: Boolean)
 
     val tools: List<Tool> = listOf(
-        Tool(RUN, "Hand Mika a task to do on the Android phone. Mika runs its own agent on the phone (apps, web, files) " +
+        Tool(RUN, "Hand MAX a task to do on the Android phone. MAX runs its own agent on the phone (apps, web, files) " +
             "and records the task in a conversation the user can see in the app. Returns a task_id right away; " +
             "follow it with mika_wait_task. Payments and confirmations are never approved over MCP.",
             schema(required = listOf("goal")) {
@@ -47,7 +47,7 @@ class McpTaskTools(
                 }
                 putJsonObject("conversation") {
                     put("type", "string")
-                    put("description", "Optional: continue a conversation returned by an earlier task so Mika keeps its context.")
+                    put("description", "Optional: continue a conversation returned by an earlier task so MAX keeps its context.")
                 }
             }, readOnly = false),
         Tool(STATUS, "Current state of a task: status, latest progress note, the question it is waiting on, or the final answer.",
@@ -61,7 +61,7 @@ class McpTaskTools(
                     put("description", "Longest wait in seconds.")
                 }
             }, readOnly = true),
-        Tool(ANSWER, "Answer the question Mika asked in this task (status waiting_for_answer). " +
+        Tool(ANSWER, "Answer the question MAX asked in this task (status waiting_for_answer). " +
             "Cannot approve payments, confirmations or steps handed to the user; those stay on the phone.",
             schema(required = listOf("task_id", "text")) {
                 taskIdProp()
@@ -82,7 +82,7 @@ class McpTaskTools(
             }, readOnly = true),
     ) + deviceTools?.tools.orEmpty() + callTools?.tools.orEmpty()
 
-    /** MCP 的工具定义(tools/list 的一项)。 */
+    /** Tool definition for MCP (an item of tools/list). */
     fun definitions(): JsonArray = buildJsonArray {
         tools.forEach { t ->
             add(buildJsonObject {
@@ -100,7 +100,7 @@ class McpTaskTools(
 
     fun has(name: String) = tools.any { it.name == name }
 
-    /** 只做协议参数转换和 MCP 展示;业务规则由两个入口共用的 service 执行。 */
+    /** Only protocol parameter conversion and MCP display are done; business rules are executed by service shared by the two entrances. */
     suspend fun call(name: String, args: JsonObject): JsonObject = try {
         when (name) {
             RUN -> {
@@ -136,7 +136,7 @@ class McpTaskTools(
                 }
             }
             else -> {
-                // 会动手机的设备与通话工具:暂停时和任务工具同样拒;读状态、挂断、交还听筒照常
+                // Devices and call tools that use mobile phones: the same as task tools when paused; reading status, hanging up, and returning the handset are normal
                 if (name in PAUSE_REFUSED) service.paused.refuseRemote()
                 if (deviceTools?.tools?.any { it.name == name } == true) deviceTools.call(name, args)
                 else if (callTools?.tools?.any { it.name == name } == true) callTools.call(name, args)
@@ -144,7 +144,7 @@ class McpTaskTools(
             }
         }
     } catch (e: RemoteTaskError) {
-        // 按错误类型换回原 MCP 客户端看到的说法(带 MCP 工具名);共用服务不包含 MCP 命令名。
+        // Replace the original MCP statement seen by the client (with MCP tool name) according to the error type; the shared service does not contain the MCP command name.
         throw ToolError(when (e) {
             is RemoteTaskError.NoSuchTask -> "No MCP task with id ${e.id}"
             is RemoteTaskError.NoSuchRecord -> e.message.orEmpty()
@@ -161,7 +161,7 @@ class McpTaskTools(
         RemoteStatus.describe(task).forEach { (k, v) -> put(k, v) }
         when (RemoteStatus.of(task.state)) {
             RemoteStatus.WAITING_ON_PHONE -> put("note", ON_PHONE_NOTE)
-            RemoteStatus.WAITING_FOR_ANSWER -> put("note", "Mika is asking a question. Reply with mika_answer; the user can also answer on the phone.")
+            RemoteStatus.WAITING_FOR_ANSWER -> put("note", "MAX is asking a question. Reply with mika_answer; the user can also answer on the phone.")
         }
     }
 
@@ -182,7 +182,7 @@ class McpTaskTools(
     }
 
     companion object {
-        /** 暂停时拒绝的设备与通话工具(任务工具的拒绝在 [RemoteTaskService] 与任务入口里)。 */
+        /** Devices and call tools that are rejected during pause (the rejection of task tools is in [RemoteTaskService] and task entry). */
         private val PAUSE_REFUSED = setOf(McpDeviceTools.WAKE, McpDeviceTools.UNLOCK, McpCallTools.DIAL, McpCallTools.ANSWER)
         const val RUN = "mika_run_task"
         const val STEER = "mika_steer_task"
@@ -198,7 +198,7 @@ class McpTaskTools(
         const val MAX_GOAL = RemoteTaskService.MAX_GOAL
         const val MAX_ANSWER = RemoteTaskService.MAX_ANSWER
         private const val ON_PHONE_NOTE = "This step needs the user on the phone and cannot be answered over MCP. " +
-            "Mika has shown its usual notification there; keep waiting with mika_wait_task or cancel the task."
+            "MAX has shown its usual notification there; keep waiting with mika_wait_task or cancel the task."
 
         fun newConversation(): String = RemoteTaskService.newConversation()
         fun isConversation(id: String): Boolean = RemoteTaskService.isConversation(id)

@@ -21,7 +21,7 @@ class AppKnowledgeFilesTest {
     @Test fun draftTrialVerifiedAndArchive() {
         val files = AppKnowledgeFiles(tmp.root)
         assertTrue(files.putPending(draft("d1")))
-        // 同一个 App 至多一份待确认的
+        // The same App has at most one copy to be confirmed
         assertFalse(files.putPending(draft("d2")))
         assertTrue(files.notes().isEmpty())
         assertTrue(File(tmp.root, "knowledge/app-drafts/d1/APP.md").isFile)
@@ -41,11 +41,11 @@ class AppKnowledgeFilesTest {
 
     @Test fun revisionReplacesTheOneInUseOnceItWorks() {
         val files = verifiedD1()
-        // 在用的那份不挡新的修订
+        // The copy you are using does not block new revisions.
         assertTrue(files.putPending(draft("d2", "$facts\n- 消息页右上角的加号能建群。", revises = "d1")))
         assertEquals(facts, files.notes().getValue("qq").text)
         assertTrue(files.approve("d2"))
-        // 试用期间注入修订,旧的那份留着
+        // Inject revisions during the trial period, and keep the old copy
         assertEquals("d2", files.inUse("qq")?.id)
         assertTrue(files.notes().getValue("qq").let { it.trial && it.text.contains("加号") })
         assertEquals(AppKnowledgeStage.Verified, files.all().single { it.id == "d1" }.stage)
@@ -60,17 +60,17 @@ class AppKnowledgeFilesTest {
         assertEquals(AppKnowledgeStage.Archived, files.recordTrial("qq", false)?.stage)
         assertEquals("d1", files.inUse("qq")?.id)
         assertEquals(LearnedNote(facts, trial = false), AppKnowledgeFiles(tmp.root).notes().getValue("qq"))
-        // 用户把试用中的修订归档也一样
+        // The same goes for users archiving revisions in the trial
         files.putPending(draft("d3", "- 别的。", revises = "d1")); files.approve("d3"); files.reject("d3")
         assertEquals("d1", files.inUse("qq")?.id)
     }
 
     @Test fun staleRevisionIsRefused() {
         val files = verifiedD1()
-        // 两次运行都对着 d1 起草;先收下的那份在用之后,另一份过时了
+        // Both runs were drafted against d1; after the first copy was used, the other became obsolete.
         assertTrue(files.putPending(draft("r1", "- 一。", revises = "d1"))); assertTrue(files.approve("r1"))
         assertFalse(files.putPending(draft("r2", "- 二。", revises = "d1")))
-        // 已经存下的修订过时了(它修订的那份被归档):收不下,当场归档,不再挡这个 App 的新草稿
+        // The saved revision is out of date (the copy it revised is archived): it cannot be accepted, archive it on the spot, and no longer block the new draft of this App
         assertTrue(files.putPending(draft("r3", "- 三。", revises = "r1")))
         files.reject("r1")
         assertEquals(AppKnowledgeStage.Archived, files.all().single { it.id == "r3" }.stage)
@@ -83,7 +83,7 @@ class AppKnowledgeFilesTest {
         val files = verifiedD1()
         files.putPending(draft("r1", "- 一。", revises = "d1")); files.approve("r1")
         assertTrue(files.putPending(draft("r2", "- 二。", revises = "r1")))
-        // 试用不灵,r1 归档、换回 d1:对着 r1 起草的 r2 过时了
+        // The trial did not work, r1 archived, replaced d1: against r1 drafted r2 out of date
         assertEquals(AppKnowledgeStage.Archived, files.recordTrial("qq", false)?.stage)
         assertEquals(AppKnowledgeStage.Archived, files.all().single { it.id == "r2" }.stage)
         assertFalse(files.approve("r2"))
@@ -96,7 +96,7 @@ class AppKnowledgeFilesTest {
         val files = AppKnowledgeFiles(tmp.root)
         files.putPending(draft("a1")); files.approve("a1")
         assertTrue(files.putPending(draft("a2", revises = "a1")))
-        // 转正式不换在用的那份:a2 照旧待确认、收得下
+        // If you want to convert it to official or not, please change the one you are currently using: a2 It remains to be confirmed and accepted.
         assertEquals(AppKnowledgeStage.Verified, files.recordTrial("qq", true)?.stage)
         assertEquals(AppKnowledgeStage.Draft, files.all().single { it.id == "a2" }.stage)
         assertTrue(files.approve("a2"))

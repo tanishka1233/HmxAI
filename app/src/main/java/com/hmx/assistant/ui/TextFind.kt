@@ -1,12 +1,12 @@
 package com.hmx.assistant.ui
 
-/** 页内查找一次最多数这么多处,显示时也只标这么多处:再多也没法一个个看。 */
+/** The maximum number of searches within a page is this many, and only so many are marked when displayed: no matter how many there are, you can't read them one by one. */
 internal const val FIND_LIMIT = 1000
 
 /**
- * 页内查找:在 [text] 里不区分大小写地找 [query] 的每一处,最多 [limit] 处。
- * 返回的位置按出现先后排列,紧挨着的两处不合并(例如在 "aaaa" 里找 "aa" 得到两处)。
- * 空词不找 —— 否则每个字前面都算一处,没有意义。
+ * In-page search: Find every occurrence of [query] in [text], case-insensitively, up to [limit].
+ * The returned positions are arranged in order of appearance, and the two immediately adjacent positions are not merged (for example, if you search for "aa" in "aaaa", you will get two positions).
+ * Do not search for empty words - otherwise, each word will be counted as a space and have no meaning.
  */
 internal fun findRanges(text: CharSequence, query: String, limit: Int = Int.MAX_VALUE): List<IntRange> {
     if (query.isEmpty() || limit <= 0) return emptyList()

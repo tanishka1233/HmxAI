@@ -13,8 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,11 +38,11 @@ class MarkdownCodeBlockTest {
         val copyLabel = context.getString(R.string.chat_copy)
         val copiedLabel = context.getString(R.string.chat_copied)
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 SelectionContainer {
                     MarkdownText(
                         "前文说明。\n\n```kotlin\nval answer = 42\nprintln(answer)\n```\n\n后文说明。",
-                        MikaType.Body,
+                        MaxType.Body,
                     )
                 }
             }
@@ -59,8 +59,8 @@ class MarkdownCodeBlockTest {
     fun unlabeledCodeBlockStillShowsCopyButton() {
         val copyLabel = context.getString(R.string.chat_copy)
         compose.setContent {
-            MikaTheme {
-                MarkdownText("```\necho hello\n```", MikaType.Body)
+            MaxTheme {
+                MarkdownText("```\necho hello\n```", MaxType.Body)
             }
         }
         assertEquals(0, compose.onAllNodesWithTag("code-block-language").fetchSemanticsNodes().size)

@@ -34,7 +34,7 @@
 ### Task 1: #826 language-aligned titles and stop summaries
 
 **Files:**
-- Modify: `app/src/main/java/com/wangzan101/mika/chat/ConversationTitler.kt`, `app/src/main/java/com/wangzan101/mika/task/TaskLaunchOps.kt`, `app/src/main/java/com/wangzan101/mika/MikaApp.kt`, `app/src/main/java/com/wangzan101/mika/chat/ui/ChatReduce.kt`
+- Modify: `app/src/main/java/com/wangzan101/mika/chat/ConversationTitler.kt`, `app/src/main/java/com/wangzan101/mika/task/TaskLaunchOps.kt`, `app/src/main/java/com/wangzan101/mika/MaxApp.kt`, `app/src/main/java/com/wangzan101/mika/chat/ui/ChatReduce.kt`
 - Modify: `core/src/main/kotlin/com/wangzan101/mika/core/agent/StopSummary.kt`, `core/src/main/resources/prompts/roles/conversation_title.md`, `core/src/test/resources/prompt-surface/sizes.txt`
 - Test: `app/src/test/java/com/wangzan101/mika/chat/ConversationTitlerTest.kt`, `core/src/test/kotlin/com/wangzan101/mika/core/agent/StopSummaryTest.kt`, `core/src/test/kotlin/com/wangzan101/mika/core/agent/SystemPromptLanguageTest.kt`
 
@@ -77,7 +77,7 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 
 **Files:**
 - Create: `app/src/main/java/com/wangzan101/mika/chat/ConversationSettings.kt`, `app/src/main/java/com/wangzan101/mika/task/TaskModelSnapshot.kt`, `app/src/main/java/com/wangzan101/mika/chat/ui/MainModelCatalog.kt`, `MainModelChip.kt`
-- Modify: `app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt`, `app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt`, `app/src/main/java/com/wangzan101/mika/task/TaskRun.kt`, `RunPrepStages.kt`, `RunAgentStage.kt`, `RunTeardown.kt`, `app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt`, `ChatBranchOps.kt`, `app/src/main/java/com/wangzan101/mika/MikaApp.kt`
+- Modify: `app/src/main/java/com/wangzan101/mika/chat/ConversationStore.kt`, `app/src/main/java/com/wangzan101/mika/settings/ProviderModelFactory.kt`, `app/src/main/java/com/wangzan101/mika/task/TaskRun.kt`, `RunPrepStages.kt`, `RunAgentStage.kt`, `RunTeardown.kt`, `app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt`, `ChatBranchOps.kt`, `app/src/main/java/com/wangzan101/mika/MaxApp.kt`
 - Test: `ConversationSettingsTest.kt`, `ConversationModelChoiceTest.kt`, `ChatViewModelTest.kt`, task execution tests and `MainModelChipTest.kt`
 
 **Interfaces:**
@@ -87,7 +87,7 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 - [ ] **Step 1: Write failing persistence and branch tests.** Cover missing/corrupt sidecar, model/group round-trip, follow-global deletion, list/delete exclusion, `branch`/`branchBefore` copying and post-copy independence. Assert no empty sidecar for a default choice and atomic temp-file/rename behavior.
 - [ ] **Step 2: Implement the sidecar and verify.** Store only in `<id>.settings.json`; emit normal store changes and keep current chat file semantics. Run `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.chat.ConversationSettingsTest'` from red to green.
 - [ ] **Step 3: Write failing resolution/snapshot/UI tests.** Cover override isolation, group pools, SameAsMain light/vision, no-vision group, invalid choice fallback, supported effort, retest hints, mid-run changes, scheduled/channel rereads, catalog updates and unmaterialized chats. Verify failure before changing production code.
-- [ ] **Step 4: Implement one resolver and one run snapshot.** Validate overrides without mutating global roles; route fallback and retest metadata through the same snapshot. Copy branch choices only at creation. Add the chip in `chat/ui`, retaining an invalid saved choice for recovery/audit while displaying fallback and marking edits “next run”. Make the Desk conversation-title entry in `MikaApp.kt` consume the same effective conversation choice rather than the global main model.
+- [ ] **Step 4: Implement one resolver and one run snapshot.** Validate overrides without mutating global roles; route fallback and retest metadata through the same snapshot. Copy branch choices only at creation. Add the chip in `chat/ui`, retaining an invalid saved choice for recovery/audit while displaying fallback and marking edits “next run”. Make the Desk conversation-title entry in `MaxApp.kt` consume the same effective conversation choice rather than the global main model.
 - [ ] **Step 5: Verify and review.** Run `./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.chat.ConversationSettingsTest' --tests 'com.hmx.assistant.settings.ConversationModelChoiceTest' --tests 'com.hmx.assistant.chat.ui.ChatViewModelTest' --tests '*MainModelCatalogTest'`, relevant core model router tests and targeted chip instrumentation. Check custom test factories never access the real provider store.
 - [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(chat): snapshot per-conversation main model overrides' -m 'Co-authored-by: cynosure279 <chenyuanverygood@gmail.com>'`.
 
@@ -112,4 +112,4 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 
 ### Task 5: #808 unified compaction and input cap (dropped)
 
-Dropped on 2026-11-27: #808 was closed. Mika does not add 15-step periodic compaction or a fixed 100k input cap, because rewriting history every N steps changes the request prefix and defeats the provider's prompt cache. Size-triggered compaction and the existing per-config `compactionEveryRounds` folding stay as they are. See Spec §4.8.
+Dropped on 2026-11-27: #808 was closed. MAX does not add 15-step periodic compaction or a fixed 100k input cap, because rewriting history every N steps changes the request prefix and defeats the provider's prompt cache. Size-triggered compaction and the existing per-config `compactionEveryRounds` folding stay as they are. See Spec §4.8.

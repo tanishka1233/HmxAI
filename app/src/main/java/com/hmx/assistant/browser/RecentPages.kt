@@ -14,20 +14,20 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 最近打开的一页:网址、标题(读不到时为空)、打开的时间。 */
+/** Recently opened page: URL, title (blank if unreadable), opening time. */
 data class RecentPage(val url: String, val title: String, val openedAtMs: Long)
 
 /**
- * 浏览器页的历史记录:用户在 Mika 的浏览器页里打开过的网页,最近的在前,至多 [limit] 条。
- * 同一网址(不计 # 后面的部分)只留一条,再打开时挪到最前、标题换成新的。
- * 起始页只列最近 [START_LIMIT] 条,历史页列全部。
- * 存在 App 私有目录的一个 JSON 文件里;文件坏了就从空表重新开始。
+ * Browser page history: The web pages that the user has opened in the MAX browser page, most recent first, up to [limit].
+ * Only one URL is left for the same URL (excluding the part after #). When it is opened again, it will be moved to the front and the title will be replaced with a new one.
+ * The start page only lists the most recent [START_LIMIT] items, and the history page lists all.
+ * Exists in a JSON file in the App private directory; if the file is damaged, start over from the empty table.
  */
 class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
     private val _entries = MutableStateFlow(load())
 
-    /** 最近的在前。 */
+    /** nearest first. */
     val entries: StateFlow<List<RecentPage>> = _entries.asStateFlow()
 
     @Synchronized
@@ -39,7 +39,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save((listOf(page) + rest).take(limit))
     }
 
-    /** 当前页标题后到时补上:只改已有的那一条,不挪位置。 */
+    /** Add the title after the current page when the time comes: only change the existing one, do not move the position. */
     @Synchronized
     fun retitle(url: String, title: String) {
         val key = key(url)
@@ -48,7 +48,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save(_entries.value.map { if (key(it.url) == key) it.copy(title = t) else it })
     }
 
-    /** 删掉一条;没有这一条时为 false。 */
+    /** Delete an item; if there is no such item, it is false. */
     @Synchronized
     fun remove(url: String): Boolean {
         val key = key(url)
@@ -82,14 +82,14 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         _entries.value = list
         file.parentFile?.mkdirs()
         val json = JsonArray(list.map { buildJsonObject { put("url", it.url); put("title", it.title); put("at", it.openedAtMs) } }).toString()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 
     companion object {
-        /** 历史记录最多留这么多条。 */
+        /** There are only so many historical records left at most. */
         const val LIMIT = 500
-        /** 起始页「最近打开」只列这么多条。 */
+        /** There are only so many items listed in the "Recently Opened" section of the home page. */
         const val START_LIMIT = 10
         private const val FILE = "browser_recent.json"
     }

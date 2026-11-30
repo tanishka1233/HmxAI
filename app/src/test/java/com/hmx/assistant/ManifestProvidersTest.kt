@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** 清单里会让进程一启动就崩的配置,在电脑上先拦住(真机才会暴露的那一类)。 */
+/** The configurations in the list that will cause the process to crash as soon as it is started should be blocked on the computer first (the kind that will only be exposed on real machines). */
 class ManifestProvidersTest {
 
     private val androidNs = "http://schemas.android.com/apk/res/android"
@@ -29,7 +29,7 @@ class ManifestProvidersTest {
             if (!isFileProvider) continue
             fileProviders++
             val name = p.getAttributeNS(androidNs, "name")
-            // FileProvider.attachInfo 在 grantUriPermissions 不为 true 时抛 SecurityException,进程起不来
+            // FileProvider.attachInfo throws SecurityException when grantUriPermissions is not true, and the process cannot get up.
             assertEquals("$name grantUriPermissions", "true", p.getAttributeNS(androidNs, "grantUriPermissions"))
             assertEquals("$name exported", "false", p.getAttributeNS(androidNs, "exported"))
         }
@@ -43,13 +43,13 @@ class ManifestProvidersTest {
         val providers = doc.getElementsByTagName("provider")
         val p = (0 until providers.length).map { providers.item(it) as Element }
             .single { it.getAttributeNS(androidNs, "name") == ".shell.HelperHandoffProvider" }
-        // shell 要能调到它;普通 App 没有这个权限,连 provider 都拿不到
+        // shell must be able to adjust it; ordinary App does not have this permission, and even provider cannot get it
         assertEquals("true", p.getAttributeNS(androidNs, "exported"))
         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", p.getAttributeNS(androidNs, "permission"))
         assertEquals("\${applicationId}.helper", p.getAttributeNS(androidNs, "authorities"))
     }
 
-    /** 电脑连接的服务对外开放只为让 adb shell 起它:普通 App 没有这个权限,起不了、也开关不了 USB 方式。 */
+    /** The computer connection service is open to the public only for adb shell to activate it: Normally App does not have this permission and cannot activate or switch it in the USB method. */
     @Test
     fun computerAccessServiceIsOnlyStartableWithShellLevelPermission() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -60,7 +60,7 @@ class ManifestProvidersTest {
         assertEquals("true", s.getAttributeNS(androidNs, "exported"))
         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", s.getAttributeNS(androidNs, "permission"))
         assertEquals("specialUse", s.getAttributeNS(androidNs, "foregroundServiceType"))
-        // 没有 intent-filter:只能按组件名显式起
+        // Without intent-filter:, it can only be started explicitly by component name.
         assertEquals(0, s.getElementsByTagName("intent-filter").length)
     }
 
@@ -75,7 +75,7 @@ class ManifestProvidersTest {
         assertEquals("android.permission.BIND_JOB_SERVICE", service.getAttributeNS(androidNs, "permission"))
     }
 
-    /** 清单里登记的组件都按全名找得到类(搬了代码的入口留着同名的薄壳)。 */
+    /** All components registered in the list can be found by class by their full name (the entrance to the code has been moved and has a thin shell with the same name). */
     @Test
     fun everyComponentClassExists() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -92,8 +92,8 @@ class ManifestProvidersTest {
     }
 
     /**
-     * 测试 APK 清单里的页面、服务运行在测试包自己的进程里,那里没有 Kotlin 标准库(和 App 重复的依赖不打进测试 APK):
-     * 每个都要有同名的 Java 源文件。类名对不上、或写成 Kotlin,真机上一打开就崩,读屏只读到一块空屏。
+     * The pages and services in the test APK list run in the test package's own process, where there is no Kotlin standard library (and App duplicate dependencies are not included in the test APK):
+     * Each must have a Java source file with the same name. The class name does not match, or is written as Kotlin. The real device crashes as soon as it is turned on, and only an empty screen is read when reading the screen.
      */
     @Test
     fun testApkComponentsAreJavaClassesWithMatchingNames() {
@@ -111,8 +111,8 @@ class ManifestProvidersTest {
     }
 
     /**
-     * 拍照附件走系统相机:声明用到相机、但不是必需(没有相机的设备照常安装)。这条声明不能删:
-     * 有的系统按 APK 特征给应用分类,没有它时 Mika 可能被当成游戏、限制刷新率。
+     * For camera accessories, use the system camera: declare that a camera is used, but it is not necessary (devices without cameras can be installed as usual). This statement cannot be deleted:
+     * Some systems classify applications according to APK characteristics. Without it, MAX may be regarded as a game and limit the refresh rate.
      */
     @Test
     fun cameraIsDeclaredAsOptionalFeature() {
@@ -126,7 +126,7 @@ class ManifestProvidersTest {
     }
 
     /**
-     * 定位权限隐含「需要定位硬件」;网页定位不是必需功能,声明成非必需,没有 GPS 的设备也能装。
+     * The positioning permission implies "positioning hardware is required"; web page positioning is not a required function and is declared as non-essential. Devices without GPS can also be installed.
      */
     @Test
     fun locationIsDeclaredAsAnOptionalFeature() {
@@ -143,8 +143,8 @@ class ManifestProvidersTest {
     }
 
     /**
-     * 兼容性自检的测试页对外开放只为让内置助手(shell)开它:调用方必须持有 INTERACT_ACROSS_USERS_FULL,普通 App 打不开;
-     * 没有 intent-filter,只能按组件名开;单独一个任务、不进最近任务。助手认的类名和清单一致。
+     * The test page of the compatibility self-test is open to the public only for the built-in assistant (shell) to open it: the caller must hold INTERACT_ACROSS_USERS_FULL, ordinary App cannot open it;
+     * Without intent-filter, it can only be opened by component name; a single task will not be entered into the recent tasks. The class name recognized by the assistant is consistent with the list.
      */
     @Test
     fun selfCheckTargetIsOnlyStartableWithShellLevelPermission() {
@@ -230,7 +230,7 @@ class ManifestProvidersTest {
         }
     }
 
-    /** 内置助手进程按这个全名启动。 */
+    /** Built-in helper processes are started with this full name. */
     @Test
     fun helperEntryClassExists() {
         val c = Class.forName(com.hmx.assistant.core.device.shell.HelperHandoff.HELPER_CLASS, false, javaClass.classLoader)

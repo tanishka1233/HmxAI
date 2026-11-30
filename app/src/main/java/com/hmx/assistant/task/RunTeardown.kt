@@ -39,7 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 学习相关的一组运行时依赖;由 execute 开局时拼好,收尾/学习阶段读它。 */
+/** A set of runtime dependencies related to learning; composed of execute at the beginning and read in the closing/learning phase. */
 internal class LearnKit(
     val switches: MemorySwitches, val memory: MemoryStore?, val utterances: UserUtterances?, val dispatcher: ToolDispatcher,
     val agent: AgentLoop, val catalog: GuideCatalog, val knowledge: KnowledgeStore,
@@ -48,8 +48,8 @@ internal class LearnKit(
 )
 
 /**
- * 收尾后的交代与学习(断点交代、停止交代、结局判定、记忆提取、路线记录)。原 TaskRun 里的对应函数整体搬到这里。
- * 需要读的 TaskRun 瞬时字段经 lambda 注入。
+ * Post-ending explanation and learning (breakpoint explanation, stop explanation, ending judgment, memory retrieval, route recording). The corresponding functions in the original TaskRun are moved here as a whole.
+ * The TaskRun transient fields that need to be read are injected via lambda.
  */
 internal class RunTeardown(
     private val service: TaskService,
@@ -65,7 +65,7 @@ internal class RunTeardown(
     private val noticeTainted: () -> Boolean,
     private val provenance: () -> RunProvenance,
 ) {
-    /** 真正失败后的断点交代:只按记录拼,不再请模型,也不把短失败原因改写成成功。 */
+    /** Breakpoint explanation after real failure: Just press the record to fight, no longer ask for the model, and do not change the short failure reason into success. */
     suspend fun checkpointSummary(): String? {
         val k = kit()
         val runId = state._runId.value
@@ -88,8 +88,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 用户停止之后:按这次已经做了的事写几行交代(见 [StopSummary]),只读运行记录,不再操作任何东西。
-     * 轻量模型优先,没配用主模型;没模型、出错、超时就按记录直接拼。没什么可交代的为 null。
+     * After the user stops: Write a few lines to explain what has been done this time (see [StopSummary]), only read the running record, and no longer operate anything.
+     * The lightweight model is given priority, and the main model is not used. If there is no model, error, or timeout, just press the record to fight directly. There is nothing to explain for null.
      */
     suspend fun stopSummary(draft: String?): String? {
         val k = kit()
@@ -97,7 +97,7 @@ internal class RunTeardown(
         val recorded = withContext(Dispatchers.IO) { runId?.let { id -> runCatching { k?.runStore?.events(id) }.getOrNull() } }
         val events = recorded?.takeIf { e -> e.any { it is RunEvent.Activity } } ?: synchronized(state.activityLog) { state.activityLog.toList() }
         if (!StopSummary.worthSaying(events, draft)) return null
-        // 还没完成装配就停下的也用开局快照，绝不在收尾时重读已经改变的设置。
+        // If you stop before the assembly is completed, use the opening snapshot, and never reread the changed settings at the end.
         val (main, light) = if (k != null) k.model to k.light else snapshot()?.let { it.main to it.light } ?: (null to null)
         val lang = com.hmx.assistant.i18n.AppLanguage.resolved(service).tag
         val labels = ToolLabels(knownTools())
@@ -107,9 +107,9 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
-     * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚),返回 null;判不成是 [RunOutcome.Unknown]。
+     * Called after the result is handed over to the user (without delaying or changing the answer handed over): the answer is determined according to the user's requirements ([OutcomeJudge], lightweight models are given priority),
+     * Record the running record and this round of dialogue; only the route that is completed ([LearnGate] will be recorded, and the replayed route will be recorded as successful.
+     * If there is no judgment for giving up, failure or cancellation (the outcome is already clear), null will be returned; if it is not judged, [RunOutcome.Unknown] will be returned.
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
@@ -123,7 +123,7 @@ internal class RunTeardown(
                 .onFailure { Log.w(TAG, "could not save run outcome", it) }
         }
         k.agent.noteOutcome(judged.outcome)
-        // 只有办成的才记成路线;从落盘的运行事件里取
+        // Only those that are completed will be recorded as routes; they will be taken from the running events placed on the disk.
         if (workflowAttemptId() == null && runId != null && LearnGate.shouldSaveRoute(k.routesOn, end, judged.outcome, runId, goal)) k.runStore?.let { s ->
             saveRoute(goal, withContext(Dispatchers.IO) { s.events(runId) }, k.dispatcher.index)
         }
@@ -131,8 +131,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
-     * 在进程级的作用域里跑,服务退出也不中断。
+     * Called after the result notification is sent: write down the results of the personal skills used, retrieve memories, draft skills, and the prompts are hung on the result card of this round and saved in the dialogue.
+     * It runs in the process-level scope and will not be interrupted when the service exits.
      */
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) {
         rememberTask()
@@ -168,7 +168,7 @@ internal class RunTeardown(
     }
 
     /**
-     * 任务结束之后:按这次运行的事件记一条跨会话摘要(不拖慢交付,失败不影响任务结局)。
+     * After the task is completed: record a cross-session summary based on the events of this run (it will not delay delivery, and failure will not affect the outcome of the task).
      */
     private suspend fun rememberTask() {
         val runId = state._runId.value ?: return
@@ -187,7 +187,7 @@ internal class RunTeardown(
         }
     }
 
-    /** 办成的运行记成路线;记不成(不该记、写盘失败)不影响任务结局。 */
+    /** Successful runs will be recorded as routes; failed runs (should not be recorded, disk writing failed) will not affect the task outcome. */
     private suspend fun saveRoute(goal: String, events: List<RunEvent>, tools: ToolIndex) = withContext(Dispatchers.IO) {
         runCatching {
             val route = RouteRecorder.record(goal, events, System.currentTimeMillis(), tools) ?: return@runCatching
@@ -199,6 +199,6 @@ internal class RunTeardown(
     }
 
     private companion object {
-        const val TAG = "MikaTask"
+        const val TAG = "MaxTask"
     }
 }

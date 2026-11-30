@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一段音频存到手机的「音乐/Mika」(MediaStore.Audio,不需要存储权限)。 */
+/** Save a piece of audio to "Music/MAX" on your phone (MediaStore.Audio, no storage permission is required). */
 class AudioExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedAudio = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -47,7 +47,7 @@ class AudioExporter(private val context: Context) {
         SavedAudio("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** 删掉上次进程留下的、没写完的音乐库条目;启动时调用。 */
+    /** Delete the unfinished music library entries left by the last process; called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {
@@ -76,6 +76,6 @@ class AudioExporter(private val context: Context) {
     }
 
     private companion object {
-        const val DIRECTORY = "Music/Mika"
+        const val DIRECTORY = "Music/MAX"
     }
 }

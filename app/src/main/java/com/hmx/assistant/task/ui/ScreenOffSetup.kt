@@ -35,22 +35,22 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 
 /**
- * 「熄屏时运行」:列出计划熄屏、锁屏时按时跑要的三项(精确闹钟、电池策略、锁屏解锁),哪项没好点哪项去处理。
- * 只读状态、跳到系统标准设置页;解锁凭据在带 FLAG_SECURE 的对话框里用 [DeviceAccessSection] 设,和任务运行页同一套。
- * [showAlarm] 为 false 时不列精确闹钟(计划页顶上已有那张提示卡)。
+ * "Run when the screen is off": List three items (accurate alarm clock, battery strategy, lock screen unlock) that are necessary to turn off the screen and run on time when the screen is locked. Which one is not good and which one should be dealt with.
+ * Read-only status, jump to the system standard settings page; unlock credentials are set with [DeviceAccessSection] in the dialog box with FLAG_SECURE, which is the same as the task running page.
+ * The precise alarm is not listed when [showAlarm] is false (there is already that reminder card at the top of the planning page).
  */
 @Composable
 internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boolean = true) {
     val context = LocalContext.current
     val config by settings.config.collectAsState()
-    // 从系统设置回来时重读:刚改的权限、电池策略、锁屏方式要立刻反映出来
+    // Read it again when you come back from system settings: the newly changed permissions, battery policy, and lock screen method should be reflected immediately
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
@@ -69,7 +69,7 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
     GroupCard {
         if (showAlarm) {
             ListRow(
-                MikaIcons.Alarm, tr(R.string.plans_screen_off_alarm), first = true,
+                MaxIcons.Alarm, tr(R.string.plans_screen_off_alarm), first = true,
                 onClick = { open(TriggerRuntime.exactAlarmSettings(context), appDetails) },
                 modifier = Modifier.testTag("plan-screen-off-alarm"),
             ) {
@@ -79,9 +79,9 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
             }
         }
         ListRow(
-            MikaIcons.Leaf, tr(R.string.plans_screen_off_battery), first = !showAlarm,
+            MaxIcons.Leaf, tr(R.string.plans_screen_off_battery), first = !showAlarm,
             subtitle = if (readiness.battery == PlanBatteryPolicy.Restricted) tr(R.string.plans_screen_off_battery_restricted_sub) else null,
-            // 受限要在应用详情的电池页里改;其余去系统标准的「电池优化」列表
+            // Restrictions need to be changed in the battery page of the application details; for the rest, go to the system standard "Battery Optimization" list
             onClick = {
                 if (readiness.battery == PlanBatteryPolicy.Restricted) open(appDetails)
                 else open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails)
@@ -97,7 +97,7 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
             RowChevron()
         }
         ListRow(
-            MikaIcons.Lock, tr(R.string.plans_screen_off_unlock),
+            MaxIcons.Lock, tr(R.string.plans_screen_off_unlock),
             subtitle = tr(when (readiness.unlock) {
                 PlanUnlockReadiness.Ready -> R.string.plans_screen_off_ready
                 PlanUnlockReadiness.NeedsCredential -> R.string.plans_screen_off_needs_setup
@@ -121,12 +121,12 @@ internal fun ScreenOffSetupCard(settings: DeviceAccessSettings, showAlarm: Boole
 }
 
 /**
- * 解锁设置对话框。对话框是独立窗口,活动窗口上的 FLAG_SECURE 管不到它:这里自己开 [SecureFlagPolicy.SecureOn],
- * 输入凭据时不进截图、录屏和最近任务缩略图。开关和凭据的保存失败由 [DeviceAccessSection] 自己显示。
+ * Unlock the settings dialog. The dialog box is an independent window, and FLAG_SECURE on the active window cannot control it: open [SecureFlagPolicy.SecureOn] by yourself here,
+ * Screenshots, screen recordings, and recent task thumbnails are not displayed when entering credentials. Failure to save switches and credentials is shown by [DeviceAccessSection] itself.
  */
 @Composable
 private fun ScreenOffUnlockDialog(settings: DeviceAccessSettings, onDismiss: () -> Unit) {
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.plans_screen_off_unlock)) },
         text = {
@@ -152,21 +152,21 @@ private fun readSystem(context: Context): SystemState {
             else -> PlanBatteryPolicy.Managed
         }
     }.getOrDefault(PlanBatteryPolicy.Unknown)
-    // 读不到就当设了锁屏密码:宁可多提示一句去存凭据,也不误报「已就绪」
+    // If you can’t read it, you should assume that you have set a lock screen password: I would rather prompt you to save the credentials than falsely report “Ready”
     val secure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
     return SystemState(TriggerRuntime.canScheduleExactly(context), battery, secure)
 }
 
-/** 依次尝试系统标准设置页,打开一个就停;都打不开返回 false。 */
+/** Try the system standard setting pages in sequence, and stop after opening one; if none can be opened, return to false. */
 private fun openFirst(context: Context, vararg intents: Intent): Boolean {
     for (intent in intents) {
         try {
             context.startActivity(intent)
             return true
         } catch (_: ActivityNotFoundException) {
-            // 这个机型没有这一页,试下一页
+            // This page does not exist for this model, try the next page
         } catch (_: SecurityException) {
-            // 个别系统不让第三方打开这一页,试下一页
+            // Some systems do not allow third parties to open this page. Please try the next page.
         }
     }
     return false

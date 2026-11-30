@@ -104,14 +104,14 @@ import com.hmx.assistant.ui.MarkdownDocument
 import com.hmx.assistant.ui.components.BarIconButton
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaColors
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxColors
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -125,21 +125,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
-/** 文本类和 Markdown 最多读这么多字节,再多只显示前面一部分。 */
+/** Text class and Markdown can read up to this many bytes, and only the first part will be displayed after more. */
 private const val TEXT_CAP = 1 shl 20
 
-/** 图片解码的最长边,超过就按比例缩小,免得大图占满内存。 */
+/** If the longest side of the picture is decoded, it will be reduced proportionally to prevent the large picture from filling up the memory. */
 private const val IMAGE_MAX_SIDE = 4096
 
-/** 每段文本的行数:长文本分段放进懒加载列表,只排看得见的几段。 */
+/** The number of lines of each text paragraph: Long text is put into the lazy loading list in segments, and only the visible paragraphs are arranged. */
 private const val LINES_PER_CHUNK = 200
 
-/** 跳到命中处时上面留一点空,好看见上下文。 */
+/** When jumping to the hit point, leave a little space above it so you can see the context. */
 private val FindTopMargin = 8.dp
 
-private val MonoText = MikaType.Hint.copy(fontFamily = FontFamily.Monospace)
+private val MonoText = MaxType.Hint.copy(fontFamily = FontFamily.Monospace)
 
-/** 读进来的内容;PDF 不在这里,它按页现读现画。 */
+/** The content read in;PDF is not here, it is read and drawn page by page. */
 private sealed interface Loaded {
     data class Text(val text: String, val truncated: Boolean) : Loaded
     data class Html(val html: String) : Loaded
@@ -147,9 +147,9 @@ private sealed interface Loaded {
 }
 
 /**
- * 文件查看页:顶栏是返回、文件名和「分享」「用其他应用打开」;下面按 [kind] 显示内容。
- * 文本和 Markdown 还能在页内查找、一键复制全文,入口在顶栏。
- * [kind] 为 null(这里不认识的类型)时只说一句,并给「用其他应用打开」。
+ * File viewing page: The top bar is return, file name and "Share" and "Open with other applications"; press [kind] below to display the content.
+ * Text and Markdown can also be searched within the page and the full text can be copied with one click. The entrance is in the top bar.
+ * When [kind] is null (a type not recognized here), just say one sentence and give "Open with another application".
  */
 @Composable
 fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Unit) {
@@ -161,10 +161,10 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
         find.close()
         focus.clearFocus()
     }
-    // 查找开着时,返回键先收起查找条,而不是退出查看页
+    // When search is open, the return key first closes the search bar instead of exiting the view page.
     BackHandler(enabled = find.active, onBack = closeFind)
 
-    // PDF 走自己的加载器;其余类型在这里读好,顶栏的搜索、复制才知道有没有内容可用
+    // PDF Use your own loader; read other types here, search and copy in the top bar to know if there is any content available
     val loaded by produceState<Result<Loaded>?>(null, uri, kind) {
         if (kind == null || kind == ViewerKind.Pdf) return@produceState
         value = withContext(Dispatchers.IO) { runCatching { load(context, uri, kind) } }
@@ -175,15 +175,15 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
 
     PageBackground {
         Column(Modifier.fillMaxSize().imePadding()) {
-            TopBar(name, MikaIcons.Back, onBack, stringResource(R.string.back), right = {
+            TopBar(name, MaxIcons.Back, onBack, stringResource(R.string.back), right = {
                 if (text != null) {
-                    BarIconButton(MikaIcons.Search, stringResource(R.string.viewer_find), {
+                    BarIconButton(MaxIcons.Search, stringResource(R.string.viewer_find), {
                         if (find.active) closeFind() else find.open()
                     })
-                    BarIconButton(MikaIcons.Copy, stringResource(R.string.viewer_copy), { copyText(context, name, text, truncated) })
+                    BarIconButton(MaxIcons.Copy, stringResource(R.string.viewer_copy), { copyText(context, name, text, truncated) })
                 }
-                BarIconButton(MikaIcons.Share, stringResource(R.string.share), { FileViewer.share(context, uri, name) })
-                BarIconButton(MikaIcons.External, stringResource(R.string.viewer_open_elsewhere), openElsewhere)
+                BarIconButton(MaxIcons.Share, stringResource(R.string.share), { FileViewer.share(context, uri, name) })
+                BarIconButton(MaxIcons.External, stringResource(R.string.viewer_open_elsewhere), openElsewhere)
             })
             if (find.active && text != null) {
                 ViewerFindBar(find, onQuery = find::updateQuery, onClose = closeFind)
@@ -220,7 +220,7 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
         },
     )
     else -> {
-        // 多读一个字节,用来判断是不是被截断了;截在多字节字符中间时解码会换成替代符,不影响前面的内容
+        // Read one more byte to determine whether it has been truncated; if it is truncated in the middle of a multi-byte character, the decoding will be replaced by a substitution character, which will not affect the previous content.
         val bytes = open(context, uri).use { input ->
             val buf = ByteArray(TEXT_CAP + 1)
             var n = 0
@@ -240,7 +240,7 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
 private fun open(context: Context, uri: Uri) =
     context.contentResolver.openInputStream(uri) ?: error("Could not open $uri")
 
-/** 把文本放进剪贴板;太长放不下时说一声,别假装复制成功;文件只读到一部分时也照实说。 */
+/** Put the text on the clipboard; say it when it's too long and don't pretend it was copied; tell the truth when you've only read part of the file. */
 private fun copyText(context: Context, name: String, text: String, truncated: Boolean) {
     val copied = runCatching {
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, text))
@@ -253,12 +253,12 @@ private fun copyText(context: Context, name: String, text: String, truncated: Bo
     Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
 }
 
-// ---------- 查找条 ----------
+// ---------- Search bar ----------
 
-/** 页内查找条:输入后自动搜,显示第几处/共几处,上一个、下一个、关闭。 */
+/** In-page search bar: Automatically search after input, display the number/total number, previous, next, close. */
 @Composable
 private fun ViewerFindBar(find: FindState, onQuery: (String) -> Unit, onClose: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val focusManager = LocalFocusManager.current
     var text by remember { mutableStateOf(find.query) }
     val focus = remember { FocusRequester() }
@@ -273,19 +273,19 @@ private fun ViewerFindBar(find: FindState, onQuery: (String) -> Unit, onClose: (
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            Modifier.weight(1f).height(40.dp).background(c.fill, MikaShapes.Pill).padding(horizontal = 12.dp),
+            Modifier.weight(1f).height(40.dp).background(c.fill, MaxShapes.Pill).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(MikaIcons.Search, null, Modifier.size(16.dp), tint = c.ink3)
+            Icon(MaxIcons.Search, null, Modifier.size(16.dp), tint = c.ink3)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (text.isEmpty()) {
-                    Text(stringResource(R.string.viewer_find_hint), style = MikaType.Body, color = c.ink3, maxLines = 1)
+                    Text(stringResource(R.string.viewer_find_hint), style = MaxType.Body, color = c.ink3, maxLines = 1)
                 }
                 BasicTextField(
                     text, { text = it },
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp).focusRequester(focus).testTag("viewer-find-input"),
                     singleLine = true,
-                    textStyle = MikaType.Body.copy(color = c.ink),
+                    textStyle = MaxType.Body.copy(color = c.ink),
                     cursorBrush = SolidColor(c.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -300,13 +300,13 @@ private fun ViewerFindBar(find: FindState, onQuery: (String) -> Unit, onClose: (
         }
         if (count.isNotEmpty()) {
             Text(
-                count, style = MikaType.Hint, color = c.ink3, maxLines = 1,
+                count, style = MaxType.Hint, color = c.ink3, maxLines = 1,
                 modifier = Modifier.padding(horizontal = 2.dp).testTag("viewer-find-count"),
             )
         }
-        FindAction(MikaIcons.Back, stringResource(R.string.viewer_find_prev), "viewer-find-prev", find::prev)
-        FindAction(MikaIcons.Forward, stringResource(R.string.viewer_find_next), "viewer-find-next", find::next)
-        FindAction(MikaIcons.Close, stringResource(R.string.viewer_find_close), "viewer-find-close", onClose)
+        FindAction(MaxIcons.Back, stringResource(R.string.viewer_find_prev), "viewer-find-prev", find::prev)
+        FindAction(MaxIcons.Forward, stringResource(R.string.viewer_find_next), "viewer-find-next", find::next)
+        FindAction(MaxIcons.Close, stringResource(R.string.viewer_find_close), "viewer-find-close", onClose)
     }
 }
 
@@ -315,22 +315,22 @@ private fun FindAction(icon: ImageVector, label: String, tag: String, onClick: (
     Box(
         Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, Modifier.size(17.dp), tint = MikaTheme.colors.ink3) }
+    ) { Icon(icon, label, Modifier.size(17.dp), tint = MaxTheme.colors.ink3) }
 }
 
-/** 命中处的底色:当前那一处用实色,其余淡一点。 */
-private fun findColors(c: MikaColors): Pair<Color, Color> =
+/** The background color of the hit point: use solid color for the current point, and lighter colors for the rest. */
+private fun findColors(c: MaxColors): Pair<Color, Color> =
     c.warnSolid.copy(alpha = if (c.isDark) 0.45f else 0.32f) to c.warnSolid
 
-// ---------- 各类内容 ----------
+// ---------- Various contents ----------
 
 /**
- * Markdown:按块懒加载(大文件不再一次排完),用和对话里同一个解析器和块样式。
- * 查找时命中处标色,「下一处」滚到命中所在的块。
+ * Markdown: Lazy loading in chunks (large files are no longer queued at once), using the same parser and chunk style as in the dialog.
+ * When searching, the hit location is marked with a color, and the "next location" scrolls to the block where the hit is.
  */
 @Composable
 private fun MarkdownView(l: Loaded.Text, find: FindState) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val (soft, strong) = findColors(c)
     MarkdownDocument(l.text) { blocks ->
         val finds = remember(blocks, find.query) { findInBlocks(blocks, find.query) }
@@ -353,26 +353,26 @@ private fun MarkdownView(l: Loaded.Text, find: FindState) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (l.truncated) item { TruncatedNote(Modifier.padding(bottom = 4.dp)) }
-                itemsIndexed(blocks) { _, block -> MarkdownBlock(block, MikaType.Body) }
+                itemsIndexed(blocks) { _, block -> MarkdownBlock(block, MaxType.Body) }
             }
         }
     }
 }
 
 /**
- * 等宽、可选中;按行分段放进懒加载列表,长文件也只排看得见的部分。长行自动折行。
- * 查找命中处标色;跳到某一处时先滚到它所在的段,再按文字排版的结果挪到那一行。
+ * Equal width, selectable; put into the lazy loading list in sections by line, and only the visible part of long files will be arranged. Long lines are automatically wrapped.
+ * Find the color of the hit point; when jumping to a certain place, first scroll to the paragraph where it is located, and then move to that line according to the text layout result.
  */
 @Composable
 private fun PlainTextView(l: Loaded.Text, find: FindState) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val chunks = remember(l.text) { l.text.lines().chunked(LINES_PER_CHUNK).map { it.joinToString("\n") } }
     val finds = remember(chunks, find.query) { findInChunks(chunks, find.query) }
     LaunchedEffect(finds) { find.report(finds.hits.size, finds.more) }
     val current = finds.hits.getOrNull(find.index)
     val list = rememberLazyListState()
     val layouts = remember { mutableStateMapOf<Int, TextLayoutResult>() }
-    // 排版结果只在查找时用来对准命中的那一行,查完就放掉,别让整份文件的排版一直留在内存里
+    // The typesetting results are only used to align the hit line during the search. They are discarded after the search. Do not let the typesetting of the entire document remain in the memory.
     LaunchedEffect(find.active) { if (!find.active) layouts.clear() }
     val density = LocalDensity.current
     val (soft, strong) = findColors(c)
@@ -380,7 +380,7 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
         val hit = current ?: return@LaunchedEffect
         val item = hit.chunk + if (l.truncated) 1 else 0
         list.scrollToItem(item)
-        // 段可能比屏幕高(也可能在文件末尾,滚不到顶):等这一段排好版,再按它在视口里的位置挪到命中的那一行
+        // The paragraph may be higher than the screen (or it may be at the end of the file and cannot be scrolled to the top): wait for this paragraph to be laid out, and then move it to the hit line according to its position in the viewport.
         val layout = withTimeoutOrNull(1_000) { snapshotFlow { layouts[hit.chunk] }.filterNotNull().first() } ?: return@LaunchedEffect
         val box = runCatching { layout.getBoundingBox(hit.range.first) }.getOrNull() ?: return@LaunchedEffect
         val itemTop = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == item }?.offset ?: 0
@@ -404,14 +404,14 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
     }
 }
 
-/** 给 [ranges] 标上底色;[focused] 那一处用深色,好看出当前停在哪儿。 */
+/** Mark [ranges] with a background color; use a dark color for [focused] so that you can easily see where you are currently parked. */
 private fun String.withFind(ranges: List<IntRange>, focused: IntRange?, soft: Color, strong: Color): AnnotatedString =
     if (ranges.isEmpty()) AnnotatedString(this) else buildAnnotatedString {
         append(this@withFind)
         ranges.forEach { addStyle(SpanStyle(background = if (it == focused) strong else soft), it.first, it.last + 1) }
     }
 
-/** 网页:一个新的 WebView,脚本打开、可双指缩放、按宽视口排版;点链接交给系统处理。 */
+/** Web page: A new WebView, the script is opened, can be zoomed in and out with two fingers, and typeset according to the wide viewport; click the link and let the system process it. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun HtmlView(html: String) {
@@ -433,7 +433,7 @@ private fun HtmlView(html: String) {
     )
 }
 
-/** 图片:铺满可见区域(按比例),双指缩放,放大后单指拖动,双击放大或还原。 */
+/** Picture: Fill the visible area (proportionally), zoom with two fingers, drag with one finger after zooming in, double-click to enlarge or restore. */
 @Composable
 private fun PictureView(bitmap: Bitmap) {
     val zoom = remember { Zoom() }
@@ -449,7 +449,7 @@ private fun PictureView(bitmap: Bitmap) {
 
 // ---------- PDF ----------
 
-/** 打开的 PDF:各页的原始尺寸先读好(排版占位用),画页时一页一页来(渲染器同时只能开一页)。 */
+/** The original size of each opened PDF: page should be read first (used for typesetting), and the pages should be drawn one by one (the renderer can only open one page at the same time). */
 private class PdfDoc(private val fd: ParcelFileDescriptor) {
     private val renderer = PdfRenderer(fd)
     private val lock = Mutex()
@@ -467,7 +467,7 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
         }
     }
 
-    /** 等手上这一页画完再关。 */
+    /** Wait until you finish drawing the page on hand before closing it. */
     fun close() {
         CoroutineScope(Dispatchers.IO).launch {
             lock.withLock {
@@ -478,7 +478,7 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
     }
 }
 
-/** PDF:页按屏宽一列排开,只画看得见的页(滑走的页回收位图);双指缩放整列;底部「3 / 12」。 */
+/** PDF:The pages are arranged in a column according to the screen width, and only the visible pages are drawn (the sliding page recycling bitmap); pinch to zoom the entire column; "3 / 12" at the bottom. */
 @Composable
 private fun PdfView(uri: Uri, openElsewhere: () -> Unit) {
     val context = LocalContext.current
@@ -499,7 +499,7 @@ private fun PdfView(uri: Uri, openElsewhere: () -> Unit) {
 
 @Composable
 private fun PdfPages(doc: PdfDoc) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val list = rememberLazyListState()
     val zoom = remember { Zoom() }
     val current by remember(list) { derivedStateOf { currentPage(list) } }
@@ -516,14 +516,14 @@ private fun PdfPages(doc: PdfDoc) {
             Text(
                 "${current + 1} / ${doc.sizes.size}",
                 Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 12.dp)
-                    .background(c.ink.copy(alpha = 0.72f), MikaShapes.Pill).padding(horizontal = 12.dp, vertical = 4.dp),
-                style = MikaType.Label, color = c.bg,
+                    .background(c.ink.copy(alpha = 0.72f), MaxShapes.Pill).padding(horizontal = 12.dp, vertical = 4.dp),
+                style = MaxType.Label, color = c.bg,
             )
         }
     }
 }
 
-/** 视口中线所在的那一页。 */
+/** The page where the center line of the viewport is located. */
 private fun currentPage(list: LazyListState): Int {
     val info = list.layoutInfo
     val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
@@ -532,7 +532,7 @@ private fun currentPage(list: LazyListState): Int {
 
 @Composable
 private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     BoxWithConstraints(
         Modifier.fillMaxWidth().aspectRatio(size.width.toFloat() / size.height.coerceAtLeast(1))
             .background(Color.White).border(0.5.dp, c.edge),
@@ -542,7 +542,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
             if (widthPx <= 0) return@produceState
             val b = runCatching { doc.render(index, widthPx) }.getOrNull() ?: return@produceState
             value = b
-            // 滑出列表或尺寸变了:先撤下再回收,别让界面画到已回收的位图
+            // Slide out of the list or the size has changed: remove it first and then recycle it, do not let the interface draw the recycled bitmap
             try { awaitCancellation() } finally { value = null; b.recycle() }
         }
         bitmap?.let { b ->
@@ -552,9 +552,9 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
     }
 }
 
-// ---------- 缩放 ----------
+// ---------- Zoom ----------
 
-/** 缩放和平移的状态:1 到 5 倍,平移不超出放大后的边。 */
+/** Zoom and pan status: 1 to 5 times, pan does not exceed the magnified side. */
 private class Zoom {
     var scale by mutableFloatStateOf(1f)
     var offset by mutableStateOf(Offset.Zero)
@@ -573,8 +573,8 @@ private class Zoom {
 }
 
 /**
- * 双指缩放、平移;[panWithOneFinger] 为真时放大后单指也能拖。
- * 在事件的第一轮里先拿到,两指时滚动列表就收不到,单指照常滚。
+ * Two-finger zoom and pan; when [panWithOneFinger] is true, you can also drag with one finger after zooming in.
+ * If you get it first in the first round of the event, you won't be able to get it when scrolling the list with two fingers. You can still scroll with one finger.
  */
 private fun Modifier.zoomable(zoom: Zoom, panWithOneFinger: Boolean): Modifier = this
     .pointerInput(zoom) {
@@ -597,12 +597,12 @@ private fun Modifier.zoomable(zoom: Zoom, panWithOneFinger: Boolean): Modifier =
         translationY = zoom.offset.y
     }
 
-// ---------- 状态 ----------
+// ---------- state ----------
 
 @Composable
 private fun Loading() {
     Box(Modifier.fillMaxSize().testTag("viewer.loading"), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(Modifier.size(28.dp), color = MikaTheme.colors.accent, strokeWidth = 2.5.dp)
+        CircularProgressIndicator(Modifier.size(28.dp), color = MaxTheme.colors.accent, strokeWidth = 2.5.dp)
     }
 }
 
@@ -613,12 +613,12 @@ private fun Failure(message: String, openElsewhere: () -> Unit, modifier: Modifi
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(message, style = MikaType.Body, color = MikaTheme.colors.ink2, textAlign = TextAlign.Center)
-        MikaButton(stringResource(R.string.viewer_open_elsewhere), openElsewhere, kind = ButtonKind.Secondary, size = ButtonSize.Medium)
+        Text(message, style = MaxType.Body, color = MaxTheme.colors.ink2, textAlign = TextAlign.Center)
+        MaxButton(stringResource(R.string.viewer_open_elsewhere), openElsewhere, kind = ButtonKind.Secondary, size = ButtonSize.Medium)
     }
 }
 
 @Composable
 private fun TruncatedNote(modifier: Modifier = Modifier) {
-    Text(stringResource(R.string.viewer_truncated), modifier, style = MikaType.Caption, color = MikaTheme.colors.ink3)
+    Text(stringResource(R.string.viewer_truncated), modifier, style = MaxType.Caption, color = MaxTheme.colors.ink3)
 }

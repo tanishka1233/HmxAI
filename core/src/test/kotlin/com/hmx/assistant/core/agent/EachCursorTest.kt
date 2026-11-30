@@ -7,10 +7,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Q1 原型验证：稳定键（contentKey = role|name）能否跨快照「认同一条、跳过已做」。
+ * Q1 Prototype verification: whether the stable key (contentKey = role|name can "agree on one item and skip the completed one" across snapshots.
  *
- * 元素结构照真实读屏结果（ref/role/name/center/bounds），这里只读 ref/role/name——center/bounds
- * 属于真正点按时的定位，不参与去重键。快照间的「重排 ref」照真实行为模拟（ref 每次读屏都重新分配）。
+ * The element structure is based on the actual screen reading result (ref/role/name/center/bounds), here only read ref/role/name——center/bounds
+ * It belongs to the positioning when actually clicking, and does not participate in deduplication keys. The "rearrangement ref" between snapshots simulates real behavior (ref is redistributed every time the screen is read).
  */
 class EachCursorTest {
 
@@ -22,7 +22,7 @@ class EachCursorTest {
         put("name", JsonPrimitive(name))
     }
 
-    /** 同一个列表读了两次：ref 全部重排，但 contentKey 跨快照一致。 */
+    /** The same list is read twice: ref are all rearranged, but contentKey are consistent across snapshots. */
     @Test
     fun refsChangeAcrossSnapshotsButContentKeysStayStable() {
         val first = cursor.match(
@@ -33,27 +33,27 @@ class EachCursorTest {
             listOf(el("@e9", "ViewGroup", "Java工程师"), el("@e4", "ViewGroup", "产品经理"), el("@e7", "ViewGroup", "运营")),
             role = "ViewGroup", text = null,
         )
-        // ref 变了（这正是不能用 ref 当键的原因）
+        // ref has changed (this is why ref cannot be used as a key)
         assertEquals(listOf("@e1", "@e2", "@e3"), first.map { it.ref })
         assertEquals(listOf("@e9", "@e4", "@e7"), second.map { it.ref })
-        // 但稳定键跨快照一致
+        // But stable keys are consistent across snapshots
         assertEquals(first.map { it.contentKey }, second.map { it.contentKey })
         assertEquals(listOf("ViewGroup|Java工程师", "ViewGroup|产品经理", "ViewGroup|运营"), first.map { it.contentKey })
     }
 
-    /** 同名条目在同一快照里用 ordinal 区分，不重不漏。 */
+    /** Entries with the same name are distinguished by ordinal in the same snapshot, so there is no duplication or omission. */
     @Test
     fun identicalNamesGetOrdinalWithinSnapshot() {
         val items = cursor.match(
             listOf(el("@e1", "ViewGroup", "运营"), el("@e2", "ViewGroup", "运营"), el("@e3", "ViewGroup", "产品经理")),
             role = "ViewGroup", text = null,
         )
-        // contentKey 相同（说明内容不可区分），ordinal 是同一屏内区分它们的唯一办法
+        // contentKey are the same (indicating that the content is indistinguishable), ordinal is the only way to distinguish them on the same screen
         assertEquals(listOf("ViewGroup|运营", "ViewGroup|运营", "ViewGroup|产品经理"), items.map { it.contentKey })
         assertEquals(listOf(0, 1, 0), items.map { it.ordinal })
     }
 
-    /** 按文字筛选条目：只匹配名字里带关键字的，其余忽略。 */
+    /** Filter entries by text: only match those with keywords in their names, and ignore the rest. */
     @Test
     fun matchFiltersByText() {
         val items = cursor.match(
@@ -64,7 +64,7 @@ class EachCursorTest {
         assertEquals(listOf(0, 1), items.map { it.ordinal })
     }
 
-    /** 点按要落在可点祖先上：actionRef 优先于自身 ref（命中非可点的文字节点时，ref 是不可点的那个）。 */
+    /** The click should land on a clickable ancestor: actionRef takes precedence over itself ref (when hitting a non-clickable text node, ref is the non-clickable one). */
     @Test
     fun actionRefPreferredOverOwnRef() {
         val items = cursor.match(

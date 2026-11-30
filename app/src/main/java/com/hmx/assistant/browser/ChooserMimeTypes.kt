@@ -1,9 +1,9 @@
 package com.hmx.assistant.browser
 
-/** 网页文件选择框给的类型 → 系统选择器的 MIME 类型。 */
+/** The type given by the web page file selection box → the MIME type of the system selector. */
 object ChooserMimeTypes {
     /**
-     * 扩展名(以 `.` 开头)交给 [mimeOf] 换成 MIME,其他原样;空的丢掉;一个都没有时用全部类型。
+     * The extension (starting with `.`) is given to [mimeOf] and replaced with MIME, and the others are left as they are; empty ones are discarded; if there is none, all types are used.
      */
     fun of(acceptTypes: List<String>, mimeOf: (String) -> String?): List<String> {
         val types = acceptTypes.mapNotNull { raw ->

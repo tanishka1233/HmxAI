@@ -56,20 +56,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.settings.RecommendedTask
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.components.MikaLogo
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.components.MaxLogo
 import com.hmx.assistant.i18n.uiLocale
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:问候 + 一句价值主张 + 一张可左右滑的推广示例卡,底部贴着输入框两条慢慢反向滚动的示例。
- * 示例带手机上对应 App 的图标;点一条把完整提示词填进输入框,改好了再发。
+ * Empty dialogue: greeting + a value proposition + a promotion example card that can be swiped left or right, with two examples of input boxes slowly scrolling in reverse at the bottom.
+ * The example shows the icon corresponding to App on the mobile phone; click one to fill in the complete prompt word into the input box, change it and send it again.
  */
 @Composable
 internal fun EmptyState(
@@ -79,22 +79,22 @@ internal fun EmptyState(
     onPick: (RecommendedTask) -> Unit,
     onSend: (RecommendedTask) -> Unit = onPick,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一种排法;同一次里两遍加载用同一个,顺序不跳
+    // Each time you open an empty dialogue, change the arrangement; use the same one for two loadings in the same time, and the order will not jump.
     val random = remember(conversation) { kotlin.random.Random(System.nanoTime()) }
     val seed = remember(conversation) { random.nextLong() }
     val ideas by produceState<EmptyIdeas?>(null, seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
     Column(modifier.fillMaxSize()) {
-        // 问候放在上方约三分之一处,下面紧跟推广卡;剩下的空间留给底部两条滚动示例
+        // The greeting is placed about a third of the way up, followed by the promotion card below; the remaining space is reserved for two scrolling examples at the bottom.
         Spacer(Modifier.weight(0.55f))
         Column(Modifier.fillMaxWidth().padding(horizontal = ComposerInset)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaLogo(26.dp, Modifier.border(0.5.dp, c.edge, RoundedCornerShape(8.dp)), corner = 8.dp)
-                Text(remember(conversation) { todayLabel() }, style = MikaType.Caption, color = c.ink3)
+                MaxLogo(26.dp, Modifier.border(0.5.dp, c.edge, RoundedCornerShape(8.dp)), corner = 8.dp)
+                Text(remember(conversation) { todayLabel() }, style = MaxType.Caption, color = c.ink3)
             }
             Text(ChatCopy.greeting(hour), Modifier.padding(top = 14.dp), style = EmptyGreeting, color = c.ink)
             Text(ChatCopy.EMPTY_VALUE, Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3)
@@ -111,10 +111,10 @@ internal fun EmptyState(
     }
 }
 
-/** 推广示例:一次一张,左右滑或每隔几秒自动换下一张,下面几个小圆点。 */
+/** Promotion example: one page at a time, swipe left or right or automatically change to the next page every few seconds, a few small dots below. */
 @Composable
 private fun FeaturedPager(items: List<Idea>, reduceMotion: Boolean, onPick: (RecommendedTask) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val pager = rememberPagerState { items.size }
     if (!reduceMotion && items.size > 1) {
         LaunchedEffect(pager.settledPage, pager.isScrollInProgress) {
@@ -146,8 +146,8 @@ private fun FeaturedPager(items: List<Idea>, reduceMotion: Boolean, onPick: (Rec
 
 @Composable
 private fun FeaturedCard(idea: Idea, onPick: (RecommendedTask) -> Unit) {
-    val c = MikaTheme.colors
-    // 浅灰底、不描边,和底部的示例胶囊同一种材质;副标题是一句说明,点了直接把完整提示词发出去
+    val c = MaxTheme.colors
+    // Light gray background, no strokes, the same material as the sample capsule at the bottom; the subtitle is a description, click to send the complete prompt word directly
     val blurb = idea.blurb ?: idea.task.prompt.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
     Row(
         Modifier.fillMaxWidth().clip(FeaturedShape).background(c.fill)
@@ -158,22 +158,22 @@ private fun FeaturedCard(idea: Idea, onPick: (RecommendedTask) -> Unit) {
         AppMark(idea, 40.dp, tile = c.surface)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(idea.task.title, style = MikaType.BodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(idea.task.title, style = MaxType.BodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (blurb.isNotEmpty()) {
-                Text(blurb, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(blurb, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        // 点卡片直接发出去,所以右边是发送的样子(和输入框的发送键同形,小一号),不是「进下一页」的箭头
+        // Click the card to send it directly, so the right side looks like sending (the same shape as the send button of the input box, one size smaller), not the arrow "Go to the next page"
         Box(Modifier.padding(start = 8.dp).size(28.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
-            Icon(MikaIcons.Up, null, Modifier.size(15.dp), tint = c.ink)
+            Icon(MaxIcons.Up, null, Modifier.size(15.dp), tint = c.ink)
         }
     }
 }
 
-/** App 图标;手机上没有对应 App 时是浅灰底上的线性图标。 */
+/** App icon; when there is no corresponding App on the mobile phone, it is a linear icon on a light gray background. */
 @Composable
-private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = MikaTheme.colors.fill) {
-    val c = MikaTheme.colors
+private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = MaxTheme.colors.fill) {
+    val c = MaxTheme.colors
     val shape = RoundedCornerShape(size * 0.26f)
     val app = idea.app
     if (app != null) {
@@ -181,7 +181,7 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
     } else {
         val site = idea.site
         Box(Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            // 网站标志是单色的,跟着字色走,深色模式下自然变白
+            // The website logo is a single color, following the text color, it will naturally turn white in dark mode.
             if (site != null) Icon(painterResource(site), null, Modifier.size(size * 0.58f), tint = c.ink)
             else Icon(idea.fallback, null, Modifier.size(size * 0.5f), tint = c.ink2)
         }
@@ -190,7 +190,7 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
 
 private val FeaturedShape = RoundedCornerShape(18.dp)
 
-/** 问候上面那行日期:按界面语言的习惯写,如「11月25日 周二」「Tue, Nov 25」。 */
+/** Regarding the date on the line above: Write it according to the convention of the interface language, such as "Tuesday, November 25th" "Tue, Nov 25". */
 private fun todayLabel(): String {
     val locale = uiLocale()
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdEEE")
@@ -200,8 +200,8 @@ private fun todayLabel(): String {
 private const val MARQUEE_DP_PER_SECOND = 22f
 
 /**
- * 一条横着慢慢滚的示例。内容排两遍首尾相接,滚过一遍的宽度就回到开头,看起来没有尽头;
- * 两头淡出。关掉动画时改成可以手动左右滑的一排。
+ * An example of a line slowly rolling sideways. The content is arranged twice, end to end, and after scrolling the width once, it returns to the beginning, which seems to be endless;
+ * Fade out at both ends. When the animation is turned off, it is changed to a row that can be manually swiped left and right.
  */
 @Composable
 private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, onPick: (RecommendedTask) -> Unit, modifier: Modifier = Modifier) {
@@ -236,7 +236,7 @@ private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, on
     Box(modifier.fillMaxWidth().clipToBounds().then(fade)) {
         Row(
             Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset {
-                // 往左走:0 → -cycle;往右走:-cycle → 0。从右往左排的语言里方向一起镜像
+                // Go left: 0 → -cycle; go right: -cycle → 0. The directions in languages arranged from right to left are mirrored together.
                 val x = if (reverse) shift - cycle else -shift
                 IntOffset((if (rtl) -x else x).toInt(), 0)
             },
@@ -251,10 +251,10 @@ private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, on
     }
 }
 
-/** 滚动条里的一颗:App 图标 + 一句话。 */
+/** A star in the scroll bar: App icon + a sentence. */
 @Composable
 private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.height(40.dp).clip(CircleShape).background(c.fill)
             .clickable(role = Role.Button) { onPick(idea.task) }
@@ -263,8 +263,8 @@ private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     ) {
         AppMark(idea, 26.dp)
         Spacer(Modifier.width(8.dp))
-        Text(idea.task.title, style = MikaType.Hint, color = c.ink, maxLines = 1)
+        Text(idea.task.title, style = MaxType.Hint, color = c.ink, maxLines = 1)
     }
 }
 
-// ---------- 一问一答 ----------
+// ---------- Q&A ----------

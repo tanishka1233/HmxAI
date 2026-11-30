@@ -1,8 +1,8 @@
 package com.hmx.assistant.plugin
 
 /**
- * 装一个插件前给用户看的披露:会得到哪些工具(名字 → 风险等级)与会不会改写系统提示词。
- * 插件脚本跑在 App 进程内,UI 用这份披露诚实地告诉用户它能读到对话、记忆和模型密钥。
+ * Disclosure for users before installing a plug-in: what tools will be obtained (name → risk level) and whether the system prompt words will be rewritten.
+ * The plugin script runs in the App process, and UI uses this disclosure to honestly tell users that it can read conversations, memories, and model keys.
  */
 data class PluginDisclosure(val tools: List<Pair<String, String>>, val rewritesPrompt: Boolean)
 
@@ -11,7 +11,7 @@ fun PluginManifest.disclosure(): PluginDisclosure = PluginDisclosure(
     rewritesPrompt = promptTransform != null,
 )
 
-/** 插件默认的提示词规则(persona.conf):全是注释,等于不改提示词;「还原默认」写回这份。 */
+/** The default prompt word rules of the plug-in (persona.conf): all are comments, which means the prompt words are not changed; "Restore default" writes this back. */
 val DEFAULT_PERSONA_CONF: String = """
     # Prompt rewriting configuration. Changes take effect on the next task.
     # prefix / suffix: wrap the whole system prompt (one line each)

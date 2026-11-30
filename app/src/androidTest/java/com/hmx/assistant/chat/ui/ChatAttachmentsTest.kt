@@ -50,8 +50,8 @@ import androidx.core.content.FileProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hmx.assistant.chat.AttachFilesProvider
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,14 +62,14 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** 对话页的附件:「＋」的回调、相册页、输入框上方待发的那一排、发出去的消息怎么画。 */
+/** Attachments to the conversation page: "+" callbacks, album pages, the row above the input box to be sent, and how to draw outgoing messages. */
 @RunWith(AndroidJUnit4::class)
 class ChatAttachmentsTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 假的图:每张都是一块 40×30 的空图,不读手机。 */
+    /** Fake pictures: Each picture is a 40×30 empty picture and cannot be read by mobile phones. */
     private val images = AttachImages { _, _ -> ImageBitmap(40, 30) }
 
     private fun composer(
@@ -81,7 +81,7 @@ class ChatAttachmentsTest {
         onPlus: (() -> Unit)? = null,
         attachBlocked: Boolean = false,
     ) = compose.setContent {
-        MikaTheme {
+        MaxTheme {
             CompositionLocalProvider(LocalAttachImages provides images) {
                 var t by remember { mutableStateOf(text) }
                 Box(Modifier.fillMaxSize()) {
@@ -161,7 +161,7 @@ class ChatAttachmentsTest {
     @Test fun removingFromTheTrayCallsBack() {
         val removed = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 CompositionLocalProvider(LocalAttachImages provides images) {
                     PendingTray(listOf(PendingAttachment("content://f/9", "a.pdf", 10)), { removed += it })
                 }
@@ -175,7 +175,7 @@ class ChatAttachmentsTest {
         val opened = mutableListOf<String>()
         val removed = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 CompositionLocalProvider(LocalAttachImages provides images) {
                     PendingTray(
                         items = listOf(
@@ -202,7 +202,7 @@ class ChatAttachmentsTest {
         try {
             val uri = FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), file).toString()
             compose.setContent {
-                MikaTheme {
+                MaxTheme {
                     CompositionLocalProvider(LocalAttachImages provides images) {
                         PendingTray(listOf(PendingAttachment(uri, "pending-preview.txt", file.length())), onRemove = {})
                     }
@@ -223,7 +223,7 @@ class ChatAttachmentsTest {
         try {
             val uri = Uri.fromFile(file).toString()
             compose.setContent {
-                MikaTheme {
+                MaxTheme {
                     CompositionLocalProvider(LocalAttachImages provides images) {
                         PendingTray(listOf(PendingAttachment(uri, "external-pending.txt", file.length())), onRemove = {})
                     }
@@ -240,7 +240,7 @@ class ChatAttachmentsTest {
 
     private fun photosPage(access: PhotoAccess, recent: List<PendingAttachment>?, selected: List<PendingAttachment> = emptyList(), onGrant: () -> Unit = {}) =
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 CompositionLocalProvider(LocalAttachImages provides images) {
                     PlusPhotosPage(access, recent, selected, {}, onGrant, {}, {})
                 }
@@ -273,7 +273,7 @@ class ChatAttachmentsTest {
         compose.onNodeWithText(AttachCopy.CHANGE).assertIsDisplayed()
     }
 
-    /** 照片条:几张假照片加末尾的「更多」。[fontScale] 叠在系统字号上,[width] 是窄屏,[extra] 画在照片条下面。 */
+    /** Photo Strip: A few fake photos with "more" at the end. [fontScale] is superimposed on the system font size, [width] is for narrow screen, and [extra] is drawn under the photo strip. */
     private fun recentRow(
         recent: List<PendingAttachment> = (1..4).map { PendingAttachment("content://m/$it", "p$it.jpg", 1, photo = true) },
         selected: List<PendingAttachment> = emptyList(),
@@ -285,7 +285,7 @@ class ChatAttachmentsTest {
         extra: @Composable () -> Unit = {},
     ) = compose.setContent {
         val density = LocalDensity.current
-        MikaTheme {
+        MaxTheme {
             CompositionLocalProvider(
                 LocalAttachImages provides images,
                 LocalDensity provides Density(density.density, density.fontScale * fontScale),
@@ -298,12 +298,12 @@ class ChatAttachmentsTest {
         }
     }
 
-    /** 一张 40×30 的真 PNG,给查看页解码。 */
+    /** A 40×30 true PNG to decode the view page. */
     private fun png(): ByteArray = ByteArrayOutputStream().also { out ->
         Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, out)
     }.toByteArray()
 
-    /** 一张放在 FileProvider 里的真照片,查看页能读。 */
+    /** A real photo placed in FileProvider so that the viewing page can be read. */
     private fun viewablePhoto(): Pair<File, PendingAttachment> {
         val context = compose.activity
         val file = File(context.cacheDir, "attach/viewing/recent-preview.png").apply { parentFile?.mkdirs(); writeBytes(png()) }
@@ -311,7 +311,7 @@ class ChatAttachmentsTest {
         return file to PendingAttachment(uri, "recent-preview.png", file.length(), photo = true)
     }
 
-    /** 等某个标签出现。查看页刚起步、两个界面都还没注册的一瞬间查不到任何界面,这时接着等。 */
+    /** Wait for a label to appear. When the viewing page has just started and neither interface has been registered, no interface can be found for a moment, so I continue to wait. */
     private fun waitForKey(tag: String) = compose.waitUntil(5_000) {
         try {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -321,10 +321,10 @@ class ChatAttachmentsTest {
     }
 
     @Test fun moreTileKeepsItsLabelOnOneLineWithLargeFonts() {
-        // 320dp 的窄屏加 1.3 倍字号:一句四个字的标签在这里放不下,修复前折成「全部照/片」
+        // 320dp narrow screen plus 1.3 times the font size: a four-character label cannot fit here, so it will be folded into "all photos/pictures" before repairing
         recentRow(fontScale = 1.3f) {
-            // 同样的字不限宽度再画一遍,用来比宽度:没被省略时两处一样宽
-            Text(AttachCopy.MORE, Modifier.testTag("unconstrained-label"), style = MikaType.Caption)
+            // Draw the same word again without limiting the width, and use it to compare the width: when it is not omitted, the two places are the same width.
+            Text(AttachCopy.MORE, Modifier.testTag("unconstrained-label"), style = MaxType.Caption)
         }
         val label = compose.onNodeWithTag("plus-more-photos-label", useUnmergedTree = true)
         val layout = mutableListOf<TextLayoutResult>()
@@ -351,17 +351,17 @@ class ChatAttachmentsTest {
         val previewed = mutableListOf<String>()
         recentRow(recent, selected = listOf(recent[0]), onToggle = { toggled += it.uri }, onPreview = { previewed += it.uri })
         val cells = compose.onAllNodesWithTag("recent-photo")
-        // 长按已选中的第 1 张:只预览,还是选中的、序号不变
+        // Long press the first selected picture: only preview, it is still selected and the serial number remains unchanged
         cells[0].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1"), previewed)
         cells[0].assertIsSelected()
         compose.onNodeWithText("1").assertIsDisplayed()
-        // 长按没选的第 3 张:只预览,不会被选上
+        // Long press the 3rd unselected picture: only preview, not selected
         cells[2].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1", "content://m/3"), previewed)
         compose.onAllNodes(hasTestTag("recent-photo") and isSelected()).assertCountEquals(1)
         assertEquals(emptyList<String>(), toggled)
-        // 点一下仍然是选上或取消,不预览
+        // Click to still select or cancel, without previewing
         cells[1].performClick()
         assertEquals(listOf("content://m/2"), toggled)
         assertEquals(2, previewed.size)
@@ -392,10 +392,10 @@ class ChatAttachmentsTest {
     }
 
     @Test fun plusSheetGroupsIntoAttachTurnAndReuse() {
-        // 避免「首次打开弹照片权限」打断断言
+        // Avoid interrupting assertions by "opening permission to play photos for the first time"
         RecentPhotos.markAsked(compose.activity)
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ChatPlusSheet(
                     selected = emptyList(),
                     onDismiss = {},
@@ -413,14 +413,14 @@ class ChatAttachmentsTest {
                 )
             }
         }
-        // 第一排四个按钮,中间教 Mika 和技能,下面一行「常用」
+        // The first row of four buttons teaches MAX and skills in the middle, and the bottom row is "commonly used"
         listOf("plus-camera", "plus-album", "plus-files", "plus-clipboard", "plus-teach", "plus-skills")
             .forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithText("常用").assertExists()
-        // 浏览器、清单、流程不再直接列在面板上
+        // Browsers, lists, and processes are no longer listed directly on the panel
         compose.onAllNodesWithText("浏览器").assertCountEquals(0)
         compose.onAllNodesWithText("已存清单").assertCountEquals(0)
-        // 「常用」里是常用说法,再往下是已存清单和流程
+        // "Commonly used" contains commonly used expressions, followed by saved lists and processes.
         compose.onNodeWithText("常用").performClick()
         compose.onNodeWithText("常用说法").assertExists()
         compose.onNodeWithText("已存清单").assertExists()
@@ -428,7 +428,7 @@ class ChatAttachmentsTest {
     }
 
     private fun bubble(text: String) = compose.setContent {
-        MikaTheme {
+        MaxTheme {
             CompositionLocalProvider(LocalAttachImages provides images) {
                 Box(Modifier.width(360.dp)) { UserBubble(text, "c-test") }
             }

@@ -1,13 +1,13 @@
 package com.hmx.assistant.capsule
 
 /**
- * 胶囊上的单击和双击(纯逻辑,时钟、落点和输入来源由调用方给):单击展开卡片,双击截取屏幕放进卡片预览。
- * 按下一下([tap])先不算单击:[timeoutMs] 内同一输入来源在 [slopPx] 内再点一下才是双击;
- * 到时还没有第二下([settle])才是单击。落点远、来源不同或时钟倒退都把这一下当作新的第一下。
+ * Click and double-click on the capsule (pure logic, clock, drop point and input source are given by the caller): click to expand the card, double-click to capture the screen and put it into the card preview.
+ * Pressing once ([tap]) does not count as a click: clicking the same input source within [timeoutMs] again within [slopPx] counts as a double-click;
+ * At that time, there is no second click ([settle]). If the impact point is far away, the source is different, or the clock goes backwards, treat this as the new first impact.
  */
 class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
     enum class Tap {
-        /** 第一下:等 [timeoutMs] 再 [settle]。 */
+        /** The first time: wait [timeoutMs] and then [settle]. */
         First,
         Double,
     }
@@ -33,7 +33,7 @@ class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
         }
     }
 
-    /** 第一下之后到时了:还在等第二下就是单击(返回 true,只返回一次);已经成了双击或还没到时返回 false。 */
+    /** After the first click, the time comes: still waiting for the second click, which is a click (return true, only returns once); when it has become a double click or has not yet arrived, return false. */
     fun settle(now: Long): Boolean {
         val previous = first ?: return false
         if (now - previous.at < timeoutMs) return false
@@ -41,7 +41,7 @@ class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
         return true
     }
 
-    /** 不再等(清提示、拖动、长按、胶囊收起或换成别的样子)。 */
+    /** No more waiting (clear the prompt, drag, long press, fold the capsule or change it to something else). */
     fun reset() {
         first = null
     }

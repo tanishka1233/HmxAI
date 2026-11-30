@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import com.hmx.assistant.a11y.MikaAccessibilityService
+import com.hmx.assistant.a11y.MaxAccessibilityService
 
-/** 真机测试共用:shell 连接、无障碍服务、虚拟屏上的 AndroidScreen。需要内置助手在运行(已配对、无线调试开着)且 Mika 无障碍服务已开启。 */
+/** Real device testing shares: shell connection, accessibility service, AndroidScreen on virtual screen. Requires built-in assistant running (paired, wireless debugging on) and MAX accessibility services turned on. */
 object DeviceSupport {
     const val SETTINGS = "com.android.settings"
     const val TEST_PACKAGE = "com.hmx.assistant.test"
@@ -22,8 +22,8 @@ object DeviceSupport {
     private val phone get() = PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext)
 
     /**
-     * 与 App 共用进程内的那条 shell 连接并一直占着:各自绑定再各自解绑会让先解绑的一方结束 shell 服务,
-     * 另一方手里的 binder 随之失效。
+     * The shell connection in the shared process with App is always occupied: binding and then unbinding each other will cause the party that unbinds first to end the shell service.
+     * The binder in the other party's hand becomes invalid.
      */
     @Synchronized
     fun shell(): IMikaShell {
@@ -34,7 +34,7 @@ object DeviceSupport {
         return awaitShell(c)
     }
 
-    /** 等连接拿到活着的助手;等不到就带着当前状态失败,提示先配对。助手被杀后看门狗重起要一会儿,断开回调到达前也可能还拿着已死的 binder。 */
+    /** Wait for the connection to get the live assistant; if it cannot wait, it will fail with the current status and prompt to pair first. It takes a while for the watchdog to restart after the assistant is killed, and the dead binder may still be held before the disconnect callback arrives. */
     fun awaitShell(c: ShellBinding, timeoutMs: Long = 30_000): IMikaShell = runBlocking {
         withTimeoutOrNull(timeoutMs) { c.shell.filterNotNull().first { it.asBinder().pingBinder() } }
     } ?: error(
@@ -42,7 +42,7 @@ object DeviceSupport {
             "pair it once in Mika (设置手机操作) with Wireless debugging on, keep Wireless debugging on, then rerun",
     )
 
-    /** 服务掉线(前面的测试结束了本进程的绑定等)时先促使系统重绑,再等它连上。 */
+    /** When the service goes offline (the previous test ended the binding of this process, etc.), first prompt the system to rebind, and then wait for it to connect. */
     fun service(): ScreenAccessibility {
         if (ScreenAccessibility.instance.value == null) rebindAccessibility()
         return runBlocking {
@@ -60,20 +60,20 @@ object DeviceSupport {
         return Agent(d, AndroidScreen(service(), shell, ready(d)))
     }
 
-    /** 已经建好的屏:测试自己先建屏(还可能先往上放 App),读屏不必等 phone_launch_app。 */
+    /** Already built screen: To test, build the screen first (you may also put App up first), and you don’t have to wait for phone_launch_app to read the screen. */
     fun ready(d: AgentDisplay): LazyAgentDisplay = LazyAgentDisplay(d.width, d.height) { d }.also { runBlocking { it.get() } }
 
     /**
-     * 启动测试时系统会强停本 App,无障碍服务随之被记为已崩溃、不再自动重绑。
-     * 已开启时把它从开启列表里摘下再放回,促使系统重新绑定;没开启就不动。
+     * When starting the test, the system will forcefully stop App, and the accessibility service will be recorded as crashed and will no longer be automatically reconnected.
+     * When it is enabled, take it off the open list and then put it back to prompt the system to rebind; it will not move if it is not enabled.
      */
     private fun rebindAccessibility() {
         if (ScreenAccessibility.instance.value != null) return
         val key = "enabled_accessibility_services"
         val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-        val full = "$pkg/${MikaAccessibilityService::class.java.name}"
-        // 组件名有「包名/.类名」与完整类名两种写法;App 自己的恢复(PermissionCommands.accessibilityService)写的是短形式,两种都要认,不然重绑被跳过
-        val short = "$pkg/" + MikaAccessibilityService::class.java.name.removePrefix("$pkg.")
+        val full = "$pkg/${MaxAccessibilityService::class.java.name}"
+        // There are two ways to write component names: "package name/.class name" and complete class name; App own recovery (PermissionCommands.accessibilityService) is written in the short form, both must be recognized, otherwise the rebinding will be skipped
+        val short = "$pkg/" + MaxAccessibilityService::class.java.name.removePrefix("$pkg.")
         val enabled = sh("settings get secure $key").trim().split(':')
         if (enabled.none { it == full || it == short }) return
         try {
@@ -85,21 +85,21 @@ object DeviceSupport {
     }
 
     fun sh(cmd: String): String {
-        // 不压制其他无障碍服务,否则 Mika 的服务会在测试期间被暂停
+        // Do not suppress other accessibility services, otherwise MAX's services will be suspended during testing
         val ua = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         val pfd = ua.executeShellCommand(cmd)
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
     }
 
-    /** 在虚拟屏上打开测试包里的页面(按类给,类名和清单里登记的一致)。 */
+    /** Open the page in the test package on the virtual screen (given by category, the category name is consistent with the one registered in the list). */
     fun startTestActivity(displayId: Int, activity: Class<out android.app.Activity>) {
         sh("am start --display $displayId -n $TEST_PACKAGE/${activity.name}")
     }
 
     /**
-     * 主屏状态:系统的最上层焦点屏、0 号屏的焦点窗口与焦点 Activity、主屏最上面的任务。
-     * Agent 在虚拟屏上做任何事,这些都不应该变。
+     * Home screen status: the top focus screen of the system, the focus window and focus Activity of screen 0, and the top task on the home screen.
+     * Agent These should not change when doing anything on the virtual screen.
      */
     fun mainScreenState(shell: IMikaShell): String {
         val topDisplay = sh("dumpsys window").lines().map { it.trim() }

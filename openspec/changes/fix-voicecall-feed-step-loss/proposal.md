@@ -1,32 +1,32 @@
 ## Why
 
-通话页办事步骤卡会丢步骤。上游 8bd0d661 改版的 `VoiceCallFeed.onTask(busy, lines)` 每次回调
-只把 `lines` 的**最后一条**加进卡里，而生产方经 StateFlow 投递，收集方跟不上时会合并丢中间值，
-两次回调之间积累的多行新状态只剩最后一行能上卡（本变更首轮已按「基线差分」修复）。
+The service step card on the call page will lose steps. Upstream 8bd0d661 modified `VoiceCallFeed.onTask(busy, lines)` every callback
+Only the **last item** of `lines` is added to the card, and the production party delivers it through StateFlow. If the collector cannot keep up, the intermediate values will be merged and lost.
+Of the multiple rows of new states accumulated between the two callbacks, only the last row can be added (the first round of this change has been fixed according to the "baseline difference").
 
-2026-11-24 上游 bbf2872d/17a30645/19c8ff89 把这一块整体重构：`VoiceCallFeed` 改为
-`onTasks(views: List<DeskTaskView>)`，卡片步骤取 `(view.recent + view.line).distinct()` 后与
-卡内已有步骤去重合并。重构后**单次快照多行新状态已能全部上卡**，但留下残余缺口：
-`recent` 是仅 3 条（`DESK_RECENT_LINES`）的滚动窗口，若两次 `desk.active` 收集之间任务产出
-超过 3 条不同进展行，滚出窗口的中间步骤仍会丢；而每个 `DeskTaskView` 快照自带的**全程
-`steps` 历史**（最多 `DESK_STEPS_MAX`=60 步，`FrontDesk.updateView` 逐条累积）反而没有被
-`VoiceCallFeed` 使用。
+2026-11-24 Upstream bbf2872d/17a30645/19c8ff89 Reconstruct this piece as a whole: `VoiceCallFeed` to
+`onTasks(views: List<DeskTaskView>)`, the card step takes `(view.recent + view.line).distinct()` and then
+There are steps in the card to recombine. After reconstruction, the new states of multiple rows in a single snapshot can all be uploaded, but residual gaps are left:
+`recent` is a rolling window with only 3 items (`DESK_RECENT_LINES`). If the task output between two `desk.active` collections
+If there are more than 3 different progress lines, the intermediate steps of rolling out of the window will still be lost; and each `DeskTaskView` snapshot comes with the ** full process
+`steps` History** (up to `DESK_STEPS_MAX`=60 steps, `FrontDesk.updateView` accumulated one by one) has not been
+`VoiceCallFeed` is used.
 
 ## What Changes
 
-`VoiceCallFeed` 的卡片步骤来源从「`recent + line`（≤4 行窗口）」改为「快照全程 `steps` 的文本
-+ `recent + line` 兜底」：任一快照自带的完整历史让卡上步骤对收集方合并免疫——无论中间丢了几
-次快照，下一次收到的快照仍带着全程。配套把旧 API 的单测移植到 `onTasks` 新 API，新增覆盖：
-窗口滚出中间步骤仍从全程历史补齐、任务首次上卡时携带已有进展、重复快照不产生步骤。
+The card step source of `VoiceCallFeed` was changed from "`recent + line` (≤4 lines of window)" to "Snapshot of the entire text of `steps`
++ `recent + line` The complete history of any snapshot makes the steps on the card immune to the merge of the collector - no matter how many steps are lost in the middle
+snapshot, the next snapshot received still carries the entire process. The package transplants the single test of the old API to the new API of `onTasks`, adding new coverage:
+Intermediate steps will still be filled in from the entire history when the window rolls out. Existing progress will be carried over when the task is first uploaded. Repeated snapshots will not generate steps.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `voicecall-task-steps`: 语音通话页办事步骤卡的状态行收集契约——快照里每一次新出现的
-  状态行都必须成为步骤（单次快照多行全收、recent 窗口滚出的行从全程 steps 补齐、无新行
-  不产生步骤）。
+- `voicecall-task-steps`: The status line collection contract of the service step card on the voice call page - each new occurrence in the snapshot
+  All status lines must become steps (all lines in a single snapshot are collected, recent lines when the window rolls out are filled in from the whole process steps, and there are no new lines
+  No steps are generated).
 
 ### Modified Capabilities
 
-（无——`openspec/specs/` 目前没有 voicecall 相关规格，本修复按新能力立契约。）
+(None - `openspec/specs/` There are currently no voicecall related specifications. This repair is based on the new capabilities.)

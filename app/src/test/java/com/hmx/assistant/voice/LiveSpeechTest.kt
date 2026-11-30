@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 边说边转的会话:按住时上传、收结果,松开后收尾,只在服务端说结束时给 Final。用自建 Fun-ASR 的协议跑。 */
+/** Conversations that are transferred while talking: Upload and receive results when pressed, end when released, and only give Final when the server says it is finished. Run using the self-built Fun-ASR protocol. */
 class LiveSpeechTest {
     private class Capture(private val starts: Boolean = true) : StreamingRecorder {
         override val level = MutableStateFlow(0f)
@@ -56,10 +56,10 @@ class LiveSpeechTest {
         val session = LiveSpeech(capture, FunAsrProtocol(), { socket }, this)
         val events = collect(session)
         assertTrue(session.live)
-        // 边说边传:按住多久都行
+        // Talk and pass: Press and hold for as long as you want
         assertTrue(session.unlimited)
         assertEquals("START", socket.text())
-        // 服务端确认前录到的音频先留着
+        // Keep the audio recorded before the server confirms it.
         repeat(2) { capture.chunks.send(ShortArray(800) { 7 }) }
         yield()
         assertTrue(socket.sent.tryReceive().isFailure)
@@ -69,14 +69,14 @@ class LiveSpeechTest {
         assertEquals(7.toByte(), first[0]); assertEquals(0.toByte(), first[1]) // 小端
         socket.incoming.send("""{"sentences": [], "partial": "你好", "is_final": false}""")
         assertEquals(SpeechEvent.Partial("", "你好"), events.receive())
-        // 一样的快照不重复发
+        // The same snapshot will not be sent repeatedly
         socket.incoming.send("""{"sentences": [], "partial": "你好", "is_final": false}""")
         socket.incoming.send("""{"sentences": [{"text": "你好。"}], "partial": "打开", "is_final": false}""")
         assertEquals(SpeechEvent.Partial("你好。", "打开"), events.receive())
         capture.chunks.send(shortArrayOf(1, 2, 3))
         session.release(); session.release()
         assertEquals(SpeechEvent.Converting, events.receive())
-        // 不足一包的尾巴照样送出去,然后是收尾消息
+        // The tail that is less than one pack will be sent out as usual, and then the closing message will be given.
         assertArrayEquals(byteArrayOf(1, 0, 2, 0, 3, 0), socket.audio())
         assertEquals("STOP", socket.text())
         socket.incoming.send("""{"sentences": [{"text": "你好。"}, {"text": "打开微信。"}], "partial": "", "is_final": true}""")
@@ -89,7 +89,7 @@ class LiveSpeechTest {
         assertTrue(socket.closed); assertTrue(capture.cancelled)
     }
 
-    // 断开但没等到结束:失败,不把没收完的中间结果当最终文字(交出去的字会发给模型)
+    // Disconnected but did not wait until the end: Failure, the unfinished intermediate results are not used as the final text (the handed-in words will be sent to the model)
     @Test fun disconnectBeforeEndFails() = test {
         val capture = Capture(); val socket = Socket()
         val session = LiveSpeech(capture, FunAsrProtocol(), { socket }, this)

@@ -5,8 +5,8 @@ import com.hmx.assistant.core.run.RunOrigin
 import com.hmx.assistant.wechat.WechatChannel
 
 /**
- * 开跑时为定时任务、已授权的微信任务、或本机开关开着的界面任务提供解锁；实际解锁时仍重新读取对应授权。
- * 其他来源(MCP、子任务)永远拿不到解锁授权。
+ * When starting a run, unlocking is provided for scheduled tasks, authorized WeChat tasks, or interface tasks with the local switch turned on; the corresponding authorization will still be re-read during actual unlocking.
+ * Other sources (MCP, subtasks) can never obtain unlock authorization.
  */
 internal fun taskUnlockAuthorization(
     origin: RunOrigin,

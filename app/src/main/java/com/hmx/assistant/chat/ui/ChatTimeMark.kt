@@ -12,21 +12,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 隔了一阵的两轮之间,居中一行浅色小字的时间(见 [timeMarkAt])。 */
+/** After a while, between the two rounds, there is a line of small, light-colored words in the center: time (see [timeMarkAt]). */
 @Composable
 internal fun TimeMarkLine(ms: Long, key: String) {
     val context = LocalContext.current
     Text(
         chatTime(context, ms),
         Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp).testTag(key),
-        style = MikaType.Hint, color = MikaTheme.colors.ink3, textAlign = TextAlign.Center, maxLines = 1,
+        style = MaxType.Hint, color = MaxTheme.colors.ink3, textAlign = TextAlign.Center, maxLines = 1,
     )
 }
 
-/** 对话里的时刻:今天的只给时间,昨天的是「昨天 21:30」,更早的带上日期。 */
+/** Time in the conversation: Today's is only given the time, yesterday's is "yesterday 21:30", and the earlier date is included. */
 internal fun chatTime(context: Context, ms: Long): String =
     if (!DateUtils.isToday(ms) && DateUtils.isToday(ms + DateUtils.DAY_IN_MILLIS)) {
         context.getString(R.string.chat_time_yesterday, DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_TIME))

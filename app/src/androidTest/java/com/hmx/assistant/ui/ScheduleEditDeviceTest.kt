@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import com.hmx.assistant.settings.ui.models.edit
 
-/** 模型管理宿主 → 本机归属校验 → 持久化和重排期；工具解析另由 core 契约测试覆盖。 */
+/** Model management host → native ownership verification → persistence and rescheduling period; tool resolution is also covered by core contract testing. */
 @RunWith(AndroidJUnit4::class)
 class ScheduleEditDeviceTest {
     @Test fun adminEditsTheSamePersistedPlanAndCannotEditAnotherConversation() = runBlocking {

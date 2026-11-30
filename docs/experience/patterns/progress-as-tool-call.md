@@ -1,7 +1,7 @@
-# 进度清单被模型当成工具调用
+# The progress list is called by the model as a tool
 
-同一咖啡馆任务的两次真机运行里，模型都把三个验收目标放进了名为 `task_progress` 的工具调用参数，下一轮才调用查看已装 App。上游的进度约定写在回复正文的 `<task_progress>` 块里，见提交 `13f34294`。记录里的 `unknown_tool` 和缺少首条清单事件指向这两种消息格式的差异。相似的进度停滞也可能发生在模型从未生成清单时，需先查看原始回复类型和工具名。
+In the two real machine runs of the same coffee shop task, the model put the three acceptance goals into the tool call parameters named `task_progress`, and only called in the next round to view the installed App. The upstream progress agreement is written in the `<task_progress>` block of the reply body, see commit `13f34294`. The `unknown_tool` in the record and the lack of the first manifest event point to differences in the two message formats. A similar stall in progress can occur when the model never generates a manifest, first looking at the original reply type and tool name.
 
-`ProgressToolCallTest` 在运行循环入口重放这个形状。检查 `RunEvent.Criteria` 是否收到清单，实际操作是否执行一次，以及下一次模型请求中是否按原顺序为每个调用 ID 返回了结果。误放的字段仍走 `CompletionPlanBlock` 的参数和状态校验，其他未知工具仍报错。真机验收应新开同一任务；历史运行保留原有结果。
+`ProgressToolCallTest` Replay this shape at the entry of the run loop. Checks that `RunEvent.Criteria` received the manifest, that the actual operation was performed once, and that the results are returned in the original order on the next model request for each call to ID. The misplaced fields still go through the parameter and status verification of `CompletionPlanBlock`, and other unknown tools still report errors. The same task should be newly opened for real machine acceptance; the original results of historical runs should be retained.
 
-真机联测复核（2026-11-18）：52 份已捕获回复中有 4 个同名函数调用。1 个提交三项目标，另 3 个各确认一项。运行记录依次写入 4 次清单事件，未出现该工具的失败记录或进度校验错误，最终状态为 `succeeded`。联测包含逐项目标确认功能；单独应用兼容修复时，仍按所在版本原有的进度字段校验。
+Real machine joint test review (2026-11-18): There are 4 function calls with the same name among the 52 captured responses. One submitted three goals and the other three confirmed one each. The running record is written to 4 inventory events in sequence. There is no failure record or progress verification error of the tool, and the final status is `succeeded`. Joint testing includes a target-by-target confirmation function; when compatibility fixes are applied individually, the original progress field of the version is still verified.

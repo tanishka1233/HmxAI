@@ -14,7 +14,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 有的系统默认把虚拟屏上的 App 开成小窗:Mika 的屏要是全屏模式;同时检查无障碍读到的实际窗口范围,不只检查屏的分辨率。 */
+/** Some systems open App on the virtual screen into a small window by default: if the screen of MAX is in full-screen mode, it also checks the actual window range for accessible reading, not just the screen resolution. */
 @RunWith(AndroidJUnit4::class)
 class VirtualDisplayWindowingDeviceTest {
     @Test
@@ -31,7 +31,7 @@ class VirtualDisplayWindowingDeviceTest {
         try {
             assertEquals(0, shell.startSystemAction(display.displayId, SelfCheckTargetActivity.intent(context), null))
             var lastBounds: Rect? = null
-            // 等启动动画结束,不能把从小窗展开过程中的第一帧当成最终窗口大小。
+            // When the startup animation ends, the first frame during the small window expansion process cannot be regarded as the final window size.
             val bounds = DeviceSupport.pollUntil(5_000) {
                 a11y.windowsOn(display.displayId).firstOrNull { it.root?.packageName == context.packageName }
                     ?.let { Rect().apply { it.getBoundsInScreen(this) } }

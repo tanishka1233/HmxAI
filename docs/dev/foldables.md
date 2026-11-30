@@ -1,21 +1,21 @@
-# 折叠屏适配
+# Folding screen adaptation
 
-主界面与独立文件查看页按窗口可用空间和 Jetpack WindowManager 报告的分隔折痕布局。窗口未被折痕分隔且使用单栏时，系统栏和键盘仍由原页面处理。
+The main interface and standalone file viewing pages are laid out with separation creases reported by window available space and Jetpack WindowManager. When windows are not separated by creases and a single column is used, the system bar and keyboard are still handled by the original page.
 
-| 窗口 | 布局 |
+| Window | Layout |
 | --- | --- |
-| 可用宽度不足 640dp 或高度不足 480dp | 使用原有的单栏页面和聊天抽屉 |
-| 可用宽度 ≥ 640dp、高度 ≥ 480dp | 左侧为会话列表，右侧为聊天或侧栏选中的定时任务、记忆与技能、浏览器。中线可拖动，左侧至少 280dp，右侧至少 320dp |
-| 一个竖直分隔铰链，左右分别至少 280dp 和 360dp，高度 ≥ 480dp | 以铰链为固定分界，包括零宽折痕 |
-| 横向半折、多铰链或铰链一侧过窄 | 在面积最大的完整区域内布局 |
+| Available width is less than 640dp or height is less than 480dp | Using legacy single-column pages and chat drawers |
+| Available width ≥ 640dp, height ≥ 480dp | The left side is the conversation list, and the right side is the scheduled tasks, memories and skills, and browser selected in the chat or sidebar. The center line is draggable, at least 280dp on the left and 320dp on the right |
+| One vertical dividing hinge, at least 280dp left and 360dp left and right, height ≥ 480dp | hinge as fixed demarcation, including zero-width crease |
+| Horizontal half-folds, multiple hinges or one side of the hinge is too narrow | Layout in the largest complete area |
 
-**操作画面。** 双栏聊天把运行中的画面放到左侧。菜单切回会话列表，列表中的「看画面」可恢复预览。手机虚拟屏按预览可用空间调整，在同一个 displayId 上更换尺寸、密度和接收画面的 Surface。长边最多 2048px，预览随应用方向旋转，等比缩放到短边最多 720px。新建的普通后台屏沿用主屏尺寸，预览短边最多 360px。网页沿用浏览器自己的视口策略。
+**Operation screen. **Dual-column chat puts the running screen on the left. The menu switches back to the session list, and "View Screen" in the list can restore the preview. The mobile phone virtual screen is adjusted according to the preview available space, changing the size, density and Surface of the receiving screen on the same displayId. The long side is up to 2048px, the preview rotates with the application direction, and the short side is scaled to up to 720px. The newly created ordinary background screen follows the size of the main screen, and the short side of the preview is up to 360px. Web pages follow the browser's own viewport policy.
 
-**控制权。** 点顶部状态或首次点自动操作中的画面申请接管。当前动作结束后，画面内的点击、滑动、返回和输入会送往本次运行的目标。再点顶部状态交回，Mika 重新观察后继续。变更尺寸时拒绝旧坐标。切到窄屏后使用悬浮小窗，已接管的任务也可从聊天的「继续」交回。
+**Control. ** Click the top status or click the screen in automatic operation for the first time to apply for takeover. After the current action ends, clicks, slides, returns and inputs within the screen will be sent to the target of this run. Click the top state again to return, MAX and re-observe before continuing. Reject old coordinates when changing dimensions. Use the floating small window after switching to narrow screen, and the tasks that have been taken over can also be handed back from "Continue" in the chat.
 
-**回归验证。** JVM 用例覆盖尺寸断点、铰链、坐标转换和控制权互斥。展开真机上的 `SidebarDestinationsDeviceTest` 覆盖侧栏切页和窄宽窗口切换，`InlineScreenControlDeviceTest` 在真实虚拟屏上验证拖动分栏、保持 displayId、点击输入及交回。后一用例需要已连接的手机助手与无障碍服务，输入验证使用测试包自带的原生页面。
+**Regression verification. ** JVM Use cases cover size breakpoints, hinges, coordinate transformations, and control mutexes. Expand `SidebarDestinationsDeviceTest` on the real device to cover sidebar page cutting and narrow-width window switching, `InlineScreenControlDeviceTest` on the real virtual screen to verify dragging columns, holding displayId, click input and return. The latter use case requires a connected mobile assistant and accessibility services, and input validation uses the native page that comes with the test package.
 
-**物理姿态验收。** `PhysicalFoldDeviceTest` 默认跳过，只有显式传入 `physicalFold=true` 才执行。适用于 `dumpsys device_state` 将物理姿态命名为 `OPENED`、`CLOSED`、`HALF_OPENED` 的设备。先横屏展开，再按 `adb logcat -s PhysicalFoldCheck` 日志中的提示依次合屏并解锁外屏、保持约 90° 半折、重新横屏展开；每个姿态最多等待三分钟。用例保留一段未发送草稿，检查外屏单栏、半折时标题和输入框不跨铰链、展开后恢复双栏。它读取物理状态并拒绝状态覆盖，不调用模拟折叠命令。截图写入应用外部文件目录的 `fold-verification/`。
+**Physical gesture acceptance. ** `PhysicalFoldDeviceTest` is skipped by default and will only be executed if `physicalFold=true` is explicitly passed in. Applies to `dumpsys device_state` devices with physical poses named `OPENED`, `CLOSED`, `HALF_OPENED`. First expand the screen horizontally, then follow the prompts in the `adb logcat -s PhysicalFoldCheck` log to close the screen and unlock the external screen, keep the half-fold at about 90°, and expand it horizontally again; wait up to three minutes for each posture. The use case retains an unsent draft, checks the single column on the external screen, the title and input box do not cross the hinge when half-folded, and restores the double column after expansion. It reads the physical state and rejects the state override, without calling the simulated fold command. The screenshot is written to `fold-verification/` in the external file directory of the application.
 
 ```sh
 adb shell am instrument -w -r --no-window-animation \

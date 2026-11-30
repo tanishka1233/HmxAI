@@ -3,15 +3,15 @@ package com.hmx.assistant.voice
 import com.hmx.assistant.settings.Provider
 
 /**
- * 手机自带识别的能力:系统说有没有([available])、是不是在本机上识别(不联网)、
- * 以及在这台手机上试过时理不理我们([responsive];系统说有、请求发过去却一个回调都不给,就记成 false)。
+ * The mobile phone has its own recognition capability: the system says whether it has ([available]), whether it is recognized on the local machine (not connected to the Internet),
+ * And when we tried it on this phone, we were ignored ([responsive]; the system said it was available and the request was sent but no callback was given, so it was recorded as false).
  */
 data class SystemCapability(val available: Boolean, val onDevice: Boolean, val responsive: Boolean = true) {
-    /** 真能拿来听写:系统有、而且没被记成不响应。 */
+    /** It can really be used for dictation: the system has it and it is not recorded as unresponsive. */
     val usable get() = available && responsive
 }
 
-/** 这一次实际要用的识别引擎;选择的东西不在了就给出 [Unavailable] 和原因,由界面提示。 */
+/** The recognition engine actually used this time; if the selected thing is no longer available, [Unavailable] and the reason will be given, and the interface will prompt. */
 sealed interface SpeechEngineSpec {
     data class System(val onDevice: Boolean) : SpeechEngineSpec
     data class Provider(val provider: com.hmx.assistant.settings.Provider, val model: String, val method: TranscribeMethod) : SpeechEngineSpec
@@ -20,14 +20,14 @@ sealed interface SpeechEngineSpec {
     data class Bailian(val model: String, val region: BailianRegion, val workspace: String = "", val language: AsrLanguage = AsrLanguage.Auto) : SpeechEngineSpec
     /** A vendor's own recognition API (upload per utterance). */
     data class Vendor(val model: String) : SpeechEngineSpec
-    /** 本机离线识别,用已安装的语音包 [packId]。 */
+    /** This machine recognizes offline and uses the installed voice package [packId]. */
     data class OnDevice(val packId: String) : SpeechEngineSpec
     data class Unavailable(val why: Why) : SpeechEngineSpec
     /**
-     * [SystemNoResponse]:手机自带识别系统说有,但请求发过去一直没有回应(已记下,用户重新选它时清掉)。
-     * [SystemFailed]:手机自带识别未能启动,可以重试;不据此认定服务不存在或麦克风被占用。
-     * [VoicePackMissing]:选中的本机语音包没装(比如从备份恢复后),下载后不用重新选就能用。
-     * [OnDeviceUnsupported]:这台设备跑不了本机识别(处理器架构不支持),或者是通话这种用不了它的场合。
+     * [SystemNoResponse]: The built-in identification system of the mobile phone says it has it, but there has been no response after sending the request (it has been noted down and will be cleared when the user selects it again).
+     * [SystemFailed]: The built-in recognition of the mobile phone failed to start, you can try again; it is not assumed that the service does not exist or the microphone is occupied.
+     * [VoicePackMissing]: The selected local voice package is not installed (for example, after restoring from backup). It can be used without re-selecting after downloading.
+     * [OnDeviceUnsupported]: This device cannot run native recognition (the processor architecture does not support it), or it cannot be used in situations such as making calls.
      */
     enum class Why {
         Off, NoSystemNoModel, SystemGone, SystemNoResponse, SystemFailed, ProviderGone, DoubaoNotConfigured, BailianNotConfigured,
@@ -35,11 +35,11 @@ sealed interface SpeechEngineSpec {
     }
 }
 
-/** 把用户的选择、手机能力和现有服务商对起来,得出这次用哪个引擎。纯函数,不碰系统。 */
+/** Compare the user's choices, mobile phone capabilities and existing service providers to figure out which engine to use this time. Pure function, does not touch the system. */
 object SpeechResolver {
     /**
-     * [autoPack] 是「自动」可以退到的已安装语音包(见 [com.hmx.assistant.voice.ondevice.OnDeviceAuto]);
-     * 只有手机自带识别不能用时才用它,其他选择不看它。
+     * [autoPack] is an installed voice package that can be "automatically" returned to (see [com.hmx.assistant.voice.ondevice.OnDeviceAuto]);
+     * Use it only when the built-in recognition on the phone cannot be used, otherwise don't look at it.
      */
     fun resolve(
         choice: SpeechChoice,
@@ -51,10 +51,10 @@ object SpeechResolver {
         is SpeechChoice.Doubao -> if (choice.resourceId in DoubaoProtocol.resources) SpeechEngineSpec.Doubao(choice.resourceId)
             else SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.DoubaoNotConfigured)
         is SpeechChoice.FunAsr -> SpeechEngineSpec.FunAsr(choice.url, choice.language)
-        // 有没有存 Key 由 VoiceInput 开会话时再看(Key 不进选择),这里只按选择给
+        // Whether Key is saved or not? Check again when opening a session by VoiceInput (Key does not enter the selection), here just press the selection button
         is SpeechChoice.Bailian -> SpeechEngineSpec.Bailian(choice.model, choice.region, choice.workspace, choice.language)
-        // 自带识别能用就用它(能边说边出字);不能用时退到装好的语音包;都没有就照实说、指去设置,
-        // 不悄悄改用要花钱的服务商模型
+        // If the built-in recognition is available, use it (you can pronounce words while speaking); if it cannot be used, fall back to the installed voice package; if not, just tell the truth and set it up.
+        // Don’t quietly switch to a service provider model that costs money
         SpeechChoice.Auto -> when {
             system.usable -> SpeechEngineSpec.System(system.onDevice)
             autoPack != null -> SpeechEngineSpec.OnDevice(autoPack)

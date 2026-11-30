@@ -29,7 +29,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
-/** 一个任务按顺序下多个文件,每个文件各自换来源、各自校验;不同任务互不影响。 */
+/** One task downloads multiple files in sequence, and each file changes its source and is verified separately; different tasks do not affect each other. */
 class VerifiedDownloadTest {
     private lateinit var server: MockWebServer
     private val dir: File = Files.createTempDirectory("verified").toFile()
@@ -96,7 +96,7 @@ class VerifiedDownloadTest {
         assertEquals(DownloadPhase.Failed, d.progress("pack").value.phase)
     }
 
-    /** 两个 key 真的同时在下:停掉一个,另一个照常下完并通过校验。 */
+    /** Two key are really being played at the same time: stop one, and the other will be played as usual and pass the verification. */
     @Test fun independentKeysDoNotCancel() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
@@ -130,7 +130,7 @@ class VerifiedDownloadTest {
         }
     }
 
-    /** scope 在任务开跑前就被取消:任务体一行不跑,key 也得放出来,不能一直显示在下载、再也开不了。 */
+    /** scope was canceled before the task started: the task body did not run, and key also had to be released. It could not always be displayed in the download and could no longer be opened. */
     @Test fun cancelledScopeDoesNotStickTheKey() {
         val dead = CoroutineScope(Job().apply { cancel() })
         val d = VerifiedDownload(http, dead)
@@ -141,7 +141,7 @@ class VerifiedDownloadTest {
         assertEquals(0, server.requestCount)
     }
 
-    /** verify 抛出 Error:算失败,目标文件全清掉,不当成取消。 */
+    /** verify throws Error: and it is considered a failure. All target files are cleared and it is not considered a cancellation. */
     @Test fun errorFromVerifyFailsTheJobAndDeletesTargets() = runTest {
         server.enqueue(MockResponse().setBody("one"))
         server.enqueue(MockResponse().setBody("two"))
@@ -155,7 +155,7 @@ class VerifiedDownloadTest {
         assertEquals(0, dir.listFiles()!!.size)
     }
 
-    /** 任务还在跑时冒出来的 CancellationException(比如 onComplete 里超时)是失败,不是用户取消。 */
+    /** CancellationException (such as timeout in onComplete) that appears while the task is still running is a failure, not cancellation by the user. */
     @Test fun strayCancellationWhileActiveFailsTheJob() = runTest {
         server.enqueue(MockResponse().setBody("one"))
         val d = VerifiedDownload(http, this)
@@ -165,7 +165,7 @@ class VerifiedDownloadTest {
         assertEquals(DownloadPhase.Failed, p.phase)
         assertTrue(p.error is CancellationException)
         assertFalse(File(dir, "a").exists())
-        // 失败后同一个 key 能再开。
+        // After failure, the same key can be opened again.
         server.enqueue(MockResponse().setBody("one"))
         assertTrue(d.start("pack", listOf(file("a", "one", "/a"))))
         advanceUntilIdle()
@@ -180,14 +180,14 @@ class VerifiedDownloadTest {
         advanceUntilIdle()
         assertEquals(1, server.requestCount)
         assertFalse(File(dir, "b").exists())
-        // 结束以后同一个 key 可以再开。
+        // After the end, the same key can be opened again.
         server.enqueue(MockResponse().setBody("two"))
         assertTrue(d.start("pack", listOf(file("b", "two", "/b"))))
         advanceUntilIdle()
         assertEquals("two", File(dir, "b").readText())
     }
 
-    /** join 等到取消的任务真正停下(进度早就回到 Idle);没有任务时立刻返回。 */
+    /** join Wait until the canceled task actually stops (the progress has already returned to Idle); return immediately when there are no tasks. */
     @Test fun joinWaitsForCancelledJobToEnd() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
@@ -222,7 +222,7 @@ class VerifiedDownloadTest {
             d.cancel("pack")
             assertEquals(DownloadPhase.Idle, d.progress("pack").value.phase)
             assertFalse(File(dir, "big.part").exists())
-            // 新任务要等旧连接真正断掉才开始;断得慢(把 6 秒的慢响应读完)就等不到。
+            // The new task will not start until the old connection is actually disconnected; if the connection is disconnected slowly (reading the 6-second slow response), it will not be able to wait.
             val next = File(dir, "next")
             assertTrue(d.start("pack", listOf(DownloadFile(next, listOf(url("/next")), expect("two")))))
             waitFor(3_000) { d.progress("pack").value.phase == DownloadPhase.Ready }

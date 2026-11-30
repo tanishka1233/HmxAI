@@ -42,8 +42,8 @@ Exported components:
 | `.ui.MainActivity` | true | Launcher + `SEND`/`SEND_MULTIPLE` + QS tile prefs |
 | `.selfcheck.SelfCheckTargetActivity` | true | `INTERACT_ACROSS_USERS_FULL` |
 | `.capsule.CapsuleTileService` | true | `BIND_QUICK_SETTINGS_TILE` |
-| `.a11y.MikaAccessibilityService` | true | `BIND_ACCESSIBILITY_SERVICE` |
-| `.calls.MikaInCallService` | true | `BIND_INCALL_SERVICE` |
+| `.a11y.MaxAccessibilityService` | true | `BIND_ACCESSIBILITY_SERVICE` |
+| `.calls.MaxInCallService` | true | `BIND_INCALL_SERVICE` |
 | `.mcp.McpService` | true | `INTERACT_ACROSS_USERS_FULL` |
 | `.shell.HelperHandoffProvider` | true | `INTERACT_ACROSS_USERS_FULL` |
 | `rikka.shizuku.ShizukuProvider` | true | `INTERACT_ACROSS_USERS_FULL` |

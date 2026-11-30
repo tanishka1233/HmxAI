@@ -8,27 +8,27 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 通知日志(当日消息归纳用的通知原文,见 [com.hmx.assistant.core.proactive.NoticeJournal])整份加密成
- * `proactive/journal.bin`(AES-GCM,正式用 `KeystoreKeyCipher("mika-proactive-journal")`),和话题池、联系人各用各的密钥。
- * 里面是通知的标题和正文,最多留两天。写临时文件后原子改名。
+ * Notification log (the original text of the notification used to summarize the day's messages, see [com.hmx.assistant.core.proactive.NoticeJournal]) is encrypted in its entirety.
+ * `proactive/journal.bin`(AES-GCM, officially `KeystoreKeyCipher("mika-proactive-journal")`), uses separate keys for topic pools and contacts.
+ * Inside is the title and text of the notice, which should be kept for up to two days. Atomic rename after writing temporary file.
  *
- * 和话题池不同的一点:确实坏了的文件**直接删掉**,不改名另存——这是别人发来的原文,不留一份看不见、删不掉的副本。
- * 这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动(哪些算坏见 [StoreCodec]);一直读不了、文件又已两天没写过的,删掉。
+ * One thing that is different from the topic pool: files that are really broken are deleted directly and are saved without changing the name - this is the original text sent by others, and there is no copy that cannot be seen or deleted.
+ * If it cannot be read at the moment (the keystore is busy, there is an error in retrieving the key), it will be thrown out as usual, and the file will not move (which is considered bad, see [StoreCodec]); if it cannot be read all the time, and the file has not been written for two days, delete it.
  */
 class NoticeJournalFile(dir: File, private val cipher: KeyCipher, private val clock: () -> Long = System::currentTimeMillis) : NoticeJournalStore {
     private val poolDir = File(dir, "proactive")
     private val file = File(poolDir, FILE)
     private val tmp = File(poolDir, "$FILE.tmp")
 
-    /** 读出来;没有文件、或文件坏了(已删)为 null。 */
+    /** Read out; there is no file, or the file is damaged (deleted) as null. */
     @Synchronized
     override fun load(): NoticeJournalData? {
         if (!file.exists()) return null
         val data = try {
             StoreCodec.read(file.readBytes(), cipher, NoticeJournalData.serializer(), VERSION)
         } catch (e: Exception) {
-            // 这会儿读不了:文件不动,照常抛出。但原文只该留两天——这份文件两天没被写过,里面就全是过了期的,
-            // 一直读不了也不能让它一直躺着:删掉
+            // It cannot be read at the moment: the file does not move and is thrown as usual. But the original text should only be kept for two days - this document has not been written for two days, and it is all expired.
+            // I can’t read it all the time and I can’t let it lie there forever: delete it.
             if (clock() - file.lastModified() > NoticeJournal.KEEP_MS) wipe()
             throw e
         }
@@ -43,14 +43,14 @@ class NoticeJournalFile(dir: File, private val cipher: KeyCipher, private val cl
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** 整份删掉(文件和临时文件);读不出来时也能删。 */
+    /** Delete the entire file (files and temporary files); you can also delete it even if it cannot be read. */
     @Synchronized
     override fun wipe() {
         for (f in listOf(file, tmp)) if (f.exists() && !f.delete()) throw IOException("could not delete ${f.name}")
     }
 
     companion object {
-        /** 这份存盘现在的写法是第几版;读到更新的就不碰(见 [StoreCodec])。改了写法、旧代码读了会出错或丢东西时加一。 */
+        /** What version is this save currently written in? If you read a newer version, don’t touch it (see [StoreCodec]). Add one when the writing method has been changed, old code will make errors when reading, or things are lost. */
         const val VERSION = 1
         const val FILE = "journal.bin"
         const val KEY_ALIAS = "mika-proactive-journal"

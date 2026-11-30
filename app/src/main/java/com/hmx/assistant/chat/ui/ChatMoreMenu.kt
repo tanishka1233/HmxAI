@@ -36,13 +36,13 @@ import com.hmx.assistant.core.frontdesk.DeskTaskView
 import com.hmx.assistant.ui.components.GlassBackdrop
 import com.hmx.assistant.ui.components.GlassSurface
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 聊天页右上角 ⋯:新对话、通话记录、这个对话里的事、通话设置。 */
+/** ⋯ in the upper right corner of the chat page: new conversation, call history, events in this conversation, and call settings. */
 @Composable
 internal fun ChatMoreMenu(
     backdrop: GlassBackdrop?,
@@ -50,36 +50,36 @@ internal fun ChatMoreMenu(
     onRecords: () -> Unit,
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
-    /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
+    /** Put it in the shared glass block on the top bar: only draw the icon, without its own bottom. */
     bare: Boolean = false,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var open by remember { mutableStateOf(false) }
     val label = stringResource(R.string.more)
     Box {
         if (bare) {
-            TopBarIcon(MikaIcons.More, label, "chat-more") { open = true }
-        } else GlassSurface(modifier = Modifier.size(MikaSize.IconButton), backdrop = backdrop, shape = CircleShape) {
+            TopBarIcon(MaxIcons.More, label, "chat-more") { open = true }
+        } else GlassSurface(modifier = Modifier.size(MaxSize.IconButton), backdrop = backdrop, shape = CircleShape) {
             Box(
                 Modifier.fillMaxSize().clip(CircleShape).clickable(onClickLabel = label) { open = true }.testTag("chat-more"),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(MikaIcons.More, label, Modifier.size(MikaSize.Icon), tint = c.ink)
+                Icon(MaxIcons.More, label, Modifier.size(MaxSize.Icon), tint = c.ink)
             }
         }
         DropdownMenu(open, { open = false }) {
-            MenuRow(R.string.chat_new, MikaIcons.New, "chat-menu-new") { open = false; onNew() }
-            MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }
-            MenuRow(R.string.chat_menu_tasks, MikaIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
-            MenuRow(R.string.voicecall_settings, MikaIcons.Handset, "chat-menu-call-settings") { open = false; onCallSettings() }
+            MenuRow(R.string.chat_new, MaxIcons.New, "chat-menu-new") { open = false; onNew() }
+            MenuRow(R.string.voicecall_records, MaxIcons.Clock, "chat-menu-records") { open = false; onRecords() }
+            MenuRow(R.string.chat_menu_tasks, MaxIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
+            MenuRow(R.string.voicecall_settings, MaxIcons.Handset, "chat-menu-call-settings") { open = false; onCallSettings() }
         }
     }
 }
 
-/** 顶栏三块玻璃的形状:圆角收一点,不做成胶囊。 */
+/** The shape of the three pieces of glass on the top rail: the corners are slightly rounded and not made into a capsule. */
 internal val TopBarShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-/** 顶栏玻璃块里的一个图标:没有自己的底,按下只有水波。 */
+/** An icon in the glass block on the top bar: no bottom of its own, only water waves when pressed. */
 @Composable
 internal fun TopBarIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -88,14 +88,14 @@ internal fun TopBarIcon(
     badge: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.size(width = 44.dp, height = MikaSize.IconButton + 4.dp).clip(TopBarShape)
+        Modifier.size(width = 44.dp, height = MaxSize.IconButton + 4.dp).clip(TopBarShape)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = label, onClick = onClick)
             .testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, Modifier.size(MikaSize.Icon), tint = c.ink)
+        Icon(icon, label, Modifier.size(MaxSize.Icon), tint = c.ink)
         if (badge) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp).size(8.dp)
@@ -115,12 +115,12 @@ private fun MenuRow(text: Int, icon: androidx.compose.ui.graphics.vector.ImageVe
     )
 }
 
-/** 前台在这个对话里派过的一件事:[goal] 是交给后台的原话,[view] 是它此刻还在前台名单上时的样子。 */
+/** One thing the front desk sent in this conversation: [goal] is the original words given to the back desk, and [view] is what it looks like when it is still on the front desk list at this moment. */
 internal data class DeskTaskItem(val taskId: String, val goal: String, val view: DeskTaskView?)
 
 /**
- * 这个对话里前台派过的每件事,新派的在上。派单记在每一轮的 [Exchange.deskTasks] 里
- * (汇报那一轮的第一件是被汇报的那件,不算新派);还在前台名单上的补上它此刻的样子。
+ * In this dialogue, for everything that was done by the front desk, the new one is on top. Orders are recorded in [Exchange.deskTasks] in each round
+ * (The first thing in the reporting round is the one that was reported, not the new one); the one that is still on the front desk list makes up for what it looks like at the moment.
  */
 internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>): List<DeskTaskItem> {
     val goals = LinkedHashMap<String, String>()
@@ -133,23 +133,23 @@ internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>
     }.asReversed()
 }
 
-/** 「这个对话里的事」:每件一行(名字、原话、还在办的标阶段);点一行进它的运行记录。[titles] 是各件会话起好的标题。 */
+/** "Things in this conversation": one line for each item (name, original words, still in progress); click on a line to record its operation. [titles] is the title of each conversation. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeskTasksSheet(items: List<DeskTaskItem>, titles: Map<String, String>, onPick: (DeskTaskItem) -> Unit, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("desk-tasks-sheet")) {
-            Text(stringResource(R.string.chat_menu_tasks), Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink)
+            Text(stringResource(R.string.chat_menu_tasks), Modifier.padding(horizontal = 16.dp), style = MaxType.BodyStrong, color = c.ink)
             if (items.isEmpty()) {
                 Text(
                     stringResource(R.string.desk_tasks_empty),
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.ink3,
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaxType.Caption, color = c.ink3,
                 )
             }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
@@ -157,7 +157,7 @@ internal fun DeskTasksSheet(items: List<DeskTaskItem>, titles: Map<String, Strin
                     val title = item.view?.title?.takeIf(String::isNotBlank) ?: titles[item.taskId] ?: item.goal
                     val phase = item.view?.let { deskPhaseStyle(it) }
                     ListRow(
-                        MikaIcons.ListChecks, title,
+                        MaxIcons.ListChecks, title,
                         subtitle = item.goal.takeIf { it.isNotBlank() && it != title },
                         first = i == 0,
                         detail = phase?.label,

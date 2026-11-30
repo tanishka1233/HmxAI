@@ -84,7 +84,7 @@ No secret value, keystore, or private key is printed, committed, or uploaded.
 
 | Commit | Description |
 | --- | --- |
-| `b1a9dc8` | Initial import of Mika source with HMX AI CI/CD |
+| `b1a9dc8` | Initial import of MAX source with HMX AI CI/CD |
 | (this report) | `docs: add HMX AI release build report [skip ci]` |
 
 Branch: `main`, tracking `origin/main`. No force-push was used.

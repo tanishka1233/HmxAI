@@ -14,28 +14,28 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * `files/sandbox/` 这棵树的主人:谁要往树里写,都先在这里拿到许可。进程里一份,由 App 给出,经构造参数交给要写的地方。
+ * `files/sandbox/` The owner of this tree: Anyone who wants to write in the tree must get permission here first. A copy in the process, given by App, is passed to the place to be written via the construction parameters.
  *
- * - [exclusive]:改树的结构、或删整片的(安装/解包/换根文件系统、重置、清空或删掉工作区;App 里经 `SandboxDirs.exclusiveWrite`)。拿到时没有别人在写。
- * - [shared]:往已有的树里添东西的(技能同步、跑命令、网页下载、附件导入)。可以同时有很多个,
- *   但和 [exclusive] 互斥:重置删到一半时,不会有人又在里面建出目录(那样最后的 rmdir 会 ENOTEMPTY)。
+ * - [exclusive]: Change the structure of the tree, or delete the entire piece (install/unpack/change the root file system, reset, clear or delete the workspace; App in `SandboxDirs.exclusiveWrite`). No one else was writing when I got it.
+ * - [shared]: Adding things to the existing tree (skill synchronization, running commands, downloading web pages, importing attachments). There can be many at the same time,
+ * But it is mutually exclusive with [exclusive]: when the reset is halfway through, no one will create a directory in it (so the last rmdir will be ENOTEMPTY).
  *
- * 有人在等 [exclusive] 时,新来的 [shared] 也排在它后面,重置不会被源源不断的命令饿死。
- * 同一条协程链里已经拿着(任一种)时再拿直接放行,嵌套调用不会自己锁死自己。
+ * When someone is waiting for [exclusive], the new [shared] is also queued behind it, and the reset will not be starved to death by a steady stream of commands.
+ * If the same coroutine chain is already holding (either type), it will be released directly. Nested calls will not lock themselves.
  *
- * - [lease]:长驻进程(沙箱里的 stdio MCP server)用的 shared,活多久拿多久,但可以被收回:
- *   [exclusive] 一拿到入口就收回所有租约(通知持有者停掉进程,许可当场放掉),不会被一个长驻进程挡上几十分钟;
- *   漏关的租约也挡不住重置。换根文件系统、清工作区之后进程本来也跑不下去,停掉比让它在删掉的目录上接着跑干净。
+ * - [lease]: The resident process (stdio MCP server) in the sandbox uses shared. It can be taken as long as it lives, but it can be taken back:
+ * [exclusive] As soon as the entry is obtained, all leases will be recovered (notify the holder to stop the process, and the license will be released on the spot), and will not be blocked by a permanent process for dozens of minutes;
+ * A missed lease cannot prevent reset. After changing the root file system and clearing the workspace, the process cannot run anymore. It is better to stop it than to let it continue to run in the deleted directory.
  */
 class SandboxTree {
-    /** 拿到它才能开始:[shared] 只短暂持有,[exclusive] 全程持有,所以写者排队时新读者也等着。 */
+    /** You need to get it to start: [shared] only holds it briefly, [exclusive] holds it the whole time, so new readers wait while writers queue. */
     private val entry = Mutex()
-    /** 有 [shared] 在用时锁着。 */
+    /** There are [shared] locked while in use. */
     private val noShared = Mutex()
     private val count = Mutex()
     private var holders = 0
 
-    /** 这条协程链此刻拿着哪几棵树的许可。 */
+    /** Which trees does this coroutine chain hold permissions for at this moment? */
     private class Held(val trees: Set<SandboxTree>) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Held>
     }
@@ -51,19 +51,19 @@ class SandboxTree {
         }
     }
 
-    /** 登记着的租约(含还在排队的);[exclusive] 拿着 [entry] 时逐个收回。 */
+    /** Registered leases (including those still queued); [exclusive] will be withdrawn one by one while holding [entry]. */
     private val leases = LinkedHashSet<Lease>()
 
     /**
      * 长期持有的 shared 许可,[Lease.close] 时放掉。[exclusive] 要用时先调 [onRevoke](在 IO 线程上,可以阻塞着等进程退出)
-     * 再放掉许可;之后持有者照常 close 不出错。排队期间被收回的,排到那次 [exclusive] 之后重新拿,交回的租约拿到时没被收回过。
-     * 持有者在拿到租约之后启动的东西要自己核一次 [Lease.revoked]:收回可能正好落在拿到和启动之间。
+     * Release the permission again; thereafter the holder will continue close without error. If it is withdrawn during the queuing period, it will be picked up again after the [exclusive] time. The handed-in lease has not been withdrawn when you get it.
+     * Things that the holder starts after getting the lease must be checked by himself [Lease.revoked]: The withdrawal may fall right between getting it and starting it.
      */
     suspend fun lease(onRevoke: () -> Unit): Lease {
         check(this !in heldTrees()) { "lease() must not be called while holding the tree" }
         while (true) {
             val lease = Lease(onRevoke)
-            // 先登记再排队:排在入口上的租约也收得到,不会出现拿到了许可却没登记、挡住重置的空档
+            // Register first and then queue up: You can also collect the leases that are queued at the entrance. There will be no gap in getting the permit but not registering, blocking the reset.
             synchronized(leases) { leases += lease }
             val acquired = CompletableDeferred<Boolean>()
             val holder = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
@@ -94,16 +94,16 @@ class SandboxTree {
         withContext(Dispatchers.IO + NonCancellable) { for (l in all) l.revoke() }
     }
 
-    /** 见 [lease]。 */
+    /** See [lease]. */
     class Lease internal constructor(private val onRevoke: () -> Unit) : java.io.Closeable {
         internal val released = CompletableDeferred<Unit>()
         private var held = false
 
-        /** 被 [exclusive] 收回过;收回后许可已经放掉,持有者不该再往树里写。 */
+        /** It has been withdrawn by [exclusive]; after the withdrawal, the permission has been released, and the holder should not write in the tree anymore. */
         @Volatile var revoked = false
             private set
 
-        /** 拿到许可时调:这之前已被收回的返回 false。 */
+        /** When getting permission: Return false which has been previously withdrawn. */
         internal fun markHeld(): Boolean = synchronized(this) { if (revoked) { released.complete(Unit); false } else { held = true; true } }
 
         internal fun revoke() {
@@ -112,7 +112,7 @@ class SandboxTree {
                 revoked = true
                 held
             }
-            // 还在排队的不用停什么:它会排到这次之后重新拿
+            // If you are still in line, there is no need to stop: it will be picked up again after this time.
             if (wasHeld) runCatching { onRevoke() }
             released.complete(Unit)
         }

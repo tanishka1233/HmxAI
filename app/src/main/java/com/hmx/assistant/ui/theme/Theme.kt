@@ -32,34 +32,34 @@ import com.hmx.assistant.settings.FeatureFlags
 import com.hmx.assistant.settings.ThemeAccent
 import com.hmx.assistant.settings.ThemeMode
 
-/** 动效:时长和曲线。系统关了动画时([MikaTheme.reduceMotion])直接到位。 */
-object MikaMotion {
+/** Animation: duration and curve. When the system turns off the animation ([MaxTheme.reduceMotion]), it will be in place directly. */
+object MaxMotion {
     const val PAGE_MS = 220
     const val SWITCH_MS = 200
-    /** 减速曲线:起步快、落地慢。 */
+    /** Deceleration curve: fast start, slow landing. */
     val Decelerate: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 
     fun <T> page(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(PAGE_MS, easing = Decelerate)
     fun <T> switch(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(SWITCH_MS, easing = Decelerate)
 }
 
-/** 系统「移除动画」(动画时长缩放为 0)时为真。 */
+/** True when the system "removes animation" (animation duration scaled to 0). */
 fun animationsOff(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
-object MikaTheme {
-    val colors: MikaColors
-        @Composable @ReadOnlyComposable get() = LocalMikaColors.current
+object MaxTheme {
+    val colors: MaxColors
+        @Composable @ReadOnlyComposable get() = LocalMaxColors.current
 
     val reduceMotion: Boolean
         @Composable @ReadOnlyComposable get() = LocalReduceMotion.current
 }
 
 /**
- * 设置里的外观:跟随系统时看系统,一直浅色/深色时照设置。设置一改(设置页或任务里改的)当场换,不重建界面,
- * 所以页面、输入、滚动位置都不丢。
+ * Appearance in settings: Look at the system when following the system, and look at the settings when always light/dark. Once the settings are changed (changed in the settings page or task), change them on the spot without rebuilding the interface.
+ * So the page, input, and scroll position are not lost.
  */
 @Composable
 fun appearanceDark(): Boolean {
@@ -73,7 +73,7 @@ fun appearanceDark(): Boolean {
     }
 }
 
-/** 设置里的强调色(见 [ThemeAccent]);和外观一样,改了当场换、不重建界面。 */
+/** The accent color in the settings (see [ThemeAccent]); the same as the appearance, it can be changed on the spot without rebuilding the interface. */
 @Composable
 fun appearanceAccent(): ThemeAccent {
     val context = LocalContext.current
@@ -82,10 +82,10 @@ fun appearanceAccent(): ThemeAccent {
     return accent
 }
 
-/** 状态栏、导航栏的图标深浅跟界面一致:界面强制浅色而系统是深色时,图标也得是深色的才看得见。 */
+/** The icons in the status bar and navigation bar have the same depth as the interface: when the interface is forced to be light and the system is dark, the icons must also be dark to be visible. */
 fun ComponentActivity.systemBarsFor(dark: Boolean) {
     val transparent = android.graphics.Color.TRANSPARENT
-    // 旧系统上导航栏不能全透明,垫一层半透明的底;取值与 enableEdgeToEdge 默认的一致
+    // The navigation bar on the old system cannot be completely transparent, so it must be padded with a translucent bottom; the value is consistent with the default of enableEdgeToEdge
     val lightScrim = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
     val darkScrim = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     enableEdgeToEdge(
@@ -95,17 +95,17 @@ fun ComponentActivity.systemBarsFor(dark: Boolean) {
 }
 
 /**
- * 深浅色按设置里的外观([appearanceDark]),强调色按设置里的强调色([appearanceAccent],背景图片要求跟随图片时用图上的主色);
- * 同时把 Material 组件(弹窗、输入框、底部面板)的颜色对上。
+ * The dark and light colors are according to the appearance in the settings ([appearanceDark]), the accent colors are according to the accent colors in the settings ([appearanceAccent], when the background picture is required to follow the picture, use the main color in the picture);
+ * At the same time, align the colors of the Material components (pop-up windows, input boxes, bottom panels).
  */
 @Composable
-fun MikaTheme(
+fun MaxTheme(
     dark: Boolean = appearanceDark(),
     accent: ThemeAccent = appearanceAccent(),
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // 背景图片设了「强调色跟随图片」时,用图上的主色代替设置里选的强调色
+    // When "Accent color follows image" is set for the background image, the main color on the image will be used instead of the accent color selected in the settings.
     val imageHue = appearanceSkin().accentHue
     val colors = remember(dark, accent, imageHue) {
         val base = palette(dark, accent)
@@ -119,7 +119,7 @@ fun MikaTheme(
     }
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
-        LocalMikaColors provides colors,
+        LocalMaxColors provides colors,
         LocalReduceMotion provides reduceMotion,
     ) {
         MaterialTheme(colorScheme = materialColors) {
@@ -128,7 +128,7 @@ fun MikaTheme(
     }
 }
 
-private fun scheme(c: MikaColors): ColorScheme {
+private fun scheme(c: MaxColors): ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.accentSoft, onPrimaryContainer = c.accent,
@@ -138,7 +138,7 @@ private fun scheme(c: MikaColors): ColorScheme {
         surfaceContainerLowest = c.surface, surfaceContainerLow = c.surface, surfaceContainer = c.surface,
         surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surface, surfaceTint = c.surface,
         outline = c.ink3, outlineVariant = c.hair,
-        // 出错色上的字不跟着强调色变(深色石墨的强调色上是深色字)
+        // The words on the wrong color do not change with the accent color (the accent color of dark graphite is dark words)
         error = c.bad, onError = Color.White,
     )
 }

@@ -6,14 +6,14 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * 空对话底部两条滚动条的案例库(`assets/chat/empty_ideas.json`)。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
- * 每条绑定具体 App 的包名,手机上装了才显示,图标用那个 App 自己的。
+ * Case library of two scroll bars at the bottom of an empty dialog (`assets/chat/empty_ideas.json`). One set for each interface language:
+ * The Chinese interface uses the domestic App set (simplified and traditional writing), and other languages use the overseas App set, and the text is in that language.
+ * Each package name bound to a specific App will be displayed only after it is installed on the mobile phone. The icon should be the one App that belongs to you.
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
 
-    /** 一条案例:场景(吃喝、购物……,只用来把同类错开)、能接它的包名(按先后取第一个装了的)、这条话。 */
+    /** A case: scene (eating, drinking, shopping..., only used to stagger similar ones), the name of the package that can receive it (take the first one installed in order), and this sentence. */
     data class Entry(val scene: String, val packages: List<String>, val text: String)
 
     @Volatile private var cached: JSONObject? = null
@@ -31,7 +31,7 @@ internal object IdeaLibrary {
         }
     }.getOrDefault(emptyList())
 
-    /** 界面语言 → (用哪套, 取哪种文字)。中文看文字体系或地区分简繁;印尼语老写法 in 当 id。 */
+    /** Interface language → (which set to use, which text to use). Chinese looks at the writing system or distinguishes between simplified and traditional; the old way of writing Indonesian is in as id. */
     internal fun setFor(locale: Locale): Pair<String, String> {
         val lang = locale.language.let { if (it == "in") "id" else it }
         if (lang == "zh") {
@@ -42,8 +42,8 @@ internal object IdeaLibrary {
     }
 
     /**
-     * 排成两条:每个场景内部打乱,场景之间轮流取一条(同类不挨着),
-     * 再一条给第一行、一条给第二行。[random] 每次打开对话换一个,顺序常看常新。
+     * Arrange two lines: Each scene is shuffled internally, and one line is taken in turn between scenes (similar ones are not next to each other),
+     * One more line for the first line and one line for the second line. [random] Change the dialogue every time. The order is always new.
      */
     internal fun <T> arrange(items: List<T>, scene: (T) -> String, random: Random): List<List<T>> {
         val groups = items.groupBy(scene).values.map { it.shuffled(random).toMutableList() }.shuffled(random)

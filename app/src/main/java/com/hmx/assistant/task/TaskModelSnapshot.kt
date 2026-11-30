@@ -15,7 +15,7 @@ import com.hmx.assistant.settings.untestedMainProvider
 import com.hmx.assistant.settings.usableMainChoice
 import com.hmx.assistant.settings.visionFallbackChain
 
-/** 一次任务不可变的模型路由；任务开始后设置或对话覆盖再变也不会改这份实例。 */
+/** Immutable model routing for a task; changing settings or dialog overrides after the task starts will not change this instance. */
 data class TaskModelSnapshot(
     val main: ChatModel?,
     val light: ChatModel?,
@@ -29,7 +29,7 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     companion object {
-        /** 在同一个 ProviderStore 锁内解析一次完整路由，避免设置写入拼出半新半旧的快照。 */
+        /** Resolve the complete route once within the same ProviderStore lock to avoid setting writes spelling out a half-new, half-old snapshot. */
         fun capture(store: ProviderStore, session: ModelSession, mainOverride: ModelChoice? = null): TaskModelSnapshot =
             synchronized(store) {
                 val choices = store.effectiveRoles(mainOverride)

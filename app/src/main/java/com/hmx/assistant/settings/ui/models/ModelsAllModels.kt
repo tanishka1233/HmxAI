@@ -24,7 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -49,7 +49,7 @@ import com.hmx.assistant.settings.ModelOption
 import com.hmx.assistant.settings.ModelOptions
 import com.hmx.assistant.settings.Provider
 import com.hmx.assistant.ui.components.BarIconButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.Hairline
@@ -62,19 +62,19 @@ import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.SearchField
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * 「<服务商> · 全部模型」:搜索框固定在顶栏下面,列表只在下面滚(模型多时按需排版);右上角刷新重新列一次。
- * 点模型同样弹出「用作」。
+ * "<Service Provider> · All Models": The search box is fixed under the top bar, and the list is only scrolled below (typesetting is required when there are many models); the upper right corner is refreshed and relisted.
+ * Clicking on the model also pops up "Use".
  */
 @Composable
 fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var filter by rememberSaveable { mutableStateOf("") }
     var using by remember { mutableStateOf<String?>(null) }
     val state = ui.listing[p.id]
@@ -83,8 +83,8 @@ fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActio
     val shown = all.filter { q.isEmpty() || it.id.contains(q, ignoreCase = true) }
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(ModelsCopy.allModelsTitle(ModelsCopy.providerName(p)), MikaIcons.Back, onBack, stringResource(R.string.back), right = {
-                BarIconButton(MikaIcons.Refresh, ModelsCopy.REFRESH, actions.refresh, enabled = state != ListState.Running)
+            TopBar(ModelsCopy.allModelsTitle(ModelsCopy.providerName(p)), MaxIcons.Back, onBack, stringResource(R.string.back), right = {
+                BarIconButton(MaxIcons.Refresh, ModelsCopy.REFRESH, actions.refresh, enabled = state != ListState.Running)
             })
             Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)) {
                 SearchField(filter, { filter = it }, ModelsCopy.FILTER_HINT, Modifier.testTag("all-models-filter"))
@@ -113,14 +113,14 @@ fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActio
     using?.let { model -> UseAsSheet(ui, p, model, actions, onDismiss = { using = null }) }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** When a card is split into lazy-loaded rows, the corners of each row will be rounded: the first row will be rounded at the top, and the last row will be rounded at the bottom. */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
-    val r = MikaRadius.Card
+    val r = MaxRadius.Card
     return RoundedCornerShape(topStart = if (i == 0) r else 0.dp, topEnd = if (i == 0) r else 0.dp,
         bottomStart = if (i == n - 1) r else 0.dp, bottomEnd = if (i == n - 1) r else 0.dp)
 }
 
-/** 模型一行:模型名(等宽)和标签,右边标着它在给哪些用途干活。 */
+/** One line of model: model name (same width) and label, with the right side indicating what purpose it is working for. */
 @Composable
 internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean, onClick: () -> Unit) {
     Column {
@@ -130,7 +130,7 @@ internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(o.id, style = ModelIdStyle, color = MikaTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(o.id, style = ModelIdStyle, color = MaxTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.padding(top = 4.dp)) { Tags(o, accent = false) }
             }
             roles.forEach { StatusPill(ModelsCopy.roleName(it), PillTone.Accent) }
@@ -140,23 +140,23 @@ internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean
 }
 
 /**
- * 点一个模型后从底部打开「用作」面板(手填的模型也行)。上面是对话用途,点了就用:主模型先试调用一次
- * (试通过过的不再试,见 [ModelSetupViewModel.useFromProvider]),进度和原因显示在下面,没通过不改。
+ * Click on a model to open the "Use" panel from the bottom (hand-filled models are also acceptable). The above is for dialogue purposes, just click on it and use it: Try calling the main model once
+ * (Those who have passed the test will not be tried again, see [ModelSetupViewModel.useFromProvider]). The progress and reasons are displayed below. If you fail, there will be no changes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: ProviderDetailActions, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val option = ui.options(p).firstOrNull { it.id == model }
     val chatCapable = option != null
     val pick = ui.manualPick[p.id]
     val running = pick == ListState.Running
-    // 上次在别处保存、试调用的结果不带进来
+    // The results that were saved elsewhere and tried to be called last time are not brought in.
     LaunchedEffect(p.id, model) { actions.clearPick() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, shape = MikaShapes.SheetTop) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, shape = MaxShapes.SheetTop) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp).testTag("use-as")) {
             Text(model, Modifier.padding(horizontal = 16.dp), style = ModelIdStyle, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(ModelsCopy.useAsSubtitle(ModelsCopy.providerName(p)), Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), style = MikaType.Caption, color = c.ink3)
+            Text(ModelsCopy.useAsSubtitle(ModelsCopy.providerName(p)), Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), style = MaxType.Caption, color = c.ink3)
             if (chatCapable) {
                 ModelRole.entries.forEachIndexed { i, role ->
                     val on = ui.picked(role, p.id, model)
@@ -168,7 +168,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                     )
                 }
             } else {
-                // 目录里写明只有别的接口的模型:对话用途不列(设了也办不了事)
+                // The catalog states that there are only models with other interfaces: dialogue purposes are not listed (it won't work even if it is set)
                 FooterNote(tr(R.string.model_not_chat_capable), Modifier.testTag("use-as-not-chat-capable"))
             }
             when {
@@ -179,7 +179,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                 val usedForVision = ModelRole.Vision in ui.rolesOf(p.id, model)
                 val sees = ModelOptions.seesImages(o.capabilities.vision, o.visionByUser, usedForVision)
                 ListRow(null, ModelsCopy.SEES_IMAGES, ModelsCopy.seesNote(o, usedForVision)) {
-                    MikaSwitch(sees, { actions.setVision(model, it) }, Modifier.testTag("model-sees-images"))
+                    MaxSwitch(sees, { actions.setVision(model, it) }, Modifier.testTag("model-sees-images"))
                 }
             }
             if (p.supportsServiceTier(model)) {
@@ -202,7 +202,7 @@ private fun ModelSpeedControl(selected: OpenAiServiceTier?, onSelect: (OpenAiSer
         RowValue(serviceTierLabel(selected))
         RowChevron()
     }
-    if (open) MikaDialog(
+    if (open) MaxDialog(
         onDismissRequest = { open = false },
         title = { Text(title) },
         text = {
@@ -213,7 +213,7 @@ private fun ModelSpeedControl(selected: OpenAiServiceTier?, onSelect: (OpenAiSer
                         if (onSelect(tier)) open = false else saveFailed = true
                     })
                 }
-                if (saveFailed) FooterNote(stringResource(R.string.model_context_save_failed), color = MikaTheme.colors.bad)
+                if (saveFailed) FooterNote(stringResource(R.string.model_context_save_failed), color = MaxTheme.colors.bad)
             }
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },

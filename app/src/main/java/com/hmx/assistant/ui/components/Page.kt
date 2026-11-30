@@ -23,17 +23,17 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaSpace
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxSpace
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 子页面的骨架:页面底 + 带返回的顶栏 + 一列可滚动的内容(左右留 [MikaSpace.Page],避开导航栏)。
- * 内容里直接放 [GroupLabel] / [GroupCard] / [FooterNote]。
- * [scrollState] 不给时用本页自己组合里记的,本页一离开组合就丢;在一处切页显示、翻回来要停在原位的页面,
- * 由切页的一方经 [PageScrolls] 给进来。
+ * The skeleton of the subpage: bottom of the page + top bar with return + a column of scrollable content (leaving [MaxSpace.Page] on the left and right to avoid the navigation bar.
+ * Put [GroupLabel] / [GroupCard] / [FooterNote] directly in the content.
+ * [scrollState] When not given, use the page recorded in your own combination. This page will be lost as soon as it leaves the combination. If you cut the page at one place to display it, and turn it back to the page you want to stop at the original position,
+ * Entered by [PageScrolls] from the side of the page.
  */
 @Composable
 fun PageScaffold(
@@ -45,9 +45,9 @@ fun PageScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = scrollState ?: rememberScrollState()
-    // 带着位置重新进入组合(切页回来)时,首帧布局里晚一帧才出来的内容(简约列表的卡片脚注,见 rememberCardNote)还没占位,
-    // 可滚动上限偏小,带着的位置会被截短:等上限长回来、这期间没人动过,再放回原来的位置。
-    // 带进来的位置要在组合里读:LaunchedEffect 的协程是派发后才跑的,那时首帧布局可能已经把它截短了
+    // When re-entering the combination with the position (cutting the page back), the content in the first frame layout that came out one frame later (the card footnote of the simple list, see rememberCardNote) has not yet occupied the space.
+    // The scrollable upper limit is too small, and the position where it is carried will be truncated: wait until the upper limit grows back and no one moves during this period, and then put it back to the original position.
+    // The brought-in position must be read in the combination: LaunchedEffect The coroutine is run after it is dispatched. At that time, the first frame layout may have truncated it.
     val wanted = remember(scroll) { scroll.value }
     val placed = remember(scroll) { CompletableDeferred<Unit>() }
     if (scrollState != null) LaunchedEffect(scroll) {
@@ -60,37 +60,37 @@ fun PageScaffold(
     }
     PageBackground(modifier) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(title, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(title, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(
                 Modifier.weight(1f).fillMaxWidth().then(viewportModifier)
                     .onPlaced { placed.complete(Unit) }
                     .verticalScroll(scroll)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = MikaSpace.Page),
+                    .padding(horizontal = MaxSpace.Page),
             ) {
-                Spacer(Modifier.height(MikaSpace.S4))
+                Spacer(Modifier.height(MaxSpace.S4))
                 content()
-                Spacer(Modifier.height(MikaSpace.S24))
+                Spacer(Modifier.height(MaxSpace.S24))
             }
         }
     }
 }
 
-/** 带着的位置被首帧截短后,最多等这么久让晚一帧的内容出来;再久就当内容确实变短了。 */
+/** After the position is truncated by the first frame, you can wait up to this long for the content of one frame later to come out; any longer, it will be treated as if the content has indeed become shorter. */
 private const val CLIPPED_RESTORE_MS = 500L
 
 /**
- * 按页记着的滚动位置,给在一处切页显示的 [PageScaffold] 页面用:切到别的页时当前页离开组合,
- * 它自己 [rememberScrollState] 记的位置随之丢掉,切回来就回到顶部。位置放在切页的那一位
- * (翻页期间一直在组合里),各页用 [of] 取自己的交给 [PageScaffold] 的 `scrollState`;
- * 页面重建(换界面语言、进程被回收后恢复)时经 [Saver] 带回来。存下来的位置按枚举名记,一处翻页的页面要在同一个枚举里。
+ * The scroll position recorded by page is used for the [PageScaffold] page displayed when switching pages at one place: the current page leaves the group when switching to another page.
+ * The position recorded by [rememberScrollState] will be lost accordingly, and it will return to the top when it is switched back. The position is placed at the point where the page is cut.
+ * (It is always in the combination during page turning), each page uses [of] to take its own and give it to [PageScaffold]'s `scrollState`;
+ * The page is brought back through [Saver] when the page is reconstructed (changing the interface language, restoring the process after being recycled). The saved positions are named by enumerations, and the pages turned at one place must be in the same enumeration.
  */
 class PageScrolls(saved: Map<String, Any?> = emptyMap()) {
-    /** 重建前各页存下来的位置,那一页第一次被取到时顶上。 */
+    /** The location where each page was saved before reconstruction, with the page on top when it was first fetched. */
     private val pending = saved.mapValues { (_, position) -> (position as? Number)?.toInt() ?: 0 }.toMutableMap()
     private val states = HashMap<Enum<*>, ScrollState>()
 
-    /** [page] 这一页的滚动状态,第一次取时新建。 */
+    /** [page] The scrolling state of this page is created when it is retrieved for the first time. */
     fun of(page: Enum<*>): ScrollState = states.getOrPut(page) {
         ScrollState(0).also { it.dispatchRawDelta((pending.remove(page.name) ?: 0).toFloat()) }
     }

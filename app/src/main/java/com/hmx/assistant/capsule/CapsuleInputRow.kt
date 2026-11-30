@@ -51,22 +51,22 @@ import androidx.compose.ui.unit.sp
 import com.hmx.assistant.chat.ui.FollowUpMode
 import com.hmx.assistant.chat.ui.ScreenCopy
 import com.hmx.assistant.chat.ui.ScreenThumb
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
 
 /**
- * 底部输入框:平时是一行提示(浮层不抢键盘),点了打开成能打字的框并弹出输入法;回车或右边的按钮发出。
- * 有 [stop] 时右边一直有黑色的停止键(同对话页输入栏),写了字再多一个发送。
+ * Bottom input box: It is usually a line of prompts (the floating layer does not grab the keyboard). Click to open the box that can be typed and the input method will pop up; press Enter or press the button on the right to send it.
+ * When there is [stop], there is always a black stop button on the right (same as the input field on the dialogue page). After writing a word, there will be one more to send.
  */
 @Composable
 internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, stop: (() -> Unit)? = null) {
     ui.screen?.let { ScreenChip(it, actions::dropScreen) }
-    // 选了「排队」时输入框的灰字换成「下一件事」,别还写着补充当前任务
+    // When "Queue" is selected, replace the gray text in the input box with "Next thing" instead of "Supplementary current tasks".
     val shown = if (field.kind == CardInputKind.Steer && ui.followUpMode == FollowUpMode.Queue)
         field.copy(hint = tr(R.string.chat_placeholder_queue)) else field
     Column(Modifier.padding(top = 10.dp).fillMaxWidth()) {
-        // 只有「补充/改要求」才需要选交给当前任务还是排下一件;回答、接着说、开始新任务不显示
+        // Only for "supplement/change requirements" you need to choose whether to hand over the current task or queue the next one; answer, continue, and start a new task are not displayed
         if (field.kind == CardInputKind.Steer) CapsuleFollowUpMode(ui.followUpMode, actions::setFollowUpMode)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CameraKey(actions::captureScreen)
@@ -75,65 +75,65 @@ internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, s
     }
 }
 
-/** 输入框左边的截屏按钮:圆钮里一块屏。 */
+/** The screenshot button on the left side of the input box: a screen inside the round button. */
 @Composable
 private fun CameraKey(onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.testTag("capsule-camera").size(38.dp).clip(MikaShapes.Pill).background(c.ink.copy(alpha = 0.05f))
+        Modifier.testTag("capsule-camera").size(38.dp).clip(MaxShapes.Pill).background(c.ink.copy(alpha = 0.05f))
             .clickable(role = Role.Button, onClickLabel = ScreenCopy.CAMERA, onClick = onClick)
             .semantics { contentDescription = ScreenCopy.CAMERA },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MikaIcons.Camera, null, Modifier.size(18.dp), tint = c.ink2)
+        Icon(MaxIcons.Camera, null, Modifier.size(18.dp), tint = c.ink2)
     }
 }
 
-/** 输入框上面那一条:缩略图、「你此刻的屏幕」、App · 时刻,右边 × 不要它;不让截图的页面写「没截到」。 */
+/** The one above the input box: thumbnail, "your screen at the moment", App · time, right × Don't want it; don't let the screenshot page write "not captured". */
 @Composable
 private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val s = p.shot.screen
     Row(
         Modifier.testTag("capsule-attachment").padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(c.ink.copy(alpha = 0.05f)).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (s.blocked) Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) { Icon(MikaIcons.Lock, null, Modifier.size(16.dp), tint = c.ink2) }
+        if (s.blocked) Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) { Icon(MaxIcons.Lock, null, Modifier.size(16.dp), tint = c.ink2) }
         else ScreenThumb(p.thumb, 34.dp)
         Column(Modifier.weight(1f)) {
             Text(if (s.blocked) ScreenCopy.BLOCKED else ScreenCopy.TAG, style = Strong.copy(fontSize = 12.5.sp), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ScreenCopy.detail(s), style = Sub, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
-            Modifier.testTag("capsule-attachment-remove").size(26.dp).clip(MikaShapes.Pill)
+            Modifier.testTag("capsule-attachment-remove").size(26.dp).clip(MaxShapes.Pill)
                 .clickable(role = Role.Button, onClickLabel = ScreenCopy.REMOVE, onClick = onRemove)
                 .semantics { contentDescription = ScreenCopy.REMOVE },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(MikaIcons.Close, null, Modifier.size(15.dp), tint = c.ink3)
+            Icon(MaxIcons.Close, null, Modifier.size(15.dp), tint = c.ink3)
         }
     }
 }
 
-/** 发送键:有东西可发时是蓝底,否则灰的点不了。 */
+/** Send button: It has a blue background when there is something to send, otherwise it is gray and cannot be clicked. */
 @Composable
 private fun SendKey(enabled: Boolean, onSend: () -> Unit, start: Dp = 0.dp) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.testTag("capsule-send").padding(start = start).size(KeySize).clip(MikaShapes.Pill)
+        Modifier.testTag("capsule-send").padding(start = start).size(KeySize).clip(MaxShapes.Pill)
             .background(if (enabled) c.accent else c.ink3.copy(alpha = 0.3f))
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = CardCopy.SEND, onClick = onSend)
             .semantics { contentDescription = CardCopy.SEND },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MikaIcons.Up, null, Modifier.size(17.dp), tint = Color.White)
+        Icon(MaxIcons.Up, null, Modifier.size(17.dp), tint = Color.White)
     }
 }
 
 @Composable
 private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, stop: (() -> Unit)?) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val shape = RoundedCornerShape(14.dp)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -151,7 +151,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
                 Text(ui.draft.ifEmpty { field.hint }, style = Body, color = if (ui.draft.isEmpty()) c.ink3 else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             stop?.let { StopKey(it) }
-            // 挂着一屏时不用打开输入框也能直接发
+            // You can send directly without opening the input box when the screen is hung.
             if (ui.screen != null) SendKey(true, actions::send, start = if (stop != null) 4.dp else 0.dp)
         }
         return
@@ -160,7 +160,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
         focus.requestFocus()
         keyboard?.show()
     }
-    // 和对话页一样:打开时、外面的字一变(说完接上来),光标放到末尾,接着打都在后面
+    // It’s the same as the conversation page: when it’s opened, the words outside change (continue after speaking), the cursor is placed at the end, and any subsequent typing will be at the back.
     var fieldValue by remember { mutableStateOf(TextFieldValue(ui.draft, TextRange(ui.draft.length))) }
     val shownValue = if (fieldValue.text == ui.draft) fieldValue else TextFieldValue(ui.draft, TextRange(ui.draft.length))
     Row(
@@ -183,10 +183,10 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
     }
 }
 
-/** 胶囊卡片里的紧凑二选一:引导当前任务 / 排队下一件。 */
+/** Compact 2-in-1 capsule card: direct current task/queue next item. */
 @Composable
 private fun CapsuleFollowUpMode(mode: FollowUpMode, onMode: (FollowUpMode) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("capsule-follow-up-mode"), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         CapsuleModePill(FollowUpMode.Steer, mode, onMode, tr(R.string.follow_up_steer), "capsule-follow-up-steer")
         CapsuleModePill(FollowUpMode.Queue, mode, onMode, tr(R.string.follow_up_queue), "capsule-follow-up-queue")
@@ -195,10 +195,10 @@ private fun CapsuleFollowUpMode(mode: FollowUpMode, onMode: (FollowUpMode) -> Un
 
 @Composable
 private fun CapsuleModePill(value: FollowUpMode, selected: FollowUpMode, onMode: (FollowUpMode) -> Unit, label: String, tag: String) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val on = value == selected
     Box(
-        Modifier.testTag(tag).heightIn(min = 26.dp).clip(MikaShapes.Pill)
+        Modifier.testTag(tag).heightIn(min = 26.dp).clip(MaxShapes.Pill)
             .background(if (on) c.accent else c.fill)
             .clickable(role = Role.Tab, onClickLabel = label) { onMode(value) }
             .padding(horizontal = 10.dp),
@@ -208,19 +208,19 @@ private fun CapsuleModePill(value: FollowUpMode, selected: FollowUpMode, onMode:
     }
 }
 
-/** 胶囊卡片底部的一行「排队中 N 件」;点它到对话页管理。 */
+/** There is a line at the bottom of the capsule card that says "N items in queue"; click on it to go to the conversation page management. */
 @Composable
 internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     if (count <= 0) return
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp).clip(MikaShapes.Pill).background(c.fill)
+        Modifier.fillMaxWidth().padding(top = 6.dp).clip(MaxShapes.Pill).background(c.fill)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 10.dp, vertical = 5.dp).testTag("capsule-queued"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(MikaIcons.Clock, null, Modifier.size(14.dp), tint = c.ink3)
+        Icon(MaxIcons.Clock, null, Modifier.size(14.dp), tint = c.ink3)
         Text(
             tr(R.string.follow_up_count, count) + " · " + tr(R.string.follow_up_queue_hint),
             Modifier.weight(1f), style = Sub, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -228,17 +228,17 @@ internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     }
 }
 
-/** 输入框右边的停止键:黑底圆钮里一个方块,同对话页输入栏。 */
+/** The stop key on the right side of the input box: a square in a black round button, the same as the input field on the dialog page. */
 @Composable
 internal fun StopKey(onStop: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.testTag("capsule-stop").size(KeySize).clip(MikaShapes.Pill).background(c.ink)
+        Modifier.testTag("capsule-stop").size(KeySize).clip(MaxShapes.Pill).background(c.ink)
             .clickable(role = Role.Button, onClickLabel = CardCopy.STOP, onClick = onStop)
             .semantics { contentDescription = CardCopy.STOP },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MikaIcons.Stop, null, Modifier.size(20.dp), tint = c.bg)
+        Icon(MaxIcons.Stop, null, Modifier.size(20.dp), tint = c.bg)
     }
 }
 

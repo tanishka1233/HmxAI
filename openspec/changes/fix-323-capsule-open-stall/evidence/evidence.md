@@ -1,57 +1,57 @@
-# fix-323-capsule-open-stall 取证时间线（2026-11-14）
+# fix-323-capsule-open-stall Evidence Collection Timeline (2026-11-14)
 
-## 代码与单测（本机）
+## Code and unit testing (native)
 
-- `OverlayMotionTest`：8/8 通过（4 个收起场景为原有，4 个展开场景为本次新增：
+- `OverlayMotionTest`: 8/8 passed (4 collapsed scenes are original, 4 expanded scenes are new this time:
   `reducedMotionSkipsTheOpenAnimation`、`normalAnimationFinishesBeforeOpenTimeout`、
   `missingFramesCannotKeepTheOverlayOpeningForever`、`openSystemSlowMotionGetsEnoughTimeToFinish`）。
-  结果文件：`overlay-motion-unit-tests.xml`。
-- `./gradlew :app:testDebugUnitTest :core:test`：全部通过（BUILD SUCCESSFUL）。
-- `./gradlew :app:compileDebugAndroidTestKotlin`、`:app:assembleDebug`：通过。
+  Result file: `overlay-motion-unit-tests.xml`.
+- `./gradlew :app:testDebugUnitTest :core:test`: All passed (BUILD SUCCESSFUL).
+- `./gradlew :app:compileDebugAndroidTestKotlin`, `:app:assembleDebug`: Passed.
 
-## 真机（华为 Mate X2 / TET-AN50 / HarmonyOS 4.2 / API 31，USB）
+## Real machine (Huawei Mate X2 / TET-AN50 / HarmonyOS 4.2 / API 31, USB)
 
-目标：跑 `CapsuleWindowDeviceTest`（收起残帧回归 + 新增的展开几何断言）。**未能执行，环境受阻**，经过如实记录：
+Goal: Run `CapsuleWindowDeviceTest` (collapse residual frame regression + new expanded geometry assertion). **Failed to execute, environment blocked**, truthfully recorded:
 
-1. 首次 `connectedDebugAndroidTest`（class 过滤 CapsuleWindowDeviceTest）：两个用例均以
-   `IllegalStateException: Mika accessibility service is not enabled`（DeviceSupport.kt:50）失败。
-   与 DeviceSupport 的文档一致：instrumentation 启动强停 App，无障碍服务被记为已崩溃不再自动重绑，
-   正常应由 `rebindAccessibility()` 的「摘下再放回」触发重绑。
-2. 手工重绑尝试（均无效）：
-   - `settings put secure enabled_accessibility_services` 写回——注意第一次误写成短形式
-     `com.wangzan101.mika/.a11y.MikaAccessibilityService`，后改完整形式
-     `com.wangzan101.mika/com.wangzan101.mika.a11y.MikaAccessibilityService`（DeviceSupport 按完整形式做字符串匹配）；
-   - 摘下→force-stop→放回；完整 off/on 循环；拉长间隔（5s/15s）循环；
-   - 走系统设置 UI（截图 + 视觉模型导航）：无障碍 → 已下载的服务 → Mika（状态「服务已停止」）→
-     「使用 Mika」开关 → 系统确认弹窗「是否允许 Mika 使用无障碍服务？」→ 允许。
-3. 系统状态一直停在 `Bound services:{} / Binding services:{com.wangzan101.mika/...MikaAccessibilityService}`，
-   `Crashed services:{}` 为空；App 进程存活（`dumpsys activity services` 无该服务的 ServiceRecord，
-   即绑定从未到达应用侧），logcat 无重试迹象。
-4. 恢复手段评估：重启大概率可清掉挂起绑定，但本机带 PIN 锁、adb 解不开（AGENTS.md 已知），
-   重启会锁死后续会话，故未执行。
-5. 期间三次复跑 connected 测试，同样失败在 service() 获取实例（环境问题，非本次改动引入——
-   首次失败发生在任何源码改动安装之前的新装包上；且改动不触碰无障碍/服务路径）。
-6. 过程中定位并修复了一个测试基建 bug（随本 PR）：App 自己的恢复逻辑
-   （`core/device/shell/RecoveryPermissions.kt` 的 `PermissionCommands.accessibilityService`）写
-   `enabled_accessibility_services` 用的是短形式（`包名/.a11y.MikaAccessibilityService`），而
-   `DeviceSupport.rebindAccessibility()` 只按完整形式做字符串匹配——凡是 App 自动修复跑过的机器，
-   重绑都被静默跳过（本机 SPMN 日志证实 App 启动即改写；维护者在 41468b39 也提过「该像素测试尚未在
-   所需无障碍环境完成运行」，疑同因）。已让 DeviceSupport 两种写法都认（移除时两种都剔）。
-   本机的挂起绑定问题与该 bug 相互独立：修复后匹配生效、重绑周期照跑，但系统侧挂起的绑定仍不清，
-   测试在本机依旧到不了断言。
+1. First time `connectedDebugAndroidTest` (class filter CapsuleWindowDeviceTest): Both use cases start with
+   `IllegalStateException: MAX accessibility service is not enabled` (DeviceSupport.kt:50) failed.
+   Consistent with the documentation of DeviceSupport: instrumentation starts a forced stop App, and the accessibility service is recorded as crashed and will no longer be automatically reconnected.
+   Normally, rebinding should be triggered by `rebindAccessibility()`'s "take off and put back".
+2. Manual rebinding attempts (all invalid):
+   - `settings put secure enabled_accessibility_services` Write back - note the first mistake of writing it in the short form
+     `com.wangzan101.mika/.a11y.MaxAccessibilityService`, then change to the complete form
+     `com.wangzan101.mika/com.wangzan101.mika.a11y.MaxAccessibilityService` (DeviceSupport matches string in complete form);
+   - Take off → force-stop → put back; complete off/on cycle; extended interval (5s/15s) cycle;
+   - Go to system settings UI (screenshot + visual model navigation): Accessibility → Downloaded service → MAX (status "Service has stopped") →
+     "Use MAX" switch → System confirmation pop-up window "Do you allow MAX to use accessibility services?" → Allow.
+3. The system status has been stuck at `Bound services:{} / Binding services:{com.wangzan101.mika/...MaxAccessibilityService}`,
+   `Crashed services:{}` is empty; App process is alive (`dumpsys activity services` there is no ServiceRecord for this service,
+   i.e. the binding never reaches the application side), logcat with no sign of retry.
+4. Evaluation of recovery methods: Restarting has a high probability of clearing pending bindings, but the machine has PIN locks and adb cannot be unlocked (AGENTS.md is known).
+   Restarting will lock subsequent sessions, so it is not executed.
+5. During this period, the connected test was re-run three times, and it also failed to obtain the instance in service() (environmental issues, not introduced by this change——
+   The first failure occurs on a new package before any source code changes are installed; and the changes do not touch the accessibility/service path).
+6. During the process, a test infrastructure bug (with this PR) was located and repaired: App own recovery logic
+   (`core/device/shell/RecoveryPermissions.kt` of `PermissionCommands.accessibilityService`) writes
+   `enabled_accessibility_services` 用的是短形式（`包名/.a11y.MaxAccessibilityService`），而
+   `DeviceSupport.rebindAccessibility()` only does string matching in its complete form - any machine that App has run through will be automatically repaired.
+   Rebinding is silently skipped (the local SPMN log confirms that App is rewritten upon startup; the maintainer also mentioned in 41468b39 that "the pixel test has not yet been
+   The required barrier-free environment is required to complete the operation", suspected to be the same reason). Already made DeviceSupport recognize both ways of writing (check both when removing).
+   The hanging binding problem of this machine is independent of this bug: after the repair, the matching takes effect and the rebinding cycle continues, but the hanging binding on the system side is still unclear.
+   The test still cannot reach the assertion on this machine.
 
-结论：本机真机不具备跑该设备测试的环境条件（无障碍绑定在 instrumentation 强停后卡死，
-ROM 不再重试）。设备测试（含新增的 `openedCardReachesFullCenteredGeometry`）需在无障碍可正常
-重绑的设备上执行——上游 CI/维护者真机此前一直在跑 CapsuleWindowDeviceTest（51bd6d8f、a0c1ea33
-两度修复该测试），请以其结果为准。PR 正文如实标注。
+Conclusion: This real machine does not have the environmental conditions to run the device test (the barrier-free binding is stuck after a forced stop at instrumentation.
+ROM no more retries). Equipment testing (including the new `openedCardReachesFullCenteredGeometry`) must be accessible and normal
+Execute on the re-bound device - the upstream CI/ maintainer's real machine has been running CapsuleWindowDeviceTest (51bd6d8f, a0c1ea33
+Please fix the test twice), please refer to the results. PR The text is marked truthfully.
 
-## 附：#323 原始症状与代码侧对位
+## Attachment: #323 Original symptom and code side alignment
 
-- 报告人（荣耀 30 Pro+ / HarmonyOS 4.2，v0.1.33–0.1.37）：点悬浮球展开的软件画面不全（缩小、偏停靠边）；
-  点 × 整张右移留一半；胶囊藏在残卡后面，点它又回到半开——循环。
-- 代码对位：`OverlayMotion` 收起路径有超时兜底（`runOverlayClose`）+ 看门狗（97053397）+ 关闭后强制不可见
-  （ce037717）+ 像素回归；展开路径的 `repeat(SETTLE_FRAMES){ withFrameNanos{} }` 与 `animateTo(1f)`
-  无任何防护，帧停即永久卡中间值，且 `opened()`（→`cardOut`、窗口可见性同步）不执行、边窗胶囊继续画
-  ——三点症状可统一由「展开卡中间态」解释（贴停靠边缩放 ≈ transformOrigin 指向停靠边的中间缩放值）。
-- 本修复不依赖复现：守卫由单测的 `awaitCancellation`（帧停）场景证明，行为影响仅为超时后 snapTo(1f) 兜底，
-  终态与动画自然完成一致。
+- Reporter (Honor 30 Pro+ / HarmonyOS 4.2, v0.1.33–0.1.37): The software screen when the hover ball is expanded is incomplete (zoomed out, offset to the side);
+  Click × to move the whole card to the right and leave half of it; the capsule is hidden behind the broken card. Click it to return to half open - loop.
+- Code alignment: `OverlayMotion` The folding path has a timeout (`runOverlayClose`) + watchdog (97053397) + forced to be invisible after closing
+  (ce037717) + pixel regression; `repeat(SETTLE_FRAMES){ withFrameNanos{} }` and `animateTo(1f)` of expanded paths
+  Without any protection, the frame stops and the intermediate value is permanently stuck, and `opened()` (→`cardOut`, window visibility synchronization) is not executed, and the side window capsule continues to be drawn.
+  ——The three symptoms can be uniformly explained by the "expanded card intermediate state" (scaling close to the docking edge ≈ transformOrigin pointing to the intermediate scaling value of the docking edge).
+- This fix does not rely on recurrence: the guard is proved by the single test `awaitCancellation` (frame stop) scene, and the behavioral impact is only the snapTo(1f) after timeout,
+  The final state is consistent with the natural completion of the animation.

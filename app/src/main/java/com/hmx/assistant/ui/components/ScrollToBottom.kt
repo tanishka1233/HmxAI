@@ -25,13 +25,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaMotion
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxMotion
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
 
 /**
- * 列表上滑脱离末尾后浮出的圆形磨砂玻璃「回到底部」按钮。
+ * The round frosted glass "Back to bottom" button appears after sliding away from the end of the list.
  */
 @Composable
 fun ScrollToBottomButton(
@@ -39,16 +39,16 @@ fun ScrollToBottomButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     backdrop: GlassBackdrop? = null,
-    reduceMotion: Boolean = MikaTheme.reduceMotion,
-    buttonSize: Dp = MikaSize.IconButton,
+    reduceMotion: Boolean = MaxTheme.reduceMotion,
+    buttonSize: Dp = MaxSize.IconButton,
     iconSize: Dp = 20.dp,
     tag: String = "scroll-to-bottom",
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = if (reduceMotion) fadeIn(tween(150)) else fadeIn(tween(180)) + scaleIn(tween(180, easing = MikaMotion.Decelerate), initialScale = 0.85f),
+        enter = if (reduceMotion) fadeIn(tween(150)) else fadeIn(tween(180)) + scaleIn(tween(180, easing = MaxMotion.Decelerate), initialScale = 0.85f),
         exit = if (reduceMotion) fadeOut(tween(120)) else fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
     ) {
         val label = stringResource(R.string.chat_scroll_to_bottom)
@@ -62,7 +62,7 @@ fun ScrollToBottomButton(
                     .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(MikaIcons.Down, label, Modifier.size(iconSize), tint = c.ink)
+                Icon(MaxIcons.Down, label, Modifier.size(iconSize), tint = c.ink)
             }
         }
     }
@@ -75,8 +75,8 @@ private const val APPROACH_RATE = 8.5f
 private const val RAMP_SECONDS = 0.07f
 
 /**
- * 连续平滑滚回列表真正的末尾：
- * 不经过「先停在最后一项顶部、再二次补滚到底部」的分段跳转，全程在同一帧循环里平滑加速并减速落到底部边缘。
+ * Continuous smooth scrolling back to the real end of the list:
+ * Without going through the segmented jump of "first stopping at the top of the last item, and then rolling to the bottom a second time", the entire process is smoothly accelerated and decelerated to the bottom edge in the same frame loop.
  */
 internal suspend fun scrollListToBottom(listState: LazyListState, density: Density, reduceMotion: Boolean) {
     val initialLayout = listState.layoutInfo
@@ -87,7 +87,7 @@ internal suspend fun scrollListToBottom(listState: LazyListState, density: Densi
         return
     }
     val lastVisibleIndex = initialLayout.visibleItemsInfo.lastOrNull()?.index ?: 0
-    // 只有距离特别远（超过 25 条）时先一次性跳到近处，避免超长历史滚好几秒；正常翻看全程连续滑动。
+    // Only when the distance is extremely far (more than 25 items), jump to the nearest location at once to avoid scrolling for several seconds in a very long history; scroll through the entire process continuously while scrolling normally.
     if (initialEnd - lastVisibleIndex > PRE_JUMP_ITEM_GAP) {
         listState.scrollToItem((initialEnd - PRE_JUMP_KEEP_ITEMS).coerceAtLeast(0))
     }

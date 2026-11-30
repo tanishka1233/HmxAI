@@ -21,47 +21,47 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 引擎要的平台能力。阻塞调用都在 IO 调度器上执行。 */
+/** The platform capabilities required by the engine. Blocking calls are executed on the IO scheduler. */
 interface BuiltinShellPlatform {
     fun paired(): Boolean
     fun setPaired(paired: Boolean)
-    /** 无线调试开关;读不到为 null(不拦着往下走)。 */
+    /** Wireless debugging switch; cannot be read as null (do not block going down). */
     fun wirelessDebugging(): Boolean?
     fun wifiConnected(): Boolean
     suspend fun findPairingPort(timeoutMs: Long): Int?
-    /** 用配对码配对;失败抛 [AdbPairingException]。 */
+    /** Use pairing code to pair; failure throws [AdbPairingException]. */
     fun pair(port: Int, code: String)
-    /** 连本机 adbd 并起助手(不等交接);失败抛 [AdbConnectionException],存着的钥匙读不出抛 [AdbKeyUnreadableException]。 */
+    /** Connect to the local machine adbd and start the assistant (not waiting for handover); failure throws [AdbConnectionException], and the stored key cannot be read and throws [AdbKeyUnreadableException]. */
     suspend fun launchHelper()
-    /** 让正在跑的助手撤掉改动并退出;没有就什么都不做。 */
+    /** Ask the running assistant to undo the changes and exit; otherwise, do nothing. */
     fun stopHelper()
-    /** 删掉配对钥匙和交接口令;「用 root 启动」也一并关掉(解除配对就是停止手机操作,看门狗不再经 su 把助手起回来)。 */
+    /** Delete the pairing key and handover command; "Start with root" is also turned off (unpairing means stopping the phone operation, and the watchdog will no longer wake up the assistant through su). */
     fun forget()
-    /** 没配对时收下过助手(是电脑经 USB 起的):它停了要告诉用户怎么再起,而不是当作从没设置过。持久化。 */
+    /** Accepting the assistant when not paired (caused by USB on the computer): When it stops, it will tell the user how to start it again, rather than treating it as if it has never been set up. Persistence. */
     fun usbStarted(): Boolean
     fun setUsbStarted(on: Boolean)
-    /** 「用 root 启动」此刻能不能用(用户的开关、有没有 su、su 上一次的答复);默认没有这条路。 */
+    /** Whether "Start with root" can be used at the moment (user's switch, whether there is su, su last reply); this path is not available by default. */
     fun rootStart(): RootStart = RootStart.Off
     /**
-     * 经 su 以 shell 身份起助手(不等交接),返回 su 的答复:[SuAnswer.Granted] 时助手已在起,交接由引擎等;
-     * 手机上找不到 su 了为 null。失败抛异常(当作原因不明)。
+     * After su starts the assistant as shell (without waiting for handover), the reply of su is returned: [SuAnswer.Granted] The assistant is already started, and the handover is handled by the engine;
+     * su cannot be found on the phone, instead it is null. An exception is thrown on failure (as if the reason is unknown).
      */
     suspend fun launchHelperAsRoot(): SuAnswer? = null
-    /** 记下 su 的答复,持久化;null 是忘掉上一次的拒绝(用户点了重试)。 */
+    /** Write down the reply of su for persistence; null is to forget the last rejection (the user clicked to try again). */
     fun setRootAnswer(answer: SuAnswer?) {}
-    /** 用户明确点了 Root 失败后的重试。返回 true 表示平台已发起异步授权,完成后会通知引擎。 */
+    /** The user explicitly clicked Root to retry after failure. Returning true indicates that the platform has initiated asynchronous authorization and will notify the engine upon completion. */
     fun requestRootStart(): Boolean = false
-    /** 当前选择的启动通道;默认 [ShellTransport.Auto]。 */
+    /** Currently selected launch channel; default [ShellTransport.Auto]. */
     fun transport(): ShellTransport = ShellTransport.Auto
-    /** 持久化并更新启动通道选择。 */
+    /** Persist and update the boot channel selection. */
     fun setTransport(transport: ShellTransport) {}
-    /** 此刻 Shizuku 的安装、运行和授权状态;默认不可用。 */
+    /** The installation, running, and licensing status of Shizuku at this moment; not available by default. */
     fun shizukuState(): ShizukuPlatformState = ShizukuPlatformState.Unavailable
-    /** 经 Shizuku 调起助手(不等交接);成功返回 null,失败返回具体原因。 */
+    /** Call up the assistant via Shizuku (without waiting for handover); return null if successful, and return the specific reason if failed. */
     suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = BuiltinShellFailure.ShizukuNotRunning
 }
 
-/** 看门狗重起助手的间隔:第 n 次失败后等 base·2^(n-1),封顶 [maxMs];连续失败 [maxAttempts] 次后停下等人或等开关变化。 */
+/** The interval for watchdog restart assistant: wait for base·2^(n-1) after n failure, capped at [maxMs]; stop and wait for someone or switch change after [maxAttempts] consecutive failures. */
 data class Backoff(val baseMs: Long = 2_000, val maxMs: Long = 60_000, val maxAttempts: Int = 5) {
     fun delayAfter(failures: Int): Long? {
         if (failures >= maxAttempts) return null
@@ -72,7 +72,7 @@ data class Backoff(val baseMs: Long = 2_000, val maxMs: Long = 60_000, val maxAt
 object BuiltinShellFailures {
     fun ofPairing(reason: AdbPairingException.Reason) = when (reason) {
         AdbPairingException.Reason.WRONG_CODE -> BuiltinShellFailure.WrongCode
-        // 配对端口连不上:配对窗口已经关了(端口随窗口一起消失)
+        // The pairing port cannot be connected: the pairing window has been closed (the port disappears along with the window)
         AdbPairingException.Reason.CONNECT_FAILED -> BuiltinShellFailure.PairingWindowClosed
         AdbPairingException.Reason.TLS_FAILED, AdbPairingException.Reason.PROTOCOL -> BuiltinShellFailure.Unknown
         AdbPairingException.Reason.NOT_LOCAL -> BuiltinShellFailure.NotLocal
@@ -86,18 +86,18 @@ object BuiltinShellFailures {
         AdbConnectionException.Reason.PROTOCOL -> BuiltinShellFailure.ConnectFailed
     }
 
-    /** 看门狗自己再试有没有用:钥匙被撤销、地址不合法、没 Wi-Fi、缺 Shizuku/授权要等用户或开关变化。 */
+    /** Is there any use for the watchdog to try again: the key has been revoked, the address is illegal, there is no Wi-Fi, or the Shizuku/ is missing. Authorization needs to wait for the user or switch to change. */
     fun retryable(f: BuiltinShellFailure) = f == BuiltinShellFailure.ConnectFailed ||
         f == BuiltinShellFailure.HelperStartFailed || f == BuiltinShellFailure.ShizukuBindFailed ||
         f == BuiltinShellFailure.Unknown
 }
 
 /**
- * 内置助手的状态与看门狗。[helper] 有值就是助手的 Binder 在手(Running);
- * 没有时:Mika 自己起得来(用户打开了「用 root 启动」且能用,或配过对)就先等 [graceMs](还活着的助手会在 Mika 进程起来后自己交接),
- * 再起一个:先经 su(见 [BuiltinShellPlatform.rootStart]),不行或没打开再经 adbd;失败按 [backoff] 重试。
- * su 拒绝或不回话时记下来,不再自己去问,等用户点重试。
- * 要起助手时无线调试关着,有 [autoOn] 就先替用户打开(条件和停下的规矩见 [WirelessDebuggingAutoOn])。
+ * Built-in helper status and watchdog. [helper] If the value is there, the assistant has Binder in hand (Running);
+ * If not: MAX If you can get up by yourself (the user has turned on "Start with root" and it can be used, or has been paired), then wait [graceMs](还活着的助手会在 MAX 进程起来后自己交接),
+ * Start another one: first go through su (see [BuiltinShellPlatform.rootStart]), if it doesn't work or it is not opened, go through adbd; if it fails, press [backoff] to try again.
+ * su When you refuse or don’t reply, write it down so you don’t ask again and wait for the user to click to try again.
+ * When you want to start the assistant, wireless debugging is turned off. If there is [autoOn], turn it on for the user first (for conditions and stopping rules, see [WirelessDebuggingAutoOn]).
  */
 class BuiltinShellEngine(
     private val platform: BuiltinShellPlatform,
@@ -111,8 +111,8 @@ class BuiltinShellEngine(
     private val pairingPortTimeoutMs: Long = 5_000,
     private val autoOn: WirelessDebuggingAutoOn? = null,
     /**
-     * 用户是否暂停了 Mika:读持久化的暂停标记,这是唯一的真相来源,引擎不另存一份。
-     * 每个异步交接点(起助手前后、看门狗重试、交接进来的 Binder)都重新读一次。
+     * Whether the user paused MAX: reads the persistent pause mark. This is the only source of truth and the engine does not save a copy.
+     * Each asynchronous handover point (before and after starting the assistant, watchdog retry, handover incoming Binder) is read again.
      */
     private val pausedFlag: () -> Boolean = { false },
 ) : BuiltinShellControl {
@@ -121,14 +121,14 @@ class BuiltinShellEngine(
     private val _discovery = MutableStateFlow<PairingDiscovery>(PairingDiscovery.Idle)
     override val pairingDiscovery: StateFlow<PairingDiscovery> = _discovery.asStateFlow()
 
-    /** 最近一次配对或连接失败的异常类别和说明(诊断信息用,原文未脱敏);连上后清空。 */
+    /** The exception category and description of the latest pairing or connection failure (for diagnostic information, the original text is not desensitized); cleared after connection. */
     @Volatile var lastError: String? = null
         private set
 
     private val launchLock = Mutex()
-    /** 正在起助手的那次(持着 [launchLock]);暂停时取消。 */
+    /** The time when the assistant is being started (holding [launchLock]); canceled when paused. */
     @Volatile private var launchJob: Job? = null
-    /** 这次起助手替用户打开过无线调试;只在持着 [launchLock] 时读写。 */
+    /** This time, the assistant has turned on wireless debugging for the user; it can only read and write when holding [launchLock]. */
     private var turnedOnThisLaunch = false
     private var failures = 0
     private var retryJob: Job? = null
@@ -139,10 +139,10 @@ class BuiltinShellEngine(
     override val paused: Boolean get() = pausedFlag()
 
     /**
-     * 暂停标记变了,按它重新投影状态。
-     * 暂停:取消排着的重试与配对发现,停掉正在跑的助手,看门狗不再把它起回来;
-     * 不调用 [BuiltinShellPlatform.forget]——配对钥匙、端口缓存和「已配对」标记都留着。
-     * 恢复:按已有配对重新连接(助手还在手里就直接算运行);没有配对过、也起不来时回到没设置的样子,由界面引导配对。
+     * The pause mark has changed, press it to reproject the state.
+     * Pause: Cancel scheduled retries and pairing discovery, stop the running assistant, and the watchdog will no longer pick it up;
+     * [BuiltinShellPlatform.forget] is not called - the pairing key, port cache and "paired" flag are retained.
+     * Recovery: Reconnect according to the existing pairing (the assistant is still in your hand and it is running directly); if it has not been paired and cannot be woken up, it will return to the unset state, and the interface will guide the pairing.
      */
     override fun pauseChanged() {
         if (pausedFlag()) {
@@ -153,7 +153,7 @@ class BuiltinShellEngine(
                 discoveryJob?.cancel()
                 discoveryJob = null
             }
-            // 正在起的那次也取消:它可能正等着无线调试打开或交接,收尾时自己把替用户打开的无线调试关回去
+            // Also cancel the current one: it may be waiting for wireless debugging to be turned on or handed over, and at the end it turns off the wireless debugging turned on for the user.
             launchJob?.cancel()
             _discovery.value = PairingDiscovery.Idle
             runCatching { platform.stopHelper() }
@@ -190,7 +190,7 @@ class BuiltinShellEngine(
 
     override val rootStart: Boolean get() = platform.rootStart() == RootStart.Ready
 
-    /** Mika 自己起得来助手:按当前通道看 Shizuku、su 或已配对的无线调试。 */
+    /** MAX Get up by yourself Assistant: Press the current channel to view Shizuku, su or paired wireless debugging. */
     private fun selfStart(): Boolean = when (platform.transport()) {
         ShellTransport.Shizuku -> platform.shizukuState().ready
         ShellTransport.WirelessDebugging -> rootStart || platform.paired()
@@ -201,14 +201,14 @@ class BuiltinShellEngine(
         pausedFlag() -> BuiltinShellStatus.Paused
         helper.value != null -> BuiltinShellStatus.Running
         selfStart() -> BuiltinShellStatus.Connecting
-        // 电脑起过的助手可能还活着,等它来交接
+        // The assistant created by the computer may still be alive, waiting for it to take over
         platform.transport() != ShellTransport.Shizuku && platform.usbStarted() -> BuiltinShellStatus.Connecting
         else -> idleStatus()
     }
 
     /**
-     * Mika 自己起不来、手里也没有助手时的状态:Shizuku 模式下报 Shizuku 缺哪一步;
-     * 自动模式下若未配对且已装 Shizuku 也如实提示;否则看 root、电脑启动或未配对。
+     * MAX The state when you can't get up by yourself and don't have an assistant in your hand: Shizuku mode reports Shizuku which step is missing;
+     * In automatic mode, if it is not paired and installed Shizuku, it will be prompted accordingly; otherwise, see root, computer startup or not paired.
      */
     private fun idleStatus(): BuiltinShellStatus =
         if (pausedFlag()) BuiltinShellStatus.Paused
@@ -229,7 +229,7 @@ class BuiltinShellEngine(
         return if (platform.usbStarted()) BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped) else BuiltinShellStatus.NotPaired
     }
 
-    /** 开始看着助手:掉线就重起。只在功能打开时调。 */
+    /** I started to look at the assistant: if it goes offline, it will restart. Only called when the function is on. */
     @Synchronized
     fun start() {
         if (started) return
@@ -237,7 +237,7 @@ class BuiltinShellEngine(
         var first = true
         scope.launch {
             helper.collect { h ->
-                // 暂停着:助手断开是用户要的,不重起;若有晚交接进来的助手也立即停掉。
+                // Paused: The assistant is disconnected at the user's request and will not be restarted; if there is a late handover, the assistant will be stopped immediately.
                 if (pausedFlag()) {
                     if (h != null) runCatching { platform.stopHelper() }
                     _status.value = BuiltinShellStatus.Paused
@@ -247,14 +247,14 @@ class BuiltinShellEngine(
                     synchronized(this@BuiltinShellEngine) { failures = 0; retryJob?.cancel(); pendingImmediate = false }
                     lastError = null
                     autoOn?.reset()
-                    // 没配对、也没用 root 或 Shizuku 就来了:是电脑经 USB 起的。记下来,它停了才知道该怎么提示
+                    // No pairing, no use root or Shizuku came: it was caused by the computer USB. Write it down, you won’t know how to prompt until it stops
                     if (!platform.paired() && platform.rootStart() == RootStart.Off && !shizukuStart && platform.transport() != ShellTransport.Shizuku) {
                         platform.setUsbStarted(true)
                     }
                     _status.value = BuiltinShellStatus.Running
                 } else if (!selfStart()) {
-                    // App 刚起来时还活着的助手会自己来交接;用着用着断了也可能是正在换一个新的来交接:
-                    // 都先等一会儿再说它停了,免得界面一闪「已停止」
+                    // App The assistant that was still alive when it first woke up will hand it over by itself; if it breaks after using it, it may be replaced by a new one:
+                    // Wait for a while before saying it has stopped, lest the interface flashes "stopped"
                     if (platform.transport() != ShellTransport.Shizuku && platform.usbStarted()) {
                         _status.value = BuiltinShellStatus.Connecting
                         schedule(graceMs)
@@ -273,7 +273,7 @@ class BuiltinShellEngine(
         }
     }
 
-    /** 有人要用助手却没有:没在起、也没排着重试就马上起一次。 */
+    /** Some people want to use the assistant but don't have it: they start it immediately without starting it or queuing to try again. */
     fun need() {
         if (pausedFlag()) return
         if (helper.value != null || !selfStart()) return
@@ -283,8 +283,8 @@ class BuiltinShellEngine(
     }
 
     /**
-     * 「用 root 启动」的开关或 su 的答复变了(用户在设置、引导页里打开、关掉、重新授权):助手不在就按新的情况从头再试;
-     * Mika 自己起不来了就照实改状态。
+     * The switch of "Start with root" or the reply of su has changed (the user turns it on, off, and re-authorizes it in the settings and boot page): If the assistant is not available, try again according to the new situation;
+     * MAX If you can't get up, change the status accordingly.
      */
     fun rootChanged() {
         if (pausedFlag()) return
@@ -299,7 +299,7 @@ class BuiltinShellEngine(
         if (selfStart()) schedule(0) else _status.value = idleStatus()
     }
 
-    /** 切换启动通道:停掉旧通道上的助手并按新通道重新连接或更新状态。 */
+    /** Switch startup channels: Stop the assistant on the old channel and press the new channel to reconnect or update status. */
     override fun selectTransport(transport: ShellTransport) {
         if (platform.transport() == transport) return
         platform.setTransport(transport)
@@ -322,7 +322,7 @@ class BuiltinShellEngine(
         }
     }
 
-    /** Shizuku 状态或授权变了:仅无线调试模式不动;有助手就保持运行;否则按新状态马上试或照实改状态。 */
+    /** Shizuku The status or authorization has changed: only the wireless debugging mode does not move; keep running if there is an assistant; otherwise, try the new status immediately or change the status as it is. */
     fun shizukuChanged() {
         if (pausedFlag()) {
             _status.value = BuiltinShellStatus.Paused
@@ -340,12 +340,12 @@ class BuiltinShellEngine(
     }
 
     /**
-     * 无线调试开关变了:刚打开就从头再试。关掉时只改状态,不马上替用户打开(用户可能是亲手关的),等要用助手时再说。
-     * Mika 自己正在写这个开关时不跟着动:系统可能马上拨回去,由写的那一边判断。
+     * The wireless debugging switch has changed: Just turn it on and try again from the beginning. When it is turned off, it only changes the status, and does not turn it on for the user immediately (the user may turn it off by himself), but wait until he wants to use the assistant.
+     * MAX If you don't move the switch when you are writing it: the system may turn it back immediately, and it will be judged by the writing side.
      */
     fun wirelessDebuggingChanged() {
         if (pausedFlag()) return
-        // 经 su 或纯 Shizuku 起助手不看无线调试
+        // The assistant does not look at wireless debugging via su or purely Shizuku
         if (helper.value != null || !platform.paired() || rootStart || platform.transport() == ShellTransport.Shizuku) return
         if (autoOn?.writing == true) return
         if (platform.wirelessDebugging() == false) {
@@ -358,8 +358,8 @@ class BuiltinShellEngine(
     }
 
     /**
-     * 连上了 Wi-Fi:之前卡在「没有 Wi-Fi」就马上再试(不用能上网);能替用户打开无线调试时,
-     * 卡在无线调试关着(包括上一个网络不允许)也马上再试。换了网络,上一个网络上的拒绝不再算数。
+     * When connected to Wi-Fi:, if it was stuck at "No Wi-Fi" before, try again immediately (you don't need to be able to access the Internet); when wireless debugging can be turned on for the user,
+     * If the wireless debugging is turned off (including the previous network is not allowed), try again immediately. If you change networks, rejections on the previous network no longer count.
      */
     fun wifiAvailable() {
         if (pausedFlag()) return
@@ -372,22 +372,22 @@ class BuiltinShellEngine(
         schedule(0)
     }
 
-    /** 无线调试关着时显示的状态:这个 Wi-Fi 上刚被系统拨回过就照实说,否则就是关着。 */
+    /** The status displayed when wireless debugging is turned off: If this Wi-Fi has just been dialed back by the system, tell the truth, otherwise it is turned off. */
     private fun offStatus(): BuiltinShellStatus =
         if (autoOn?.blocked?.value == AutoOnBlock.NotAllowedHere) BuiltinShellStatus.Failed(BuiltinShellFailure.WifiNotAllowed)
         else BuiltinShellStatus.WirelessDebuggingOff
 
-    /** 无线调试关着:能替用户打开就打开,开着没被拨回返回 true 接着连;否则写好状态返回 false。 */
+    /** Wireless debugging is turned off: if it can be turned on for the user, it will be turned on. If it is turned back on, it will return true and then connect; otherwise, it will return false after writing the status. */
     private suspend fun turnOnWirelessDebugging(): Boolean {
         val auto = autoOn ?: return false.also { _status.value = offStatus() }
         when (val g = auto.gate(platform.wifiConnected())) {
             AutoOnGate.Act -> {
                 _status.value = BuiltinShellStatus.Connecting
-                // 写之前就记下:等系统处理的那几秒里被暂停取消,收尾也要关回去
+                // Make a note of this before writing: it will be paused and canceled while waiting for the system to process it for a few seconds, and it will be shut down when finishing.
                 turnedOnThisLaunch = true
                 if (withContext(io) { auto.turnOn() }) return true
             }
-            // 离上一次写太近:到时候再来一次
+            // It’s too close to the last time I wrote: I’ll do it again then
             is AutoOnGate.Wait -> synchronized(this) {
                 retryJob = scope.launch {
                     delay(g.ms)
@@ -415,13 +415,13 @@ class BuiltinShellEngine(
     }
 
     /**
-     * 起一次助手。整段持着 [launchLock];正在起的这次记在 [launchJob],用户暂停时 [pauseChanged] 取消它。
-     * 每一步连接(Shizuku、root、已配对的连接)之前都重读暂停标记;这次为了连接替用户打开过无线调试、
-     * 却因暂停没连成时,收尾把无线调试关回去(暂停本来就要它关着)。
+     * Get an assistant. The entire section holds [launchLock]; the current time it is being played is recorded as [launchJob], and when the user pauses, [pauseChanged] cancels it.
+     * The pause mark is reread before each connection step (Shizuku, root, root, paired connection); this time, wireless debugging is turned on for the user for the connection,
+     * But because the pause was not connected, I finally turned off the wireless debugging (the pause originally required it to be turned off).
      */
     private suspend fun launchOnce(): Unit = launchLock.withLock {
         turnedOnThisLaunch = false
-        // 在自己的子协程里起:暂停只取消这一次,不连带取消调用方
+        // Starting in its own sub-coroutine: the pause is only canceled this time, not the caller.
         coroutineScope {
             val job = launch {
                 try {
@@ -438,7 +438,7 @@ class BuiltinShellEngine(
         }
     }
 
-    /** 暂停了就停在 Paused 返回 true;起到一半的助手一并停掉。 */
+    /** When paused, stop at Paused and return to true; stop the assistant halfway through. */
     private fun stoppedByPause(): Boolean {
         if (!pausedFlag()) return false
         if (helper.value != null) runCatching { platform.stopHelper() }
@@ -488,7 +488,7 @@ class BuiltinShellEngine(
             }
             ShellTransport.WirelessDebugging -> Unit
         }
-        // 先走 root:不用配对、不用 Wi-Fi;不行时配过对就接着走无线调试
+        // Go to root: first without pairing, without Wi-Fi; if that doesn't work, continue with wireless debugging after pairing.
         if (rootStart) {
             if (stoppedByPause()) return
             _status.value = BuiltinShellStatus.Connecting
@@ -510,7 +510,7 @@ class BuiltinShellEngine(
         }
         if (stoppedByPause()) return
         if (platform.wirelessDebugging() == false && !turnOnWirelessDebugging()) return
-        // 打开无线调试要等系统处理几秒:这期间用户暂停了就不再连
+        // When turning on wireless debugging, you have to wait for a few seconds for the system to process: during this period, the user will no longer be connected if paused.
         if (stoppedByPause()) return
         _status.value = BuiltinShellStatus.Connecting
         val failure = attempt()
@@ -523,7 +523,7 @@ class BuiltinShellEngine(
         failed(failure)
     }
 
-    /** 报失败;看门狗自己再试有用的按 [backoff] 排下一次。 */
+    /** Report failure; the watchdog will try again by itself. If useful, press [backoff] to schedule the next time. */
     private fun failed(failure: BuiltinShellFailure) {
         if (pausedFlag()) {
             _status.value = BuiltinShellStatus.Paused
@@ -541,7 +541,7 @@ class BuiltinShellEngine(
         }
     }
 
-    /** 经 Shizuku 起一次助手并等交接。 */
+    /** Started an assistant via Shizuku and waited for handover. */
     private suspend fun attemptShizuku(): BuiltinShellFailure? {
         val failure = try {
             withContext(io) { platform.launchHelperViaShizuku() }
@@ -561,7 +561,7 @@ class BuiltinShellEngine(
         return BuiltinShellFailure.ShizukuBindFailed
     }
 
-    /** 经 su 起一次助手并等交接;su 的答复记下来(拒绝、不回话之后就不再自己去问)。 */
+    /** After su asked an assistant once and waited for the handover; write down su's reply (if you refuse or don't reply, you won't ask again yourself). */
     private suspend fun attemptRoot(): BuiltinShellFailure? {
         val answer = try {
             withContext(io) { platform.launchHelperAsRoot() }
@@ -607,7 +607,7 @@ class BuiltinShellEngine(
     override fun startDiscovery() {
         if (pausedFlag()) return
         synchronized(this) {
-            // 还在找也重新开始:用户又回到配对这件事上了,找的时限从现在算
+            // If you are still looking, start again: The user is back to the matter of matching, and the time limit for searching is calculated from now on.
             discoveryJob?.cancel()
             _discovery.value = PairingDiscovery.Searching
             discoveryJob = scope.launch {
@@ -670,7 +670,7 @@ class BuiltinShellEngine(
             retryJob = null
             pendingImmediate = false
         }
-        // 用户看着 su 拒绝、没回话的提示点了重试:由平台明确再请求一次,未授权状态不会自动问 su
+        // The user looked at the su rejection and no reply prompt and clicked Retry: the platform will explicitly request another time, and the unauthorized status will not automatically ask su
         val s = _status.value
         if (platform.transport() != ShellTransport.Shizuku && s is BuiltinShellStatus.Failed && s.reason in ROOT_ASKABLE) {
             if (platform.requestRootStart()) {
@@ -679,7 +679,7 @@ class BuiltinShellEngine(
             }
             platform.setRootAnswer(null)
         }
-        // 用户点了重试:之前替用户打开无线调试时的拒绝不再算数(不允许的网络上系统会再问一次)
+        // The user clicks Retry: The previous rejection when turning on wireless debugging for the user no longer counts (the system will ask again on a network that is not allowed)
         autoOn?.reset()
         if (helper.value != null) {
             _status.value = BuiltinShellStatus.Running
@@ -696,7 +696,7 @@ class BuiltinShellEngine(
         }
         launchLock.withLock {
             withContext(io) {
-                // 先忘掉「电脑起过」:助手停下时状态就是没设置,不提示再跑命令
+                // Forget about "starting the computer" first: when the assistant is stopped, the status is that there is no setting, and there is no prompt to run the command again.
                 platform.setUsbStarted(false)
                 runCatching { platform.stopHelper() }
                 platform.forget()
@@ -707,7 +707,7 @@ class BuiltinShellEngine(
     }
 
     private companion object {
-        /** 点重试会再问 su 的几种失败。 */
+        /** Click Retry and you will be asked again su for several types of failures. */
         val ROOT_ASKABLE = setOf(BuiltinShellFailure.RootDenied, BuiltinShellFailure.RootNoAnswer, BuiltinShellFailure.RootNoShellUid)
     }
 }

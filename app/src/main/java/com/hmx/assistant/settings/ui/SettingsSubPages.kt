@@ -18,10 +18,10 @@ import com.hmx.assistant.settings.ThemeMode
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.settings.SkinBlur
 import com.hmx.assistant.settings.SkinSpec
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,50 +37,50 @@ import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlin.math.roundToInt
 import com.hmx.assistant.browser.ui.WebSitesSection
 import com.hmx.assistant.browser.ui.WebSitesState
 import com.hmx.assistant.ui.Route
 import com.hmx.assistant.ui.MainActivity
 
-// ---------- 手机操作 ----------
+// ---------- Mobile phone operation ----------
 
-/** 设置 › 网站登录。 */
+/** Settings › Website Login. */
 @Composable
 fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_web_logins), onBack) { WebSitesSection(state, labeled = false) }
 }
 
-// ---------- 高级 ----------
+// ---------- Advanced ----------
 
-/** 设置 › 文件与计算环境:允许脚本联网、网络代理、已用空间(按对话清理工作区)、重置运行环境。 */
+/** Settings › Files and Computing Environment: Allow script networking, network proxy, used space (clean workspace by conversation), reset running environment. */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** 设置 › 记住的操作路线:[count] 条,可以全部清除(先确认);[count] 为空表示还没读出来。 */
+/** Settings › Memorized operation routes: [count], you can clear them all (confirm first); [count] is empty, which means it has not been read out yet. */
 @Composable
 fun RoutesScreen(count: Int?, onClear: () -> Unit, onBack: () -> Unit) {
     var confirmClear by remember { mutableStateOf(false) }
     PageScaffold(stringResource(R.string.settings_routes), onBack) {
         GroupCard {
             ListRow(
-                MikaIcons.Route, stringResource(R.string.routes_saved),
+                MaxIcons.Route, stringResource(R.string.routes_saved),
                 if (count == null) stringResource(R.string.loading) else trPlural(R.plurals.routes_count, count), first = true,
             ) {
                 if (count != null && count > 0) Text(
                     stringResource(R.string.routes_clear_all), Modifier.clickable { confirmClear = true }.padding(4.dp),
-                    style = MikaType.Value, color = MikaTheme.colors.bad,
+                    style = MaxType.Value, color = MaxTheme.colors.bad,
                 )
             }
         }
     }
     if (confirmClear) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.routes_clear_title)) },
             text = { Text(stringResource(R.string.routes_clear_body)) },
@@ -90,7 +90,7 @@ fun RoutesScreen(count: Int?, onClear: () -> Unit, onBack: () -> Unit) {
     }
 }
 
-/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
+/** Settings › Recovery and Repair: There are several authorization switches for mobile phone operation. Below is the entrance to the compatibility self-test; [scrollState] is entered from the side of the page cutter, and stops at the original position after returning from the self-test. */
 @Composable
 fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
     val activity = LocalContext.current.mainActivity()
@@ -102,7 +102,7 @@ fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollS
         RecoverySwitches()
         GroupCard {
             ListRow(
-                MikaIcons.Bug, stringResource(R.string.selfcheck_title), first = true,
+                MaxIcons.Bug, stringResource(R.string.selfcheck_title), first = true,
                 onClick = onOpenSelfCheck,
             ) { RowChevron() }
         }
@@ -115,7 +115,7 @@ private tailrec fun Context.mainActivity(): MainActivity? = when (this) {
     else -> null
 }
 
-/** 外观的当前说法(设置页和这一行都用)。 */
+/** The current representation of the appearance (used both in the settings page and this line). */
 fun appearanceLabel(mode: ThemeMode): String = tr(
     when (mode) {
         ThemeMode.System -> R.string.appearance_system
@@ -125,8 +125,8 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * 背景图片的调节:遮罩浓度、图片位置、模糊、强调色跟不跟图片、换回纯色。
- * 页面底下就是这张图,拖的时候当场看到效果;值变了才写设置(整数百分比、位置按 5% 一档),不是每一帧都写。
+ * Adjustment of the background image: mask density, image position, blur, accent color not following the image, and changing back to solid color.
+ * This picture is at the bottom of the page. You can see the effect on the spot when you drag it. You only write the settings when the value changes (integer percentage, position in 5% steps), not every frame.
  */
 @Composable
 internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear: () -> Unit) {
@@ -157,7 +157,7 @@ internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear:
         null, stringResource(R.string.skin_accent_follow), note = stringResource(R.string.skin_accent_follow_sub),
         onClick = { onChange(skin.copy(accentFromImage = !skin.accentFromImage)) },
     ) {
-        MikaSwitch(skin.accentFromImage, { onChange(skin.copy(accentFromImage = it)) }, Modifier.testTag("skin-accent-follow"))
+        MaxSwitch(skin.accentFromImage, { onChange(skin.copy(accentFromImage = it)) }, Modifier.testTag("skin-accent-follow"))
     }
     ListRow(null, stringResource(R.string.skin_clear), onClick = onClear)
 }

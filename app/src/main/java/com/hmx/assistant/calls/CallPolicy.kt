@@ -51,7 +51,7 @@ internal object CallPolicy {
     const val DEFAULT_SECONDS = 600
     const val MIN_SECONDS = 15
     const val MAX_SECONDS = 600
-    /** 到上限前多久注入道别(毫秒):道别句不长,这点提前量够说完播完。 */
+    /** How long before the upper limit is reached to inject goodbye (milliseconds): The farewell sentence is not long, and this amount of advance is enough to finish the broadcast. */
     const val CLOSING_LEAD_MS = 15_000L
     /** Fallback closing line for JVM unit tests without Android Resources. */
     const val CLOSING_LINE = "Our time is almost up, let's wrap up here. Goodbye."
@@ -61,14 +61,14 @@ internal object CallPolicy {
         return runCatching { com.hmx.assistant.i18n.tr(com.hmx.assistant.R.string.calls_closing_line) }.getOrElse { fallback }
     }
 
-    /** 到时上限挂断未被确认时的重试次数。 */
+    /** The upper limit is the number of retries when hangup is not confirmed. */
     const val HANGUP_ATTEMPTS = 3
 
-    /** 0 = 不限时长;正数按 [MIN_SECONDS]..[MAX_SECONDS] 收拢。 */
+    /** 0 = No time limit; press [MIN_SECONDS]..[MAX_SECONDS] to collapse positive numbers. */
     fun clampCallSeconds(seconds: Int): Int =
         if (seconds <= 0) 0 else seconds.coerceIn(MIN_SECONDS, MAX_SECONDS)
 
-    /** 到点前注入道别的延迟;不限时长( null )或剩余时间连道别都不够时不安排。 */
+    /** Inject a delay in saying goodbye before the arrival point; no time limit (null ) or no arrangement when the remaining time is not enough to say goodbye. */
     fun closingDelayMs(remainingMs: Long?): Long? =
         remainingMs?.takeIf { it > CLOSING_LEAD_MS }?.minus(CLOSING_LEAD_MS)
 
@@ -164,10 +164,11 @@ internal object CallPolicy {
     }
 
     private const val IDENTITY_GREETING = "Hello, I'm MAX, an AI phone assistant."
-    private const val LEGACY_IDENTITY_GREETING = "您好，我是 Mika 的 AI 电话助手。"
+    // Kept verbatim: stored greetings from older installs use the upstream name.
+    private const val LEGACY_IDENTITY_GREETING = "您好，我是 MAX 的 AI 电话助手。"
     private const val LEGACY_INCOMING_GREETING = "请问有什么需要我转告？"
     private const val LEGACY_TASK_GREETING = "请问现在方便通话吗？"
-    private const val LEGACY_DEFAULT_GREETING = "您好，我是 Mika AI 电话助手。" + LEGACY_INCOMING_GREETING
+    private const val LEGACY_DEFAULT_GREETING = "您好，我是 MAX AI 电话助手。" + LEGACY_INCOMING_GREETING
     private const val INCOMING_GREETING = "Is there anything you'd like me to pass along?"
     const val DEFAULT_GREETING = IDENTITY_GREETING + INCOMING_GREETING
     const val TASK_GREETING = IDENTITY_GREETING + "Is now a good time to talk?"

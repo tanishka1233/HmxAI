@@ -33,11 +33,11 @@ class VoiceModelEnvironment(
     /** Writable voice-owned credential store; null in tests that never persist owned accounts. */
     val credentialStore: VoiceCredentialStore? = null,
     private val migrationMarker: MigrationMarker = MigrationMarker.None,
-    /** 本机语音包的存放(`filesDir/voice-models`),App 里共用这一份;测试里不用时为 null。 */
+    /** The local voice packet storage (`filesDir/voice-models`) is shared among App; when not used in testing, it is null. */
     val voicePacks: VoicePackStore? = null,
-    /** 随 APK 的语音包清单,第一次用到时读;测试里不用时为 null。 */
+    /** The voice package list that comes with APK is read when it is used for the first time; when it is not used in the test, it is null. */
     val voicePackCatalog: (() -> VoicePackCatalog)? = null,
-    /** 本机识别引擎(看设备跑不跑得了某个语音包);测试里不用时为 null。 */
+    /** Native recognition engine (to see if the device can run a certain voice packet); when not used in the test, it is null. */
     val voicePackBackends: OnDeviceBackends? = null,
 ) {
     /** Set when the one-time legacy migration failed; the catalog page surfaces it while legacy behavior is retained. */
@@ -70,7 +70,7 @@ class VoiceModelEnvironment(
             if (existingTts == null) {
                 catalog.upsertModel(TtsSelectionController.SYSTEM_TTS_MODEL)
             } else {
-                // 内置绑定按当前版本重写,只留用户选的引擎
+                // The built-in binding is rewritten according to the current version, leaving only the engine selected by the user.
                 val repaired = TtsSelectionController.SYSTEM_TTS_MODEL.tts!!.copy(engine = existingTts.tts?.engine.orEmpty())
                 if (existingTts.tts != repaired) catalog.upsertModel(existingTts.copy(tts = repaired))
             }
@@ -125,7 +125,7 @@ class VoiceModelEnvironment(
     val realtime: RealtimeSelectionController by lazy { RealtimeSelectionController(this) }
 
     companion object {
-        /** 语音包在 `filesDir` 下的目录;备份不包含它。 */
+        /** The voice pack is in the directory under `filesDir`; the backup does not contain it. */
         const val VOICE_PACK_DIR = "voice-models"
 
         @Volatile

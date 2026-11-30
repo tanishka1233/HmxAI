@@ -1,34 +1,34 @@
 package com.hmx.assistant.core.search
 
 /**
- * 网页搜索由哪家服务提供。各家的请求方式和返回格式各不相同,没有通用约定,所以按服务商分别实现,不设「自定义端点」:
- * 要接别的搜索,可以自建 SearXNG(它本身就能聚合几十个搜索引擎),或者接一个提供搜索工具的 MCP 服务器。
- * 几家托管的服务地址固定,只填密钥;SearXNG 填实例地址、不要密钥。[wire] 存进设置,只能往后加、不能改名或删。
+ * Which service provides web search. The request methods and return formats of each company are different, and there is no universal agreement, so they are implemented separately according to the service provider, and there is no "custom endpoint":
+ * To connect to other searches, you can build your own SearXNG (which itself can aggregate dozens of search engines), or connect to a MCP server that provides search tools.
+ * Several managed service addresses are fixed, only fill in the key; SearXNG fill in the instance address, no key is required. [wire] Save settings, you can only add them later and cannot rename or delete them.
  */
 enum class WebSearchProvider(val wire: String) {
     /** Google Search grounding via Gemini API (`tools: [{googleSearch: {}}]`). */
     Google("google"),
-    /** You.com:不填密钥走免费接口(每天 100 次),填了走付费接口。 */
+    /** You.com: If you don’t fill in the key, you can use the free interface (100 times a day), if you fill in the key, you can use the paid interface. */
     You("you"),
-    /** Jina 搜索(s.jina.ai):必须有密钥。 */
+    /** Jina Search(s.jina.ai): Must have key. */
     Jina("jina"),
-    /** Exa 搜索(api.exa.ai):必须有密钥。 */
+    /** Exa Search(api.exa.ai): Must have key. */
     Exa("exa"),
-    /** DeepSeek 搜索(api.deepseek.com/v1/tools/search):必须有密钥,和对话用的是同一个 DeepSeek API Key。 */
+    /** DeepSeek Search (api.deepseek.com/v1/tools/search): There must be a key, the same one used in the conversation DeepSeek API Key. */
     DeepSeek("deepseek"),
-    /** 自建的 SearXNG 实例:填实例地址,不要密钥;实例要打开 JSON 输出。 */
+    /** Self-built SearXNG instance: fill in the instance address without a key; the instance must open JSON output. */
     SearXNG("searxng");
 
-    /** 要用户填地址:SearXNG 的实例地址。 */
+    /** The user is required to fill in the address: SearXNG instance address. */
     val needsEndpoint: Boolean get() = this == SearXNG
 
-    /** 有密钥框。 */
+    /** There is a key box. */
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
-    /** 不填密钥不能用,也不让保存。 */
+    /** If you don’t fill in the key, you can’t use it, and you won’t be allowed to save it. */
     val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek
 
-    /** 照 [endpoint]、[apiKey]、[groundingAvailable] 这一家能不能用;能用为 null。 */
+    /** According to [endpoint], [apiKey], [groundingAvailable] this one can be used; it can be used as null. */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {
         this == Google && !groundingAvailable -> Problem.UnsupportedProvider
         needsEndpoint && WebSearch.parseEndpoint(endpoint) == null -> Problem.Endpoint
@@ -39,7 +39,7 @@ enum class WebSearchProvider(val wire: String) {
     enum class Problem { Endpoint, Key, UnsupportedProvider }
 
     companion object {
-        /** 设置里存的值;认不出时为 null。 */
+        /** The value stored in the setting; when it is not recognized, it is null. */
         fun of(wire: String?): WebSearchProvider? = entries.firstOrNull { it.wire == wire }
     }
 }

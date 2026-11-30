@@ -15,9 +15,9 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * 跨会话任务摘要加密成 `task_memory/task_memory.bin`(AES-GCM,密钥由调用方给,正式用 `KeystoreKeyCipher("mika-memory")`)。
- * 和记忆文件同一套做法:写临时文件后原子改名,解不开(密钥丢了)或内容坏了不覆盖、改名另存、从空开始。
- * 这是机器写的经验缓存,坏了静默从空开始,不弹提示。
+ * The cross-session task summary is encrypted into `task_memory/task_memory.bin`(AES-GCM, the key is given by the caller, and it is officially used `KeystoreKeyCipher("mika-memory")`).
+ * The same method as the memory file: rename the temporary file atomically after writing it. If it cannot be opened (the key is lost) or the content is damaged, it will not be overwritten. Rename it and save it, and start from scratch.
+ * This is the experience cache written by the machine. If it is broken, it will silently start from empty and no prompt will be played.
  */
 class TaskMemoryFile(
     dir: File,
@@ -37,7 +37,7 @@ class TaskMemoryFile(
         return try {
             json.decodeFromString(serializer, cipher.decrypt(bytes).toString(Charsets.UTF_8))
         } catch (e: Exception) {
-            // 密钥库一时不可用不等于文件坏了:抛出,下次再读,绝不另存
+            // The temporary unavailability of the keystore does not mean that the file is damaged: throw it, read it again next time, and never save it separately.
             if (e is UserNotAuthenticatedException || e is KeyStoreException || e is ProviderException) throw e
             moveAside()
             emptyList()
@@ -51,7 +51,7 @@ class TaskMemoryFile(
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** 「全部清除」:删任务摘要文件(含另存的坏文件)。密钥重建由调用方删别名后做。 */
+    /** "Clear All": Delete task summary files (including saved bad files). Key reconstruction is done by the caller after deleting the alias. */
     @Synchronized
     fun wipe() {
         memDir.listFiles()?.forEach { it.delete() }

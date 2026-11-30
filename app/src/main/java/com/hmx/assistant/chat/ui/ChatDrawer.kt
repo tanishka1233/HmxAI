@@ -44,29 +44,29 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.chat.ConversationSearch
 import com.hmx.assistant.settings.Prerequisites
 import androidx.compose.ui.geometry.Rect
-import com.hmx.assistant.ui.components.MikaLogo
+import com.hmx.assistant.ui.components.MaxLogo
 import com.hmx.assistant.ui.components.lazyListScrollbar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.ui.theme.WordmarkWeight
 
 /**
- * 侧栏:从起始边随聊天卡片一起滑出。顶部是标志和状态;导航入口;中间是进行中(段标题右边进「后台屏」页)和最近的对话;最底下设置和关于并排。
- * 打开和关上由外面的抽屉管,这里只摆内容,点了什么交给回调。
+ * Sidebar: slides out from the starting side along with the chat card. The top is the logo and status; the navigation entrance; the middle is the ongoing (the right side of the section title enters the "Backstage Screen" page) and recent conversations; the bottom is settings and about side by side.
+ * The drawer tube is opened and closed by the outside. Only the content is placed here, and what is clicked is handed over to the callback.
  */
 @Composable
 fun ChatDrawer(
     check: Prerequisites.Check,
     sections: DrawerSections,
-    /** 搜索框里的字;非空时侧栏进入搜索结果,入口区让位给结果。 */
+    /** The words in the search box; when it is not empty, the sidebar enters the search results, and the entrance area gives way to the results. */
     query: String = "",
     onQueryChange: (String) -> Unit = {},
-    /** 当前查询的结果;还没搜完时 [DrawerSearch.searching] 为真。 */
+    /** The results of the current query; [DrawerSearch.searching] is true when the search has not been completed. */
     search: DrawerSearch? = null,
-    /** 有对话可搜时才显示搜索框。 */
+    /** The search box is only displayed when there is a conversation to search for. */
     canSearch: Boolean = false,
-    /** 搜索结果的归档筛选:全部 / 只看未归档 / 只看已归档。 */
+    /** Archive filtering of search results: All / View only unarchived / View only archived. */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,
     onSearchFilterChange: (SearchArchiveFilter) -> Unit = {},
     onNew: () -> Unit,
@@ -80,31 +80,31 @@ fun ChatDrawer(
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版本:「关于 Mika」带小红点。 */
+    /** There is a new version: "About MAX" with a little red dot. */
     aboutDot: Boolean = false,
-    /** 长按一条存过的对话:在它原地弹出操作菜单(置顶、改名、删除);带上那一行在窗口里的位置和大小。 */
+    /** Long press a saved conversation: the operation menu will pop up in its place (pin to top, rename, delete); the position and size of that line in the window will be displayed. */
     onActions: (DrawerConversation, Rect) -> Unit = { _, _ -> },
-    /** 多选模式:每行左边出现勾选框,点一行是勾选;底部换成「已选 N 条 / 全选 / 删除」。 */
+    /** Multi-select mode: A check box appears on the left side of each row. Click a row to check it; the bottom is changed to "N selected / select all / delete". */
     selecting: Boolean = false,
     selected: Set<String> = emptySet(),
     onExitSelect: () -> Unit = {},
     onToggleSelect: (DrawerConversation) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    /** 归档视图里多选后「取消归档」;普通侧栏里用不到。 */
+    /** "Unarchive" after multiple selections in the archive view; not available in the normal sidebar. */
     onUnarchiveSelected: () -> Unit = {},
-    /** 普通侧栏里多选后「归档」;归档视图里用不到。 */
+    /** "Archive" after multiple selections in the normal sidebar; not available in the archive view. */
     onArchiveSelected: () -> Unit = {},
-    /** 批量删除的进度和结果;在底部显示,删完过几秒由外面清掉。 */
+    /** The progress and results of batch deletion are displayed at the bottom, and will be cleared outside after a few seconds after deletion. */
     deleteBatch: DeleteBatch? = null,
-    /** 批量归档的结果;在底部显示,过几秒由外面清掉。 */
+    /** The results of batch archiving are displayed at the bottom and will be cleared outside after a few seconds. */
     archiveBatch: ArchiveBatch? = null,
-    /** 刚归档的那一条;底部显示「撤销」,过几秒由外面清掉。 */
+    /** The one that was just archived; "Undo" is displayed at the bottom, and it will be cleared from the outside in a few seconds. */
     archiveUndo: ArchiveUndo? = null,
     onUndoArchive: () -> Unit = {},
-    /** 归档视图里列出的对话;按归档时间倒序。 */
+    /** Conversations listed in archive view; in reverse order of archive date. */
     archived: List<DrawerConversation> = emptyList(),
-    /** 正在看归档视图:列表换成归档对话,搜索框和导航入口收起。 */
+    /** Looking at the archive view: the list is replaced by the archive dialog, and the search box and navigation portal are hidden. */
     archivedView: Boolean = false,
     onOpenArchive: () -> Unit = {},
     onExitArchive: () -> Unit = {},
@@ -115,18 +115,18 @@ fun ChatDrawer(
     onNewInProject: (String) -> Unit = {},
     onProjectActions: (Project, Rect) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
-    containerColor: Color = MikaTheme.colors.bg,
+    containerColor: Color = MaxTheme.colors.bg,
     permanent: Boolean = false,
     onShowScreen: (() -> Unit)? = null,
 ) {
-    val c = MikaTheme.colors
-    // 能勾的就是此刻列在侧栏里、已经存过的对话(还没存过的当前草稿没有编号,删不了);归档视图里是归档的那些
+    val c = MaxTheme.colors
+    // What can be checked are the conversations that are listed in the sidebar at the moment and have been saved (the current draft that has not been saved has no number and cannot be deleted); the archive view is the archived ones.
     val selectableIds = remember(sections, archived, archivedView) {
         drawerSelectableIds(sections, archived, archivedView)
     }
     val selectedCount = selected.count { it in selectableIds }
     val allSelected = selectableIds.isNotEmpty() && selectedCount == selectableIds.size
-    // 搜索时把几个入口收起来，把高度让给结果;清空后原样回来。搜索框在入口上面，位置不跳
+    // When searching, close several entrances and give height to the results; clear them and return them as they are. The search box is above the entrance and the location does not jump.
     val searchActive = canSearch && !selecting && !archivedView && query.isNotBlank()
     Column(
         modifier.fillMaxHeight().then(if (permanent) Modifier else Modifier.widthIn(max = DrawerWidth)).fillMaxWidth()
@@ -139,26 +139,26 @@ fun ChatDrawer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MikaLogo(32.dp, corner = 9.dp)
-            Text("MAX", Modifier.weight(1f), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
-            // 新对话放在标题右边;搜索、多选、归档时收起
+            MaxLogo(32.dp, corner = 9.dp)
+            Text("MAX", Modifier.weight(1f), style = MaxType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+            // New conversations are placed to the right of the title; they are hidden during search, multiple selection, and archiving.
             if (!searchActive && !selecting && !archivedView) NewConversationButton(onNew)
-            // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
+            // Multi-select from the long press menu; after entering, change it to "Cancel", and the return key can also exit.
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
         }
         if (!searchActive && !selecting && !archivedView) {
-            // 三项主要能力常驻在顶上;其余功能在设置里
+            // The three main capabilities are always at the top; the rest are in the settings
             DrawerShortcuts(onBrowser, onTeach, onCalls, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             if (permanent) onShowScreen?.let {
-                Column(Modifier.padding(horizontal = 12.dp)) { NavEntry(MikaIcons.Screens, stringResource(R.string.screens_preview), onClick = it) }
+                Column(Modifier.padding(horizontal = 12.dp)) { NavEntry(MaxIcons.Screens, stringResource(R.string.screens_preview), onClick = it) }
             }
         }
         if (canSearch && !selecting && !archivedView) {
             DrawerSearchField(query, onQueryChange, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         }
-        // 搜索时搜索框下面按归档状态筛;归档视图里没有搜索,自然也没有这一行
+        // When searching, filter by archive status below the search box; there is no search in the archive view, and naturally there is no such line.
         if (searchActive) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
-        // 侧栏关着时列表只剩末尾那一项;打开时对话插在它前面,列表会按原来那一项停在最底下。最上面一项变了就回到顶上
+        // When the sidebar is closed, only the last item is left in the list; when the sidebar is opened, the dialogue is inserted in front of it, and the list will stop at the bottom according to the original item. If the top item changes, return to the top
         val list = rememberLazyListState()
         val first = when {
             archivedView -> "h-archive"
@@ -171,15 +171,15 @@ fun ChatDrawer(
         }
         LaunchedEffect(first) { list.requestScrollToItem(0) }
         val terms = remember(query) { ConversationSearch.termsOf(query) }
-        // 归档视图按本周 / 本月 / 更早分组;分组也跟着列表走
+        // Archive view is grouped by this week/month/earlier; grouping also follows the list
         val archiveGrouping = remember(archived) { archiveGroups(archived, System.currentTimeMillis()) }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).lazyListScrollbar(list), state = list) {
             if (searchActive) {
                 item("h-search") { SectionLabel(stringResource(R.string.drawer_search_results)) }
-                // 扫正文期间一直提示;标题命中已经列出来时也提示,表示结果还会补全
+                // It keeps prompting while scanning the text; it also prompts when the title hits are already listed, indicating that the results will be completed.
                 if (search?.searching != false) item("searching") { SearchHint(stringResource(R.string.drawer_searching)) }
                 items(search?.hits.orEmpty(), key = { "s-${it.id}" }) {
-                    // 「只看已归档」时每一行都是归档的,不用再标;其余筛选用归档小图标把收起来的对话标出来
+                    // When "See only archived", each line is archived and does not need to be marked; for other filters, use the small archive icon to mark the closed conversations.
                     ConversationEntry(it, onOpen, onActions, terms, showArchivedMark = searchFilter != SearchArchiveFilter.Archived, showProjectMark = true)
                 }
                 if (search != null && !search.searching && search.hits.isEmpty()) {
@@ -202,7 +202,7 @@ fun ChatDrawer(
                 }
             } else {
                 if (sections.running.isNotEmpty()) {
-                    // 「进行中」这一段的右边进「后台屏」页:看每个在跑的任务正在用哪个 App、实时画面
+                    // Go to the "Backstage Screen" page on the right side of the "In Progress" section: see which App and real-time screen are being used for each running task
                     item("h-running") { RunningLabel(onScreens) }
                     items(sections.running, key = { "r-${it.id}" }) {
                         ConversationEntry(it, onOpen, onActions, selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect, showProjectMark = true)
@@ -228,7 +228,7 @@ fun ChatDrawer(
                                     Text(
                                         stringResource(R.string.drawer_project_empty),
                                         Modifier.padding(start = 36.dp, end = 20.dp, top = 2.dp, bottom = 6.dp),
-                                        style = MikaType.Hint, color = c.ink3,
+                                        style = MaxType.Hint, color = c.ink3,
                                     )
                                 }
                             } else {
@@ -266,14 +266,14 @@ fun ChatDrawer(
             }
             item("end") { Box(Modifier.height(12.dp)) }
         }
-        // 批量删除的进度 / 结果在底部停留几秒
+        // The progress/results of batch deletion stay at the bottom for a few seconds
         deleteBatch?.let { DeleteStatusBar(it) }
         archiveBatch?.let { ArchiveStatusBar(it) }
         if (!selecting) archiveUndo?.let { ArchiveUndoBar(it, onUndoArchive) }
         if (selecting) {
             SelectBar(selectedCount, allSelected, onSelectAll, archivedView, onArchiveSelected, onUnarchiveSelected, onDeleteSelected)
         } else {
-            // 设置固定在侧栏最底下靠左;有新版时右边才出现「更新」带红点,点它进「关于 Mika」
+            // The settings are fixed at the bottom left of the sidebar; when there is a new version, "Update" will appear on the right with a red dot. Click it to enter "About MAX"
             Row(
                 Modifier.fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp).testTag("drawer-footer"),
@@ -281,8 +281,8 @@ fun ChatDrawer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsEntry(onSettings)
-                // 右边:有新版时是「更新」,否则是此刻的状态
-                if (aboutDot) NavEntry(MikaIcons.Refresh, stringResource(R.string.drawer_update), Modifier, dot = true, onClick = onAbout)
+                // Right: When there is a new version, it is "updated", otherwise it is the current status.
+                if (aboutDot) NavEntry(MaxIcons.Refresh, stringResource(R.string.drawer_update), Modifier, dot = true, onClick = onAbout)
                 else {
                     val (state, ok) = readiness(check)
                     Row(
@@ -290,7 +290,7 @@ fun ChatDrawer(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Box(Modifier.size(6.dp).background(if (ok) c.ok else c.warnSolid, CircleShape))
-                        Text(state, style = MikaType.Hint, color = if (ok) c.ink3 else c.warn)
+                        Text(state, style = MaxType.Hint, color = if (ok) c.ink3 else c.warn)
                     }
                 }
             }

@@ -1,25 +1,25 @@
 ## ADDED Requirements
 
-### Requirement: 小窗声音按钮可双向切换
+### Requirement: The small window sound button can be switched in both directions
 
-小窗展开后的声音按钮 MUST 同时承担「恢复声音」与「再静上」两个方向：目标 App 的声音已被用户恢复过时，按下把它再静上（沿用任务静音台账，收尾照常还原）；否则按下恢复声音（维持现状行为）。按钮的图标与文案 MUST 跟随真实状态：已恢复显示「静音」，未恢复显示「恢复声音」。
+The sound button MUST after the small window is expanded is responsible for both the "restore sound" and "re-quiet" directions: the sound of the target App has been restored by the user, press it to mute it again (the task mute ledger will be used, and the ending will be restored as usual); otherwise, press to restore the sound (maintain the status quo behavior). The icon and text of the button MUST follow the real status: "Mute" has been restored and "Restore Sound" has not been restored.
 
-#### Scenario: 恢复后再按一次能静回去
-- **WHEN** 任务自动静音的目标 App 被用户从小窗恢复了声音，用户再按一次声音按钮
-- **THEN** 该 App 重新被静音，按钮回到「恢复声音」
+#### Scenario: Press again after recovery to go back silently
+- **WHEN** The target of automatic mute task App was restored by the user from the small window, and the user pressed the sound button again
+- **THEN** The App is muted again and the button returns to "Restore Sound"
 
-#### Scenario: 再静后收尾仍还原
-- **WHEN** 用户把恢复过的声音再静上，任务随后正常收尾
-- **THEN** 收尾的统一还原把该 App 的声音恢复为任务开始前的原模式
+#### Scenario: The ending is still restored after quieting again
+- **WHEN** The user mutes the restored sound, and the task ends normally.
+- **THEN** The unified restoration at the end restores the sound of App to the original mode before the mission started.
 
-#### Scenario: 再静失败可重试
-- **WHEN** 按下「静音」但静音操作失败（如 shell 暂不可用）
-- **THEN** 按钮保持「静音」状态，再次按下可重试，任务收尾的兜底还原不受影响
+#### Scenario: If re-quieting fails, try again.
+- **WHEN** Press "Mute" but the mute operation fails (such as shell is temporarily unavailable)
+- **THEN** The button remains in the "mute" state. Press it again to try again. The recovery process at the end of the task will not be affected.
 
-#### Scenario: 接管路径同样可切换
-- **WHEN** 任务处于「已交到用户手上」的接管状态，用户从小窗恢复声音后再按一次
-- **THEN** 被接管的 App 同样被再静上，按钮状态与虚拟屏路径一致
+#### Scenario: The takeover path can also be switched
+- **WHEN** The task is in the takeover state of "has been handed over to the user". The user restores the sound from the small window and presses it again.
+- **THEN** The taken over App is also silenced, and the button status is consistent with the virtual screen path
 
-#### Scenario: 状态如实显示
-- **WHEN** 小窗当前目标 App 的声音未被用户恢复过（含从未静过、自动静音中）
-- **THEN** 按钮显示「恢复声音」，与改动前一致；按一下恢复，按钮翻转为「静音」
+#### Scenario: Status is displayed truthfully
+- **WHEN** The sound of the current target App of the small window has not been restored by the user (including never muted, automatically muted)
+- **THEN** The button displays "Restore Sound", which is the same as before the change; click Restore and the button flips to "Mute"

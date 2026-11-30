@@ -2,5 +2,5 @@ package com.hmx.assistant.media
 
 import android.net.Uri
 
-/** 一个可以交给别的 App 读取的文件:content URI 与 MIME。 */
+/** A file that can be read by other App: content URI and MIME. */
 class ShareableFile(val uri: Uri, val mime: String)

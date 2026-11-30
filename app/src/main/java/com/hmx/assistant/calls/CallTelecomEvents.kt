@@ -9,14 +9,14 @@ import com.hmx.assistant.calls.CallRuntime.Tracked
 import com.hmx.assistant.calls.CallRuntime.Work
 import com.hmx.assistant.calls.CallRuntime.Companion.disconnected
 
-// 电话运行时:系统通话事件与自动接听触发
-internal fun CallRuntime.onCallAdded(service: MikaInCallService, call: Call) {
+// Phone runtime: system call events and automatic answering triggers
+internal fun CallRuntime.onCallAdded(service: MaxInCallService, call: Call) {
     unobservedManagedCall = false
     tracked.getOrPut(call) { Tracked(call, service) }
     onCallChanged(service, call)
 }
 
-internal fun CallRuntime.onCallChanged(service: MikaInCallService, call: Call) {
+internal fun CallRuntime.onCallChanged(service: MaxInCallService, call: Call) {
     val t = tracked[call]?.takeIf { it.service === service } ?: return
     if (call.state == Call.STATE_DISCONNECTED) t.taskBinding.end()
     if (t.phase == CallPhase.RINGING && t.initialRingPolicy == null) {
@@ -124,7 +124,7 @@ internal fun CallRuntime.maybeStartAutoAnswer() {
     startWork(Work(CallDirection.INCOMING, config, track = t, auto = true))
 }
 
-internal fun CallRuntime.onCallRemoved(service: MikaInCallService, call: Call) {
+internal fun CallRuntime.onCallRemoved(service: MaxInCallService, call: Call) {
     val removed = tracked[call]?.takeIf { it.service === service } ?: return
     removed.taskBinding.end()
     removed.contactLookup?.cancel()
@@ -135,7 +135,7 @@ internal fun CallRuntime.onCallRemoved(service: MikaInCallService, call: Call) {
     publish()
 }
 
-internal fun CallRuntime.onTelecomMuteChanged(service: MikaInCallService, muted: Boolean) {
+internal fun CallRuntime.onTelecomMuteChanged(service: MaxInCallService, muted: Boolean) {
     val current = work ?: return
     if (current.track?.service === service && current.muteLease?.observeTelecomMute(muted) == true) {
         cancelWork("System call mute was lifted; AI returned the call")

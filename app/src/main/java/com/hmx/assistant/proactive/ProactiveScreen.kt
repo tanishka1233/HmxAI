@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.PhoneServices
 import com.hmx.assistant.cap.phone.a11y.launchableApps
@@ -50,8 +50,8 @@ import com.hmx.assistant.ui.components.DetailNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.RowChevron
@@ -59,24 +59,24 @@ import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.core.proactive.ObservedContact
 import com.hmx.assistant.core.proactive.NoticeInbox
 import com.hmx.assistant.ui.components.SearchField
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 主动能力。只放要用户做决定的:
- * 状态卡(总开关、一句现在的状态、要处理时给一个按钮)→「Mika 知道了什么」的入口
- * → 设置(激进程度、敏感类推断、当日消息归纳、每日上限)→ 读哪些 App(每个 App 不读 / 低 / 中 / 高;列表可能很长,放在设置后面)
- * → 诊断(默认折起:监听状态、计数、失败重试、最近的通知)→ 页尾说明
- * (发什么、存什么、留多久)。归纳出的内容和它们的删除在下一页([ProactiveLearnScreen])。
- * 通知内容和模型写的判定理由都来自别处,一律当普通文字显示:不识别链接,不渲染格式。
+ * Settings › Active Abilities. Only include those that require the user to make a decision:
+ * Status card (master switch, a sentence about the current status, a button when you want to process) → "MAX What do you know" entrance
+ * → Settings (aggressiveness, sensitive category inference, daily message summary, daily upper limit) → What to read App (each App is not read / low / medium / high; the list may be long, put it after the settings)
+ * → Diagnosis (default folded: listening status, count, failed retries, recent notifications) → End of page description
+ * (What to send, what to save, how long to keep). The summarized contents and their deletions are on the next page ([ProactiveLearnScreen]).
+ * The notification content and the judgment reasons written by the model come from elsewhere and are displayed as ordinary text: links are not recognized and formats are not rendered.
  */
 @Composable
 fun ProactiveScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val app = context.applicationContext as MikaApp
+    val app = context.applicationContext as MaxApp
     val runtime = app.proactive
     val enabled by runtime.enabled.collectAsState()
     val connected by runtime.isConnected.collectAsState()
@@ -94,14 +94,14 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val contactsView by runtime.learnContactsView.collectAsState()
     val limit by runtime.triageLimit.collectAsState()
     val accessKnown by runtime.accessKnown.collectAsState(runtime.accessKnownNow())
-    // 判定和归纳实际会用的服务商和模型:功能开着时才去取(关着不碰模型配置;打开开关那一下另取);回到本页时重读
+    // Determine and summarize the service providers and models that will actually be used: get them only when the function is turned on (turn it off without touching the model configuration; turn it on and get it again); re-read when you return to this page
     var target by remember { mutableStateOf<TriageTarget?>(null) }
     var targetRead by remember { mutableStateOf(0) }
     LaunchedEffect(enabled, consent, targetRead) { target = if (enabled) runtime.triageTarget() else null }
-    // 确认框里给用户看的那一家那个模型;[confirmEnables] 为 true 是从关着打开(同意了才开),否则是开着时(重新)确认
+    // The model of the company shown to the user in the confirmation box; [confirmEnables] is true when it is turned on from off (opened only after agreeing), otherwise it is (re)confirmed when it is turned on
     var confirmModel by remember { mutableStateOf<TriageTarget?>(null) }
     var confirmEnables by remember { mutableStateOf(false) }
-    // 打开总开关:配了模型就先弹确认框(同意了才开);没配模型先开着收,不发任何东西。关掉直接关
+    // Turn on the main switch: if the model is matched, the confirmation box will pop up first (open it after you agree); if the model is not matched, open it and receive it without sending anything. Turn it off directly
     val toggle: (Boolean) -> Unit = { on ->
         if (!on) runtime.setEnabled(false)
         else {
@@ -116,15 +116,15 @@ fun ProactiveScreen(onBack: () -> Unit) {
     var search by remember { mutableStateOf("") }
     var addingApps by rememberSaveable { mutableStateOf(false) }
     var pickApp by remember { mutableStateOf<String?>(null) }
-    // 改「读不读、哪一档」没存下来(存储满了之类):提示再选一次。只要名单还有没写成的「不读」就一直提示
-    // (上次运行留下的也算),不只看最近那一次——中间改别的 App 的档位是成的,不能把提示带走
+    // When changing "read or not, which file" was not saved (storage is full, etc.): prompt to select again. As long as the list has unwritten "do not read", it will keep prompting
+    // (The ones left over from the last run are also counted), not just the most recent one - changing other App gears in the middle is successful, and the prompt cannot be taken away.
     var unsaved by remember { mutableStateOf(runtime.allowed.dirty) }
     var pickLevel by remember { mutableStateOf(false) }
     var confirmDigestOn by remember { mutableStateOf(false) }
     var confirmSensitiveOn by remember { mutableStateOf(false) }
     var confirmSensitiveOff by remember { mutableStateOf(false) }
     var diagOpen by rememberSaveable { mutableStateOf(false) }
-    // 「由 Mika 助手授权」:要用助手或已配对的连接(和恢复开关看的是同一个条件);跑的过程中按钮不能再点
+    // "Authorized by MAX Assistant": You need to use an assistant or a paired connection (the same conditions are used as the recovery switch); the button cannot be clicked during the run.
     val phone = remember { PhoneServices.of(context) }
     val shellStatus by phone.shellControl.status.collectAsState()
     val helperShell by phone.hub.shell.collectAsState()
@@ -133,9 +133,9 @@ fun ProactiveScreen(onBack: () -> Unit) {
     var granting by remember { mutableStateOf(false) }
     var grantMessage by remember { mutableStateOf<Int?>(null) }
     val uiScope = rememberCoroutineScope()
-    // 超时后命令仍可能生效:监听连上时也重读授权
+    // The command may still take effect after the timeout: the authorization is also reread when the listening connection is connected.
     LaunchedEffect(connected) { authorized = runtime.authorized() }
-    // 从系统设置回来时重读授权;话题和联系人的个数要读出池子才有(顺带整理一遍)
+    // Reread the authorization when you come back from the system settings; the number of topics and contacts must be read out of the pool (organize it by the way)
     LifecycleResumeEffect(Unit) {
         authorized = runtime.authorized()
         targetRead++
@@ -143,7 +143,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         onPauseOrDispose {}
     }
     LaunchedEffect(Unit) {
-        // Mika 自己的各个安装包(正式版、.dev 等)不给选
+        // MAX Your own installation packages (official version, .dev, etc.) will not be selected
         apps = withContext(Dispatchers.IO) {
             runCatching { launchableApps(app.packageManager, app.packageName) }.getOrDefault(emptyList())
                 .filterNot { NoticeFilter.isSelf(it.first) }
@@ -152,7 +152,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val labels = apps.toMap()
     fun label(pkg: String) = labels[pkg] ?: pkg
     fun tierOf(pkg: String): SourceTier = when (pkg) { in optOut -> SourceTier.Low; in high -> SourceTier.High; else -> SourceTier.Mid }
-    // 模型配置和用量账本只在主动能力开着时才碰
+    // The model configuration and usage ledger are only touched when the active capability is turned on.
     var usageTick by remember { mutableStateOf(0) }
     if (enabled) {
         val version by remember { runtime.usageVersion() }.collectAsState()
@@ -162,19 +162,19 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val budgetOut = enabled && ProactiveBudget.exhausted(tokens, calls, limit) != null
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
     val dateFormat = remember { android.text.format.DateFormat.getMediumDateFormat(context) }
-    // 「Mika 知道了什么」是本页下面的一页;放在所有 remember 之后,回来时本页的状态还在
+    // "MAX know what" is a page below this page; put it after all remember, the status of this page will still be there when you come back
     var knownOpen by rememberSaveable { mutableStateOf(false) }
     if (knownOpen) return ProactiveLearnScreen(onBack = { knownOpen = false })
     val gate = TriageGate.of(true, consent, target)
 
     PageScaffold(stringResource(R.string.proactive_title), onBack) {
-        // ---- 状态卡:开关,和一句现在的状态;要用户处理时给一个按钮 ----
+        // ---- Status card: switch, and a sentence about the current status; give the user a button when processing ----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_switch), first = true, onClick = { toggle(!enabled) }) {
-                MikaSwitch(enabled, toggle, Modifier.testTag("proactive-switch"))
+                MaxSwitch(enabled, toggle, Modifier.testTag("proactive-switch"))
             }
             if (enabled) when {
-                // 「应用访问」读不出来:整个停着,别的状态这时都不作数
+                // "Application access" cannot be read: it is completely stopped, and other states are not counted at this time.
                 !accessKnown -> ListRow(null, stringResource(R.string.proactive_status_access))
                 !authorized -> {
                     ListRow(null, stringResource(R.string.proactive_listener, stringResource(R.string.proactive_state_unauthorized))) {
@@ -184,7 +184,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
                             }
                         }) { Text(stringResource(R.string.proactive_open_access)) }
                     }
-                    // 第二条路:不去系统页,由手机助手以 shell 身份打开;先确认,跑的时候转圈、不能再点
+                    // The second way: do not go to the system page, open it with the mobile assistant as shell; confirm first, run in circles, and cannot click again
                     ListRow(
                         null, stringResource(R.string.proactive_helper_grant),
                         (grantMessage ?: R.string.proactive_helper_unavailable.takeIf { !helperUsable })?.let { stringResource(it) },
@@ -195,7 +195,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
                 }
                 gate == TriageGate.NoModel -> ListRow(null, stringResource(R.string.proactive_triage_no_model))
                 gate == TriageGate.NeedsConsent -> {
-                    // 还没同意过(没配模型时打开的),或者同意过但服务商、模型变了
+                    // It has not been agreed yet (opened when no model is configured), or it has been agreed but the service provider and model have changed.
                     val ask = { target?.let { confirmEnables = false; confirmModel = it } }
                     ListRow(
                         null, stringResource(if (consent == null) R.string.proactive_status_consent else R.string.proactive_triage_reconfirm),
@@ -205,16 +205,16 @@ fun ProactiveScreen(onBack: () -> Unit) {
                     }
                 }
                 budgetOut -> ListRow(null, stringResource(R.string.proactive_learn_state_budget))
-                // 连不上判定用的模型、正停着:不写「正在工作」
+                // Unable to connect to the model used for judgment, parked: do not write "working"
                 triage.status == TriageStatus.Unreachable -> ListRow(null, stringResource(R.string.proactive_triage_state_unreachable))
                 !connected -> ListRow(null, stringResource(R.string.proactive_listener, stringResource(R.string.proactive_state_unbound)))
                 else -> ListRow(null, stringResource(R.string.proactive_status_working, inbox.received))
             }
         }
-        // 值得提醒的入口(胶囊显示不了时从这里进)和两个反馈数
+        // Entrance worth reminding (enter here when the capsule cannot be displayed) and two feedback numbers
         if (enabled) NoticeHintEntry(runtime.hints.collectAsState().value)
 
-        // ---- 归纳出的内容在下一页 ----
+        // ---- The summarized content is on the next page ----
         GroupCard {
             ListRow(
                 null, stringResource(R.string.proactive_learn_title),
@@ -223,29 +223,29 @@ fun ProactiveScreen(onBack: () -> Unit) {
             ) { RowChevron() }
         }
 
-        // ---- 设置 ----
+        // ---- Settings ----
         GroupLabel(stringResource(R.string.settings_title))
         GroupCard {
-            // 激进程度:一次调一组门槛(话题几天算数、每天提醒多少、归纳出的东西带不带进任务)
+            // Radical level: adjust one set of thresholds at a time (how many days the topic counts, how many reminders are there every day, and whether the summarized things are brought into the task)
             ListRow(null, stringResource(R.string.proactive_learn_level), note = stringResource(levelDesc(level)), first = true, onClick = { pickLevel = true }) {
                 RowValue(stringResource(levelName(level)))
             }
-            // 敏感类推断:默认关;打开先确认,关掉时问已存的敏感话题删不删
+            // Sensitive category inference: off by default; confirm first when turning it on. When turning it off, ask whether to delete the saved sensitive topics.
             val toggleSensitive: (Boolean) -> Unit = { on -> if (on) confirmSensitiveOn = true else confirmSensitiveOff = true }
             ListRow(
                 null, stringResource(R.string.proactive_learn_sensitive), note = stringResource(R.string.proactive_learn_sensitive_sub),
                 onClick = { toggleSensitive(!sensitiveOn) },
             ) {
-                MikaSwitch(sensitiveOn, toggleSensitive, Modifier.testTag("proactive-learn-sensitive"))
+                MaxSwitch(sensitiveOn, toggleSensitive, Modifier.testTag("proactive-learn-sensitive"))
             }
-            // 当日消息归纳:要把通知原文存在本机,所以打开前单独说明、单独确认;关掉就把存着的原文删掉
+            // Summary of the day's news: The original text of the notification should be saved on the machine, so explain and confirm it separately before opening it; delete the saved original text when closing it.
             val toggleDigest: (Boolean) -> Unit = { on -> if (on) confirmDigestOn = true else runtime.setLearnDigest(false) }
             ListRow(
                 null, stringResource(R.string.proactive_learn_digest_switch),
                 if (digestOn) stringResource(R.string.proactive_learn_digest_on, learnState.journal) else stringResource(R.string.proactive_learn_digest_sub),
                 onClick = { toggleDigest(!digestOn) },
             ) {
-                MikaSwitch(digestOn, toggleDigest, Modifier.testTag("proactive-learn-digest"))
+                MaxSwitch(digestOn, toggleDigest, Modifier.testTag("proactive-learn-digest"))
             }
             ListRow(
                 null,
@@ -259,16 +259,16 @@ fun ProactiveScreen(onBack: () -> Unit) {
                 },
             )
         }
-        // 不是最保守的一档时,把「带进任务是什么意思、发给谁」那句常驻在这里(弹窗里也有)
+        // When it's not the most conservative level, the phrase "What does it mean to bring it into a mission and who should I send it to?" will always stay here (it's also in the pop-up window)
         if (level != LearnLevel.Conservative) DetailNote(
             stringResource(R.string.proactive_learn_level_summary),
             stringResource(R.string.proactive_learn_level_note),
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
 
-        // ---- 读哪些 App:选了的列在这里,每个是低 / 中 / 高;「选择更多」展开全部 App ----
+        // ---- Read which ones App: selected are listed here, each is low / medium / high; "Select more" to expand all App ----
         GroupLabel(stringResource(R.string.proactive_apps, allowed.size))
-        // 名单读不出来时按空的读:说清楚,免得用户以为自己一个都没选过
+        // When the list cannot be read, press the empty button to read: Make it clear so that the user does not think that they have not selected any one.
         if (!runtime.allowed.readable) FooterNote(stringResource(R.string.proactive_apps_unreadable))
         if (unsaved) FooterNote(stringResource(R.string.proactive_apps_unsaved))
         GroupCard {
@@ -289,7 +289,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         }
         FooterNote(stringResource(R.string.proactive_apps_sub))
 
-        // ---- 诊断:排查用的,默认折起 ----
+        // ---- Diagnosis: used for troubleshooting, folded by default ----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_diag), first = true, onClick = { diagOpen = !diagOpen }) { RowChevron() }
         }
@@ -298,7 +298,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
             ::label, timeFormat, dateFormat,
         )
 
-        // ---- 页尾:发什么、存什么、留多久;关掉开关会怎样 ----
+        // ----End of page: What to send, what to save, how long to keep; what will happen if the switch is turned off ----
         FooterNote(stringResource(R.string.proactive_footer_send))
         FooterNote(stringResource(R.string.proactive_footer_store))
         FooterNote(stringResource(if (digestOn) R.string.proactive_footer_digest else R.string.proactive_footer_no_text))
@@ -306,12 +306,12 @@ fun ProactiveScreen(onBack: () -> Unit) {
     }
 
     confirmModel?.let { t ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmModel = null },
             title = { Text(stringResource(R.string.proactive_triage_consent_title)) },
             text = { Text(consentText(t, digestOn, level)) },
             confirmButton = {
-                // 记下的是框里给用户看过的这一家这个模型
+                // What I have written down is the model of this company shown to the user in the box.
                 TextButton({
                     if (confirmEnables) runtime.setEnabled(true, t) else runtime.confirmModel(t)
                     confirmModel = null
@@ -338,7 +338,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         unlimited = false,
     )
     if (confirmGrant) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmGrant = false },
             title = { Text(stringResource(R.string.proactive_helper_grant)) },
             text = { Text(stringResource(R.string.proactive_helper_grant_body)) },
@@ -362,11 +362,11 @@ fun ProactiveScreen(onBack: () -> Unit) {
             dismissButton = { TextButton({ confirmGrant = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    // 一个 App 读不读、读的话哪一档。点一项就设好并关掉,所以只有「取消」一个按钮(放在 confirmButton 上:
-    // MikaDialog 总会画出那一格)。不读和低会把它存着的原文和句子删掉,各项下面的说明里写着
+    // A App can be read or not, and if so, which file. Clicking an item will set it up and turn it off, so there is only a "Cancel" button (put it on confirmButton:
+    // MaxDialog will always draw that square). If you don’t read it or read it, the original text and sentences it contains will be deleted. The description below each item says
     pickApp?.let { pkg ->
         val current = if (pkg in allowed) tierOf(pkg) else null
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { pickApp = null },
             title = { Text(stringResource(R.string.proactive_learn_tier_title, label(pkg))) },
             text = {
@@ -389,7 +389,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         )
     }
     if (pickLevel) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { pickLevel = false },
             title = { Text(stringResource(R.string.proactive_learn_level)) },
             text = {
@@ -408,7 +408,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         )
     }
     if (confirmDigestOn) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmDigestOn = false },
             title = { Text(stringResource(R.string.proactive_learn_digest_switch)) },
             text = { Text(stringResource(R.string.proactive_learn_digest_body)) },
@@ -422,7 +422,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         )
     }
     if (confirmSensitiveOn) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmSensitiveOn = false },
             title = { Text(stringResource(R.string.proactive_learn_sensitive)) },
             text = { Text(stringResource(R.string.proactive_learn_sensitive_on_body)) },
@@ -436,8 +436,8 @@ fun ProactiveScreen(onBack: () -> Unit) {
         )
     }
     if (confirmSensitiveOff) {
-        // 默认的(主按钮)是删除;另一个是保留但不再增加。点框外不关开关
-        MikaDialog(
+        // The default (main button) is to delete; the other is to keep but not add again. Click outside the frame to turn off the switch
+        MaxDialog(
             onDismissRequest = { confirmSensitiveOff = false },
             title = { Text(stringResource(R.string.proactive_learn_sensitive_off_title)) },
             text = { Text(stringResource(R.string.proactive_learn_sensitive_off_body)) },
@@ -458,8 +458,8 @@ fun ProactiveScreen(onBack: () -> Unit) {
 }
 
 /**
- * 确认框里的话:发给谁、归纳出什么、存在哪;再按此刻的设置补上——「当日消息归纳」开着时连原文也存,
- * 激进程度不是最保守的一档时归纳出的东西还会发给执行任务的模型。这些设置关了总开关也还留着,所以每次确认都按当时的说。
+ * Confirm the words in the box: Who to send it to, what to summarize, and where to save it; then add it according to the current settings - even the original text is saved when "News Summary of the Day" is turned on.
+ * When the radical level is not the most conservative level, the summarized information will also be sent to the model that performs the task. These settings are still retained even when the main switch is turned off, so confirm them as they were at that time every time.
  */
 @Composable
 internal fun consentText(target: TriageTarget, digestOn: Boolean, level: LearnLevel): String = listOfNotNull(
@@ -492,15 +492,15 @@ private fun tierDesc(t: SourceTier): Int = when (t) {
     SourceTier.High -> R.string.proactive_learn_tier_high_sub
 }
 
-/** 收件箱预览里每条通知下最多显示几段之前的文字。 */
+/** The inbox preview displays up to a few paragraphs of previous text under each notification. */
 private const val HISTORY_SHOWN = 5
 
-/** 主动能力每日预算的几个预设;范围照 TokenBudgetLimits。 */
+/** Several presets for active ability daily budgets; range as TokenBudgetLimits. */
 private val BUDGET_PRESETS = listOf(100_000L, 200_000L, 500_000L, 1_000_000L, 2_000_000L)
 
 /**
- * 诊断(默认折起):监听状态、今天的计数、判定和归纳的状态、失败的再试一次、每个 App 的归纳计数、最近收到的通知和判定结果。
- * 排查问题时用,平时不用看。计数里不显示任何通知文字;「最近的通知」显示的是还在内存里的那些。
+ * Diagnostics (folded by default): listening status, today's count, status of judgment and summary, failed retry, summary count for each App, recently received notifications and judgment results.
+ * Use it when troubleshooting problems, but don't need to look at it normally. No notification text is displayed in the count; "Recent notifications" show those still in memory.
  */
 @Composable
 private fun Diagnostics(
@@ -539,7 +539,7 @@ private fun Diagnostics(
                 else -> counts
             }
             ListRow(null, line, counts.takeIf { it != line && triage.status != TriageStatus.Sending })
-            // 连不上而停着时也给这个入口:那一批没有记成失败(失败数是 0),不给的话用户只能干等
+            // This entry is also given when the connection cannot be connected and is stopped: that batch is not recorded as a failure (the number of failures is 0). If not, the user can only wait.
             if (c.failed > 0 || triage.status == TriageStatus.Unreachable) {
                 ListRow(null, stringResource(R.string.proactive_triage_retry), onClick = { runtime.retryTriage() })
             }
@@ -558,7 +558,7 @@ private fun Diagnostics(
         }
     }
 
-    // 每个 App 归纳了多少(不显示名字):联系人比名字多很多,说明通知键不是一个会话一个
+    // How many are summarized for each App (names are not displayed): There are many more contacts than names, indicating that the notification keys are not one for each session.
     val counted = allowed.filterNot(NoticeFilter::isSelf).sortedBy { label(it).lowercase() }
     if (counted.isNotEmpty()) {
         GroupLabel(stringResource(R.string.proactive_learn_apps))
@@ -587,20 +587,20 @@ private fun Diagnostics(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(
                     "${label(r.packageName)} · ${timeFormat.format(java.util.Date(r.postedAtMs))}",
-                    style = MikaType.Hint, color = MikaTheme.colors.ink3,
+                    style = MaxType.Hint, color = MaxTheme.colors.ink3,
                 )
-                if (r.title.isNotBlank()) Text(r.title, style = MikaType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                // 同一条通知重发前显示过的话(最后一段就是下面的正文,不重复);只显示最近 HISTORY_SHOWN 段,更早的给个数
+                if (r.title.isNotBlank()) Text(r.title, style = MaxType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // If the same notification has been displayed before resending (the last paragraph is the text below, not repeated); only the most recent HISTORY_SHOWN paragraphs will be displayed, and the number of earlier ones will be given
                 val earlier = inbox.history[r.key].orEmpty().dropLast(1)
                 if (earlier.size > HISTORY_SHOWN) {
-                    Text(stringResource(R.string.proactive_history_more, earlier.size - HISTORY_SHOWN), style = MikaType.Hint, color = MikaTheme.colors.ink3)
+                    Text(stringResource(R.string.proactive_history_more, earlier.size - HISTORY_SHOWN), style = MaxType.Hint, color = MaxTheme.colors.ink3)
                 }
                 earlier.takeLast(HISTORY_SHOWN).forEach { line ->
-                    Text(line.text, style = MikaType.Hint, color = MikaTheme.colors.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(line.text, style = MaxType.Hint, color = MaxTheme.colors.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                if (r.said.isNotBlank()) Text(r.said, style = MikaType.Body, color = MikaTheme.colors.ink2, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                if (r.said.isNotBlank()) Text(r.said, style = MaxType.Body, color = MaxTheme.colors.ink2, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 if (enabled) triageLabel(triage.marks, r)?.let { tag ->
-                    Text(tag, style = MikaType.Hint, color = MikaTheme.colors.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    Text(tag, style = MaxType.Hint, color = MaxTheme.colors.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("proactive-triage-label"))
                 }
             }
@@ -609,9 +609,9 @@ private fun Diagnostics(
 }
 
 /**
- * 一条通知的判定标签:判定 · 理由(或内置说明);失败的说失败;还没判的没有标签。理由按纯文字显示。
- * 判过(或判失败)之后又有新内容的(在冷却、或冷却过了在等再判),照旧显示上次的结果,紧跟一句「有新内容,稍后再判」
- * (放在理由前面,理由长了被截掉的也不是它)。
+ * The judgment label of a notification: judgment · reason (or built-in explanation); if it fails, it is said to have failed; if it has not yet been judged, it has no label. Reasons are displayed as plain text.
+ * If there is new content after the judgment is passed (or failed) (after cooling down, or after cooling down and waiting to be judged again), the last result will still be displayed, followed by the sentence "There is new content, and the judgment will be made later."
+ * (Put it in front of the reason. If the reason is too long, it will not be cut off).
  */
 @Composable
 private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String? {
@@ -627,7 +627,7 @@ private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String
     return verdictLabel((any as TriageMark.Done).verdict, null)
 }
 
-/** 判定 · [hint](有的话)· 理由(或内置说明)。 */
+/** Judgment · [hint](有的话)· Reason (or built-in explanation). */
 @Composable
 private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     val decision = stringResource(when (v.decision) {

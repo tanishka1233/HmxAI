@@ -9,10 +9,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.ui.components.SegmentedControl
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.settings.ProviderStore
@@ -43,8 +43,8 @@ import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.InputRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.voice.SpeechChoice
 import com.hmx.assistant.voice.SpeechOptions
 import com.hmx.assistant.voice.SystemSpeech
@@ -79,31 +79,31 @@ import com.hmx.assistant.settings.ui.models.pickSpeech
 import com.hmx.assistant.settings.ui.models.pickSpeechModel
 import com.hmx.assistant.settings.ui.models.pickSttModel
 
-/** 选择页上的动作。 */
+/** Select an action on the page. */
 class SpeechPickActions(
-    /** 「手机自带」或「不用」:当场生效并返回。 */
+    /** "Comes with your phone" or "No need": it will take effect on the spot and return. */
     val pick: (SpeechChoice) -> Unit = {},
-    /** 迁移后的目录模型:只保存引用,不联网。 */
+    /** Migrated directory model: only references are saved, no networking is required. */
     val pickRef: (VoiceModelRef) -> Unit = {},
-    /** (服务商 id, 模型名):先试转,通了才选上并返回;列表里点的和手填的都走这里。 */
+    /** (Service provider id, model name): Try the transfer first, then select and return after it passes; both those clicked in the list and those filled in by hand go here. */
     val pickModel: (String, String) -> Unit = { _, _ -> },
-    /** 进豆包流式识别的设置页。 */
+    /** Enter the settings page of bean bag streaming recognition. */
     val openDoubao: () -> Unit = {},
-    /** (API Key, App ID, Access Token, 计费方式):加密存下凭据并选用;不联网。 */
+    /** (API Key, App ID, Access Token, billing method): Encrypt the credentials and select them; not connected to the Internet. */
     val saveDoubao: (String, String, String, String) -> Unit = { _, _, _, _ -> },
-    /** 沿用已存的凭据,换成这种计费方式并选用。 */
+    /** Inherit the saved credentials, switch to this billing method and select it. */
     val useDoubao: (String) -> Unit = {},
     val clearDoubao: () -> Unit = {},
-    /** 进自建 Fun-ASR、百炼的设置页。 */
-    /** 进「千问实时语音识别」的设置页(自建、百炼北京、百炼新加坡三个分页)。 */
+    /** Enter the settings page of self-built Fun-ASR and Bailian. */
+    /** Enter the settings page of "Qianwen Real-time Speech Recognition" (three tabs: self-built, Bailian Beijing, and Bailian Singapore). */
     val openFunAsr: () -> Unit = {},
-    /** 沿用上次那种(自建的地址,或百炼某个地域的模型),当场选用。 */
+    /** Use the same one as last time (a self-built address, or a model of a certain area in Bailian) and select it on the spot. */
     val useFunAsr: () -> Unit = {},
 )
 
 /**
- * 设置 › 模型 › 语音转文字:自己带一个模型状态,可以从别处(例如输入框的「还不能语音输入」)直接进入。
- * 选好(手机自带、不用、试转通过的服务商模型)后回到进来的那一页。
+ * Settings › Model › Speech-to-text: Bring a model status yourself, which can be entered directly from elsewhere (for example, "Voice input is not yet available" in the input box).
+ * After selecting (the service provider model that comes with the phone, is not used, and passes the trial transfer), return to the page you entered.
  */
 @Composable
 fun SpeechModelScreen(
@@ -111,12 +111,12 @@ fun SpeechModelScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val settings = (context.applicationContext as? MikaApp)?.speech
+    val settings = (context.applicationContext as? MaxApp)?.speech
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
     var doubaoConfigured by remember { mutableStateOf(settings?.hasDoubaoCredentials == true) }
-    // 豆包的设置页叠在这一页上面;返回键先关它
+    // The setting page of Doubao is stacked on this page; press the return key to close it first
     var doubaoOpen by remember { mutableStateOf(false) }
-    // 「千问实时语音识别」三个分页的已存内容;存、删之后重读
+    // The saved content of the three tabs of "Qianwen Real-time Speech Recognition"; reread after saving or deleting
     fun funAsrSaved() = settings?.let { s ->
         FunAsrSaved(
             s.funAsrUrl, BailianRegion.entries.filter(s::hasBailianKey).toSet(),
@@ -128,7 +128,7 @@ fun SpeechModelScreen(
     var funAsrLast by remember { mutableStateOf(settings?.lastLive) }
     var funAsrOpen by remember { mutableStateOf(false) }
     var liveProbe by remember { mutableStateOf(LiveProbeUi()) }
-    // 先连一次走一遍开场和收尾,通了才存;失败留在设置页上说原因
+    // First, go through the opening and ending once, and then save if you pass; if you fail, leave the reason on the settings page.
     fun probeThen(protocol: com.hmx.assistant.voice.LiveAsrProtocol, url: String, headers: Map<String, String>, save: () -> Unit) {
         if (liveProbe.testing) return
         liveProbe = LiveProbeUi(testing = true)
@@ -163,7 +163,7 @@ fun SpeechModelScreen(
         pickRef = { vm.pickSttModel(it) },
         pickModel = { pid, model -> vm.pickSpeechModel(pid, model, onPicked = onBack) },
         openDoubao = { doubaoOpen = true },
-        // 存好后回到语音转文字页,看得到它已选上
+        // After saving, return to the speech-to-text page and see that it has been selected.
         saveDoubao = { key, appId, token, resource ->
             checkNotNull(settings).saveDoubao(DoubaoCredentials(key, appId, token), resource)
             doubaoConfigured = true
@@ -178,7 +178,7 @@ fun SpeechModelScreen(
             doubaoOpen = false
         },
         openFunAsr = { liveProbe = LiveProbeUi(); funAsrOpen = true },
-        // 沿用上次那种(自建或百炼的某个地域);用不了时进设置页
+        // Use the last one (self-built or a certain area of Bailian); the time setting page cannot be used
         useFunAsr = {
             when (val last = settings?.lastLive) {
                 is SpeechChoice.FunAsr -> { settings.saveFunAsr(last.url, last.language); vm.pickSpeech(settings.choice.value) }
@@ -223,7 +223,7 @@ fun SpeechModelScreen(
     }
 }
 
-/** 迁移后只选择目录里的模型;系统健康说明保留,模型选择本身不发送请求。 */
+/** After migration, only the models in the directory are selected; the system health instructions are retained, and the model selection itself does not send a request. */
 @Composable
 private fun MigratedSpeechModelContent(
     ui: ModelSetupUi, actions: SpeechPickActions, onBack: () -> Unit, onOpenServices: (() -> Unit)?,
@@ -232,7 +232,7 @@ private fun MigratedSpeechModelContent(
     val context = LocalContext.current
     val environment = remember { VoiceModelEnvironment.get(context) }
     val voiceVm = rememberVoiceCatalogViewModel(environment)
-    // 文件可能在别处被删(或下好了):回到这一页时重看「需要下载」
+    // The file may have been deleted (or downloaded) elsewhere: read "Download Required" again when returning to this page
     val resumed = rememberResumeCount()
     val packsAvailable = remember { environment.hasRunnableVoicePacks() }
     val catalog = requireNotNull(ui.sttCatalog)
@@ -240,10 +240,10 @@ private fun MigratedSpeechModelContent(
     val selection = catalog.selections.stt
     val systemSelected = system.usable &&
         (selection == SttSelection.Model(SttSelectionController.SYSTEM_STT_REF) || selection == SttSelection.Auto)
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Page(tr(R.string.voice_hub_stt), onBack) {
         Text(
-            tr(R.string.speech_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2,
+            tr(R.string.speech_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaxType.Body, color = c.ink2,
         )
         GroupCard {
             RadioRow(
@@ -283,7 +283,7 @@ private fun MigratedSpeechModelContent(
         if (packsAvailable && onOpenVoicePacks != null) {
             GroupCard(Modifier.padding(top = 4.dp)) {
                 ListRow(
-                    MikaIcons.Download, tr(R.string.voice_packs_title), tr(R.string.voice_packs_entry_sub), first = true,
+                    MaxIcons.Download, tr(R.string.voice_packs_title), tr(R.string.voice_packs_entry_sub), first = true,
                     onClick = onOpenVoicePacks, modifier = Modifier.testTag("speech-voice-packs"),
                 ) { RowChevron() }
             }
@@ -294,22 +294,22 @@ private fun MigratedSpeechModelContent(
     }
 }
 
-/** 不带状态的选择页,便于测试:顶上一段说明,「手机自带」「不用」,下面按服务商分组单选。 */
+/** The selection page without status is convenient for testing: the top paragraph states, "comes with the phone" and "does not need to be used", and the following is grouped by service provider for single selection. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpeechModelContent(
     ui: ModelSetupUi, probe: Map<String, String>, actions: SpeechPickActions, onBack: () -> Unit, doubaoConfigured: Boolean = false,
     funAsrConfigured: Boolean = false,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val system = ui.systemSpeech
     val choice = ui.speech
-    // 没选过时有手机自带就是在用它,所以「没选过」也把它标成选中
-    // 记成不响应时不标选中;行仍可点,重新选它就清掉记号再试
+    // When I didn’t select it, I had a mobile phone that came with it and I was using it, so I marked it as selected even if I didn’t select it.
+    // When it is marked as unresponsive, it is not marked; the line can still be clicked. If you re-select it, clear the mark and try again.
     val systemSelected = system.usable && (choice == SpeechChoice.System || choice == SpeechChoice.Auto)
     Page(tr(R.string.role_speech), onBack) {
         Text(
-            tr(R.string.speech_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2,
+            tr(R.string.speech_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaxType.Body, color = c.ink2,
         )
         GroupCard {
             RadioRow(
@@ -341,7 +341,7 @@ fun SpeechModelContent(
             val p = g.provider
             val testing = ui.speechTesting == p.id
             GroupLabel(ModelsCopy.providerName(p))
-            // 手填选上的模型不在列表里,也补一行标成选中,让人看得出现在用的是哪个
+            // The model selected by hand is not in the list, and a line is added to mark it as selected, so that people can see which one is being used.
             val picked = (choice as? SpeechChoice.Provider)
                 ?.takeIf { it.providerId == p.id }?.model
             val rows = if (picked != null && picked !in g.models) g.models + picked else g.models
@@ -353,14 +353,14 @@ fun SpeechModelContent(
                         trailing = { CapabilityTag(tr(R.string.speech_tag_speech)) },
                     )
                 }
-                // 列表里没有的(列表不全、或这家不给列表)手填
+                // What is not in the list (the list is incomplete or this company does not provide a list) must be filled in by hand
                 Box(Modifier.testTag("speech-manual-${p.name}")) {
                     ManualModel(p, if (testing) ListState.Running else null, first = rows.isEmpty()) { actions.pickModel(p.id, it) }
                 }
             }
             when {
                 probe[p.id] != null -> {
-                    // 列表长时原因落在屏幕外,点了像没反应:出来时滚到看得见
+                    // The reason why the list is too long is that it falls outside the screen and there is no response when I click on it: when it comes out, scroll until it is visible.
                     val why = probe.getValue(p.id)
                     val into = remember { BringIntoViewRequester() }
                     LaunchedEffect(why) { into.bringIntoView() }
@@ -374,9 +374,9 @@ fun SpeechModelContent(
 }
 
 /**
- * 「边说边转的语音服务」一组:豆包和「千问实时语音识别」(自建服务、百炼北京、百炼新加坡三选一,在它的设置页里分页)各一行。
- * 没设置过时点行进设置页;设置过以后点圆圈就用它(Fun-ASR 沿用上次那种),右边「设置」进去改或删掉。
- * 凭据和聊天服务商分开存,不列模型、不试转。
+ * A group of "speech-and-transfer voice services": one line each for Doubao and "Qianwen Real-time Speech Recognition" (self-built service, Bailian Beijing, Bailian Singapore).
+ * If it has not been set, click the settings page; after setting it, click the circle to use it (Fun-ASR, use the last one), go to "Settings" on the right to change or delete it.
+ * The credentials are stored separately from the chat service provider, the model is not listed, and there is no trial transfer.
  */
 @Composable
 private fun LiveRows(choice: SpeechChoice, doubao: Boolean, funAsr: Boolean, actions: SpeechPickActions) {
@@ -407,12 +407,12 @@ private fun planName(resource: String): Int =
     if (resource == DoubaoProtocol.CONCURRENT) R.string.speech_doubao_concurrent else R.string.speech_doubao_duration
 
 /**
- * 豆包流式识别的设置页:填凭据(新版控制台的 API Key,或旧版的 App ID + Access Token)、选计费方式。
- * 保存不联网;已存的凭据不回填,输入框也不进可恢复的状态。只改计费方式、不重填凭据时沿用已存的凭据。
+ * Settings page for beanbao streaming recognition: fill in the credentials (API Key in the new version of the console, or App ID + Access Token in the old version) and select the billing method.
+ * Save without connecting to the Internet; saved credentials will not be backfilled, and the input box will not enter a recoverable state. If you only change the billing method and do not refill the credentials, the existing credentials will be used.
  */
 @Composable
 fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPickActions, onBack: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var legacy by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf("") }
     var appId by remember { mutableStateOf("") }
@@ -422,7 +422,7 @@ fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPi
     val credentials = DoubaoCredentials(if (legacy) "" else key.trim(), if (legacy) appId.trim() else "", if (legacy) token.trim() else "")
     val unchanged = key.isBlank() && appId.isBlank() && token.isBlank()
     Page(tr(R.string.speech_doubao_model), onBack) {
-        Text(tr(R.string.speech_doubao_setup_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), style = MikaType.Body, color = c.ink2)
+        Text(tr(R.string.speech_doubao_setup_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), style = MaxType.Body, color = c.ink2)
         GroupLabel(tr(R.string.speech_doubao_credentials))
         SegmentedControl(
             listOf(tr(R.string.speech_doubao_new), tr(R.string.speech_doubao_legacy)), if (legacy) 1 else 0,
@@ -449,7 +449,7 @@ fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPi
             )
         }
         FooterNote(tr(R.string.speech_doubao_privacy), Modifier.padding(top = 8.dp))
-        MikaButton(
+        MaxButton(
             tr(R.string.speech_doubao_save),
             onClick = {
                 failed = runCatching {
@@ -466,9 +466,9 @@ fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPi
             Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 Text(
                     tr(R.string.speech_doubao_remove),
-                    Modifier.clip(MikaShapes.Pill).clickable(onClick = actions.clearDoubao).padding(horizontal = 16.dp, vertical = 12.dp)
+                    Modifier.clip(MaxShapes.Pill).clickable(onClick = actions.clearDoubao).padding(horizontal = 16.dp, vertical = 12.dp)
                         .testTag("speech-doubao-remove"),
-                    style = MikaType.Body, color = c.bad,
+                    style = MaxType.Body, color = c.bad,
                 )
             }
         }

@@ -1,85 +1,85 @@
-# design：沙箱存储限额可调（#774 后续）
+# design: Adjustable sandbox storage limit (follow-up to #774)
 
 ## Context
 
-PR #780 已把沙箱命令累计时长做成「任务运行」页的档位单选，模式是：
-FeatureFlags 新键（只认档位内的值，档位外回落默认）→ 调用点读 flags 透传 →
-设置页档位弹窗（`SandboxBudgetDialog` 模式）→ 新字符串 ×12 语言。
-本次对 #774 剩下两个写死限额做同构改造：
+PR #780 The cumulative duration of the sandbox command has been made into a single gear selection on the "Task Run" page. The mode is:
+FeatureFlags New key (only recognize the value in the gear, fall back to the default outside the gear) → call point reading flags transparent transmission →
+Set page level popup (`SandboxBudgetDialog` mode) → new string ×12 languages.
+This time, the remaining two hard-coded limits of #774 are transformed into isomorphic modifications:
 
-- 单文件 200 MiB：`Attachments.MAX_BYTES`，在 `copyOne` 里逐块累计时检查；
-- 工作区 4 GB：`Attachments.WORKSPACE_MAX`，在 `roomFailure`（聊天附件）以及
-  `WechatImageFiles`/`PhoneTaskFiles` 自带的 room 检查里比对。
+- Single file 200 MiB: `Attachments.MAX_BYTES`, checked when accumulating block by block in `copyOne`;
+- Workspace 4 GB: `Attachments.WORKSPACE_MAX`, in `roomFailure` (chat attachment) and
+  `WechatImageFiles`/`PhoneTaskFiles` comes with the room check to compare.
 
-三条导入路径都汇到 `Attachments.importInto` / `Attachments.withTaskFiles`。
+All three import paths converge to `Attachments.importInto` / `Attachments.withTaskFiles`.
 
 ## Goals / Non-Goals
 
 **Goals**
-- 两个限额按档位可调，默认行为与现状逐字节一致（不设置 = 200 MiB / 4 GB）。
-- 档位覆盖聊天附件与设备文件导入（#800 的 `DeviceWorkspaceImports`：SAF 授权目录 + 手机助手），
-  每次导入现取档位（不是构造快照）。
-- 超限提示带实际档位值，不再硬编码 200 MiB。
+- The two limits are adjustable by gear, and the default behavior is consistent with the status quo byte by byte (not set = 200 MiB / 4 GB).
+- The stall covers the import of chat attachments and device files (`DeviceWorkspaceImports` of #800: SAF authorization directory + mobile assistant),
+  Import the current file each time (not the construction snapshot).
+- The over-limit prompt contains the actual gear value, no longer hard-coding 200 MiB.
 
 **Non-Goals**
-- 电脑传输（core `RemoteTaskFiles` 的 `MAX_BYTES` 200 MiB、app `PhoneTaskFiles` 的固定 workspace 检查）
-  不接档位——电脑端 CLI 侧没有设置界面，两侧限额分离会误导；保持固定并写进设置文案（PR #797 review）。
-- 微信图片不接档位——协议层 `WechatImages.MAX_BYTES`（10 MiB）在下载/校验阶段独立生效，整段
-  `ByteArray` 的内存方式也不适合放开到数百 MB；app 侧 room 检查保持固定 `WORKSPACE_MAX`。
-- 不动设备剩余空间安全线 `MIN_FREE`（500 MiB，设备安全）。
-- 不动浏览器上传暂存 `UploadStaging`（web 自动化域，另一回事）、分享上限
-  `ShareRules.MAX_BYTES` / `SHARE_MAX_BYTES`（沙箱→用户导出，防呆用途）、
-  `AttachSources.MAX_BYTES`（UI 解码缓存，非用户契约）。
-- 不做自定义数值输入，只做档位（与任务步数/时长/token 预算的档位惯例一致）。
+- PC Transmission (core `RemoteTaskFiles` of `MAX_BYTES` 200 MiB, app `PhoneTaskFiles` of workspace fixed workspace check)
+  Do not connect the gears - there is no setting interface on the computer side CLI, and the separation of the limits on both sides will be misleading; keep it fixed and write the setting copy (PR #797 review).
+- WeChat pictures do not connect to the file level - the protocol layer `WechatImages.MAX_BYTES` (10 MiB) takes effect independently in the download/verification stage, and the entire paragraph
+  The `ByteArray` memory method is also not suitable for scaling to hundreds MB; app side room checks remain fixed `WORKSPACE_MAX`.
+- The remaining space safety line of the immovable device is `MIN_FREE` (500 MiB, device safety).
+- Upload temporary storage without using the browser `UploadStaging` (web Automation domain, another story), sharing limit
+  `ShareRules.MAX_BYTES` / `SHARE_MAX_BYTES` (sandbox → user export, foolproof purpose),
+  `AttachSources.MAX_BYTES` (UI decoding cache, non-user contract).
+- There is no custom value input, only the gear level (consistent with the gear level convention of task steps/duration/token budget).
 
 ## Decisions
 
-1. **限额注入用小值对象，不用散参。**
-   `Attachments` 里加 `data class AttachmentLimits(val maxFileBytes: Long, val workspaceMaxBytes: Long)`
-   与伴生 `DEFAULT`（= 现常量）。`importInto`/`withTaskFiles`/`roomFailure` 加
-   `limits: AttachmentLimits = AttachmentLimits.DEFAULT` 参数。
-   备选（每个方法散两个 Long 参数）在 `withTaskFiles` 链路上要连穿三层，读着累；
-   备选（把 Attachments 变成带状态的类）牵动面太大。常量本体保留——
-   `MIN_FREE`、测试与 WechatImageFiles/PhoneTaskFiles 的现有引用继续用。
+1. **Use small value objects for quota injection without using loose parameters. **
+   `Attachments` Riga `data class AttachmentLimits(val maxFileBytes: Long, val workspaceMaxBytes: Long)`
+   Associated with `DEFAULT` (= present constant). `importInto`/`withTaskFiles`/`roomFailure` Add
+   `limits: AttachmentLimits = AttachmentLimits.DEFAULT` parameters.
+   The alternative (each method has two Long parameters) has to pass through three layers on the `withTaskFiles` link, which is tiring to read;
+   The alternative (turning Attachments into a stateful class) involves too much. Constant ontology retained——
+   Existing references to `MIN_FREE`, tests, and WechatImageFiles/PhoneTaskFiles continue to be used.
 
-2. **档位取值：单文件 200/512/1024/2048 MiB，工作区 4/8/16/32 GB。**
-   与时长档位一样「默认在第一档、向上翻倍」。32 GB 封顶：rootfs 与全部工作区共用
-   手机用户分区，再大容易把系统盘吃穿；单文件 2 GiB 封顶：再大应引导用户走
-   电脑连接/文件管理器，聊天附件通道不适合扛数 GB。
-   prefs 存 MB 数（`attachment_max_mb`）与 GB 数（`workspace_max_gb`），
+2. **Gear value: single file 200/512/1024/2048 MiB, work area 4/8/16/32 GB. **
+   Just like the duration gear, "the default is in the first gear, doubling upwards". 32 GB Cap: rootfs Shared with all workspaces
+   No matter how big the mobile phone user partition is, it is easy to eat through the system disk; single file 2 GiB is capped: no matter how big it is, users should be guided to
+   Computer connection/file manager, chat attachment channel is not suitable for carrying the number GB.
+   prefs stores MB numbers (`attachment_max_mb`) and GB numbers (`workspace_max_gb`),
    读取时 `takeIf { it in 档位 } ?: 默认`——与 `sandboxBudgetMinutes` 同一防御。
 
-3. **设置入口放「任务运行」页（DuringWorkScreen），紧挨沙箱时长档位。**
-   #774 用户视角是「沙箱限额」一组三件（时间/空间/单文件），时长已在
-   DuringWorkScreen；挪走反而拆散。UI 照抄 `SandboxBudgetDialog`（单选档位、
-   无「不限制」）。显示值复用 `SandboxCopy.size` 已有的容量格式化。
+3. **The setting entrance is placed on the "Task Run" page (DuringWorkScreen), next to the sandbox duration slot. **
+   #774 The user perspective is a set of three items (time/space/single file) in the "sandbox limit", and the duration is already
+   DuringWorkScreen; if removed, they will be dismantled. UI Copy `SandboxBudgetDialog` (single selection,
+   No "no limit"). Display value reuses `SandboxCopy.size` existing capacity format.
 
-4. **超限文案：`chat_attach_too_large` 加 `%2$s`（实际档位值），渲染点取
-   当前档位格式化。** 渲染点（ChatScreen 的 AttachmentFailureReason.TOO_LARGE
-   分支）已有 context，读一次 FeatureFlags 格式化即可；不在
-   `AttachmentFailure` 里带字节数（原因枚举被 ChatViewModel 映射，扩模型
-   牵动大）。档位读取是 SharedPreferences 一次 getInt，渲染频次低，无性能问题。
+4. **Over-limit copy: `chat_attach_too_large` plus `%2$s` (actual gear value), the rendering point is
+   Format the current gear. ** Rendering point (ChatScreen of AttachmentFailureReason.TOO_LARGE
+   Branch) already has context, just read FeatureFlags once and format it; no longer
+   `AttachmentFailure` contains the number of bytes (the reason is that the enumeration is mapped by ChatViewModel, expanding the model
+   Big impact). The gear read is SharedPreferences once getInt, the rendering frequency is low, and there is no performance problem.
 
-5. **接线点：两条入口，档位逐次现取。**
-   `MikaApp.importAttachments`（聊天附件）与 `TaskRun` 构造 `DeviceWorkspaceImports` 时注入
-   `limits: () -> AttachmentLimits` provider，`copy()` 每次导入现取传给 `Attachments.importOne`
-   （#800 把设备导入收拢进这个类，SAF `fromFolder` 与助手 `fromHelper` 共用 `copy`，一处接线两路生效）。
-   微信与电脑路径不接（见 Non-Goals）。改设置即刻生效（下一次导入就读新值）——存储限额没有
-   「进行中任务」的一致性问题，导入是逐文件瞬时的。
+5. **Connection point: two entrances, the stalls are taken one by one. **
+   `MaxApp.importAttachments` (chat attachment) and `TaskRun` are injected when constructing `DeviceWorkspaceImports`
+   `limits: () -> AttachmentLimits` provider, `copy()` Each import is passed to `Attachments.importOne`
+   (#800 Collaps device import into this class, SAF `fromFolder` and assistant `fromHelper` share `copy`, one connection takes effect in two ways).
+   WeChat is not connected to the computer path (see Non-Goals). Changes to settings take effect immediately (new values will be read next time you import) - there is no storage limit
+   Regarding the consistency issue of "Ongoing Tasks", the import is instantaneous on a file-by-file basis.
 
 ## Risks / Trade-offs
 
-- [档位调大后把用户分区塞满] → `MIN_FREE` 500 MiB 安全线在 copyOne 每 16 MiB
-  复查一次，不受档位影响，保持兜底。
-- [改 `chat_attach_too_large` 加占位符漏改某语言] → `tools/i18n` 的 parity
-  检查会红，CI 挡住。
-- [范围被误解为全入口生效] → 设置副标题写明「仅聊天附件与设备文件导入；微信/电脑保持固定限额」；
-  `DeviceWorkspaceImportsTest` 断言 provider 逐次现取（同实例调档即生效，防回退成构造快照）。
+- [The user partition is filled up after the gear is increased] → `MIN_FREE` 500 MiB The safety line is copyOne every 16 MiB
+  Check again, regardless of the gear position, and keep it safe.
+- [Change `chat_attach_too_large` Add placeholder to omit a certain language] → `tools/i18n` of parity
+  The check will be red, blocked by CI.
+- [Scope was misunderstood as being valid for all entrances] → Set the subtitle to state "Only chat attachments and device files are imported; WeChat/computer maintains a fixed limit";
+  `DeviceWorkspaceImportsTest` Asserts provider are fetched successively (it will take effect when the same instance is adjusted to prevent rollback to a structural snapshot).
 
 ## Migration Plan
 
-纯新增 prefs 键，默认值 = 现行为，无需迁移；回滚 = 删设置行（prefs 里残留键无人读）。
+Purely add the prefs key, default value = current behavior, no migration required; rollback = delete the setting line (the remaining keys in prefs are unreadable).
 
 ## Open Questions
 
-无——档位集合与入口位置沿用 #780 已被维护者接受的模式。
+None - stall collections and entry locations follow the pattern accepted by the maintainer in #780.

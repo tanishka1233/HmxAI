@@ -18,14 +18,14 @@ class StructuredCompactionTest {
     private var seq = 0
     private val head = listOf(
         Message(Role.User, listOf(Part.Text("帮我查上海的天气")), Author.User),
-        Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Memory, "记忆", "1. 喜欢摄氏度"))), Author.Mika),
+        Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Memory, "记忆", "1. 喜欢摄氏度"))), Author.MAX),
     )
 
     private fun round(name: String, args: String = "{}", result: String = """{"ok":true,"changed":true}""", said: String? = null): List<Message> {
         val id = "c${++seq}"
         return listOf(
-            Message(Role.Assistant, listOfNotNull(said?.let { Part.Text(it) }, Part.ToolCall(id, name, args)), Author.Mika),
-            Message(Role.Tool, listOf(Part.ToolResult(id, result, isError = false)), Author.Mika),
+            Message(Role.Assistant, listOfNotNull(said?.let { Part.Text(it) }, Part.ToolCall(id, name, args)), Author.MAX),
+            Message(Role.Tool, listOf(Part.ToolResult(id, result, isError = false)), Author.MAX),
         )
     }
 
@@ -61,7 +61,7 @@ class StructuredCompactionTest {
         val takeover = round("hand_to_user", """{"reason":"login"}""", """{"outcome":"complete","ok":true}""")
         val h = head + taps(3) + takeover + taps(2) + taps(12)
         val out = ContextCompressor(TOOLS,structured = true).compress(h, contextTokens = 100).messages
-        // 一份摘要在第一段的位置;接管往返原样保留在后面
+        // A summary goes in place of the first paragraph; the takeover round trip remains intact at the back
         assertEquals(1, summaries(out).size)
         assertTrue(out[2].plainText().startsWith(ContextCompressor.HEADER))
         assertEquals(takeover, out.subList(3, 5))
@@ -75,7 +75,7 @@ class StructuredCompactionTest {
             if (i % 5 == 0) round("phone_tap", """{"target":"坏$i"}""", """{"ok":false,"error":"ref_expired"}""") else round("phone_tap", """{"target":"好$i"}""")
         } + taps(12)
         val s = summaries(ContextCompressor(TOOLS,structured = true).compress(h, contextTokens = 100).messages).single().lines()
-        // 上下文很小,只留最近一次往返:折了 31 步,最近 15 步逐条,更早 16 步并成计数
+        // The context is very small, leaving only the most recent round trip: 31 steps, the last 15 steps step by step, and the earlier 16 steps are counted.
         assertTrue(s.toString(), "- 16 earlier steps: applied 13, ref_expired 3" in s)
         assertEquals(15, s.count { it.startsWith("- Step ") })
         assertTrue("- Step 17 phone_tap(好17) → applied" in s && s.none { it.startsWith("- Step 16") })
@@ -92,7 +92,7 @@ class StructuredCompactionTest {
         val context = windowFor(uncalibrated(h))
         val c = ContextCompressor(TOOLS)
         assertEquals(h, c.compress(h, context).messages)
-        // 服务商报的比粗估多一倍:同样的历史按校准后的估算已越过触发点,压缩一次
+        // The service provider quoted twice as much as the rough estimate: the same history has crossed the trigger point according to the calibrated estimate and was compressed once.
         c.calibrate(1000, 2000)
         assertTrue(c.compress(h, context).foldedSteps > 0)
     }
@@ -102,7 +102,7 @@ class StructuredCompactionTest {
         val context = windowFor(uncalibrated(all))
         val c = ContextCompressor(TOOLS)
         assertTrue(c.compress(all, context, fixedOverhead = 100).foldedSteps > 0)
-        // 回到触发点以下仍接着用压缩的结果;新的实例(新任务)从原样起
+        // Returning below the trigger point continues to use the compressed results; new instances (new tasks) start as is
         assertTrue(c.compress(all, context).foldedSteps > 0)
         assertEquals(0, ContextCompressor(TOOLS).compress(all, context).foldedSteps)
         c.forget()

@@ -20,7 +20,7 @@ import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.SheetTrailing
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.voice.SystemTtsDiscovery
 import com.hmx.assistant.voice.SystemTtsEngineInfo
 import com.hmx.assistant.voice.SystemTtsVoiceInfo
@@ -29,30 +29,30 @@ import com.hmx.assistant.voice.model.VoiceModelEnvironment
 import java.util.Locale
 
 /**
- * 换系统朗读用的引擎:先把引擎写进目录,写成了才把音色清回默认(音色名只在一个引擎里有效);
- * 写失败时引擎和音色都保持原样。重选当前引擎不动音色。
+ * Change the engine used for system reading: first write the engine into the directory, and then clear the timbre back to the default (the timbre name is only valid in one engine);
+ * The engine and sounds remain intact when writing fails. Re-select the current engine's sound.
  */
 internal fun chooseSystemTtsEngine(tts: TtsSelectionController, settings: VoiceSettings, engine: String): Boolean {
     val changed = try {
         tts.setSystemEngine(engine)
     } catch (e: Exception) {
-        // 目录读不出、写不进(VoiceCatalogStore.commit 的检查)或系统朗读没登记:什么都不改
+        // The directory cannot be read or written (check VoiceCatalogStore.commit) or the system reading is not registered: nothing is changed.
         return false
     }
     if (changed) settings.setVoice("")
     return changed
 }
 
-/** 引擎面板里每项的文字:同名的引擎后面带上包名,分得清是哪个。 */
+/** The text of each item in the engine panel: the engine with the same name is followed by the package name to distinguish which one it is. */
 internal fun engineLabels(engines: List<SystemTtsEngineInfo>): Map<String, String> {
     val duplicated = engines.groupBy { it.label }.filterValues { it.size > 1 }.keys
     return engines.associate { it.packageName to if (it.label in duplicated) "${it.label} (${it.packageName})" else it.label }
 }
 
 /**
- * 内置系统朗读的「引擎」「音色」两行。引擎列手机上登记的语音合成引擎,音色列所选引擎已装好的音色,
- * 都在后台查,查不到时只给「默认」。行和面板只认公开接口给的名字,不对任何厂商的引擎特殊处理。
- * 给了 [onAudition] 时音色面板每项带试听按钮;播放归调用方,面板关掉时调 [onVoicesClosed] 让它停下。
+ * There are two lines of "Engine" and "Tone" read by the built-in system. The engine column is the speech synthesis engine registered on the mobile phone, and the tone column is the installed tone of the selected engine.
+ * All are checked in the background, and only "default" is given when not found. Rows and panels only recognize the names given by the public interface, and do not treat any manufacturer's engine in any special way.
+ * When [onAudition] is given, each item in the tone panel has a listening button; playback calls the caller, and when the panel is turned off, adjust [onVoicesClosed] to stop it.
  */
 @Composable
 internal fun SystemTtsRows(
@@ -110,7 +110,7 @@ internal fun SystemTtsRows(
                 voice.displayName,
                 trailing = onAudition?.let { play ->
                     SheetTrailing(
-                        if (playing) MikaIcons.Stop else MikaIcons.Sound,
+                        if (playing) MaxIcons.Stop else MaxIcons.Sound,
                         if (playing) tr(R.string.chat_audio_stop) else tr(R.string.voice_audition, voice.displayName),
                     ) { play(voice) }
                 },

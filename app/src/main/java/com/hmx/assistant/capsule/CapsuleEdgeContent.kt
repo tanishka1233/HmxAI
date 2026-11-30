@@ -19,13 +19,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 
 /** A genuinely half-width window: the invisible half cannot block the app underneath. */
 @Composable
 fun CapsuleEdgeContent(side: DockSide, alpha: Float, onReveal: () -> Unit) {
-    val colors = MikaTheme.colors
+    val colors = MaxTheme.colors
     val reveal = stringResource(R.string.capsule_edge_reveal)
     Box(Modifier.width(20.dp).padding(vertical = 8.dp).height(40.dp)
         .testTag("capsule-edge").clipToBounds().alpha(alpha)
@@ -37,7 +37,7 @@ fun CapsuleEdgeContent(side: DockSide, alpha: Float, onReveal: () -> Unit) {
             drawCircle(colors.glass, radius = size.height / 2, center = center)
             drawCircle(colors.ink2, radius = size.height / 2 - 1.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
         }
-        Icon(MikaIcons.Chevron, null,
+        Icon(MaxIcons.Chevron, null,
             Modifier.size(12.dp).graphicsLayer { rotationZ = if (side == DockSide.Right) 180f else 0f }, tint = colors.ink)
     }
 }

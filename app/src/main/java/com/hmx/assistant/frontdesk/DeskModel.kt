@@ -15,8 +15,8 @@ import com.hmx.assistant.voice.model.VoiceModelEnvironment
 import com.hmx.assistant.voice.model.VoiceSelections
 
 /**
- * 前台(聊天和通话)用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
- * 选了轻模型但没配时退回主模型(并按开关带上主模型备援链)。主模型都没配或自定模型未配时返回 null。
+ * Thinking model for front-end (chat and call): built according to the custom/light/main model selected in "Call Mode" and its backup chain.
+ * If the light model is selected but not matched, return to the main model (and press the switch to bring up the main model backup chain). If the main model is not configured or the custom model is not configured, null is returned.
  */
 fun deskModel(
     context: Context,

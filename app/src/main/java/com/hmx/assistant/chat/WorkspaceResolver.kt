@@ -1,14 +1,14 @@
 package com.hmx.assistant.chat
 
 import android.content.Context
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.sandbox.WorkspaceKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 把对话编号解析成它此刻该用的沙箱工作区([WorkspaceKey]):
- * - 已绑定或草稿选定有效项目 -> [WorkspaceKey.Project]
- * - 未归属项目或项目已不存在 -> [WorkspaceKey.Conversation]
+ * Resolve the conversation number into the sandbox workspace it should be using at the moment ([WorkspaceKey]):
+ * - Bound or draft selected valid items -> [WorkspaceKey.Project]
+ * - The project is not owned or the project no longer exists -> [WorkspaceKey.Conversation]
  */
 class WorkspaceResolver(
     private val conversations: ConversationStore,
@@ -33,7 +33,7 @@ class WorkspaceResolver(
 
     companion object {
         fun resolveFor(context: Context, conversationId: String): WorkspaceKey =
-            (context.applicationContext as? MikaApp)?.workspaceResolver?.resolve(conversationId)
+            (context.applicationContext as? MaxApp)?.workspaceResolver?.resolve(conversationId)
                 ?: WorkspaceKey.Conversation(conversationId)
 
         fun resolver(context: Context): (String) -> WorkspaceKey = { id -> resolveFor(context, id) }

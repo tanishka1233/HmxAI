@@ -7,66 +7,66 @@ import androidx.compose.ui.graphics.compositeOver
 import com.hmx.assistant.settings.ThemeAccent
 
 /**
- * 界面用到的全部颜色。页面一律从 [MikaTheme.colors] 取,不写死色值。
- * 实色只用在强调(主按钮、选中、开关、用户消息)和状态(成功、需要你、出错);图标块一律中性。
+ * All colors used in the interface. Pages are always taken from [MaxTheme.colors], no dead color values ​​are written.
+ * Solid colors are only used for emphasis (main button, selection, switch, user message) and status (success, need you, error); icon blocks are always neutral.
  */
 @Immutable
-class MikaColors(
-    /** 页面背景。 */
+class MaxColors(
+    /** Page background. */
     val bg: Color,
-    /** 卡片、分组。 */
+    /** Cards, groups. */
     val surface: Color,
-    /** 浅填充:次按钮、分段控件底、代码块底。 */
+    /** Shallow fill: sub-button, segmented control bottom, code block bottom. */
     val fill: Color,
-    /** 文字三级:正文、次要、辅助。 */
+    /** Three levels of text: main text, secondary text, and auxiliary text. */
     val ink: Color,
     val ink2: Color,
     val ink3: Color,
-    /** 正文与辅助之间:比正文淡一点点的字(插话收成小字后用它)。 */
+    /** Between the main text and the auxiliary text: a word that is a little lighter than the main text (use it after inserting the small text). */
     val inkSoft: Color,
-    /** 分隔线。 */
+    /** Divider. */
     val hair: Color,
-    /** 卡片描边。 */
+    /** Card strokes. */
     val edge: Color,
     val accent: Color,
     val accentSoft: Color,
-    /** 强调色上的文字和图标。 */
+    /** Text and icons on accent colors. */
     val onAccent: Color,
     val ok: Color,
     val okSoft: Color,
-    /** 「需要你」:[warn] 用于文字,[warnSolid] 用于圆点、描边。 */
+    /** "Need you": [warn] is used for text, [warnSolid] is used for dots and strokes. */
     val warn: Color,
     val warnSolid: Color,
     val warnSoft: Color,
     val bad: Color,
     val badSoft: Color,
-    /** 图标块的底。 */
+    /** The bottom of the icon block. */
     val neutralSoft: Color,
-    /** Mika 回答的底:比页面背景深一点点的灰,和用户的蓝色气泡区分开。 */
+    /** MAX Bottom answer: A little darker gray than the page background, and distinguished from the user's blue bubble. */
     val answer: Color,
-    /** 灰色胶囊、关着的开关。 */
+    /** Gray capsule, closed switch. */
     val greySoft: Color,
-    /** 悬浮玻璃(输入栏、浮在内容上的按钮)的底和描边。 */
+    /** The bottom and stroke of floating glass (input fields, buttons floating on content). */
     val glass: Color,
     val glassEdge: Color,
-    /** 卡片阴影;深色下卡片只靠描边,为透明。 */
+    /** Card shadow; in dark colors, the card only relies on strokes and is transparent. */
     val cardShadow: Color,
-    /** 悬浮元素的阴影。 */
+    /** The shadow of the suspended element. */
     val floatShadow: Color,
-    /** 开关的圆钮。 */
+    /** Switch round button. */
     val thumb: Color,
     /**
-     * 图表里分类的颜色(例如每家服务商一种),按固定的先后取;超出的归到 [seriesOther]。
-     * 只给图形上色,文字一律用 ink 三级。
+     * The colors classified in the chart (for example, one for each service provider) are taken in a fixed order; any excess colors are classified into [seriesOther].
+     * Only color the graphics, and use ink level three for text.
      */
     val series: List<Color>,
     val seriesOther: Color,
-    /** 图表的网格线。 */
+    /** Chart grid lines. */
     val grid: Color,
     val isDark: Boolean,
 ) {
-    /** 换一种强调色,其余不变;淡底的透明度和原来一样(浅色 10%、深色 16%)。 */
-    fun withAccent(accent: Color, onAccent: Color) = MikaColors(
+    /** Change to an accent color and leave the rest unchanged; the transparency of the light base remains the same (10% for light and 16% for dark). */
+    fun withAccent(accent: Color, onAccent: Color) = MaxColors(
         bg = bg, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
         accent = accent, accentSoft = accent.copy(alpha = if (isDark) 0x29 / 255f else 0x1A / 255f), onAccent = onAccent,
         ok = ok, okSoft = okSoft, warn = warn, warnSolid = warnSolid, warnSoft = warnSoft, bad = bad, badSoft = badSoft,
@@ -76,12 +76,12 @@ class MikaColors(
     )
 
     /**
-     * 聊天页用的颜色:浅色下页面是纯白,Mika 的回答是浅灰实色气泡,用户气泡是实色淡强调色;
-     * 深色下回答是比页面亮一级的实色。实色不叠透明黑,避免发灰发脏。
+     * The colors used for the chat page: the page is pure white under light color, MAX's answers are light gray solid color bubbles, and user bubbles are solid color with light accent color;
+     * Under dark color, the answer is a solid color one level lighter than the page. The solid color does not overlap the transparent black to avoid graying and dirty.
      */
-    fun forChat(): MikaColors {
+    fun forChat(): MaxColors {
         val page = if (isDark) bg else surface
-        return MikaColors(
+        return MaxColors(
             bg = page, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
             accent = accent, accentSoft = accentSoft, onAccent = onAccent,
             ok = ok, okSoft = okSoft, warn = warn, warnSolid = warnSolid, warnSoft = warnSoft, bad = bad, badSoft = badSoft,
@@ -93,10 +93,10 @@ class MikaColors(
     }
 
     /**
-     * 简约列表页(设置、AI 电话)的配色:浅灰页面上放纯白分组,分组不描边不投影。
-     * 深色下页面纯黑,分组深灰。
+     * The color scheme of the simple list page (settings, AI phone): pure white groups are placed on the light gray page, and the groups have no strokes or shadows.
+     * Under dark color, the page is pure black, and the grouping is dark gray.
      */
-    fun forPlainList(): MikaColors = MikaColors(
+    fun forPlainList(): MaxColors = MaxColors(
         bg = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F4),
         surface = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF),
         fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair,
@@ -108,12 +108,12 @@ class MikaColors(
         grid = grid, isDark = isDark,
     )
 
-    /** 用户气泡的底:淡强调色压成实色。 */
+    /** The base of the user bubble: a light accent color pressed into a solid color. */
     val userBubble: Color
         get() = accent.copy(alpha = if (isDark) 0.24f else 0.09f).compositeOver(if (isDark) bg else surface)
 }
 
-val LightColors = MikaColors(
+val LightColors = MaxColors(
     bg = Color(0xFFF7F7F8),
     surface = Color(0xFFFFFFFF),
     fill = Color(0x0A000000),
@@ -147,7 +147,7 @@ val LightColors = MikaColors(
     isDark = false,
 )
 
-val DarkColors = MikaColors(
+val DarkColors = MaxColors(
     bg = Color(0xFF0E0E10),
     surface = Color(0xFF1A1A1D),
     fill = Color(0x0FFFFFFF),
@@ -181,8 +181,8 @@ val DarkColors = MikaColors(
     isDark = true,
 )
 
-/** 按深浅色和强调色取整套颜色。蓝色就是 [LightColors] / [DarkColors] 本身;别的颜色只换强调色那三项。 */
-fun palette(dark: Boolean, accent: ThemeAccent): MikaColors {
+/** Take a complete set of colors by shades and accents. Blue is [LightColors] / [DarkColors] itself; other colors only replace the three items of the accent color. */
+fun palette(dark: Boolean, accent: ThemeAccent): MaxColors {
     val base = if (dark) DarkColors else LightColors
     if (accent == ThemeAccent.Blue) return base
     val (color, on) = accentTone(accent, dark)
@@ -190,8 +190,8 @@ fun palette(dark: Boolean, accent: ThemeAccent): MikaColors {
 }
 
 /**
- * 强调色在浅色 / 深色下的取值,和它上面的文字、图标色。
- * 文字的对比度不低于默认蓝色,和页面背景的对比度不低于 3:1(见 `AccentPaletteTest`)。
+ * The value of the accent color in light/dark colors, and the color of the text and icons above it.
+ * The contrast of the text is no less than the default blue, and the contrast with the page background is no less than 3:1 (see `AccentPaletteTest`).
  */
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     ThemeAccent.Blue -> (if (dark) DarkColors else LightColors).let { it.accent to it.onAccent }
@@ -199,9 +199,9 @@ fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (a
     ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
     ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
     ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
-    // 深色下的石墨是浅灰,上面配深色字
+    // The graphite under the dark color is light gray, with dark words on it
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }
 
-/** 没有包在 [MikaTheme] 里时(比如界面测试)按浅色。 */
-val LocalMikaColors = staticCompositionLocalOf { LightColors }
+/** When there is no package in [MaxTheme] (such as interface testing), press the light color. */
+val LocalMaxColors = staticCompositionLocalOf { LightColors }

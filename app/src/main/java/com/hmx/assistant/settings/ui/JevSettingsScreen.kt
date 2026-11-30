@@ -33,12 +33,12 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.SelectChip
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -179,8 +179,8 @@ fun JevSettingsContent(
     var showKey by remember { mutableStateOf(false) }
     PageScaffold(stringResource(R.string.jev_title), onBack, Modifier.imePadding()) {
         GroupCard {
-            ListRow(MikaIcons.Route, stringResource(R.string.jev_enabled), first = true) {
-                MikaSwitch(config.enabled, { onConfig(config.copy(enabled = it)) }, Modifier.testTag("jev-enabled"), enabled = !busy)
+            ListRow(MaxIcons.Route, stringResource(R.string.jev_enabled), first = true) {
+                MaxSwitch(config.enabled, { onConfig(config.copy(enabled = it)) }, Modifier.testTag("jev-enabled"), enabled = !busy)
             }
         }
         FooterNote(stringResource(R.string.jev_privacy), Modifier.testTag("jev-privacy"))
@@ -213,17 +213,17 @@ fun JevSettingsContent(
             FooterNote(
                 stringResource(if (aiPlatformUnsupported) R.string.jev_aiplatform_unsupported else R.string.jev_invalid),
                 Modifier.testTag("jev-invalid"),
-                color = MikaTheme.colors.warn,
+                color = MaxTheme.colors.warn,
             )
         }
         FooterNote(stringResource(R.string.jev_apply_note))
-        MikaButton(stringResource(R.string.save), onSave, Modifier.fillMaxWidth().testTag("jev-save"), enabled = canSave && !busy)
+        MaxButton(stringResource(R.string.save), onSave, Modifier.fillMaxWidth().testTag("jev-save"), enabled = canSave && !busy)
         Spacer(Modifier.height(10.dp))
-        MikaButton(stringResource(R.string.jev_test), onTest,
+        MaxButton(stringResource(R.string.jev_test), onTest,
             Modifier.fillMaxWidth().testTag("jev-test"), kind = ButtonKind.Secondary, enabled = canTest && !busy)
         Spacer(Modifier.height(10.dp))
         FooterNote(stringResource(R.string.jev_test_note))
         notice?.let { FooterNote(stringResource(it), Modifier.testTag("jev-result"),
-            color = if (it == R.string.jev_test_failed || it == R.string.jev_save_failed) MikaTheme.colors.warn else MikaTheme.colors.ok) }
+            color = if (it == R.string.jev_test_failed || it == R.string.jev_save_failed) MaxTheme.colors.warn else MaxTheme.colors.ok) }
     }
 }

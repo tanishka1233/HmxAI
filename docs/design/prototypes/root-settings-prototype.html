@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mika · Root 设置原型</title>
+<title>MAX · Root 设置原型</title>
 <style>
   * { box-sizing: border-box; }
   :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -64,7 +64,7 @@
   <section id="rootPage" class="hidden">
     <div class="nav"><button class="back" id="back">‹</button><h1>Root</h1></div>
     <div class="content">
-      <div class="card root-status"><span class="dot"></span><div class="copy"><div class="title">Root 可用</div><div class="sub">已授权 Mika 使用超级管理员权限</div></div></div>
+      <div class="card root-status"><span class="dot"></span><div class="copy"><div class="title">Root 可用</div><div class="sub">已授权 MAX 使用超级管理员权限</div></div></div>
       <div class="label">手机操作</div>
       <div class="card">
         <div class="row"><div class="icon">▣</div><div class="copy"><div class="title">自动启动手机助手</div><div class="sub">无需配对或电脑，重启后自动恢复</div></div><span class="badge">自动</span></div>
@@ -79,7 +79,7 @@
   </section>
   <div class="scrim hidden" id="warning">
     <div class="dialog">
-      <h2>允许 Mika 执行 Root 命令？</h2>
+      <h2>允许 MAX 执行 Root 命令？</h2>
       <p>Root 命令可以读取或修改其他应用和系统数据。错误命令可能导致数据丢失、应用异常，甚至系统无法启动。只在你理解风险并信任任务内容时开启。</p>
       <div class="actions"><button id="cancel">取消</button><button class="allow" id="allow">我理解风险，允许</button></div>
     </div>
@@ -97,14 +97,14 @@
   commandSwitch.onclick = () => {
     if (commandSwitch.classList.contains('on')) {
       commandSwitch.classList.remove('on');
-      commandState.textContent = '已关闭 · Agent 不能执行 Root 命令';
+      commandState.textContent = 'Close · Agent cannot execute Root command';
     } else warning.classList.remove('hidden');
   };
   document.getElementById('cancel').onclick = () => warning.classList.add('hidden');
   document.getElementById('allow').onclick = () => {
     warning.classList.add('hidden');
     commandSwitch.classList.add('on');
-    commandState.textContent = '已开启 · 高权限命令仍会按规则确认';
+    commandState.textContent = 'Enabled · High-privilege commands will still be confirmed according to rules';
   };
 </script>
 </body>

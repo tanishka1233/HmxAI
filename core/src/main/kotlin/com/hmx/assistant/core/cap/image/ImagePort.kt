@@ -7,31 +7,31 @@ import com.hmx.assistant.core.model.ImageRequest
 import com.hmx.assistant.core.model.ImageResponse
 
 /**
- * 图片能力的 App 侧实现:调图片模型、把产物写进工作区、把工作区里的图存进相册。
- * 工作区路径的规范化、符号链接检查、文件句柄核实都由 App 侧做;核心只认 `/workspace/...` 这种路径。
+ * The App side implementation of image capabilities: adjust image models, write products into the workspace, and save images in the workspace into the album.
+ * Normalization of workspace paths, symbolic link checking, and file handle verification are all done by the App side; the core only recognizes `/workspace/...` such paths.
  */
 interface ImagePort {
-    /** 当前选的图片模型名，只用于记录。 */
+    /** The name of the currently selected image model is only used for recording. */
     val modelName: String
 
-    /** 当前模型能做什么；工具在发请求前按它拒绝不支持的调用。 */
+    /** What the current model does; the tool rejects unsupported calls before making the request. */
     val capabilities: ImageCapabilities
 
-    /** 发一次生成/改图请求；失败抛 [com.hmx.assistant.core.model.ModelError] 或 [com.hmx.assistant.core.model.ImageError]。 */
+    /** Send a request to generate/modify the image; throw [com.hmx.assistant.core.model.ModelError] or [com.hmx.assistant.core.model.ImageError] on failure. */
     suspend fun generate(request: ImageRequest): ImageResponse
 
-    /** 读工作区里的一张参考图；路径越界、不是图片、太大时抛 [com.hmx.assistant.core.model.ImageError]。 */
+    /** Read a reference picture in the workspace; throw [com.hmx.assistant.core.model.ImageError] when the path crosses the boundary, is not a picture, or is too large. */
     suspend fun readReference(path: String): ImageReference
 
-    /** 把一张图写进工作区 `/workspace/out/images/`，返回最终路径和字节数；写入经工作区 gate，不覆盖、不跟随链接。 */
+    /** Write a picture into the workspace `/workspace/out/images/` and return the final path and number of bytes; write it through the workspace gate without overwriting or following links. */
     suspend fun store(image: GeneratedImage, nameHint: String?, prompt: String): StoredImage
 
-    /** 把工作区里的一张图存进相册 `Pictures/Mika`，返回相册路径和 content URI。 */
+    /** Save a picture in the workspace to the album `Pictures/MAX`, return the album path and content URI. */
     suspend fun saveToGallery(path: String, name: String?): SavedImage
 }
 
-/** 已经写进工作区的一张图。 */
+/** A picture has been written into the workspace. */
 class StoredImage(val path: String, val bytes: Int, val width: Int, val height: Int)
 
-/** 已经存进相册的一张图。 */
+/** A picture that has been saved to the album. */
 class SavedImage(val savedAs: String, val uri: String, val bytes: Long)

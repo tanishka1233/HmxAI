@@ -18,7 +18,7 @@ class FolderFilesTest {
         var expected: String? = null
         var writes = 0
         override fun list(path: String?) = FolderPage(listOf(
-            FolderEntry("/folders/test", "Mika", true, true, displayLocation = "/storage/emulated/0/Download/Mika"),
+            FolderEntry("/folders/test", "Mika", true, true, displayLocation = "/storage/emulated/0/Download/MAX"),
             FolderEntry("/folders/other", "Mika", true, false),
         ))
         override fun read(path: String) = bytes
@@ -36,7 +36,7 @@ class FolderFilesTest {
         val result = dispatcher().execute(call("list_folder_files", buildJsonObject {}), ActionPass()).content
         val (local, other) = result.getValue("entries").jsonArray.map { it.jsonObject }
         assertEquals(local["name"], other["name"])
-        assertEquals(JsonPrimitive("/storage/emulated/0/Download/Mika"), local["displayLocation"])
+        assertEquals(JsonPrimitive("/storage/emulated/0/Download/MAX"), local["displayLocation"])
         assertEquals(JsonPrimitive("/folders/test"), local["path"])
         assertNull(other["displayLocation"])
         assertEquals(JsonPrimitive("/folders/other"), other["path"])

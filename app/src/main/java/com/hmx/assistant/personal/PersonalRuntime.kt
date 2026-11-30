@@ -2,7 +2,7 @@ package com.hmx.assistant.personal
 
 import android.graphics.Bitmap
 import android.util.AtomicFile
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.capsule.previewFrames
 import com.hmx.assistant.capsule.sameFrame
 import com.hmx.assistant.core.agent.TaskState
@@ -64,7 +64,7 @@ class FilePersonalStore(file: File) : PersonalStore {
 internal data class PersonalPhonePreview(val conversationId: String, val frame: Bitmap)
 
 /** Process-owned chat coordinator; execution/approvals/recovery remain with TaskService. */
-class PersonalRuntime(private val app: MikaApp) {
+class PersonalRuntime(private val app: MaxApp) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val store = FilePersonalStore(File(app.filesDir, "personal/main-v1.json"))
     private val replays by lazy { PersonalReplayStore(File(app.filesDir, "personal/replays")) }
@@ -204,9 +204,9 @@ class PersonalRuntime(private val app: MikaApp) {
 }
 
 /**
- * 给个人助理看的长期记忆:置顶在前、新的在前,最多 [PERSONAL_MEMORY_ITEMS] 条、[max] 个字。
- * 按整条装:下一条装不下就到此为止,不从中间截断。Mika 自己归纳出来的那几条不是用户说的,标记放在这一条的最前面——
- * 放在后面的话,正好被截到的那一条会只剩内容、丢了这唯一的来源说明。
+ * Long-term memory for personal assistant: top first, new first, up to [PERSONAL_MEMORY_ITEMS] items, [max] words.
+ * Pack as a whole: If the next strip cannot fit, stop here and do not cut it off in the middle. MAX The ones I summarized are not from the users. The mark is placed at the front of this one——
+ * If it is placed at the back, the one that happens to be intercepted will only have the content and lose the only source description.
  */
 internal fun personalMemoryText(items: List<MemoryItem>, max: Int = PERSONAL_MEMORY_CHARS): String {
     val out = StringBuilder()

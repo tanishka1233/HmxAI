@@ -181,8 +181,8 @@
 <script>
 const SC = {
   chat: {
-    name: "办事时接着聊",
-    note: "<b>派活以后可以接着聊。</b>前台先回一句，任务卡开始跑。你问汇率，前台不自己查，派给后台出一张小卡，查到后说一句；你问「订餐到哪了」，前台看任务板直接答。你说「改成三个人」，前台判断这是补给正在办的那件。",
+    name: "Let's chat while we work",
+    note: "<b>You can continue chatting after dispatching the work. </b> The front desk will reply first, and the task card will start running. If you ask about the exchange rate, the front desk will not check it by itself, but will send a small card to the back office. After checking, you will say something; if you ask "Where is the order?", the front desk will answer directly by looking at the task board. You said "change it to three people", and the front desk judged that this was the item that was being processed by the supply company. ",
     steps: [
       { me: "帮我订明天中午 12 点附近评分高的日料，两个人" },
       { think: true },
@@ -198,8 +198,8 @@ const SC = {
     ],
   },
   far: {
-    name: "卡片被聊没了",
-    note: "<b>卡片原地更新，聊远了就滚出屏幕。</b>这时靠两样东西：输入框上方的「在办」条一直显示实时状态；后台有关键变化时，前台在底部说一句，气泡下面带标签，点了跳回卡片（试着点一下标签或「在办」条）。",
+    name: "The card has been lost",
+    note: "<b>The card is updated in place and scrolls out of the screen when the chat is far away. </b> At this time, we rely on two things: the "Working in progress" bar above the input box always displays the real-time status; when there are key changes in the background, the front desk will say something at the bottom, with a label under the bubble, and click to jump back to the card (try clicking on the label or the "Working in progress" bar). ",
     steps: [
       { pre: [{ me: "帮我订明天中午 12 点的日料，三个人" }, { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["打开订餐 App", "搜索附近日料", "比较几家店的空位"] } },
         { me: "下周去杭州出差，有什么推荐的吃的？" },
@@ -215,8 +215,8 @@ const SC = {
     ],
   },
   confirm: {
-    name: "要你确认 / 办完",
-    note: "<b>确认、付款这类步骤走卡片上的按钮</b>，前台不替你同意，只提醒一句、带标签指过去。办完后前台说一次结论，卡片收起来只显示结果，详情点开看。",
+    name: "You need to confirm/finish",
+    note: "<b>For steps such as confirmation and payment, please use the button </b> on the card. The front desk will not agree for you. It will only remind you and point you there with a label. After the process is completed, the front desk will tell you the conclusion. The card will be put away and only the results will be displayed. Click to view the details. ",
     steps: [
       { pre: [{ desk: "好，订鮨一。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["你选了鮨一", "提交预订"] } }] },
       { desk: "要付 100 元订金，需要你在卡片上点确认。", ref: "a", update: { id: "a", s: "ask", line: "等你确认付订金 ¥100", confirm: true } },
@@ -225,8 +225,8 @@ const SC = {
     ],
   },
   multi: {
-    name: "同时办两件 / 失败",
-    note: "<b>一个对话可以同时挂几件事。</b>「在办」条显示件数，点开是列表。手机同时只能跑一件时，第二件排队，前台说排第几。办失败了前台说原因和下一步，卡片标红。",
+    name: "Do two items at the same time / failed",
+    note: "<b>A conversation can involve several things at the same time. </b>The "In Progress" bar displays the number of cases. Click to open the list. When the mobile phone can only run one item at a time, and the second item is queued, the front desk will tell you which item is in line. If the application fails, the front desk will tell you the reason and the next step, and the card will be marked red. ",
     steps: [
       { pre: [{ me: "帮我订明天中午 12 点的日料，三个人" }, { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["打开订餐 App", "比较几家店的空位"] } }] },
       { me: "再帮我给王姐发消息，说明天的会改到下午三点" },
@@ -238,9 +238,9 @@ const SC = {
     ],
   },
   call: {
-    name: "语音通话里",
+    name: "Voice call in progress",
     call: true,
-    note: "<b>语音通话是同一个前台</b>，只是说出来。你开口只打断它这句话，不取消后台任务。问天气也是派给后台查。卡片显示在通话的对话流里；挂断以后任务继续，结果写回这条会话并发通知。",
+    note: "<b>The voice call is the same as the front desk </b>, just speak it. When you open your mouth, you only interrupt it and do not cancel the background task. When asking about the weather, we also send someone to the backstage to check. The card is displayed in the conversation flow of the call; the task continues after hanging up, and the result is written back to the conversation and notified. ",
     steps: [
       { me: "帮我订明天中午的日料，三个人" },
       { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["比较几家店的空位"] } },
@@ -295,26 +295,26 @@ function render() {
   const list = Object.values(cards);
   const active = list.filter(c => c.s !== "ok" && c.s !== "bad");
   const ask = active.filter(c => c.s === "ask").length;
-  const sheetHtml = sheet ? `<div class="sheet"><div class="cap">这个对话里的事 · 点一件看详细进展</div>${list.map(c => {
+  const sheetHtml = sheet ? `<div class="sheet"><div class="cap">Things in this conversation · Click one to see the detailed progress </div>${list.map(c => {
       const steps = (c.s === "ok" || c.s === "bad") ? [c.result || ""] : [...(c.recent || []), ...(c.line ? [c.line] : [])].slice(-3);
       return `<div class="row" data-jump="${c.id}"><div class="hd"><span class="dot ${STATE[c.s][2]}" style="width:8px;height:8px;border-radius:4px"></span><span class="t">${c.t}</span><span class="l">${STATE[c.s][0]}</span></div><ul>${steps.map(x => `<li>${x}</li>`).join("")}</ul><span class="go">查看详细进展 ›</span></div>`;
     }).join("")}</div>` : "";
   const head = active.find(c => c.s === "ask") || active[0];
   const headLine = head ? (head.line || (head.recent || []).slice(-1)[0] || STATE[head.s][0]) : "";
-  const tray = active.length ? `<div class="tray">${sheetHtml}<span class="strip" id="trayChip">${ask ? '<span class="w">●</span>' : '<span class="spin"></span>'}<span class="s">${active.length > 1 ? `${active.length} 件在办 · ` : ""}${short(head.t)}：${headLine}</span>${sheet ? "⌄" : "⌃"}</span></div>` : "";
+  const tray = active.length ? `<div class="tray">${sheetHtml}<span class="strip" id="trayChip">${ask ? '<span class="w">●</span>' : '<span class="spin"></span>'}<span class="s">${active.length > 1 ? `$[[2]]] is in progress · ` : ""}${short(head.t)}：${headLine}</span>${sheet ? "⌄" : "⌃"}</span></div>` : "";
   const s = document.getElementById("screen");
   if (sc.call) {
     s.className = "screen call";
-    s.innerHTML = `<div class="status"><span>9:41</span><span>通话中 01:12</span></div>
+    s.innerHTML = `<div class="status"><span>9:41</span><span>Call 01:12</span></div>
       <div class="ball"><div></div></div><div class="hint">${step && feed[feed.length - 1]?.k === "me" ? "在想…" : "在听…"}</div>
       <div class="feed" id="f">${rows}</div>${tray}
       <div class="callbar"><span>🔇</span><span>⌨️</span><span class="end">📞</span></div>`;
   } else {
     s.className = "screen";
     s.innerHTML = `<div class="status"><span>9:41</span><span>●●● 5G</span></div>
-      <div class="bar"><span class="ico">☰</span><span>Mika</span><span class="sp"></span><span class="ico">🎧</span></div>
+      <div class="bar"><span class="ico">☰</span><span>MAX</span><span class="sp"></span><span class="ico">🎧</span></div>
       <div class="feed" id="f">${rows || '<div class="desk" style="color:var(--ink3)">有什么要我做的？</div>'}</div>${tray}
-      <div class="composer${active.length ? " joined" : ""}"><span class="round">＋</span><span class="in">和 Mika 说点什么</span><span class="round">🎤</span><span class="round go">↑</span></div>`;
+      <div class="composer${active.length ? " joined" : ""}"><span class="round">＋</span><span class="in">和 MAX 说点什么</span><span class="round">🎤</span><span class="round go">↑</span></div>`;
   }
   const f = document.getElementById("f"); f.scrollTop = f.scrollHeight;
   document.getElementById("note").innerHTML = sc.note;

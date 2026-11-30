@@ -24,17 +24,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.hmx.assistant.R
 import com.hmx.assistant.ui.MarkdownText
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 
 /**
- * App 内统一弹窗：保留调用方的内容、动作和测试标识，只统一容器、正文层级与操作区。
- * 操作仍由调用方提供；这里只给它们一致的浅色底、圆角和排布，不把确认逻辑收进组件。
+ * Unify pop-ups within App: retain the caller's content, actions, and test identifiers, and only unify the container, text level, and operation area.
+ * The operations are still provided by the caller; here they are only given a consistent light color background, rounded corners, and layout, and the confirmation logic is not included in the component.
  */
 @Composable
-fun MikaDialog(
+fun MaxDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null,
@@ -44,7 +44,7 @@ fun MikaDialog(
     actions: (@Composable () -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     AlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -52,7 +52,7 @@ fun MikaDialog(
             {
                 CompositionLocalProvider(
                     LocalContentColor provides c.ink,
-                    LocalTextStyle provides MikaType.Title,
+                    LocalTextStyle provides MaxType.Title,
                 ) { content() }
             }
         },
@@ -60,7 +60,7 @@ fun MikaDialog(
             {
                 CompositionLocalProvider(
                     LocalContentColor provides c.ink2,
-                    LocalTextStyle provides MikaType.Body,
+                    LocalTextStyle provides MaxType.Body,
                 ) { content() }
             }
         },
@@ -68,7 +68,7 @@ fun MikaDialog(
             if (actions != null) {
                 actions()
             } else {
-                // 操作区不用强调色:两个按钮同一浅灰底,确认用正文色加粗,取消用次要色;调用方自己给的颜色(如删除的红)照旧
+                // There is no need for accent colors in the operation area: the two buttons have the same light gray background, the text color is bold for confirmation, and the secondary color is used for cancel; the color given by the caller (such as red for deletion) remains the same.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (dismissButton != null) {
                         DialogAction(Modifier.weight(1f), c.fill, c.ink2, androidx.compose.ui.text.font.FontWeight.Normal) { dismissButton() }
@@ -77,7 +77,7 @@ fun MikaDialog(
                 }
             }
         },
-        shape = MikaShapes.Sheet,
+        shape = MaxShapes.Sheet,
         containerColor = c.surface,
         titleContentColor = c.ink,
         textContentColor = c.ink2,
@@ -91,33 +91,33 @@ private fun DialogAction(
     modifier: Modifier, background: Color, ink: Color,
     weight: androidx.compose.ui.text.font.FontWeight, content: @Composable () -> Unit,
 ) {
-    val shape = MikaShapes.Button
+    val shape = MaxShapes.Button
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    // 整块都是按钮:把块的大小当最小尺寸交给里面的按钮,让它撑满,点块上任何地方都算
+    // The whole block is a button: use the size of the block as the minimum size and give it to the buttons inside, let it fill up, and click anywhere on the block.
     Box(
         modifier.heightIn(min = 44.dp).background(background, shape).clip(shape),
         contentAlignment = Alignment.Center,
         propagateMinConstraints = true,
     ) {
-        // TextButton 取 primary 做文字色;这里换成中性色
+        // TextButton Take primary as the text color; change it to a neutral color here
         androidx.compose.material3.MaterialTheme(colorScheme = scheme.copy(primary = ink)) {
-            CompositionLocalProvider(LocalTextStyle provides MikaType.Body.copy(fontWeight = weight)) { content() }
+            CompositionLocalProvider(LocalTextStyle provides MaxType.Body.copy(fontWeight = weight)) { content() }
         }
     }
 }
 
-/** 通知型弹窗的正文和回答使用同一套 Markdown 排版，不把原始标记直接交给用户。 */
+/** The text of the notification pop-up window and the answer use the same set of Markdown typesetting, and the original markup is not given directly to the user. */
 @Composable
-fun MikaNoticeDialog(
+fun MaxNoticeDialog(
     message: String,
     onDismiss: () -> Unit,
     title: String? = null,
     confirmText: String = stringResource(R.string.ok_got_it),
 ) {
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = title?.let { { Text(it) } },
-        text = { MarkdownText(message, MikaType.Body.copy(color = MikaTheme.colors.ink2)) },
+        text = { MarkdownText(message, MaxType.Body.copy(color = MaxTheme.colors.ink2)) },
         confirmButton = { TextButton(onDismiss) { Text(confirmText) } },
     )
 }

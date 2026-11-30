@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 设置搜索的匹配、排序与高亮:只看已经换成当前语言的标题、所在位置和同义词,与界面无关。 */
+/** Set the matching, sorting and highlighting of the search: only the title, location and synonyms that have been changed to the current language will be viewed, regardless of the interface. */
 class SettingsSearchTest {
     private fun item(id: String, title: String, path: String = "", aliases: List<String> = emptyList()) =
         SettingsSearchItem(SettingsSearchEntry(id, SettingsDestination.Models, 0), title, path, aliases)
@@ -39,7 +39,7 @@ class SettingsSearchTest {
         assertEquals(listOf("plans"), ids("SCHEDULED"))
     }
 
-    /** 标题开头 > 标题里某个词开头 > 标题中间 > 只在所在位置里;同分时标题短的在前,再按登记顺序。 */
+    /** Beginning of the title > Beginning of a word in the title > Middle of the title > Only in the current position; at the same time, the shorter title comes first, and then follow the registration order. */
     @Test
     fun titleMatchesRankAbovePathMatches() {
         assertEquals(listOf("files", "sandbox"), ids("files"))
@@ -54,7 +54,7 @@ class SettingsSearchTest {
         assertEquals(listOf("lang"), ids("Ngôn", vi))
         assertEquals(listOf("d"), ids("duong", listOf(item("d", "Đường dẫn"))))
         assertEquals(listOf("dev"), ids("ileri", listOf(item("dev", "İleri düzey"))))
-        // 韩文不拆成字母:「설」不该匹配「선」
+        // Korean is not broken into letters: "설" should not match "선"
         assertEquals(listOf("a"), ids("설", listOf(item("a", "설정"), item("b", "선택"))))
     }
 

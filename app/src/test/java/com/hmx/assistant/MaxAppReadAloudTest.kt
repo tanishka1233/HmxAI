@@ -8,9 +8,9 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.fail
 import org.junit.Test
 
-class MikaAppReadAloudTest {
+class MaxAppReadAloudTest {
     @Test fun applicationEntryPropagatesSynthesisFailureAndAllowsRetry() = runTest {
-        val app = MikaApp()
+        val app = MaxApp()
         val failure = IOException("voice service offline")
         var attempts = 0
         val synthesize: suspend (String) -> Unit = {
@@ -28,7 +28,7 @@ class MikaAppReadAloudTest {
     }
 
     @Test fun applicationEntryPreservesCancellation() = runTest {
-        val app = MikaApp()
+        val app = MaxApp()
         val cancellation = CancellationException("stopped")
         try {
             app.speak("answer") { throw cancellation }

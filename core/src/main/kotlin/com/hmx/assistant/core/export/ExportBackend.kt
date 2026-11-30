@@ -13,7 +13,7 @@ data class ExportProgress(
     val bytesWritten: Long = 0,
 )
 
-/** 后端往暂存目录里写条目;路径由 [ExportNames.entryPath] 校验。 */
+/** The backend writes entries to the staging directory; the path is verified by [ExportNames.entryPath]. */
 interface ExportSink {
     fun open(path: String): OutputStream
 }
@@ -39,7 +39,7 @@ interface ExportBackend {
     )
 }
 
-/** 用户按格式选,运行时按后端跑;同一 formatId 可以有多个引擎。 */
+/** The user selects by format and runs by backend during runtime; the same formatId can have multiple engines. */
 class ExportRegistry(
     private val formats: List<ExportFormat>,
     private val backends: List<ExportBackend>,

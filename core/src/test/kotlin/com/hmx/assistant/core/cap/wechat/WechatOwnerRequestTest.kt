@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 显式「发我微信」意图闸门:中英两套模式都命中,否定句排除,长句不按字数窗口截断。 */
+/** Explicit "Send me WeChat" intent gate: both Chinese and English modes are hit, negative sentences are excluded, and long sentences are not truncated according to the word count window. */
 class WechatOwnerRequestTest {
     @Test fun chineseExplicitSendMatches() {
         assertTrue(explicitWechatOwnerRequest("把今天的新闻摘要发到我的微信"))

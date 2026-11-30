@@ -92,7 +92,7 @@ class VoiceCallTranscriptTest {
         assertEquals("conv-9", id1)
         assertEquals("带猫去打疫苗", t1.userText)
         assertEquals("好的，记下了", t1.outcome)
-        // 通话里是前台在回话:写成前台的一轮,只派了单没回话的那轮也不会画成空的「完成」
+        // During the call, the front desk is replying: if the round is written as the front desk, the round where only orders are sent but no reply will be marked as "Complete".
         assertEquals(com.hmx.assistant.core.agent.DeskTurn.STATUS, t1.status)
         assertEquals(1_000L, t1.atMs)
         val (id2, t2) = h.appended[1]

@@ -43,10 +43,10 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.i18n.uiLocale
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onPicked: (LocalDate) -> Unit) {
-    // DatePicker 以 UTC 零点表示一天
+    // DatePicker represents a day as UTC zero
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
     )
@@ -79,8 +79,8 @@ internal fun PlanDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onP
 }
 
 /**
- * 钟点选择:滚轮。小时制跟系统设置([use24Hour] 由调用方按 `DateFormat.is24HourFormat` 传入),这里不另给开关;
- * 12 小时制的上午/下午用界面语言的写法,放在小时前还是后也跟语言。数字顺序固定从左到右(钟点在 RTL 语言里也这么写)。
+ * Hour selection: scroll wheel. Hour clock and system settings ([use24Hour] are passed in by the caller by pressing `DateFormat.is24HourFormat`. No additional switches are provided here;
+ * The 12-hour clock AM/PM is written in the interface language. Whether it is placed before or after the hour is also followed by the language. The order of numbers is fixed from left to right (the clock is also written this way in the RTL language).
  */
 @Composable
 internal fun PlanTimePickerDialog(
@@ -99,7 +99,7 @@ internal fun PlanTimePickerDialog(
     val periodFirst = remember(locale) { PlanTimeFormat.dayPeriodFirst(locale) }
     val periods = remember(locale) { PlanTimeFormat.amPm(locale) }
 
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -146,10 +146,10 @@ internal fun PlanTimePickerDialog(
 
 @Composable
 private fun Colon() {
-    Text(":", style = MikaType.Title, color = MikaTheme.colors.ink3, modifier = Modifier.padding(horizontal = 6.dp))
+    Text(":", style = MaxType.Title, color = MaxTheme.colors.ink3, modifier = Modifier.padding(horizontal = 6.dp))
 }
 
-/** 每格 48dp:既是滚轮的行高,也是点按一格的最小触控尺寸。 */
+/** 48dp per grid: This is both the row height of the scroll wheel and the minimum touch size for clicking a grid. */
 private val WheelItem = 48.dp
 
 @Composable
@@ -166,7 +166,7 @@ private fun LabelWheel(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val itemPx = with(LocalDensity.current) { WheelItem.roundToPx() }
     val last = (labels.size - 1).coerceAtLeast(0)
     val scroll = rememberScrollState(initial.coerceIn(0, last) * itemPx)
@@ -174,7 +174,7 @@ private fun LabelWheel(
     val selected by remember(labels.size, itemPx) {
         derivedStateOf { (scroll.value.toFloat() / itemPx).roundToInt().coerceIn(0, last) }
     }
-    // 松手后吸附到最近的一格
+    // After letting go, it will snap to the nearest grid.
     LaunchedEffect(scroll, itemPx, labels.size) {
         snapshotFlow { scroll.isScrollInProgress }.collect { scrolling ->
             if (!scrolling) {
@@ -185,7 +185,7 @@ private fun LabelWheel(
     }
     LaunchedEffect(selected) { onValueChange(selected) }
     Box(modifier.height(WheelItem * 5f), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(WheelItem).background(c.fill, MikaShapes.Tile))
+        Box(Modifier.fillMaxWidth().height(WheelItem).background(c.fill, MaxShapes.Tile))
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).testTag(tag),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -194,14 +194,14 @@ private fun LabelWheel(
             labels.forEachIndexed { index, text ->
                 Box(
                     Modifier.fillMaxWidth().height(WheelItem)
-                        .clip(MikaShapes.Tile)
+                        .clip(MaxShapes.Tile)
                         .clickable { scope.launch { scroll.animateScrollTo(index * itemPx) } }
                         .testTag("$tag-$index"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text,
-                        style = MikaType.Title.copy(fontFeatureSettings = "tnum"),
+                        style = MaxType.Title.copy(fontFeatureSettings = "tnum"),
                         fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (index == selected) c.ink else c.ink3,
                         maxLines = 1,

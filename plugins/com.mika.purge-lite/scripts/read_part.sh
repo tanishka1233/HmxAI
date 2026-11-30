@@ -1,5 +1,5 @@
 #!/bin/sh
-# 只看前 N 行,别把整份文件灌进上下文。
+# Just look at the first N lines, don't put the entire document into context.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

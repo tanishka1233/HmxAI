@@ -10,34 +10,34 @@ import com.hmx.assistant.core.tool.ToolContext
 
 internal const val ROOT = "root"
 
-/** 以 root 跑命令的端口:已 root 的手机上、用户打开了「允许 Mika 执行 root 命令」时由 App 给出,否则不给(工具也就不登记)。 */
+/** The port for running commands with root: On a mobile phone that has been root, when the user turns on "Allow MAX to execute root commands", it is given by App, otherwise it will not be given (the tool will not be registered). */
 interface RootPort {
-    /** 以 root 跑 [command],最多 [timeoutMs]。会阻塞,实现自己换到 IO 线程。 */
+    /** Run [command] with root, up to [timeoutMs]. It will block and switch to the IO thread by itself. */
     suspend fun run(command: String, timeoutMs: Long): RootRun
 }
 
-/** 一条 root 命令的结局。 */
+/** The end of a root command. */
 sealed interface RootRun {
     /**
-     * 跑了。[stdout]、[stderr] 各最多留 1 MB,多的丢掉并计入 [droppedBytes];[timedOut]:到时限被结束。
+     * Ran away. [stdout], [stderr] can keep up to 1 MB each, any more will be discarded and counted [droppedBytes]; [timedOut]: The time limit is over.
      */
     data class Done(
         val exitCode: Int, val timedOut: Boolean, val stdout: String, val stderr: String, val droppedBytes: Long, val durationMs: Long,
     ) : RootRun
 
-    /** su 拒绝了(用户在 root 管理器里收回了授权)。 */
+    /** su declined (the user revoked the authorization in the root manager). */
     data object Denied : RootRun
 
-    /** su 没回话。 */
+    /** su No reply. */
     data object NoAnswer : RootRun
 
-    /** 手机上找不到 su 了。 */
+    /** su cannot be found on the phone. */
     data object Unavailable : RootRun
 }
 
 /**
- * root 命令:一个工具 [RootRunCommand]。只有用户打开了、App 给了端口才装上;不动屏幕,不收起(只有一个工具)。
- * 会改动东西的命令询问时先问用户(工具按参数声明,见 [RootRunCommand.approvalRisk])。
+ * root Command: A tool [RootRunCommand]. It is installed only when the user opens it and App gives the port; it does not move the screen and does not close it (there is only one tool).
+ * Ask the user first when asking for commands that will change things (tools are declared by parameters, see [RootRunCommand.approvalRisk]).
  */
 internal class RootCapability(val port: RootPort) : Capability {
     override val id = ROOT

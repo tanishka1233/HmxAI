@@ -14,22 +14,22 @@ interface WakeLockPort {
 }
 
 /**
- * 任务在跑时屏幕不熄灭:持有屏幕 wake lock,不改任何系统设置、不改亮度。
- * 熄屏后系统会丢弃注入的触摸并随后上锁,所以 Agent 干活期间不能让屏幕自动熄灭;
- * 但用户没在操作时屏幕不必全亮,到了系统的超时照常变暗(见 [ScreenWakeLock])。
+ * The screen does not turn off when the task is running: hold the screen wake lock without changing any system settings or brightness.
+ * After the screen is turned off, the system will discard the injected touches and then lock it, so Agent cannot let the screen turn off automatically while working;
+ * However, the screen does not have to be fully bright when the user is not operating. It will dim as usual when the system times out (see [ScreenWakeLock]).
  *
- * 只在 Running(含等另一个任务用完某个 App)和排在别的任务后面等虚拟屏时持有。等待接管/回答/继续/解锁时屏幕不需要为 Agent 亮着,
- * 再保持 [GRACE_MS](用户多半正要处理,别让屏幕在他眼前熄掉)后释放,任务继续跑时重新持有。
- * 结束、失败、取消立即释放。锁随进程走:Mika 异常退出时系统自动收回,不需要持久化恢复。
- * 用户按电源键照样能熄屏(没带 ACQUIRE_CAUSES_WAKEUP),这时 gate 会让任务等待解锁。
+ * It is only held when Running (including waiting for another task to finish a certain App) and waiting for the virtual screen behind other tasks. The screen does not need to be Agent on when waiting for takeover/answer/continue/unlock,
+ * Release it after holding [GRACE_MS](用户多半正要处理,别让屏幕在他眼前熄掉), and re-hold it when the task continues to run.
+ * End, failure, and cancellation are released immediately. The lock follows the process: MAX The system automatically takes back the lock when exiting abnormally, and no persistent recovery is required.
+ * The user can still turn off the screen by pressing the power button (without ACQUIRE_CAUSES_WAKEUP). At this time, gate will make the task wait for unlocking.
  *
- * 任务的 CPU 锁([CpuWakeLock])用同一套规则,只是 keepThroughEnd:从开跑一直撑到任务收尾(结果送达、账本记好),
- * 等你处理时同样过了宽限就放开,不让一个等回答的任务整晚撑着 CPU。
+ * The CPU lock ([CpuWakeLock) of the task uses the same set of rules, but keepThroughEnd: holds it from the start to the end of the task (the results are delivered and the ledger is recorded).
+ * When you handle it, let it go after the grace period has passed. Don't let a task waiting for an answer be kept up all night CPU.
  */
 class KeepAwake(
     private val lock: WakeLockPort,
     private val scope: CoroutineScope,
-    /** 到了终态(和开跑前的 Idle)也接着持有、直到 [close]:CPU 锁要撑到结果送达、定时账本记好;屏幕锁不用。 */
+    /** When it reaches the final state (and Idle before starting the run), it will continue to be held until [close]:CPU. The lock must be held until the result is delivered and the timer is recorded; the screen lock is not used. */
     private val keepThroughEnd: Boolean = false,
 ) {
     private var held = false
@@ -41,9 +41,9 @@ class KeepAwake(
         if (closed) return
         when (state) {
             is TaskState.Running -> hold()
-            // 排在别的任务后面等虚拟屏:还在干活、不用你处理,照样持有;
-            // 宽限后放开的话,那个任务一结束、放开它那份,屏幕就可能当场熄掉,接着建屏开干时只能等解锁。
-            // 等手机座位不算:等多久没准(占座的可能正等你回话),不替别的任务撑着屏幕;拿到座位后熄屏走正常的解锁
+            // Wait for the virtual screen behind other tasks: still working, no need for you to deal with it, still holding it;
+            // If you release it after a grace period, once the task is over and you release it, the screen may turn off on the spot, and you will have to wait until it is unlocked when you start building the screen.
+            // Waiting for a mobile phone seat does not count: you may wait for how long (the person occupying the seat may be waiting for your reply), and do not hold the screen for other tasks; turn off the screen after getting the seat and proceed with normal unlocking
             is TaskState.Held -> if (state.reason.queued) hold() else releaseLater()
             TaskState.Idle, is TaskState.Succeeded, is TaskState.Failed, TaskState.Cancelled -> if (keepThroughEnd) hold() else release()
             else -> releaseLater()
@@ -81,7 +81,7 @@ class KeepAwake(
         }
     }
 
-    /** 任务结束:释放并忽略之后到达的任何状态(旁路协程里迟到的发布不能重新拿锁)。 */
+    /** Task ends: Release and ignore any state reached afterward (late release in the bypass coroutine cannot retake the lock). */
     @Synchronized
     fun close() {
         closed = true
@@ -94,8 +94,8 @@ class KeepAwake(
 }
 
 /**
- * 几个任务共用一把屏幕锁:每个任务拿一份 [lease],第一份持有时获取、最后一份放开时释放。
- * 每份自己记着拿没拿,重复获取或释放不会多算。
+ * Several tasks share a screen lock: each task gets a copy of [lease], which is acquired when the first one is held and released when the last one is released.
+ * Remember whether you took each copy. Repeated acquisition or release will not be counted.
  */
 class SharedWakeLock(private val lock: WakeLockPort) {
     private var count = 0
@@ -122,34 +122,34 @@ class SharedWakeLock(private val lock: WakeLockPort) {
 }
 
 /**
- * 屏幕锁用 SCREEN_DIM_WAKE_LOCK:屏幕保持开着,用户一段时间没碰手机时由系统照常调暗,
- * 用户一碰又回到原来的亮度。不改系统亮度,也不调亮。调暗时屏幕仍是开着、可交互的状态,
- * 注入的触摸照样送达;Agent 操作的是另一块虚拟显示屏,那边的输入也不受主屏明暗影响。
- * 这类锁已标为弃用(推荐窗口的 FLAG_KEEP_SCREEN_ON),但 Mika 在后台跑任务时没有自己的窗口,
- * 而前台服务持有的这类锁仍然有效。
+ * The screen lock uses SCREEN_DIM_WAKE_LOCK: to keep the screen on, and the system will dim it as usual when the user does not touch the phone for a period of time.
+ * Once the user touches it, it returns to the original brightness. The system brightness is not changed or brightened. When dimming, the screen is still open and interactive.
+ * The injected touch is still delivered; Agent is operating another virtual display screen, and the input there is not affected by the brightness of the main screen.
+ * This type of lock has been marked as deprecated (recommended window FLAG_KEEP_SCREEN_ON), but MAX does not have its own window when running tasks in the background.
+ * Such locks held by the front-end service are still valid.
  */
 class ScreenWakeLock(context: Context) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
-        .newWakeLock(LEVEL, "Mika:task")
+        .newWakeLock(LEVEL, "MAX:task")
         .apply { setReferenceCounted(false) }
 
     override fun acquire() = lock.acquire(MAX_HOLD_MS)
     override fun release() { if (lock.isHeld) lock.release() }
 
     companion object {
-        /** 保持亮屏但允许系统按超时调暗。 */
+        /** Keep the screen on but allow the system to dim by timeout. */
         @Suppress("DEPRECATION")
         const val LEVEL = PowerManager.SCREEN_DIM_WAKE_LOCK
 
-        /** 兜底上限,防止哪条路径漏了释放;正常由任务状态释放。 */
+        /** The upper limit is set to prevent any path from missing the release; it is normally released by the task status. */
         private const val MAX_HOLD_MS = 6 * 60 * 60 * 1000L
     }
 }
 
 /**
- * CPU 唤醒锁(PARTIAL_WAKE_LOCK):熄屏、Doze 里也让任务的网络与推理接着走,不点亮屏幕。
- * 和屏幕锁一样由 [SharedWakeLock] 分成每个任务各持一份、按任务状态拿放(见 [KeepAwake] 的 keepThroughEnd);
- * [MAX_HOLD_MS] 只是漏了释放时的兜底。
+ * CPU Wake lock (PARTIAL_WAKE_LOCK): Turn off the screen, Doze also allows the network and inference of the task to continue without lighting up the screen.
+ * Like the screen lock, it is divided into [SharedWakeLock] by [SharedWakeLock], each task holds one copy and is placed according to the task status (see [KeepAwake]'s keepThroughEnd);
+ * [MAX_HOLD_MS] Just missed the secret when releasing.
  */
 class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
@@ -165,17 +165,17 @@ class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
 }
 
 /**
- * 定时派发到任务服务接手之间的 CPU 唤醒。闹钟广播结束后系统就不再替 App 撑着 CPU,
- * 而前台服务的 onStartCommand、任务拿到自己那份 CPU 锁都在这之后:派发方([TaskService.startTrigger])先拿上,
- * 服务处理完这次启动(开跑、排队或因暂停/退出不开)就放开;服务没起来时到 [HANDOFF_MS] 自动放开。
- * 只有这一个派发窗口要撑,所以整个进程一把、不计数:连着来两次就把期限往后推。
+ * Scheduled dispatch to CPU wake-up between task service takeovers. After the alarm clock broadcast ends, the system will no longer support CPU for App,
+ * The front-end service's onStartCommand and the task's own CPU lock are all after this: the dispatcher ([TaskService.startTrigger]) takes it first,
+ * The service will be released after processing this startup (starting, queuing, or unable to start due to pause/exit); it will be automatically released when the service does not start up at [HANDOFF_MS].
+ * There is only one distribution window to support, so the whole process is not counted: if it comes twice in a row, the deadline will be pushed back.
  */
 internal object TriggerHandoffWake {
     private var lock: PowerManager.WakeLock? = null
 
     @Synchronized fun hold(context: Context) {
         val l = lock ?: context.applicationContext.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mika:trigger-handoff")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MAX:trigger-handoff")
             .apply { setReferenceCounted(false) }.also { lock = it }
         l.acquire(HANDOFF_MS)
     }

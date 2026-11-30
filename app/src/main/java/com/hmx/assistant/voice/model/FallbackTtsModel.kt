@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * 朗读的备援链和密钥池轮换:每次合成先用链头,失败了由 [VoiceFailover] 决定换不换下一个;每个模型都走自己账号的
- * 密钥池([VoiceAccountResolver.withPooledKey])。备援用自己的默认音色(请求里的音色是给链头选的,别家多半不认),
- * 语速照用。流式朗读只在还没交出声音前换,已经开始播了就照常报错,不会一句话换个声音接着念。
+ * Read aloud backup chain and key pool rotation: use the chain head first for each synthesis. If it fails, [VoiceFailover] will decide whether to change to the next one; each model uses its own account
+ * KeyPool([VoiceAccountResolver.withPooledKey]). Use your own default timbre for backup (the timbre in the request is selected for the chain head, and most others will not recognize it),
+ * Use the speed of speaking. Streaming reading only changes before the voice is handed over. It will report an error as usual after it has started playing. It will not change the voice and continue reading after a sentence.
  */
 internal class FallbackTtsModel(
     private val chain: List<VoiceModelRef>,
@@ -25,7 +25,7 @@ internal class FallbackTtsModel(
     override val name: String get() = head.name
     override val capabilities: TtsCapabilities get() = head.capabilities
 
-    /** 建好的模型按「第几个 + 哪把密钥」留着:系统引擎、HTTP 客户端不必每句话重建。 */
+    /** The built model is kept according to "number + which key": system engine, HTTP The client does not need to rebuild every sentence. */
     private val built = mutableMapOf<Pair<Int, String>, TtsModel>()
 
     @Synchronized
@@ -44,7 +44,7 @@ internal class FallbackTtsModel(
             accounts.withPooledKey(resolved) { keyed -> modelFor(index, keyed).synthesize(request.forIndex(index)) }
         }
 
-    /** 链头能边合成边播时才是 [StreamingTtsModel];备援不能流式的,整段合成好当一份完整音频交出。 */
+    /** It is [StreamingTtsModel] only when the chain head can be synthesized and played at the same time; if the backup cannot be streamed, the entire segment should be synthesized and handed over as a complete audio. */
     fun streamAudio(request: TtsRequest): Flow<TtsAudioPart> = flow {
         var started = false
         VoiceFailover.run(chain, ::resolveAt, mayContinue = { !started }) { resolved, index ->
@@ -53,7 +53,7 @@ internal class FallbackTtsModel(
                 val piece = request.forIndex(index)
                 if (model is StreamingTtsModel) {
                     model.streamAudio(piece).collect { part ->
-                        // 先记下再交:下游出的错也算已经开始,不再换模型重来
+                        // Write it down first and then submit it: the mistakes made by the downstream are considered to have started, and there is no need to change the model and start over.
                         started = true
                         emit(part)
                     }
@@ -67,7 +67,7 @@ internal class FallbackTtsModel(
     }
 
     companion object {
-        /** 链头能流式就给流式的外壳,否则普通的。 */
+        /** If the chain head can be flow-type, it will have a flow-type shell, otherwise it will be ordinary. */
         fun of(
             chain: List<VoiceModelRef>,
             first: ResolvedVoiceModel,

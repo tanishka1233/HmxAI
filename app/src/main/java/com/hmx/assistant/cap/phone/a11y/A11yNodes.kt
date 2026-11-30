@@ -2,17 +2,17 @@ package com.hmx.assistant.cap.phone.a11y
 
 import android.view.accessibility.AccessibilityNodeInfo
 
-// 无障碍节点树的遍历:每处的上限各自传入。序列是惰性的,找到就停,不会多取父节点或子节点。
+// Traversal of the barrier-free node tree: the upper limit of each location is passed in separately. The sequence is lazy, it stops when it is found, and will not fetch more parent nodes or child nodes.
 
-/** 往上的祖先(不含自己),由近到远,最多 [max] 个;到根就停。 */
+/** The ancestors going up (excluding yourself), from near to far, up to [max]; stop at the root. */
 internal fun AccessibilityNodeInfo.ancestors(max: Int): Sequence<AccessibilityNodeInfo> =
     generateSequence(parent) { it.parent }.take(max)
 
-/** 自己,再往上最多 [maxUp] 层祖先。 */
+/** itself, and then up to [maxUp] levels of ancestors. */
 internal fun AccessibilityNodeInfo.selfAndAncestors(maxUp: Int): Sequence<AccessibilityNodeInfo> =
     generateSequence(this) { it.parent }.take(maxUp + 1)
 
-/** 自己和下面的节点,按层次(广度优先),最多走 [max] 个。 */
+/** You and the nodes below, by level (breadth first), can go up to [max] at most. */
 internal fun AccessibilityNodeInfo.breadthFirst(max: Int): Sequence<AccessibilityNodeInfo> = sequence {
     val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(this@breadthFirst) }
     var visited = 0

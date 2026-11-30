@@ -6,14 +6,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 搜索摘要截到 600 个码点,不能留下半个代理对。 */
+/** The search summary is cut off at 600 code points, and no half of the surrogate pair can be left. */
 class SearchSnippetClipTest {
     @Test fun blankUrlsAreDropped() {
         assertNull(SearchHttp.hit("t", "  ", "s"))
     }
 
     @Test fun longSnippetsAreClippedWithoutSplittingASurrogatePair() {
-        // 开头一个 ASCII 字符让第 600 个 char 正好落在某个 emoji 的高代理上
+        // The first ASCII character makes the 600th char fall exactly on the high agent of some emoji
         val text = SearchHttp.hit("t", "https://example.com", "x" + "😀".repeat(700))!!.snippet
         assertTrue(text.endsWith("…"))
         val body = text.removeSuffix("…")

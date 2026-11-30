@@ -5,7 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -19,8 +19,8 @@ import com.hmx.assistant.core.learn.knowledge.FrontMatter
 import com.hmx.assistant.skills.MarketEntry
 import com.hmx.assistant.skills.SkillMarket
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,18 +76,18 @@ internal fun SkillMarketScreen(onBack: () -> Unit, onImport: (String) -> String?
                     }) { text ->
                         val body = remember(text) { FrontMatter.parse(text).second }
                         Column(Modifier.padding(16.dp)) {
-                            Text(entry.description, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+                            Text(entry.description, style = MaxType.Caption, color = MaxTheme.colors.ink2)
                             // Render section headings without making third-party links or images interactive.
                             for (line in body.lineSequence().filter { it.isNotBlank() }) {
                                 val heading = line.startsWith("## ")
                                 Text(if (heading) line.drop(3) else line,
                                     Modifier.padding(top = if (heading) 12.dp else 4.dp),
-                                    style = if (heading) MikaType.BodyStrong else MikaType.Body, color = MikaTheme.colors.ink)
+                                    style = if (heading) MaxType.BodyStrong else MaxType.Body, color = MaxTheme.colors.ink)
                             }
                         }
                         problem?.let { EmptyNote(it) }
                         RowActions {
-                            MikaButton(stringResource(R.string.market_add), {
+                            MaxButton(stringResource(R.string.market_add), {
                                 problem = onImport(text)
                                 if (problem == null) onBack()
                             })
@@ -100,8 +100,8 @@ internal fun SkillMarketScreen(onBack: () -> Unit, onImport: (String) -> String?
     }
     if (editing) {
         var value by rememberSaveable { mutableStateOf(repo) }
-        MikaDialog(onDismissRequest = { editing = false }, title = { Text(stringResource(R.string.market_source)) },
-            text = { MikaTextField(value, { value = it }, Modifier.fillMaxWidth(), singleLine = true,
+        MaxDialog(onDismissRequest = { editing = false }, title = { Text(stringResource(R.string.market_source)) },
+            text = { MaxTextField(value, { value = it }, Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("GitHub") }, placeholder = { Text("owner/repository") }) },
             confirmButton = { TextButton({
                 repo = value.trim()
@@ -133,7 +133,7 @@ private fun <T> MarketContent(load: MarketLoad<T>, retry: () -> Unit, content: @
     when {
         load.error != null -> {
             EmptyNote(stringResource(load.error))
-            RowActions { MikaButton(stringResource(R.string.retry), retry) }
+            RowActions { MaxButton(stringResource(R.string.retry), retry) }
         }
         load.value != null -> content(load.value)
         else -> EmptyNote(stringResource(R.string.loading))

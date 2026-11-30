@@ -1,40 +1,40 @@
-# 设计：电脑连接端口可自定义（issue #392）
+# Design: The computer connection port is customizable (issue #392)
 
 ## Context
 
-`McpSettings`（mcp.json）读取时已支持 `port`（1024–65535，默认 8765），但没有写入口；运行时全链路动态：
-- `McpRuntime.startServer` 用 `settings.port` 建 `RemoteHost`（绑定失败抛异常 → `McpServerState.Failed`）
-- `sync()` 在 USB 开着时用实际绑定端口发布 `mcp-usb.json`（`McpUsb.info(port,…)`，`forward` 命令同源）
-- `writeUsbScript()` 用 `settings.port` 生成 `connect-computer.sh`（内容含端口，仅在变化时重写）
-- CLI 每次调用从 `mcp-usb.json` 读端口，无需改动
-- `McpService` 通知文案带端口，`onStartCommand` 每次重建
+`McpSettings` (mcp.json) already supports `port` (1024–65535, default 8765) when reading, but there is no write entry; full link dynamics at runtime:
+- `McpRuntime.startServer` Use `settings.port` to build `RemoteHost` (binding failure throws exception → `McpServerState.Failed`)
+- `sync()` publishes `mcp-usb.json` using the actual bound port when USB is on (`McpUsb.info(port,…)`, `forward` commands have the same origin)
+- `writeUsbScript()` uses `settings.port` to generate `connect-computer.sh` (the content contains ports and is only rewritten when it changes)
+- CLI reads the port from `mcp-usb.json` every time, no need to change
+- `McpService` Notify copywriter with port, `onStartCommand` rebuild each time
 
 ## Goals / Non-Goals
 
-**Goals:** 高级区可改端口，保存即热生效（重绑/重写脚本/重发布/换通知）；存量手工配置完全兼容。
+**Goals:** The port can be changed in the advanced area, and it will take effect immediately after saving (rebinding/rewriting scripts/republishing/changing notifications); the existing manual configuration is fully compatible.
 
-**Non-Goals:** CLI/Skill 侧、中继网关（relay）、自动换端口重试（占用时报错并显示即可，与现状一致）。
+**Non-Goals:** CLI/Skill side, relay gateway (relay), automatically change the port and try again (just report an error and display it when occupied, consistent with the status quo).
 
 ## Decisions
 
-1. **`McpSettings.setPort(port: Int)`，`port` 从 `val` 改为 `@Volatile private var` + getter。**
-   读取校验规则（1024–65535）原样用于 setter：`require` 之外不静默纠正——范围约束在 UI 对话框先拦，存储层兜底。`save()` 本来就写 `port` 字段，无需改格式。
+1. **`McpSettings.setPort(port: Int)`, `port` changed from `val` to `@Volatile private var` + getter. **
+   Read validation rules (1024–65535) are used as-is for setter: No silent correction outside `require` - the range constraint is blocked first in the UI dialog box, and the storage layer is covered. `save()` Originally writes the `port` field, no need to change the format.
 
-2. **端口变化的重绑放在 `sync()`：`host != null && (hostListen != want || host!!.boundPort != settings.port)` 就 `stopListener()`。**
-   `RemoteHost` 绑定精确端口（占用即抛），`boundPort` 即实际监听端口，可当变化检测依据。不引入额外的 hostPort 字段。
+2. **The rebinding of port changes is placed in `sync()`: `host != null && (hostListen != want || host!!.boundPort != settings.port)` is `stopListener()`. **
+   `RemoteHost` binds the precise port (throw it away after occupying it), `boundPort` is the actual listening port, which can be used as the basis for change detection. No additional hostPort fields are introduced.
 
-3. **入口 `McpRuntime.setPort(port)` = `settings.setPort` + `writeUsbScript()` + `apply()`。**
-   `apply()` 沿用开关的既有路径：有一种开着 → `ensureRunning()` 重起服务 → `onStartCommand` 重建通知 + `sync()`（重绑 + 重新发布 info）；都关着 → 只存设置、重写脚本。`writeUsbScript` 幂等（内容没变不写盘）。
+3. **Entry `McpRuntime.setPort(port)` = `settings.setPort` + `writeUsbScript()` + `apply()`. **
+   `apply()` Follow the existing path of switches: one is on → `ensureRunning()` restart service → `onStartCommand` rebuild notification + `sync()` (rebind + republish info); both are off → only save settings, rewrite scripts. `writeUsbScript` Idempotent (the content does not change and is not written to disk).
 
-4. **UI 放在「高级」区（现在只有 USB/网络两个开关和端口脚注）。**
-   把端口脚注升级成可点的「监听端口」行 + 对话框：预设「默认 8765」+ 数字输入（5 位以内、只收数字），应用按钮仅在 1024–65535 时可用。`ComputerAccessUi` 增加 `onPortChange: (Int) -> Unit` 传到底层，与其它回调同构。
+4. **UI is placed in the "Advanced" area (now there are only two switches and port footnotes for the USB/ network). **
+   Upgrade the port footer to a clickable "Listening Port" line + dialog box: default "Default 8765" + numerical input (within 5 digits, only accept numbers), the apply button is only available in 1024–65535. `ComputerAccessUi` Add `onPortChange: (Int) -> Unit` to pass to the bottom layer, which is the same as other callbacks.
 
 ## Risks / Trade-offs
 
-- [运行中改端口，已连电脑的会话断] → 这正是改端口的目的（换到可用端口）；`mcp-usb.json` 重新发布 + 脚本提示新 `forward` 命令，电脑侧重连即可；与换令牌的破坏性一致且更小。
-- [热重绑瞬间有短暂不可用] → 开关切换本就经停/起服务，路径相同；绑定失败时 `McpServerState.Failed` 照常显示原因，用户可再换。
-- [范围校验两处（UI + require）] → UI 负责体验、存储层兜底，规则同源常量（1024..65535 已在读取侧）。
+- [Change the port during operation, and the session connected to the computer is disconnected] → This is the purpose of changing the port (change to an available port); `mcp-usb.json` re-publish + the script prompts a new `forward` command, and the computer can be reconnected; it is consistent with the destructiveness of changing the token and is less destructive.
+- [Hot rebinding is temporarily unavailable] → The switch is stopped/started, and the path is the same; when the binding fails `McpServerState.Failed`, the reason is displayed as usual, and the user can change it again.
+- [Two places for range verification (UI + require)] → UI is responsible for the experience and storage layer, and the rules have the same source of constants (1024..65535 is already on the reading side).
 
 ## Migration Plan
 
-纯增量：默认行为不变；手工写过 `port` 的用户照旧。回滚即还原代码，mcp.json 多写的合法 port 字段旧代码也能读。
+Pure incremental: The default behavior remains unchanged; users who have manually written `port` remain the same. Rolling back means restoring the code. mcp.json Multi-write is legal and the old code of port fields can also be read.

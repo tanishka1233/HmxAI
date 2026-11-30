@@ -20,23 +20,23 @@ class WorkspaceResolverTest {
 
         val project = projects.create("科研").getOrThrow()
 
-        // 独立对话 -> Conversation(id)
+        // Independent dialogue -> Conversation(id)
         assertEquals(WorkspaceKey.Conversation("c1"), resolver.resolve("c1"))
         assertNull(resolver.projectIdOf("c1"))
         assertFalse(resolver.isShared("c1"))
 
-        // 未落盘草稿选中有效项目 -> Project(id)
+        // Valid items are selected in the unreleased draft -> Project(id)
         drafts["draft-1"] = project.id
         assertEquals(WorkspaceKey.Project(project.id), resolver.resolve("draft-1"))
         assertEquals(project.id, resolver.projectIdOf("draft-1"))
         assertTrue(resolver.isShared("draft-1"))
 
-        // 落盘旁文件优先于草稿缓存
+        // Files placed next to disk take priority over draft caching
         assertTrue(conversations.setProject("c2", project.id))
         assertEquals(WorkspaceKey.Project(project.id), resolver.resolve("c2"))
         assertTrue(resolver.isShared("c2"))
 
-        // 项目不存在或已删时安全回落为独立对话工作区
+        // Safely fall back to an independent conversation workspace when the project does not exist or has been deleted
         assertTrue(conversations.setProject("c3", "missing-project"))
         assertEquals(WorkspaceKey.Conversation("c3"), resolver.resolve("c3"))
         assertNull(resolver.projectIdOf("c3"))

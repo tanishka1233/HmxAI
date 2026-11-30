@@ -8,7 +8,7 @@ import org.junit.Test
 class PageScrollsTest {
     private enum class Page { Home, Advanced, Sandbox }
 
-    // 首页离开组合去了子页(其间取过子页的状态),回来拿到的还是原来那一份,位置没动
+    // The home page left the group and went to the sub-page (the status of the sub-page was taken during the process). When I came back, I got the same copy, and the position remained unchanged.
     @Test fun aPageKeepsItsScrollPositionWhileAnotherPageIsShown() {
         val scrolls = PageScrolls()
         val home = scrolls.of(Page.Home)
@@ -21,7 +21,7 @@ class PageScrollsTest {
         assertEquals(150, sandbox.value)
     }
 
-    // 页面重建:存下来的是取过的各页的位置,取回来接上;没存过的页从 0 开始
+    // Page reconstruction: What is saved is the position of each page that has been retrieved, and is retrieved and connected; pages that have not been saved start from 0
     @Test fun savedPositionsComeBackAfterRecreation() {
         val scrolls = PageScrolls()
         scrolls.of(Page.Home).dispatchRawDelta(600f)

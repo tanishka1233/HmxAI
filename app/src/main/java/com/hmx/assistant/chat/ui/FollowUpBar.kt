@@ -25,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.task.QueuedFollowUp
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 输入栏上方排着的补充消息(打断后留下的);没任务时可从第一件开始。聊天走前台后不再有「引导」箭头。 */
+/** The supplementary messages (left after the interruption) are arranged above the input field; when there are no tasks, you can start from the first one. There is no longer a "Guide" arrow after chatting to the front desk. */
 @Composable
 fun FollowUpTray(
     items: List<QueuedFollowUp>,
@@ -40,7 +40,7 @@ fun FollowUpTray(
     onActions: (QueuedFollowUp) -> Unit = {},
 ) {
     if (items.isEmpty()) return
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(
         Modifier.fillMaxWidth().testTag("follow-up-tray").heightIn(max = 180.dp)
             .verticalScroll(rememberScrollState()).padding(bottom = 6.dp),
@@ -50,12 +50,12 @@ fun FollowUpTray(
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     tr(R.string.follow_up_count, items.size) + " · " + tr(R.string.follow_up_idle_hint),
-                    Modifier.weight(1f), style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Modifier.weight(1f), style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    tr(R.string.follow_up_start_now), Modifier.clip(MikaShapes.Pill)
+                    tr(R.string.follow_up_start_now), Modifier.clip(MaxShapes.Pill)
                         .clickable(role = Role.Button, onClick = onStartNow).padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MikaType.Hint, color = c.accent,
+                    style = MaxType.Hint, color = c.accent,
                 )
             }
         }
@@ -69,7 +69,7 @@ private fun PendingRow(
     item: QueuedFollowUp,
     onActions: (QueuedFollowUp) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
@@ -78,14 +78,14 @@ private fun PendingRow(
         Text(
             ChatCopy.plainTitle(item.text),
             Modifier.weight(1f, fill = false).testTag("follow-up-bubble")
-                .background(c.accent.copy(alpha = 0.14f), MikaShapes.UserBubble).clip(MikaShapes.UserBubble)
+                .background(c.accent.copy(alpha = 0.14f), MaxShapes.UserBubble).clip(MaxShapes.UserBubble)
                 .combinedClickable(
                     onLongClickLabel = stringResource(R.string.drawer_actions),
                     onLongClick = { onActions(item) },
                     onClick = {},
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MikaType.Body, color = c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            style = MaxType.Body, color = c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
     }
 }

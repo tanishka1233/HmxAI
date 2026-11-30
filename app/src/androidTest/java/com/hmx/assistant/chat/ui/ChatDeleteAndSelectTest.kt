@@ -50,8 +50,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 侧栏长按一条对话在原地弹出菜单(置顶、改名、删除,点外面收起):删除先确认、删掉、列表当场更新;改名后列表换成新名字;置顶后排到最上面带图钉。
- * 还有对话页里长按回答、用户的话弹出复制 / 引用 / 选择文字:选择文字后能选中,引用随下一句话发出去。不用真机的任务环境。
+ * Long press a conversation in the sidebar to pop up a menu in place (pin to top, rename, delete, click outside to close): to delete, confirm first, delete, and the list is updated on the spot; after renaming, the list is replaced with a new name; after pinning, it is rowed to the top with a pushpin.
+ * There is also a long-press answer in the conversation page, and the user's words will pop up to copy/quote/select text: after selecting the text, you can select it, and the quote will be sent with the next sentence. A task environment that does not require a real machine.
  */
 @RunWith(AndroidJUnit4::class)
 class ChatDeleteAndSelectTest {
@@ -129,7 +129,7 @@ class ChatDeleteAndSelectTest {
         show(vm, drawerOpen = false)
         compose.onNodeWithTag("composer-field").performTextReplacement("下周的安排")
         compose.runOnUiThread {
-            vm.quote(QuoteMessage.From.Mika, "晴")
+            vm.quote(QuoteMessage.From.MAX, "晴")
             vm.attach(listOf("content://test/plan.pdf"))
         }
         compose.waitForIdle()
@@ -182,7 +182,7 @@ class ChatDeleteAndSelectTest {
             .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
         assertTrue(body, "天气" in body && "停止" in body && "2" in body && "保留" in body)
 
-        // 取消:什么都不删
+        // Cancel: delete nothing
         compose.onNodeWithText("取消").performClick()
         compose.waitForIdle()
         assertTrue(removed.isEmpty())
@@ -197,7 +197,7 @@ class ChatDeleteAndSelectTest {
         compose.onNodeWithText("订票").assertExists()
     }
 
-    /** 多选批量删除:顶部「多选」进入,勾选 / 全选,底部写着已选几条;确认弹窗写明删几个、停几个任务;删完列表当场只剩没选的。 */
+    /** Multi-select batch deletion: Enter "Multi-select" at the top, check/select all, and the bottom says how many items have been selected; the confirmation pop-up window indicates how many tasks to delete and how many to stop; after deleting the list, only the unselected items are left. */
     @Test fun selectModeDeletesSeveralChatsAtOnce() {
         listOf("a" to "天气", "b" to "订票", "c" to "周报").forEach { (id, title) ->
             store.append(id, Turn("说说 $title", "好", "succeeded"))
@@ -206,24 +206,24 @@ class ChatDeleteAndSelectTest {
         val vm = vm(DeleteImpact(runningTask = true, schedules = 2))
         show(vm, drawerOpen = true)
 
-        // 上游已将多选入口移到会话的长按菜单,并默认选中该会话。
+        // The upstream has moved the multi-select entry to the long-press menu of the session, and the session is selected by default.
         compose.onNodeWithText("天气").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-select").performClick()
         compose.onNodeWithText("已选 1 条").assertExists()
         compose.onNode(hasTestTag("conversation-row") and hasText("天气")).performClick()
         compose.waitForIdle()
-        // 每行左边出现勾选框;点一行是勾选,不再是打开对话
+        // A check box appears on the left side of each line; clicking on a line is a check, no longer opening a dialog.
         compose.onAllNodesWithTag("conversation-check", useUnmergedTree = true).assertCountEquals(3)
         compose.onNodeWithText("已选 0 条").assertExists()
         compose.onNodeWithTag("drawer-delete-selected").assertIsNotEnabled()
 
-        // 全选 / 取消全选
+        // Select all/Deselect all
         compose.onNodeWithTag("drawer-select-all").performClick()
         compose.onNodeWithText("已选 3 条").assertExists()
         compose.onNodeWithTag("drawer-select-all").performClick()
         compose.onNodeWithText("已选 0 条").assertExists()
 
-        // 勾两条
+        // Check two
         compose.onNode(hasTestTag("conversation-row") and hasText("天气")).performClick()
         compose.onNode(hasTestTag("conversation-row") and hasText("周报")).performClick()
         compose.onNodeWithText("已选 2 条").assertExists()
@@ -234,7 +234,7 @@ class ChatDeleteAndSelectTest {
             .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
         assertTrue(body, "2" in body && "停止" in body && "4" in body && "保留" in body)
 
-        // 取消:什么都不删,还在多选里
+        // Cancel: Nothing is deleted, still in the multi-selection process
         compose.onNodeWithTag("dismiss-delete-many-conversation").performClick()
         compose.waitForIdle()
         assertTrue(removed.isEmpty())
@@ -249,14 +249,14 @@ class ChatDeleteAndSelectTest {
         assertEquals(0, compose.onAllNodesWithText("周报").fetchSemanticsNodes().size)
         compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer"))).performScrollToNode(hasText("订票"))
         compose.onNodeWithText("订票").assertExists()
-        // 删完自动退出多选
+        // Automatically exit multiple selection after deletion
         compose.onNodeWithTag("drawer-select-bar").assertDoesNotExist()
         compose.onNodeWithTag("drawer-select-cancel").assertDoesNotExist()
         compose.onNode(hasTestTag("conversation-row") and hasText("订票")).performClick()
         compose.waitUntil(5_000) { vm.ui.value.conversationId == "b" }
     }
 
-    /** 长按在原地弹出菜单:抬起的那一行(还是那个标题)和三项置顶、改名、删除;只是打开菜单什么都不改。 */
+    /** Long press to pop up the menu in place: the raised row (still the same title) and three items: pin, rename, delete; just open the menu and nothing will be changed. */
     @Test fun longPressShowsTheThreeActions() {
         store.append("a", Turn("查天气", "晴", "succeeded"))
         store.setTitle("a", "天气")
@@ -268,13 +268,13 @@ class ChatDeleteAndSelectTest {
         compose.onNodeWithTag("drawer-menu-rename").assert(hasText("改名"))
         compose.onNodeWithTag("drawer-menu-delete").assert(hasText("删除"))
         compose.onNodeWithText("取消置顶").assertDoesNotExist()
-        // 菜单开着时后面的内容不给无障碍读,只剩抬起的那一行
+        // When the menu is open, the content behind it is not accessible and only the raised line is left.
         assertEquals(1, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
         assertEquals("天气", store.title("a"))
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    /** 点菜单外面收起菜单,什么都不改;侧栏里那一行还在。 */
+    /** When you click outside the menu and close the menu, nothing changes; the row in the sidebar is still there. */
     @Test fun tappingOutsideClosesTheMenu() {
         store.append("a", Turn("查天气", "晴", "succeeded"))
         store.setTitle("a", "天气")
@@ -282,7 +282,7 @@ class ChatDeleteAndSelectTest {
 
         compose.onNodeWithText("天气").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-pin").assertExists()
-        // 右下角:菜单靠左接在那一行下面,碰不到
+        // Lower right corner: The menu is connected to the left below that line and cannot be touched.
         compose.onNodeWithTag("drawer-menu").performTouchInput { click(percentOffset(0.95f, 0.95f)) }
         compose.waitForIdle()
         compose.onNodeWithTag("drawer-menu").assertDoesNotExist()
@@ -293,7 +293,7 @@ class ChatDeleteAndSelectTest {
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    /** 改名:输入框里是现在的标题,换成新的保存;列表当场换名字,存下的也是新的。 */
+    /** Rename: The current title in the input box is replaced with a new one and saved; the list is renamed on the spot, and the saved one is also new. */
     @Test fun renameUpdatesTheRow() {
         store.append("a", Turn("查天气", "晴", "succeeded"))
         store.setTitle("a", "天气")
@@ -310,11 +310,11 @@ class ChatDeleteAndSelectTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("上海出行").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
         assertEquals("上海出行", store.title("a"))
-        // 之后才到的起好的标题不盖掉
+        // The title I came up with later will not be overwritten.
         assertTrue(!store.setTitle("a", "天气"))
     }
 
-    /** 置顶:排到「置顶」一段最上面、带图钉;再取消置顶回到「最近」。 */
+    /** Pin: Arrange to the top of the "Pin" section with a thumbtack; then cancel pin and return to "Recent". */
     @Test fun pinMovesTheRowToTheTop() {
         store.append("a", Turn("查天气", "晴", "succeeded"))
         store.setTitle("a", "天气")
@@ -338,7 +338,7 @@ class ChatDeleteAndSelectTest {
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    // 长按消息弹出菜单;选「选择文字」后那条换回系统的长按选中,侧栏不跟着打开
+    // Long-press the message to pop up the menu; after selecting "Select Text", the message returns to the system's long-press selection, and the sidebar does not open accordingly.
     @Test fun answerAndUserTextAreSelectableFromTheMenu() {
         store.append("s", Turn("今天天气怎么样", "上海今天**晴**,详见 [天气](https://example.com)", "succeeded"))
         val vm = vm()
@@ -362,7 +362,7 @@ class ChatDeleteAndSelectTest {
         compose.onNode(hasText("今天天气怎么样") and hasAnyAncestor(hasTestTag("selectable-user"))).assertExists()
     }
 
-    // 长按回答选「引用」:输入框上方出现引用小条,写一句发出去,引用跟着这句话交给任务,小条消失;气泡上方显示引的那条
+    // Long press the answer and select "Quote": a small quotation bar will appear above the input box. Write a sentence and send it. The quotation will be handed over to the task along with this sentence. The small bar will disappear; the quotation bar will be displayed above the bubble.
     @Test fun longPressQuoteThenSend() {
         store.append("q", Turn("今天天气怎么样", "上海今天**晴**", "succeeded"))
         val vm = vm()
@@ -383,13 +383,13 @@ class ChatDeleteAndSelectTest {
         compose.onNodeWithTag("quote-chip").assertDoesNotExist()
         compose.onNodeWithTag("sent-quote").assertExists()
 
-        // × 去掉引用
+        // × Remove citation
         compose.runOnUiThread { vm.quote(QuoteMessage.From.You, "今天天气怎么样") }
         compose.onNodeWithContentDescription("去掉引用").performClick()
         compose.onNodeWithTag("quote-chip").assertDoesNotExist()
     }
 
-    // 长按一条答完的回答「从这里分支」:复制到这一轮(含),切到新对话,标题带后缀,原对话不变
+    // Long press a completed answer "Branch from here": Copy to this round (inclusive), switch to a new conversation, the title will have a suffix, and the original conversation will remain unchanged
     @Test fun branchFromAnAnswerOpensTheCopiedChat() {
         store.append("s", Turn("今天天气怎么样", "上海今天晴", "succeeded"))
         store.append("s", Turn("那明天呢", "明天多云", "succeeded"))
@@ -406,11 +406,11 @@ class ChatDeleteAndSelectTest {
         assertEquals("今天天气怎么样 · 分支", store.title(branch))
         assertEquals(store.branchOrigin(branch)?.parentId, "s")
         assertEquals(listOf("今天天气怎么样", "那明天呢"), vm.ui.value.exchanges.map { it.goal })
-        // 原对话还是两轮
+        // The original dialogue is still two rounds
         assertEquals(2, store.turns("s").size)
     }
 
-    // 长按自己说过的话「从这里重新问」:复制这一轮之前,输入框预填原话,不自动发送
+    // Long press what you said and "ask again from here": Before copying this round, the input box is pre-filled with the original words and will not be automatically sent.
     @Test fun retryFromAUserMessagePrefillsTheNewChat() {
         store.append("s", Turn("今天天气怎么样", "上海今天晴", "succeeded"))
         store.append("s", Turn("那明天呢", "明天多云", "succeeded"))

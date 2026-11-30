@@ -172,7 +172,7 @@ class SttSelectionControllerTest {
         assertSame(catalog, environment.stt.catalog)
     }
 
-    /** 记下适配器收到的语言,不真的开录音。 */
+    /** Note the language received by the adapter and do not actually start recording. */
     private fun spokenLanguage(model: VoiceModel, callerLanguage: String?): String {
         var seen = "<not started>"
         val session = object : com.hmx.assistant.voice.SpeechSession {
@@ -198,12 +198,12 @@ class SttSelectionControllerTest {
 
     @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
-        // 没设:不指定语言,不跟调用方(界面语言)
+        // Not set: do not specify the language, do not follow the caller (interface language)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))
         assertEquals("", spokenLanguage(funAsr(""), null))
-        // 设了:用设的,同样不看调用方
+        // Set: Use set, also does not look at the caller
         assertEquals("ja", spokenLanguage(funAsr("ja"), "zh-CN"))
-        // 传下去的空串到了协议那里就是「自动」,不发语言
+        // The empty string passed down is "automatic" when it reaches the protocol, and no language is sent.
         assertEquals(com.hmx.assistant.voice.AsrLanguage.Auto, com.hmx.assistant.voice.model.adapters.asrLanguage(""))
         assertEquals(com.hmx.assistant.voice.AsrLanguage.Japanese, com.hmx.assistant.voice.model.adapters.asrLanguage("ja"))
         assertEquals(com.hmx.assistant.voice.AsrLanguage.Cantonese, com.hmx.assistant.voice.model.adapters.asrLanguage("yue"))
@@ -221,7 +221,7 @@ class SttSelectionControllerTest {
     }
 
     @Test fun chainSkipsOuterTimeoutForOnDevice() = kotlinx.coroutines.runBlocking {
-        // 本机识别自己按录音长短限时,链上不再套整段上传那 30 秒(否则慢机器会被当成「连不上」)
+        // This machine recognizes itself and is limited by the length of the recording. The chain will no longer upload the entire segment for 30 seconds (otherwise the slow machine will be regarded as "unable to connect")
         val slow = object : com.hmx.assistant.voice.model.adapters.SttAdapter {
             override val protocol = SttProtocol.OnDevice
             override fun spec(model: ResolvedVoiceModel) = com.hmx.assistant.voice.SpeechEngineSpec.OnDevice(model.model.id)

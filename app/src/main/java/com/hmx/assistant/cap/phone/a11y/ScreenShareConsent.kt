@@ -12,11 +12,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.settings.AppAccessStore
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-/** 用户主动分享的授权浮层;不会先读取应用内容。 */
+/** An authorization floating layer that users actively share; the application content will not be read first. */
 internal suspend fun requestScreenShare(service: ScreenAccessibility, store: AppAccessStore, pkg: String, label: String): Boolean =
     suspendCancellableCoroutine { continuation ->
         val protection = store.protectUi()
@@ -29,7 +29,7 @@ internal suspend fun requestScreenShare(service: ScreenAccessibility, store: App
             continuation.resume(allowed)
         }
         window = service.overlays().open(OverlayPlacement(Gravity.CENTER), onOutside = { finish(0) }) {
-            MikaTheme {
+            MaxTheme {
                 Surface { Column(Modifier.widthIn(max = 340.dp).padding(20.dp)) {
                     Text(stringResource(R.string.appaccess_share_title, label))
                     Text(stringResource(R.string.appaccess_share_body))

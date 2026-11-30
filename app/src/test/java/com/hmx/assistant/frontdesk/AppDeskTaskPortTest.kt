@@ -52,7 +52,7 @@ class AppDeskTaskPortTest {
         val child = (outcome as DispatchOutcome.Started).taskId
         assertEquals("p", rig.store.deskParent(child))
         assertEquals(listOf(Start("帮我订明早的票", child, "用户偏好靠窗")), rig.starts)
-        // 每件活都进一个新建的空子会话,不会落进已有任务的会话被当成插话。
+        // Each task enters a newly created slot session, and sessions that do not fall into existing tasks are treated as interruptions.
         val second = rig.port.dispatch("查天气", "", "p") as DispatchOutcome.Started
         assertTrue(second.taskId != child)
         assertNull(rig.starts.last().brief)
@@ -64,7 +64,7 @@ class AppDeskTaskPortTest {
         assertEquals(DESK_NOTE_MAX_CHARS, rig.starts.single().brief!!.length)
     }
 
-    // 截断不切开一个字符的两半(表情等占两个 char)。
+    // Truncate without cutting a character in half (emojis, etc. occupy two char).
     @Test fun noteCapKeepsSurrogatePairsWhole() = runTest {
         val rig = Rig(this)
         rig.port.dispatch("查天气", "a" + "\uD83D\uDE00".repeat(DESK_NOTE_MAX_CHARS), "p")
@@ -81,8 +81,8 @@ class AppDeskTaskPortTest {
         assertEquals(1, rig.port.queuePosition(outcome.taskId))
     }
 
-    // 刚派出、服务还没登记的也占着位置,接连派两件不会都当成开始了。
-    // 上限是任务总数(不是手机座位数):已有一个在跑时,第二件照样预判为开始。
+    // Those who have just been dispatched and whose services have not yet been registered will also occupy the position. Dispatch of two items in succession will not be regarded as the beginning.
+    // The upper limit is the total number of tasks (not the number of mobile phone seats): when one is already running, the second one is still predicted to start.
     @Test fun startedWhileUnderTaskTotal() = runTest {
         val rig = Rig(this, limit = com.hmx.assistant.task.TaskCapacity.TOTAL)
         rig.runs.value = listOf(FakeRun("other", TaskState.Running(1, "在做")))
@@ -148,7 +148,7 @@ class AppDeskTaskPortTest {
         assertEquals(DispatchOutcome.Failed("blocked"), port.dispatch("查天气", "", "p"))
     }
 
-    // 重开会话时接回:不认识的编号为 null;挂在前台会话下、任务已不在的按子会话记下的结局给终态。
+    // When re-opening the session, pick it up: The unknown number is null; if it is hung in the foreground session and the task is no longer there, press the ending recorded in the sub-session to give the final state.
     @Test fun restoredChildUsesRecordedOutcome() = runTest {
         val rig = Rig(this)
         assertNull(rig.port.state("stranger"))
@@ -160,7 +160,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Cancelled, rig.port.state("c2")!!.value)
     }
 
-    // 进程中途没了的子会话:任务不在、也没记下结局,直接给中断的终态,不等登记、不会过一分钟后报「没开始」。
+    // The sub-session that disappears in the middle of the process: the task is not there, and the ending is not recorded. It is directly given the final state of interruption. It does not wait for registration and will not report "not started" after one minute.
     @Test fun adoptedChildWithoutRunOrRecordIsInterruptedAtOnce() = runTest {
         val rig = Rig(this, timeoutMs = 1_000)
         rig.store.setDeskParent("c3", "p")
@@ -171,7 +171,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Failed("中断了", FailKind.Interrupted), state.value)
     }
 
-    // 接回的子会话不算「刚派出还没登记」的占位:上限 1 时也照样能开始新的。
+    // The retrieved sub-session is not counted as a placeholder "just sent out but not yet registered": if the upper limit is 1, a new one can still be started.
     @Test fun adoptedChildDoesNotHoldASlot() = runTest {
         val rig = Rig(this, limit = 1)
         rig.store.setDeskParent("c3", "p")
@@ -179,8 +179,8 @@ class AppDeskTaskPortTest {
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
     }
 
-    // 接回时任务还在服务里:只按服务里那份计数,不再当成没登记的多算一次。
-    // 端口只认它跟着的那次运行:子会话里收尾后再开的另一件(另一个运行)不算它在跟。
+    // When you pick it up, the task is still in the service: only the share in the service will be counted, and it will no longer be counted as if it has not been registered.
+    // The port only recognizes the run it is following: another session (another run) opened after the end of the subsession does not count as it is following.
     @Test fun followedTaskOfIsBoundToTheRunItMirrors() = runTest {
         val rig = Rig(this)
         val child = (rig.port.dispatch("查天气", "", "p") as DispatchOutcome.Started).taskId
@@ -198,7 +198,7 @@ class AppDeskTaskPortTest {
         assertNull(rig.port.followedTaskOf("nope"))
     }
 
-    // 接回的:任务还在跑的跟着那次运行;已经收尾的不跟任何运行。
+    // Received: Tasks that are still running will follow that run; tasks that have been completed will not follow any run.
     @Test fun adoptedChildIsBoundOnlyWhileItsRunIsLive() = runTest {
         val rig = Rig(this)
         rig.runs.value = listOf(FakeRun("c5", TaskState.Running(1, "在做"), key = "k5"))
@@ -219,7 +219,7 @@ class AppDeskTaskPortTest {
         assertEquals(TaskState.Running(1, "在做"), rig.port.state("c4")!!.value)
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
     }
-    // 带文件派:先开好挂在前台会话下的子会话,文件放好后才开始,交给服务的是放好后给出的原话,没有说明
+    // Send with files: First open the sub-session hanging under the foreground session, and then start the file after placing it. What is handed over to the service is the original message given after placing it, without explanation.
     @Test fun dispatchWithFilesOpensTheChildFirstAndStartsAfterPrepare() = runTest {
         val rig = Rig(this)
         var prepared: String? = null
@@ -232,12 +232,12 @@ class AppDeskTaskPortTest {
         val child = (outcome as DispatchOutcome.Started).taskId
         assertEquals(prepared, child)
         assertEquals(listOf(Start("看合同\n附件:/workspace/inbox/a.pdf(1 B)", child, null)), rig.starts)
-        // 它和别的派单一样占并行位置
+        // It occupies a parallel position like other dispatch orders
         assertTrue(rig.port.dispatch("查天气", "", "p") is DispatchOutcome.Started)
         assertTrue(rig.port.dispatch("订票", "", "p") is DispatchOutcome.Queued)
     }
 
-    // 文件没放进去(或出错):不交给服务,子会话删掉
+    // The file was not put in (or an error occurred): it is not handed over to the service and the sub-session is deleted.
     @Test fun dispatchWithFilesThatFailToPrepareLeaveNoChild() = runTest {
         val rig = Rig(this)
         var child: String? = null

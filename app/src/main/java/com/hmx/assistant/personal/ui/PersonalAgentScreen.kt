@@ -63,16 +63,16 @@ import com.hmx.assistant.personal.PersonalPhonePreview
 import com.hmx.assistant.personal.PersonalRuntime
 import com.hmx.assistant.ui.components.ActivitySizedDialog
 import com.hmx.assistant.ui.components.BarIconButton
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaLogo
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxLogo
 import com.hmx.assistant.ui.components.cardSurface
 import com.hmx.assistant.ui.components.floatShadow
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSpace
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSpace
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import com.hmx.assistant.ui.theme.WordmarkWeight
 import com.hmx.assistant.voice.HoldToTalk
 import com.hmx.assistant.voice.VoiceSource
@@ -131,8 +131,8 @@ fun PersonalAgentScreen(
 ) {
     val state by runtime.state.collectAsState()
     val actionError by runtime.error.collectAsState()
-    val c = MikaTheme.colors
-    val reduceMotion = MikaTheme.reduceMotion
+    val c = MaxTheme.colors
+    val reduceMotion = MaxTheme.reduceMotion
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     var draft by rememberSaveable { mutableStateOf("") }
@@ -202,13 +202,13 @@ fun PersonalAgentScreen(
         )
         Box(Modifier.weight(1f).fillMaxWidth().voiceDim(voiceHolding, reduceMotion)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize().testTag("personal-timeline"),
-                contentPadding = PaddingValues(horizontal = MikaSpace.Page, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = MaxSpace.Page, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (messages.isEmpty()) item("welcome") {
                     Column(Modifier.fillMaxWidth().padding(top = 60.dp, bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.personal_welcome_title), style = MikaType.LargeTitle, color = c.ink, textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.personal_welcome_title), style = MaxType.LargeTitle, color = c.ink, textAlign = TextAlign.Center)
                         Text(stringResource(R.string.personal_welcome_body),
-                            Modifier.padding(top = 12.dp), color = c.ink2, style = MikaType.Body, textAlign = TextAlign.Center)
+                            Modifier.padding(top = 12.dp), color = c.ink2, style = MaxType.Body, textAlign = TextAlign.Center)
                         TextButton(onClick = onModels, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.personal_view_model)) }
                     }
                 }
@@ -222,22 +222,22 @@ fun PersonalAgentScreen(
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
                         if (date != priorDate) {
                             Text(dayFormat.format(date), Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
-                                color = c.ink3, style = MikaType.Micro)
+                                color = c.ink3, style = MaxType.Micro)
                             Spacer(Modifier.height(12.dp))
                         }
                         if (task != null) Text(task.title + " · " + personalStatus(task),
-                            Modifier.padding(start = 4.dp, bottom = 6.dp), style = MikaType.Micro, color = c.ink2)
+                            Modifier.padding(start = 4.dp, bottom = 6.dp), style = MaxType.Micro, color = c.ink2)
                         val bubble = Modifier.fillMaxWidth(if (user) 0.8f else 1f)
                             .wrapContentWidth(if (user) Alignment.End else Alignment.Start)
-                            .background(if (user) c.accent else c.answer, if (user) MikaShapes.UserBubble else MikaShapes.AnswerBubble)
+                            .background(if (user) c.accent else c.answer, if (user) MaxShapes.UserBubble else MaxShapes.AnswerBubble)
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                         if (user) {
-                            Text(message.text, bubble, style = MikaType.Body, color = c.onAccent)
+                            Text(message.text, bubble, style = MaxType.Body, color = c.onAccent)
                         } else {
                             PersonalReply(message.displayText(context), message.error, bubble)
                         }
-                        if (!message.handled) Text(stringResource(R.string.personal_received), Modifier.padding(top = 4.dp, end = 5.dp), style = MikaType.Micro, color = c.ink3)
-                        if (task != null) TextButton(onClick = { selectedTask = task.id }) { Text(stringResource(R.string.personal_view_task), style = MikaType.Hint) }
+                        if (!message.handled) Text(stringResource(R.string.personal_received), Modifier.padding(top = 4.dp, end = 5.dp), style = MaxType.Micro, color = c.ink3)
+                        if (task != null) TextButton(onClick = { selectedTask = task.id }) { Text(stringResource(R.string.personal_view_task), style = MaxType.Hint) }
                     }
                 }
                 item("bottom") { Spacer(Modifier.height(4.dp)) }
@@ -299,22 +299,22 @@ fun PersonalAgentScreen(
 
 @Composable
 internal fun PersonalReply(text: String, error: Boolean, bubble: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     Column {
         SelectionContainer {
-            MarkdownText(text, MikaType.Body.copy(color = if (error) c.bad else c.ink), bubble)
+            MarkdownText(text, MaxType.Body.copy(color = if (error) c.bad else c.ink), bubble)
         }
         IconButton(onClick = { copyMessage(context, MarkdownModel.toPlainText(text).ifBlank { text }) }) {
-            Icon(MikaIcons.Copy, stringResource(R.string.chat_copy), Modifier.size(18.dp), tint = c.ink2)
+            Icon(MaxIcons.Copy, stringResource(R.string.chat_copy), Modifier.size(18.dp), tint = c.ink2)
         }
     }
 }
 
 internal enum class PersonalProfileTab(val label: Int, val icon: ImageVector) {
-    Tasks(R.string.personal_tab_tasks, MikaIcons.Lines),
-    Memory(R.string.personal_tab_memory, MikaIcons.Book),
-    Skills(R.string.personal_tab_skills, MikaIcons.Spark),
+    Tasks(R.string.personal_tab_tasks, MaxIcons.Lines),
+    Memory(R.string.personal_tab_memory, MaxIcons.Book),
+    Skills(R.string.personal_tab_skills, MaxIcons.Spark),
 }
 
 @Composable
@@ -324,7 +324,7 @@ internal fun PersonalProfileDialog(
     onDismiss: () -> Unit,
     onTask: (PersonalTask) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var tab by rememberSaveable { mutableStateOf(PersonalProfileTab.Tasks) }
     val dismiss by rememberUpdatedState(onDismiss)
     var panelBounds by remember { mutableStateOf(Rect.Zero) }
@@ -349,7 +349,7 @@ internal fun PersonalProfileDialog(
                     }
                 }
             }.then(safeArea)
-                .padding(MikaSpace.S12),
+                .padding(MaxSpace.S12),
             contentAlignment = Alignment.Center,
         ) {
             val compact = maxHeight < 360.dp
@@ -359,40 +359,40 @@ internal fun PersonalProfileDialog(
                     .onGloballyPositioned { panelBounds = it.boundsInRoot() }
                     .cardSurface(c, shape).clip(shape).testTag("personal-profile-dialog")
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = MikaSpace.S12, vertical = if (compact) MikaSpace.S12 else MikaSpace.S16),
-                verticalArrangement = Arrangement.spacedBy(if (compact) MikaSpace.S8 else MikaSpace.S12),
+                    .padding(horizontal = MaxSpace.S12, vertical = if (compact) MaxSpace.S12 else MaxSpace.S16),
+                verticalArrangement = Arrangement.spacedBy(if (compact) MaxSpace.S8 else MaxSpace.S12),
             ) {
                 Box(Modifier.fillMaxWidth()) {
                     if (compact) {
                         Row(
                             Modifier.align(Alignment.Center).padding(horizontal = 40.dp),
-                            horizontalArrangement = Arrangement.spacedBy(MikaSpace.S8),
+                            horizontalArrangement = Arrangement.spacedBy(MaxSpace.S8),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            MikaLogo(36.dp, corner = 18.dp)
-                            Text("MAX", style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                            MaxLogo(36.dp, corner = 18.dp)
+                            Text("MAX", style = MaxType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
                         }
                     } else {
-                        Column(Modifier.align(Alignment.TopCenter).padding(top = MikaSpace.S4),
+                        Column(Modifier.align(Alignment.TopCenter).padding(top = MaxSpace.S4),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            MikaLogo(52.dp, corner = 26.dp)
-                            Text("MAX", Modifier.padding(top = MikaSpace.S8), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+                            MaxLogo(52.dp, corner = 26.dp)
+                            Text("MAX", Modifier.padding(top = MaxSpace.S8), style = MaxType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
                         }
                     }
                     Box(Modifier.align(Alignment.TopEnd)) {
-                        BarIconButton(MikaIcons.Close, stringResource(R.string.personal_close), onDismiss)
+                        BarIconButton(MaxIcons.Close, stringResource(R.string.personal_close), onDismiss)
                     }
                 }
                 PersonalProfileTabs(tab, showIcons = showTabIcons, onSelect = { tab = it })
                 Box(Modifier.fillMaxWidth().heightIn(min = 136.dp, max = maxContentHeight)) {
                     if (tab == PersonalProfileTab.Tasks) {
                         if (tasks.isEmpty()) {
-                            Text(stringResource(R.string.personal_no_tasks), Modifier.align(Alignment.Center), style = MikaType.Body, color = c.ink2)
+                            Text(stringResource(R.string.personal_no_tasks), Modifier.align(Alignment.Center), style = MaxType.Body, color = c.ink2)
                         } else {
                             LazyColumn(
                                 Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = MikaSpace.S8),
-                                verticalArrangement = Arrangement.spacedBy(MikaSpace.S12),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = MaxSpace.S8),
+                                verticalArrangement = Arrangement.spacedBy(MaxSpace.S12),
                             ) {
                                 items(tasks.asReversed(), key = { it.id }) { task -> PersonalTaskCard(task) { onTask(task) } }
                             }
@@ -406,7 +406,7 @@ internal fun PersonalProfileDialog(
                             val ui by vm.ui.collectAsState()
                             key(tab) {
                                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 6.dp, vertical = MikaSpace.S8)) {
+                                    .padding(horizontal = 6.dp, vertical = MaxSpace.S8)) {
                                     if (tab == PersonalProfileTab.Memory) {
                                         MemoryEntries(vm, ui, allowAdd = false)
                                     } else {
@@ -426,17 +426,17 @@ internal fun PersonalProfileDialog(
 
 @Composable
 internal fun PersonalProfileTabs(selected: PersonalProfileTab, showIcons: Boolean, onSelect: (PersonalProfileTab) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val labels = PersonalProfileTab.entries.map { stringResource(it.label) }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Long translations at large font scales don't fit three equal slots; stack them instead of clipping or shrinking text.
         val widest = with(density) {
-            labels.maxOf { measurer.measure(it, MikaType.Label, maxLines = 1).size.width }.toDp()
+            labels.maxOf { measurer.measure(it, MaxType.Label, maxLines = 1).size.width }.toDp()
         }
         val slot = (maxWidth - 6.dp - 4.dp) / 3
-        val stacked = widest + MikaSpace.S4 * 2 + (if (showIcons) 20.dp else 0.dp) > slot
+        val stacked = widest + MaxSpace.S4 * 2 + (if (showIcons) 20.dp else 0.dp) > slot
         val item: @Composable (PersonalProfileTab, String, Modifier) -> Unit = { tab, label, modifier ->
             val active = tab == selected
             val ink = if (active) c.ink else c.ink2
@@ -444,17 +444,17 @@ internal fun PersonalProfileTabs(selected: PersonalProfileTab, showIcons: Boolea
                 modifier.heightIn(min = 42.dp)
                     .then(if (active) Modifier.cardSurface(c, CircleShape) else Modifier)
                     .clip(CircleShape).selectable(selected = active, role = Role.Tab) { onSelect(tab) }
-                    .padding(horizontal = MikaSpace.S4),
+                    .padding(horizontal = MaxSpace.S4),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (showIcons) Icon(tab.icon, null, Modifier.size(16.dp), tint = ink)
-                Text(label, style = MikaType.Label, color = ink, maxLines = 1)
+                Text(label, style = MaxType.Label, color = ink, maxLines = 1)
             }
         }
         if (stacked) {
             Column(
-                Modifier.fillMaxWidth().selectableGroup().clip(MikaShapes.Sheet).background(c.fill).padding(3.dp),
+                Modifier.fillMaxWidth().selectableGroup().clip(MaxShapes.Sheet).background(c.fill).padding(3.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 PersonalProfileTab.entries.forEachIndexed { i, tab -> item(tab, labels[i], Modifier.fillMaxWidth()) }
@@ -479,21 +479,21 @@ internal fun PersonalHeader(
     onTask: (PersonalTask) -> Unit,
     onOpenPreview: (PersonalPhonePreview) -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val latestPreview by phonePreview.collectAsState(initial = null)
     val context = LocalContext.current
     val preview = latestPreview
     val previewTask = active.firstOrNull { it.conversationId == preview?.conversationId }
     val frame = preview?.frame?.takeUnless { previewTask == null || it.isRecycled }
     val previewWidth = frame?.let { minOf(76.dp, 104.dp * (it.width.toFloat() / it.height)) } ?: 0.dp
-    Box(Modifier.fillMaxWidth().padding(horizontal = MikaSpace.Page, vertical = 6.dp)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = MaxSpace.Page, vertical = 6.dp)) {
         Box(Modifier.align(Alignment.TopStart).padding(top = 4.dp)) {
-            BarIconButton(MikaIcons.Menu, stringResource(R.string.personal_open_sidebar), onOpenDrawer)
+            BarIconButton(MaxIcons.Menu, stringResource(R.string.personal_open_sidebar), onOpenDrawer)
         }
         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 250.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MikaSpace.S12),
+                horizontalArrangement = Arrangement.spacedBy(MaxSpace.S12),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (frame != null) Spacer(Modifier.width(previewWidth))
@@ -504,17 +504,17 @@ internal fun PersonalHeader(
                             .clickable(onClickLabel = stringResource(R.string.personal_view_activity), role = Role.Button, onClick = onActivity),
                         contentAlignment = Alignment.Center,
                     ) {
-                        MikaLogo(52.dp, corner = 26.dp)
+                        MaxLogo(52.dp, corner = 26.dp)
                     }
-                    Text("MAX", Modifier.padding(top = 7.dp), style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+                    Text("MAX", Modifier.padding(top = 7.dp), style = MaxType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
                 }
                 if (frame != null) {
                     Image(
                         remember(frame) { frame.asImageBitmap() },
                         contentDescription = stringResource(R.string.personal_expand_phone),
                         modifier = Modifier.size(previewWidth, previewWidth * (frame.height.toFloat() / frame.width))
-                            .border(1.dp, c.ink.copy(alpha = 0.18f), MikaShapes.Tile)
-                            .clip(MikaShapes.Tile).testTag("personal-phone-preview")
+                            .border(1.dp, c.ink.copy(alpha = 0.18f), MaxShapes.Tile)
+                            .clip(MaxShapes.Tile).testTag("personal-phone-preview")
                             .clickable(role = Role.Button) { onOpenPreview(preview) },
                         contentScale = ContentScale.Fit,
                     )
@@ -525,7 +525,7 @@ internal fun PersonalHeader(
                 val tone = personalTaskTone(task)
                 val showAll = active.size > 1 && frame == null
                 Row(
-                    Modifier.padding(top = MikaSpace.S4).heightIn(min = 32.dp).clip(MikaShapes.Pill)
+                    Modifier.padding(top = MaxSpace.S4).heightIn(min = 32.dp).clip(MaxShapes.Pill)
                         .background(tone.fill).testTag("personal-task-progress")
                         .clickable(role = Role.Button) { if (showAll) onActivity() else onTask(task) }
                         .padding(horizontal = 10.dp),
@@ -535,10 +535,10 @@ internal fun PersonalHeader(
                     Icon(tone.icon, null, Modifier.size(14.dp), tint = tone.ink)
                     Text(
                         if (showAll) pluralStringResource(R.plurals.task_active, active.size, active.size) else task.displayDetail(context).ifBlank { task.title },
-                        Modifier.weight(1f, fill = false), style = MikaType.Hint, color = tone.ink,
+                        Modifier.weight(1f, fill = false), style = MaxType.Hint, color = tone.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Icon(MikaIcons.Chevron, null, Modifier.size(12.dp), tint = tone.ink)
+                    Icon(MaxIcons.Chevron, null, Modifier.size(12.dp), tint = tone.ink)
                 }
             }
         }
@@ -551,33 +551,33 @@ private val PersonalTask.iconOnlyStatus: Boolean get() = status == "completed" |
 
 @Composable
 private fun personalTaskTone(task: PersonalTask): PersonalTaskTone {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     return when (task.status) {
-        "completed" -> PersonalTaskTone(MikaIcons.Check, c.ok, c.okSoft)
-        "needs_you", "paused", "partial" -> PersonalTaskTone(MikaIcons.Info, c.warn, c.warnSoft)
-        "failed" -> PersonalTaskTone(MikaIcons.Info, c.bad, c.badSoft)
-        "cancelled" -> PersonalTaskTone(MikaIcons.Stop, c.ink2, c.fill)
-        "queued" -> PersonalTaskTone(MikaIcons.Clock, c.ink2, c.fill)
-        else -> PersonalTaskTone(MikaIcons.Spark, c.accent, c.accentSoft)
+        "completed" -> PersonalTaskTone(MaxIcons.Check, c.ok, c.okSoft)
+        "needs_you", "paused", "partial" -> PersonalTaskTone(MaxIcons.Info, c.warn, c.warnSoft)
+        "failed" -> PersonalTaskTone(MaxIcons.Info, c.bad, c.badSoft)
+        "cancelled" -> PersonalTaskTone(MaxIcons.Stop, c.ink2, c.fill)
+        "queued" -> PersonalTaskTone(MaxIcons.Clock, c.ink2, c.fill)
+        else -> PersonalTaskTone(MaxIcons.Spark, c.accent, c.accentSoft)
     }
 }
 
 @Composable
 private fun PersonalTaskIcon(tone: PersonalTaskTone, label: String?) {
-    Box(Modifier.size(40.dp).background(tone.fill, MikaShapes.Chip), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).background(tone.fill, MaxShapes.Chip), contentAlignment = Alignment.Center) {
         Icon(tone.icon, label, Modifier.size(19.dp), tint = tone.ink)
     }
 }
 
 @Composable
 private fun PersonalTaskCard(task: PersonalTask, onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val tone = personalTaskTone(task)
     val context = LocalContext.current
     val summary = task.displayResult(context)?.takeIf { it.isNotBlank() } ?: task.displayDetail(context).ifBlank { task.goal }
     val description = remember(summary) { MarkdownModel.toPlainText(summary).lineSequence().firstOrNull().orEmpty() }
     Row(
-        Modifier.fillMaxWidth().testTag("personal-task-" + task.id).cardSurface(c).clip(MikaShapes.Card)
+        Modifier.fillMaxWidth().testTag("personal-task-" + task.id).cardSurface(c).clip(MaxShapes.Card)
             .clickable(onClickLabel = stringResource(R.string.personal_task_details), role = Role.Button, onClick = onClick)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -585,13 +585,13 @@ private fun PersonalTaskCard(task: PersonalTask, onClick: () -> Unit) {
     ) {
         PersonalTaskIcon(tone, personalStatus(task).takeIf { task.iconOnlyStatus })
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(task.title, style = MikaType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(task.title, style = MaxType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (description.isNotBlank() && description != task.title) {
-                Text(description, style = MikaType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(description, style = MaxType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (!task.iconOnlyStatus) Text(personalStatus(task), style = MikaType.Label, color = tone.ink)
+            if (!task.iconOnlyStatus) Text(personalStatus(task), style = MaxType.Label, color = tone.ink)
         }
-        Icon(MikaIcons.Chevron, null, Modifier.size(16.dp), tint = c.ink3)
+        Icon(MaxIcons.Chevron, null, Modifier.size(16.dp), tint = c.ink3)
     }
 }
 
@@ -604,7 +604,7 @@ private fun PersonalTaskSheet(
     onStop: () -> Unit,
     onReplay: (() -> Unit)?,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val tone = personalTaskTone(task)
     val context = LocalContext.current
     ModalBottomSheet(
@@ -613,18 +613,18 @@ private fun PersonalTaskSheet(
         containerColor = c.surface,
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 580.dp).padding(horizontal = MikaSpace.S20)
+            Modifier.fillMaxWidth().heightIn(max = 580.dp).padding(horizontal = MaxSpace.S20)
                 .testTag("personal-task-detail"),
         ) {
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = MikaSpace.S16),
-                verticalArrangement = Arrangement.spacedBy(MikaSpace.S16),
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = MaxSpace.S16),
+                verticalArrangement = Arrangement.spacedBy(MaxSpace.S16),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     PersonalTaskIcon(tone, personalStatus(task).takeIf { task.iconOnlyStatus })
-                    if (!task.iconOnlyStatus) Text(personalStatus(task), style = MikaType.Label, color = tone.ink)
+                    if (!task.iconOnlyStatus) Text(personalStatus(task), style = MaxType.Label, color = tone.ink)
                 }
-                Text(task.title, style = MikaType.LargeTitle, color = c.ink)
+                Text(task.title, style = MaxType.LargeTitle, color = c.ink)
                 if (task.goal.isNotBlank() && task.goal != task.title) PersonalTaskSection(stringResource(R.string.personal_goal), task.goal)
                 if (task.detail.isNotBlank() && task.detail != task.goal && task.detail != task.result) {
                     PersonalTaskSection(stringResource(R.string.personal_progress), task.displayDetail(context))
@@ -632,15 +632,15 @@ private fun PersonalTaskSheet(
                 task.displayResult(context)?.takeIf { it.isNotBlank() }?.let { PersonalTaskSection(stringResource(R.string.personal_result), it) }
             }
             HorizontalDivider(color = c.hair)
-            MikaButton(
+            MaxButton(
                 if (task.status == "needs_you") stringResource(R.string.personal_handle_task) else stringResource(R.string.personal_view_execution),
-                onOpen, Modifier.fillMaxWidth().padding(top = MikaSpace.S12, bottom = MikaSpace.S12),
+                onOpen, Modifier.fillMaxWidth().padding(top = MaxSpace.S12, bottom = MaxSpace.S12),
             )
             onReplay?.let {
                 TextButton(onClick = it, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.personal_view_replay)) }
             }
             if (!task.terminal) {
-                TextButton(onClick = onStop, Modifier.fillMaxWidth().padding(bottom = MikaSpace.S8)) {
+                TextButton(onClick = onStop, Modifier.fillMaxWidth().padding(bottom = MaxSpace.S8)) {
                     Text(stringResource(R.string.personal_stop_task), color = c.bad)
                 }
             }
@@ -650,10 +650,10 @@ private fun PersonalTaskSheet(
 
 @Composable
 private fun PersonalTaskSection(label: String, body: String) {
-    val c = MikaTheme.colors
-    Column(Modifier.fillMaxWidth().background(c.fill, MikaShapes.Card).padding(MikaSpace.S16),
-        verticalArrangement = Arrangement.spacedBy(MikaSpace.S8)) {
-        Text(label, style = MikaType.Label, color = c.ink2)
-        MarkdownText(body, style = MikaType.Body.copy(color = c.ink))
+    val c = MaxTheme.colors
+    Column(Modifier.fillMaxWidth().background(c.fill, MaxShapes.Card).padding(MaxSpace.S16),
+        verticalArrangement = Arrangement.spacedBy(MaxSpace.S8)) {
+        Text(label, style = MaxType.Label, color = c.ink2)
+        MarkdownText(body, style = MaxType.Body.copy(color = c.ink))
     }
 }

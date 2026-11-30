@@ -2,5 +2,5 @@ package com.hmx.assistant.media
 
 import androidx.core.content.FileProvider
 
-/** 把缓存里为播放复制出来的一份视频以只读 content:// 地址交给系统播放器;工作区本身不开放。 */
+/** Give the video copied from the cache for playback to the system player at the read-only content:// address; the workspace itself is not open. */
 class VideoPlaybackFilesProvider : FileProvider()

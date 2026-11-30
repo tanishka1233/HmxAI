@@ -8,11 +8,11 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 暂存目录与最终包之间的那一步:清单、校验和、zip。 */
+/** The step between the staging directory and the final package: manifest, checksum, zip. */
 object ExportPackage {
     const val MANIFEST = "manifest.json"
 
-    /** 暂存目录里除清单以外的条目,按路径排序;链接不跟着走。 */
+    /** Entries in the temporary directory other than lists are sorted by path; links do not follow. */
     fun contentEntries(root: File): List<ManifestEntry> = files(root)
         .filter { it.relativeTo(root).invariantSeparatorsPath != MANIFEST }
         .map { file ->
@@ -25,7 +25,7 @@ object ExportPackage {
         File(root, MANIFEST).writeText(ExportManifestJson.encode(manifest))
     }
 
-    /** 暂存目录整个打成 zip;清单必须已经写好。 */
+    /** The entire temporary storage directory is typed as zip; the list must have been written. */
     fun zip(root: File, out: File) {
         out.parentFile?.mkdirs()
         ZipOutputStream(BufferedOutputStream(FileOutputStream(out))).use { zip ->
@@ -38,7 +38,7 @@ object ExportPackage {
         }
     }
 
-    /** 单文件输出:暂存里除清单外只有一个文件时复制它。 */
+    /** Single file output: When there is only one file in the temporary storage besides the list, copy it. */
     fun copySingle(root: File, out: File): Boolean {
         val single = files(root).filter { it.relativeTo(root).invariantSeparatorsPath != MANIFEST }
         if (single.size != 1) return false
@@ -60,7 +60,7 @@ object ExportPackage {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** 只收普通文件;符号链接不跟,目录不递归进去再绕回来。 */
+    /** Only ordinary files are collected; symbolic links are not followed, and directories are not recursively entered and then returned. */
     private fun files(root: File): List<File> {
         if (!root.isDirectory) return emptyList()
         return root.walkTopDown()

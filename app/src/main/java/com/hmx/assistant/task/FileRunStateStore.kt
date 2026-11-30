@@ -18,7 +18,7 @@ import kotlinx.serialization.json.put
 import java.io.File
 import android.util.Log
 
-/** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
+/** App The running ledger in the private directory; atomic replacement after each stage transition, abnormal restart will not treat half of JSON as a record. */
 class FileRunStateStore(private val file: File) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
 
@@ -42,14 +42,14 @@ class FileRunStateStore(private val file: File) : RunStore {
                 )
             }
         }.onFailure {
-            Log.e("MikaRunStore", "run store could not be read; preserving damaged file", it)
+            Log.e("MaxRunStore", "run store could not be read; preserving damaged file", it)
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt)
             records.clear()
         }
     }
 
     @Synchronized override fun save(record: StoredRun) {
-        // 先写盘再改内存(和送达账本一样):写失败时内存仍和盘上一致
+        // Write to the disk first and then change the memory (same as delivering the ledger): when the write fails, the memory is still consistent with the disk
         val next = LinkedHashMap(records).apply { put(record.id, record) }
         file.parentFile?.mkdirs()
         val json = JsonArray(next.values.map { r -> buildJsonObject {

@@ -5,11 +5,11 @@ import com.hmx.assistant.settings.ui.SettingsDestination.ModelRoute
 import com.hmx.assistant.settings.ui.SettingsDestination.Page
 
 /**
- * 设置搜索能找到的页面和页内条目。顺序就是同分时的先后,按设置首页从上到下、再到各级子页排。
+ * Set the pages and in-page items that the search can find. The order is the order of the same time sharing, from top to bottom according to the setting home page, and then to the sub-pages at all levels.
  *
- * 加了新的设置子页([SettingsPage]),在这里登记一条,或者在 [unindexedPages] 写明为什么不登记;
- * `SettingsSearchIndexTest` 会核对两边。条目的标题、所在位置和同义选项都用设置里本来的字符串资源,
- * 所以 13 种界面语言自动跟上,不另写关键词。
+ * A new settings sub-page ([SettingsPage] has been added, register one here, or write down why not to register in [unindexedPages];
+ * `SettingsSearchIndexTest` will check both sides. The title, location and synonym options of the entry all use the original string resources in the settings.
+ * Therefore, the 13 interface languages follow automatically without writing additional keywords.
  */
 internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
@@ -148,17 +148,17 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("about", SettingsDestination.About, R.string.settings_about),
     )
 
-    /** 设置里有、但不进搜索的子页,和不登记的原因。 */
+    /** There is a subpage in the settings, but it cannot be searched, and the reason why it is not registered. */
     val unindexedPages: Map<SettingsPage, String> = mapOf(
         SettingsPage.Home to "The settings home itself; the search box is on this page",
         SettingsPage.Calls to "Settings home no longer has this row; call settings are reached from Realtime Voice; search does not open an unreachable old path",
     )
 
-    /** 在 [have] 这些能力下设置里看得到的条目。 */
+    /** [have] The entries visible in the settings for these capabilities. */
     fun available(have: Set<SettingsRequirement>): List<SettingsSearchEntry> =
         entries.filter { e -> e.requires.let { it == null || it in have } }
 
-    /** 按当前界面语言取字([text] 由字符串资源编号取字)。 */
+    /** Get the word according to the current interface language ([text] get the word from the string resource number). */
     fun resolve(entries: List<SettingsSearchEntry>, text: (Int) -> String): List<SettingsSearchItem> =
         entries.map { e ->
             SettingsSearchItem(e, text(e.title), e.path.joinToString(PATH_SEPARATOR) { text(it) }, e.aliases.map(text))

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.hmx.assistant.settings.ui.models.refresh
 
-/** 对话与项目:打开、切换、新建、跳转、删除、归档、改名、置顶。 */
+/** Conversations and projects: open, switch, create, jump, delete, archive, rename, pin. */
 internal class ChatConversationOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val _jump = session._jump
@@ -39,7 +39,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     private val workspaceResolver = vm.workspaceResolver
 
     /**
-     * 切到某个对话(任务在跑也能切):载入它的历史;它有任务在跑就让服务显示那个任务,并接上它此刻的状态。
+     * Switch to a certain conversation (you can switch while the task is running): load its history; if it has a task running, let the service display that task and connect its current status.
      */
     fun switchTo(conversationId: String) {
         if (conversationId == _ui.value.conversationId) return
@@ -50,7 +50,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         if (conversationId != _ui.value.conversationId) vm.live.parkLive()
         val past = session.saved(conversationId)
         liveIndex = -1
-        // 没有任务的对话不带别的任务的接管进度;输入内容只恢复目标对话自己的草稿。
+        // Conversations without tasks do not take over the progress of other tasks; entering content only restores the target conversation's own draft.
         _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = past, projectId = session.projectFor(conversationId))) }
         vm.refreshMainModel()
         session.markCurrent(CurrentChat.Open(conversationId))
@@ -58,7 +58,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         vm.live.follow(conversationId, vm.live.unpark(conversationId))
     }
 
-    /** 打开个人助手或工作流拥有的对话:只切换展示,不启动另一项工作,并保留用户草稿。 */
+    /** Open a conversation owned by a personal assistant or workflow: only switches presentations, does not start another work, and retains user drafts. */
     fun openWorkflowConversation(conversationId: String) {
         if (conversationId == _ui.value.conversationId) { vm.live.refresh(); return }
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
@@ -80,28 +80,28 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     }
 
     /**
-     * 打开某个对话并跳到指定消息。已经在这个对话里时只设跳转,不重新载入;
-     * 打不开时(比如对话正在删)跳转也不会留下,调用方可以用 [ChatUi.conversationId] 判断是否成功。
+     * Open a conversation and jump to the specified message. When already in this conversation, only jump will be set and no reload will be performed;
+     * When it cannot be opened (for example, the conversation is being deleted), the jump will not be left. The caller can use [ChatUi.conversationId] to determine whether it is successful.
      */
     fun openConversationAt(id: String, target: ChatTarget) {
         if (_ui.value.conversationId != id) openConversation(id)
         if (_ui.value.conversationId == id) _jump.value = ChatJump(id, target, ++jumpSerial)
     }
 
-    /** 聊天页滚到目标后清掉请求;期间又来了新请求时不要误清。 */
+    /** Clear the request after the chat page scrolls to the target; don’t clear it by mistake when a new request comes in during the period. */
     fun consumeJump(jump: ChatJump) {
         _jump.update { if (it == jump) null else it }
     }
 
-    /** 创建新项目。 */
+    /** Create new project. */
     fun createProject(name: String): Result<Project>? = projectStore?.create(name)
 
-    /** 重命名项目。 */
+    /** Rename the project. */
     fun renameProject(projectId: String, name: String): Result<Project>? = projectStore?.rename(projectId, name)
 
     fun projectDeleteImpact(projectId: String): ProjectDeleteImpact = projectDeletionImpact(projectId)
 
-    /** 删除项目及其全部成员对话和共享工作区 `p-<projectId>`。 */
+    /** Delete the project and all its member conversations and shared workspaces `p-<projectId>`. */
     fun deleteProject(projectId: String) {
         val members = store.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id }
         val draftMembers = drafts.value.filterValues { it.projectId == projectId }.keys
@@ -133,9 +133,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** 切到某个对话;Mika 办事用的子对话换成它所属的那条聊天。 */
+    /** Switch to a certain conversation;MAX Replace the sub-conversation used for work with the chat to which it belongs. */
     fun openConversation(requested: String) {
-        // Mika 办一件事用的子对话不给用户看(通知、小画面、旧链接都可能指向它):打开它所属的那条聊天
+        // MAX The sub-conversation used to do something is not shown to the user (notifications, small screens, and old links may point to it): open the chat to which it belongs
         val id = store.deskParent(requested) ?: requested
         if (_ui.value.conversationId == id) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
@@ -147,7 +147,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val validProject = projectId?.takeIf { projectStore == null || projectStore.get(it) != null }
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
-        // 别的任务可能还在跑:先给新对话编号,它的状态就不会被当成这个对话的
+        // Other tasks may still be running: give the new conversation a number first, so that its status will not be regarded as this conversation.
         lingerJob?.cancel()
         vm.live.parkLive()
         liveIndex = -1
@@ -155,19 +155,19 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         workspaceResolver?.setDraftProject(fresh, validProject)
         _ui.update { it.rebuildForConversation(conversationId = fresh, projectId = validProject) }
         vm.refreshMainModel()
-        // 还没说过话:胶囊上是一张新对话卡片(编号等说出来再定,见 begin)
+        // Haven't spoken yet: There is a new dialogue card on the capsule (the number will be determined after it is announced, see begin)
         session.markCurrent(CurrentChat.Fresh)
     }
 
-    /** 屏上这个对话此刻有没有任务在跑或排队。 */
+    /** Are there any tasks running or queued for this conversation on the screen at the moment? */
     fun currentRunning(): Boolean = _ui.value.conversationId?.let { it in activeConversations.value } == true
 
-    /** 删掉 [id] 会连带什么:侧栏的确认弹窗据此写明会停掉任务、删掉定时任务。 */
+    /** What will happen if you delete [id]: The confirmation pop-up window in the sidebar will indicate that the task will be stopped and the scheduled task will be deleted. */
     fun deleteImpact(id: String): DeleteImpact = deletionImpact(id)
 
     /**
-     * 删掉对话 [id](用户在侧栏确认过):当场从侧栏拿掉;是屏上这个对话就换成一个新的空对话。
-     * 停任务、删定时任务、删文件在后台做(见 `ConversationDeleter`)。
+     * Delete dialogue [id](用户在侧栏确认过): Remove it from the sidebar on the spot; replace the dialogue on the screen with a new empty dialogue.
+     * Stop tasks, delete scheduled tasks, and delete files in the background (see `ConversationDeleter`).
      */
     fun deleteConversation(id: String) {
         deleteConversations(listOf(id), report = false)
@@ -178,8 +178,8 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     }
 
     /**
-     * 用户在侧栏多选后一次删掉 [ids]:当场把它们从侧栏拿掉,再逐条在后台删。
-     * 删的时候 [deleteBatch] 里写着一共几条、删完几条、失败几条,侧栏据此显示进度和结果。
+     * The user deletes [ids] at once after multiple selections in the sidebar: remove them from the sidebar on the spot, and then delete them one by one in the background.
+     * When deleting, [deleteBatch] contains the total number of entries, the number of deleted entries, and the number of failed entries. The sidebar displays the progress and results accordingly.
      */
     fun deleteConversations(ids: Collection<String>) {
         deleteConversations(ids, report = true)
@@ -199,7 +199,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         scope.launch {
             var done = 0
             var failed = 0
-            // 一条删不掉(存储读写失败等)不挡住后面的;最后照实说几条失败
+            // One item cannot be deleted (storage read and write failure, etc.) does not block the following ones; finally, tell the truth about the several failures.
             targets.forEach { id ->
                 try {
                     deviceImports[id]?.join()
@@ -220,22 +220,22 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** 用户在侧栏给对话 [id] 改名:换成 [title](去掉两头空白;空的不改)。之后起好的标题不会再盖掉它。 */
+    /** The user renames the conversation [id] in the sidebar: to [title](去掉两头空白;空的不改). The title created later will not cover it up again. */
     fun renameConversation(id: String, title: String) {
         if (id in _deleted.value) return
         runCatching { store.rename(id, title) }
     }
 
-    /** 侧栏里置顶或取消置顶对话 [id]。 */
+    /** Pin or unpin conversations in the sidebar [id]. */
     fun setPinned(id: String, pinned: Boolean) {
         if (id in _deleted.value) return
         runCatching { store.setPinned(id, pinned, clock()) }
     }
 
     /**
-     * 侧栏里归档对话 [id]:从列表收起,内容、工作区、定时任务都不动。
-     * 归档的是屏上这个对话时,先确认现在能换对话,再换成一个新的空对话(草稿留着,取消归档后接着用)。
-     * 跑着或排着任务的对话不归档,返回 false。
+     * Archive conversations in the sidebar [id]: Hide from the list, and the content, workspace, and scheduled tasks will not move.
+     * When the conversation on the screen is archived, first confirm that the conversation can be changed now, and then change it to a new empty conversation (keep the draft and continue using it after canceling the archive).
+     * Conversations with running or scheduled tasks are not archived and return false.
      */
     fun archiveConversation(id: String): Boolean {
         if (id in _deleted.value || id in deleting) return false
@@ -243,29 +243,29 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val current = _ui.value.conversationId == id
         if (current && session.busy()) return false
         val ok = runCatching { store.setArchived(id, true, clock()) }.getOrDefault(false)
-        // 先归档再换:换到新对话时侧栏重读,原来那个已经不在列表里了
+        // Archive first and then change: When switching to a new conversation, the sidebar is reread, and the original one is no longer in the list.
         if (ok && current) newConversation()
         return ok
     }
 
-    /** 侧栏里取消归档对话 [id];它回到原来的位置(置顶的还回置顶)。 */
+    /** Unarchive the conversation in the sidebar [id]; it returns to its original position (the pinned one returns to the top). */
     fun unarchiveConversation(id: String) {
         if (id in _deleted.value) return
         runCatching { store.setArchived(id, false) }
     }
 
-    /** 归档视图里多选恢复:一条条取消归档;已经删掉的跳过。 */
+    /** Multi-select recovery in the archive view: unarchive one by one; skip the deleted ones. */
     fun unarchiveConversations(ids: Collection<String>) {
         ids.filter { it !in _deleted.value }.forEach { runCatching { store.setArchived(it, false) } }
     }
 
     /**
-     * 普通侧栏里多选后一次归档 [ids]:未保存首轮的草稿、在跑的、删掉的、当前正在看的跳过
-     * (当前对话归档要换新对话,批量里不悄悄换)。返回实际归档了几个。
+     * Archive after multiple selections in the normal sidebar [ids]: The first round of drafts, running ones, deleted ones, and currently viewed ones are not saved.
+     * (The current conversation archive needs to be replaced with a new conversation, and it is not changed quietly in batches). Return actual archived several.
      */
     fun archiveConversations(ids: Collection<String>): Int {
         val current = _ui.value.conversationId
-        // 与侧栏判断已保存对话的依据一致,不能只看 ID:未发送的草稿也有 ID。
+        // Consistent with the basis for judging saved conversations in the sidebar, you cannot just look at ID: unsent drafts but also ID.
         val savedIds = store.list(includeArchived = true).mapTo(mutableSetOf()) { it.id }
         return ids.count { id ->
             id in savedIds && id != current && id !in _deleted.value && id !in deleting && id !in activeConversations.value &&
@@ -273,7 +273,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** 屏上的对话被删了:不再跟它的任务,换成新的空对话。 */
+    /** The on-screen dialogue was deleted: instead of following its mission, it was replaced by a new empty dialogue. */
     private fun startOver(id: String) {
         draftStateChanged = true
         vm.drafting.cancelPendingSharedDraft()
@@ -286,7 +286,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val fresh = store.newConversation()
         _ui.update { it.rebuildForConversation(conversationId = fresh) }
         vm.refreshMainModel()
-        // 屏上换成了一个新的空对话:胶囊不再接着删掉的那个
+        // A new empty dialogue was replaced on the screen: The capsule no longer continues the deleted one.
         session.markCurrent(CurrentChat.Fresh)
     }
 }

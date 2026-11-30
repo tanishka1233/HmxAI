@@ -3,13 +3,13 @@ package com.hmx.assistant.core.model
 import java.net.SocketTimeoutException
 
 /**
- * 流式回复的读超时按数据计,补上套接字读超时管不到的一种停滞(见 [HttpSupport.stream])。
- * 套接字的读超时只看有没有字节到:服务端(或途中的网关)在等上游时定时发 SSE 注释保活,字节一直在来,它就永远不触发。
- * 这里记最近一行 `data:` 的时刻;之后再来别的行(注释、空行、event / id / retry)时对照,超过 [limitMs] 就报和套接字
- * 读超时同一个异常,由调用方按网络超时处理(重试、换备援)。
- * [limitMs] 取两倍读超时而不是一倍:网关在模型思考期间也会保活(OpenRouter 的注释就是为了让客户端别超时),
- * 经这类网关用思考久的推理模型不能掐。读超时为 0(不设)时 [limitMs] 也是 0,不查。
- * 纯逻辑:时刻由 [now] 给(单调,毫秒),测试里换成定值。
+ * The read timeout for streaming replies is based on data, making up for stalls that the socket read timeout does not manage (see [HttpSupport.stream]).
+ * The read timeout of the socket only depends on whether bytes arrive: the server (or gateway on the way) periodically sends SSE comments to keep alive while waiting for the upstream. If bytes keep coming, it will never trigger.
+ * Here, record the time of the latest line `data:`; compare it with other lines (comments, blank lines, event / id / retry) after that. If it exceeds [limitMs], the socket will be reported.
+ * The same exception as read timeout will be handled by the caller according to the network timeout (retry, switch to backup).
+ * [limitMs] Take twice the read timeout instead of double: the gateway will also be kept alive during model thinking (the comment of OpenRouter is to prevent the client from timing out),
+ * The inference model that has been thought about for a long time cannot be used through this kind of gateway. When the read timeout is 0 (not set), [limitMs] is also 0 and is not checked.
+ * Pure logic: The time is given by [now] (monotone, milliseconds), and is changed to a fixed value in the test.
  */
 internal class SseStallWatch(
     readTimeoutMs: Long,
@@ -19,12 +19,12 @@ internal class SseStallWatch(
     private val readTimeoutSec = readTimeoutMs / 1000
     private var lastDataAt = now()
 
-    /** 读到一行数据之后调。 */
+    /** Adjust after reading a row of data. */
     fun onData() {
         lastDataAt = now()
     }
 
-    /** 读到一行不是数据的之后调:自上一行数据起已经超过 [limitMs] 就返回要抛的异常,否则 null。 */
+    /** After reading a row that is not data, call: If the data in the previous row exceeds [limitMs], the exception to be thrown will be returned, otherwise null. */
     fun stalled(): SocketTimeoutException? {
         if (limitMs <= 0) return null
         val withoutDataMs = now() - lastDataAt
@@ -35,7 +35,7 @@ internal class SseStallWatch(
     }
 
     private companion object {
-        /** 保活行最多把等待撑到读超时的几倍。 */
+        /** The keep-alive row can wait up to several times the read timeout. */
         const val KEEP_ALIVE_PATIENCE = 2L
     }
 }

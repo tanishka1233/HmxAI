@@ -137,7 +137,7 @@ internal object ScheduleTask : AgentTool {
             }
             return ToolExecution(okObj {
                 put("changed", changed)
-                // 计划在、却没改成:只有恢复认领过(跑过或正在跑)的一次性计划会这样
+                // The plan is there but has not been changed: Only the one-time plan that has been claimed (ran or is running) will be restored like this
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })
         }
@@ -200,10 +200,10 @@ internal object ScheduleTask : AgentTool {
             if (!saved.onTime) {
                 put("exactAlarm", false)
                 put("userNotified", saved.userNotified)
-                put("message", "Saved, but the phone has not granted Mika the alarms & reminders permission, so this task may run late or not start at all. " +
-                    (if (saved.userNotified) "Mika has just shown the user a notification that opens the setting. "
+                put("message", "Saved, but the phone has not granted MAX the alarms & reminders permission, so this task may run late or not start at all. " +
+                    (if (saved.userNotified) "MAX has just shown the user a notification that opens the setting. "
                     else "The user has not been shown a prompt for it this time. ") +
-                    "Tell the user plainly that scheduled tasks need this permission and that it can be turned on from Mika's scheduled tasks page.")
+                    "Tell the user plainly that scheduled tasks need this permission and that it can be turned on from MAX's scheduled tasks page.")
             }
         })
     }
@@ -218,7 +218,7 @@ internal object ScheduleTask : AgentTool {
 
     private fun invalidWindow(): Nothing = throw PlanValidationException(PlanValidation.InvalidExecutionWindow)
 
-    /** 省略时编辑保留原窗口；自定义时间、时区与手动编辑器共用解析规则。 */
+    /** When omitted, the editor retains the original window; custom time, time zone and manual editor share parsing rules. */
     private fun executionSpec(a: Args, original: TriggerDefinition? = null): ExecutionSpec {
         val previous = original?.toPlanDraft()
         val raw = a.str("executionWindow")
@@ -256,7 +256,7 @@ internal object ScheduleTask : AgentTool {
         PlanExecutionWindow.Custom -> "custom"
     }
 
-    /** 缺省字段保留；清空钟点/间隔、条件、提醒和冷却有显式的空值语义。验证与页面共用。 */
+    /** Default fields are retained; clearing hour/interval, conditions, reminders, and cooldowns have explicit null semantics. Authentication is shared with the page. */
     private fun editedPlan(a: Args, original: TriggerDefinition): TriggerDefinition {
         val goal = a.str("goal", max = 4000) ?: original.goal
         val reminder = a.str("reminder", min = 0, max = 2000)?.trim()?.ifEmpty { null }
@@ -302,7 +302,7 @@ internal object ScheduleTask : AgentTool {
             val first = runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
             maxOf(now, first - 1)
         } else now
-        // 预授权的号码是用户为这件事、这个时机同意的:模型改了目标或条件就作废,要用户回编辑界面重新开
+        // The pre-authorized number is what the user agreed to for this matter and this time: if the model changes its goals or conditions, it will be invalid, and the user will need to go back to the editing interface and reopen it.
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
         val updated = editedTrigger(draft, original, original.id, original.threadId, floor).copy(goal = goal, reminderText = reminder,
             preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization })

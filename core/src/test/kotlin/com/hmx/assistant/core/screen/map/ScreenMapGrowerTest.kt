@@ -5,7 +5,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 内存里的屏图仓库,记录写入,可配置 save 抛错。 */
+/** Screen image warehouse in memory, record writing, configurable save throws an error. */
 private class MemStore(private val graphs: MutableMap<String, ScreenGraph> = mutableMapOf()) : ScreenMapStore {
     var failSave = false
     override fun load(app: String) = graphs[app]

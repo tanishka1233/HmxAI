@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 import com.hmx.assistant.core.agent.AttachedPage
 import com.hmx.assistant.core.screen.user.UserScreenMessage
 
-/** 从某一轮分支、从某一句重新问。 */
+/** Branch from a certain round and ask again from a certain sentence. */
 internal class ChatBranchOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val deleted get() = vm.deleted
@@ -28,35 +28,35 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     private val branchTitle = vm.branchTitle
     private val io = vm.io
 
-    /** 屏上这个对话此刻分不了支:还没存过、有任务在跑或排队、已删或正在删、输入框正忙。 */
+    /** The dialogue on the screen has many different branches at this moment: it has not been saved yet, there are tasks running or queued, it has been deleted or is being deleted, and the input box is busy. */
     private fun branchBlocked(): Boolean {
         val id = _ui.value.conversationId ?: return true
         return id in activeConversations.value || id in deleted.value || id in deleting || session.busy()
     }
 
-    /** 长按的消息 [key] 能「从这里分支」时返回轮次;菜单据此显示,[branchFrom] 用的是同一个判断。 */
+    /** The long-pressed message [key] can return to the round when "branching from here"; the menu is displayed accordingly, and [branchFrom] uses the same judgment. */
     fun branchTurn(key: String): Int? = branchableTurn(_ui.value.exchanges, key, branchBlocked())
 
-    /** 长按的消息 [key] 能「从这里重新问」时返回轮次;菜单据此显示,[branchBefore] 用的是同一个判断。 */
+    /** The long-pressed message [key] can return to the turn when "ask again from here"; the menu is displayed accordingly, and [branchBefore] uses the same judgment. */
     fun retryTurn(key: String): Int? = retryableTurn(_ui.value.exchanges, key, branchBlocked())
 
-    /** 清掉上次分支复制工作区的提示。 */
+    /** Clear the prompt for the last branch copy workspace. */
     fun clearBranchCopy() {
         _branchCopy.value = null
     }
 
     /**
-     * 从当前对话的第 [throughTurn] 轮(0 起,含这一轮)分支:复制轮次和标题/网页来源,再复制工作区 inbox/,成功后切到新对话。
-     * 返回新对话编号;[canBranchAt] 不成立(有任务在跑或排队、正在删、输入框正忙、轮次越界、这一轮还没结束)或复制失败时为 null。
-     * 工作区复制的结果(超过上限等)放在 [branchCopy] 里,不当作失败。
+     * Branch from the [throughTurn] round (from 0, including this round) of the current conversation: copy the round and title/webpage source, then copy the workspace inbox/, and switch to the new conversation after success.
+     * Returns the new conversation number; [canBranchAt] is not established (there are tasks running or queued, being deleted, the input box is busy, the round is out of bounds, this round has not ended) or null when the copy fails.
+     * The results of workspace copying (exceeding the upper limit, etc.) are placed in [branchCopy] and are not regarded as failures.
      */
     suspend fun branchFrom(throughTurn: Int): String? =
         branchInto(throughTurn, afterTurn = true, allowed = ::canBranchAt)
 
     /**
-     * 从当前对话的第 [turn] 条用户消息「重新问」:复制这一轮之前的轮次,返回新对话编号和要预填的文字,不自动发送。
-     * 原消息的附件/屏幕不会带进输入框,用 [BranchRetry.needsReattach] 告诉界面提示重新添加。
-     * [canRetryAt] 不成立(同 [branchFrom],另加这一轮用户的话是空的)或复制失败时为 null。
+     * "Ask again" from the [turn]th user message in the current conversation: Copy the round before this one, return the new conversation number and the text to be prefilled, and do not send it automatically.
+     * The attachments/screens of the original message will not be brought into the input box. Use [BranchRetry.needsReattach] to tell the interface to prompt for re-adding.
+     * [canRetryAt] is not established (same as [branchFrom], plus it is empty for this round of users) or null when the copy fails.
      */
     suspend fun branchBefore(turn: Int): BranchRetry? {
         val exchanges = _ui.value.exchanges
@@ -86,8 +86,8 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     }
 
     /**
-     * [branchFrom] 和 [branchBefore] 共用:[allowed] 成立时新建对话,复制到第 [turn] 轮([afterTurn] 时含这一轮,否则只到它之前)、
-     * 标题加后缀、写分支来源,再复制工作区 inbox/,然后切到新对话。返回新对话编号;不允许或复制失败为 null,不切走。
+     * [branchFrom] and [branchBefore] share: [allowed] When established, create a new dialogue and copy it to the [turn] round (when [afterTurn], this round is included, otherwise only before it),
+     * Add a suffix to the title, write the branch source, copy the workspace inbox/, and then switch to a new conversation. Return the new conversation number; not allowed or copy failed null, no cut.
      */
     private suspend fun branchInto(
         turn: Int, afterTurn: Boolean, allowed: (List<Exchange>, Int, Boolean) -> Boolean,

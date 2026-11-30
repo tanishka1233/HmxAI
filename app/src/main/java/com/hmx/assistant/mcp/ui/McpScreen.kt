@@ -6,7 +6,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,8 +37,8 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.LocalFocusTarget
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowActions
@@ -48,11 +48,11 @@ import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.focusHighlightTarget
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.ui.text.input.KeyboardType
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -63,7 +63,7 @@ import com.hmx.assistant.device.ui.DeviceAccessSection
 import com.hmx.assistant.memory.ui.Link
 import com.hmx.assistant.settings.ui.RelaySection
 
-/** 展示现有连接状态,不把启用开关或监听端口当作电脑已连接。刷新仍只在本页,沿用两秒间隔。 */
+/** Displays existing connection status and does not treat enabled switches or listening ports as if the computer is connected. Refreshing is still only on this page, and the two-second interval is used. */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -97,18 +97,18 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
             val historyEnabled by runtime.settings.historyEnabled.collectAsState()
             GroupCard {
                 ListRow(
-                    MikaIcons.Desktop, stringResource(R.string.mcp_history_title), note = stringResource(R.string.mcp_history_detail),
+                    MaxIcons.Desktop, stringResource(R.string.mcp_history_title), note = stringResource(R.string.mcp_history_detail),
                     first = true, onClick = { runtime.settings.setHistoryEnabled(!historyEnabled) },
                     modifier = Modifier.focusHighlightTarget(SettingsFocusKey.MCP_HISTORY),
                 ) {
-                    MikaSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
+                    MaxSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
                 }
             }
             DeviceAccessSection(runtime.device.settings)
         },
         relayGuide = { mcp -> RelaySection(runtime, mcp) { copy(context, it) } },
     )
-    if (confirmRegenerate) MikaDialog(
+    if (confirmRegenerate) MaxDialog(
         onDismissRequest = { confirmRegenerate = false },
         title = { Text(stringResource(R.string.mcp_regenerate_title)) },
         text = { Text(stringResource(R.string.mcp_regenerate_body)) },
@@ -117,7 +117,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
     )
 }
 
-/** 一份只读页面快照。引导选择和折叠状态不写入连接设置。 */
+/** A read-only snapshot of the page. Boot selection and collapsed state are not written to connection settings. */
 internal data class ComputerAccessUi(
     val server: McpServerState,
     val networkEnabled: Boolean,
@@ -174,22 +174,22 @@ internal fun ComputerAccessPage(
         }
 
         GroupCard {
-            ListRow(MikaIcons.Gear, stringResource(if (advanced) R.string.mcp_advanced_hide else R.string.mcp_advanced), first = true, onClick = { advanced = !advanced })
+            ListRow(MaxIcons.Gear, stringResource(if (advanced) R.string.mcp_advanced_hide else R.string.mcp_advanced), first = true, onClick = { advanced = !advanced })
         }
         if (advanced) {
             GroupCard {
-                ListRow(MikaIcons.Link, stringResource(R.string.mcp_usb_title),
+                ListRow(MaxIcons.Link, stringResource(R.string.mcp_usb_title),
                     stringResource(if (ui.usbEnabled) R.string.mcp_usb_on else R.string.mcp_usb_off_sub), first = true,
                     onClick = { onUsbEnabled(!ui.usbEnabled) }) {
-                    MikaSwitch(ui.usbEnabled, onUsbEnabled, Modifier.testTag("mcp-usb"))
+                    MaxSwitch(ui.usbEnabled, onUsbEnabled, Modifier.testTag("mcp-usb"))
                 }
-                ListRow(MikaIcons.Desktop, stringResource(R.string.mcp_network_title), stringResource(R.string.mcp_network_scope),
+                ListRow(MaxIcons.Desktop, stringResource(R.string.mcp_network_title), stringResource(R.string.mcp_network_scope),
                     onClick = { onNetworkEnabled(!ui.networkEnabled) }) {
-                    MikaSwitch(ui.networkEnabled, onNetworkEnabled, Modifier.testTag("mcp-enabled"))
+                    MaxSwitch(ui.networkEnabled, onNetworkEnabled, Modifier.testTag("mcp-enabled"))
                 }
                 ListRow(
-                    MikaIcons.Link, stringResource(R.string.mcp_port_title), ui.port.toString(),
-                    // 端口被占时换一个;改动即重绑并按新端口重写电脑上的连接脚本
+                    MaxIcons.Link, stringResource(R.string.mcp_port_title), ui.port.toString(),
+                    // Change the port when it is occupied; if you change it, rebind it and rewrite the connection script on the computer according to the new port.
                     onClick = { editingPort = true },
                 )
             }
@@ -198,10 +198,10 @@ internal fun ComputerAccessPage(
             if (ui.networkEnabled || ui.relayEnabled) {
                 GroupLabel(stringResource(R.string.mcp_token))
                 GroupCard {
-                    ListRow(MikaIcons.Key, ui.token?.let { it.take(6) + "…" + it.takeLast(4) } ?: "…", first = true)
+                    ListRow(MaxIcons.Key, ui.token?.let { it.take(6) + "…" + it.takeLast(4) } ?: "…", first = true)
                     RowActions {
-                        MikaButton(stringResource(R.string.mcp_copy), { ui.token?.let(onCopy) }, size = ButtonSize.Small, enabled = ui.token != null)
-                        MikaButton(stringResource(R.string.mcp_regenerate), onRegenerate, kind = ButtonKind.Tonal, size = ButtonSize.Small)
+                        MaxButton(stringResource(R.string.mcp_copy), { ui.token?.let(onCopy) }, size = ButtonSize.Small, enabled = ui.token != null)
+                        MaxButton(stringResource(R.string.mcp_regenerate), onRegenerate, kind = ButtonKind.Tonal, size = ButtonSize.Small)
                     }
                 }
             }
@@ -210,12 +210,12 @@ internal fun ComputerAccessPage(
     }
 }
 
-/** 监听端口的编辑:默认 8765 一个快捷项,别的口在输入框里填(1024–65535)。 */
+/** Editing of the listening port: 8765 is a shortcut item by default, and other ports are filled in the input box (1024–65535). */
 @Composable
 private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     var custom by remember { mutableStateOf(if (current != McpSettings.DEFAULT_PORT) current.toString() else "") }
     val value = custom.toIntOrNull()?.takeIf { it in McpSettings.PORT_RANGE }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.mcp_port_title)) },
         text = {
@@ -223,7 +223,7 @@ private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Uni
                 Text(stringResource(R.string.mcp_port_dialog_sub), Modifier.padding(bottom = 8.dp))
                 RadioRow(stringResource(R.string.mcp_port_default, McpSettings.DEFAULT_PORT), selected = current == McpSettings.DEFAULT_PORT,
                     onClick = { onPick(McpSettings.DEFAULT_PORT) }, first = true)
-                MikaTextField(
+                MaxTextField(
                     value = custom,
                     onValueChange = { custom = it.filter(Char::isDigit).take(5) },
                     singleLine = true,
@@ -266,7 +266,7 @@ private fun ConnectionStatus(ui: ComputerAccessUi) {
         else stringResource(R.string.mcp_follow_steps)
     val tone = when { failure != null && enabled -> TileTone.Bad; received -> TileTone.Ok; else -> TileTone.Neutral }
     GroupCard(Modifier.testTag("computer-status")) {
-        ListRow(if (received) MikaIcons.Check else MikaIcons.Desktop, title, detail, first = true, tone = tone)
+        ListRow(if (received) MaxIcons.Check else MaxIcons.Desktop, title, detail, first = true, tone = tone)
     }
 }
 
@@ -301,7 +301,7 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
     val address = selectedAddress?.takeIf { it in ui.addresses } ?: ui.addresses.firstOrNull()
     GroupLabel(stringResource(if (mcp) R.string.mcp_network_address_step else R.string.mcp_address))
     GroupCard {
-        if (ui.addresses.isEmpty()) ListRow(MikaIcons.Link, stringResource(R.string.mcp_no_address), first = true)
+        if (ui.addresses.isEmpty()) ListRow(MaxIcons.Link, stringResource(R.string.mcp_no_address), first = true)
         ui.addresses.forEachIndexed { i, a ->
             RadioRow(if (mcp) McpRuntime.url(a, ui.port) else "http://$a:${ui.port}",
                 a == address, { selectedAddress = a }, first = i == 0)
@@ -311,13 +311,13 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
     if (!mcp) {
         val command = address?.let { "mika connect --url http://$it:${ui.port} --token-file /path/to/token" }
         GroupCard {
-            ListRow(MikaIcons.Code, stringResource(R.string.mcp_cli_connect), note = stringResource(R.string.mcp_cli_network_sub), first = true)
+            ListRow(MaxIcons.Code, stringResource(R.string.mcp_cli_connect), note = stringResource(R.string.mcp_cli_network_sub), first = true)
             command?.let { CommandText(it) }
             RowActions {
-                MikaButton(stringResource(R.string.mcp_copy_command), { command?.let(onCopy) }, size = ButtonSize.Small,
+                MaxButton(stringResource(R.string.mcp_copy_command), { command?.let(onCopy) }, size = ButtonSize.Small,
                     enabled = command != null && ui.token != null && ui.server is McpServerState.Listening,
                     modifier = Modifier.testTag("computer-copy-cli-network"))
-                MikaButton(stringResource(R.string.mcp_copy_token), { ui.token?.let(onCopy) }, kind = ButtonKind.Tonal,
+                MaxButton(stringResource(R.string.mcp_copy_token), { ui.token?.let(onCopy) }, kind = ButtonKind.Tonal,
                     size = ButtonSize.Small, enabled = ui.token != null)
             }
         }
@@ -325,17 +325,17 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
         return
     }
     GroupCard {
-        ListRow(MikaIcons.Code, stringResource(R.string.mcp_network_config_step), note = stringResource(R.string.mcp_network_config_sub), first = true)
+        ListRow(MaxIcons.Code, stringResource(R.string.mcp_network_config_step), note = stringResource(R.string.mcp_network_config_sub), first = true)
         val canCopy = address != null && ui.token != null && ui.server is McpServerState.Listening
         RowActions {
-            MikaButton(stringResource(R.string.mcp_copy_config), {
+            MaxButton(stringResource(R.string.mcp_copy_config), {
                 if (canCopy) onCopy(McpRuntime.clientConfig(McpRuntime.url(address!!, ui.port), ui.token!!))
             }, size = ButtonSize.Small, enabled = canCopy, modifier = Modifier.testTag("computer-copy-config"))
-            MikaButton(stringResource(if (preview) R.string.mcp_hide_preview else R.string.mcp_show_preview), { preview = !preview },
+            MaxButton(stringResource(if (preview) R.string.mcp_hide_preview else R.string.mcp_show_preview), { preview = !preview },
                 kind = ButtonKind.Text, size = ButtonSize.Small)
         }
         if (preview) {
-            // 预览只用占位符;真实令牌只在用户点击复制时进入剪贴板。
+            // The preview only takes placeholders; the real token only goes to the clipboard when the user clicks copy.
             val config = McpRuntime.clientConfig(address?.let { McpRuntime.url(it, ui.port) } ?: "<address>", "<token>")
             CommandText(config, Modifier.testTag("computer-config-preview"))
         }
@@ -348,20 +348,20 @@ private fun GuideStep(title: String, body: String, button: String, onClick: () -
     GroupCard {
         ListRow(null, title, body, first = true)
         if (command != null) CommandText(command)
-        RowActions { MikaButton(button, onClick, size = ButtonSize.Small) }
+        RowActions { MaxButton(button, onClick, size = ButtonSize.Small) }
     }
 }
 
 @Composable
 internal fun CommandText(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        fontFamily = FontFamily.Monospace, style = MikaType.Body, color = MikaTheme.colors.ink)
+        fontFamily = FontFamily.Monospace, style = MaxType.Body, color = MaxTheme.colors.ink)
 }
 
 private fun clock(ms: Long): String =
     DateTimeFormatter.ofPattern("HH:mm:ss").format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
 private fun copy(context: Context, text: String) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mika", text))
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MAX", text))
     Toast.makeText(context, context.getString(R.string.mcp_copied), Toast.LENGTH_SHORT).show()
 }

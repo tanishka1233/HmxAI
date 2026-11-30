@@ -1,36 +1,36 @@
-# 教 Mika
+# teach MAX
 
-人工示范是输入，产物是一份**待确认的知识型技能**：适用场景、入口线索和前置条件、策略、用户说明的原因、成功时能看到什么。不记录坐标宏，也不把一次示范重放成逐步点击。
+Manual demonstration is input, and the product is a set of knowledge-based skills to be confirmed: applicable scenarios, entry clues and preconditions, strategies, reasons explained by users, and what can be seen when successful. No coordinate macros are recorded, nor is a demonstration replayed into step-by-step clicks.
 
-和「从办成的任务里学」分开。`RunLearning` / `LearnGate` / 经验路线只消化 Mika 自己做过的运行。示范采集不写入那条路，也不改路线回放。
+Separate from "learning from completed tasks". `RunLearning` / `LearnGate` / The experience route only digests runs that MAX have done themselves. The demonstration collection does not write that route, nor does it change the route for playback.
 
-## 入口
+## entrance
 
-名称是「教 Mika」。
+The name is "Teach MAX".
 
-- 对话输入栏「＋」打开的面板里。
-- 悬浮胶囊展开后的空闲卡片上。入口收在输入栏上方的箭头里,默认收起;点箭头才出现「教 Mika」,再点收起。学习中的「正在学习」浮层不在这里,暂停和结束也不会被收起。
+- In the panel opened by "+" in the dialogue input field.
+- On the free card after the suspension capsule is expanded. The entrance is in the arrow above the input field, which is closed by default; click the arrow to display "Teach MAX", and click to close it again. The "Learning" floating layer during learning is not here, and the pause and end will not be put away.
 
-任务卡住时的入口这版不做。有任务在跑时不能开始示范；示范进行中（正在采集或暂停）不开始新任务，已排队的下一件留在队列里，不取出来执行。
+The entrance when the task is stuck is not available in this version. The demonstration cannot be started while a task is running; a new task will not be started while the demonstration is in progress (collecting or paused), and the next item that has been queued will remain in the queue and will not be taken out for execution.
 
-## 采集
+## Collect
 
-开始前先写或确认一句目标。输入框里还没发出的字可以预填，但不能猜一句就自己开始。第一屏说明：步骤只留在本机；生成草稿时，若配置了模型，会把**脱敏摘要**发给当前模型。没有模型时只在本机整理。不要把「存在本机」说成「不会联网」。
+Write or confirm a sentence of goals before you begin. You can pre-fill the words in the input box that haven't been spoken yet, but you can't just guess a sentence and start by yourself. First screen description: The steps only stay on the local machine; when generating a draft, if a model is configured, the **desensitization summary** will be sent to the current model. When there is no model, it is only organized locally. Don't say "exists on this machine" as "cannot connect to the Internet".
 
-用户点「开始示范」之后才采集。采集中 Mika 不操作手机。屏幕上方有一条无障碍浮层，写着「正在学习」或「已暂停」，上面能暂停、继续和结束。它和悬浮胶囊用同一种窗口，不申请通知权限，也不申请「显示在其他应用上层」。通知可以有，但不是唯一出口；没有通知权限也能停。这条浮层加不上就不开始记录。浮层中途消失，或无障碍被关掉，示范改成已停下，不再记录，并说明原因。暂停、尚未开始、应用重启时都不采集。重启后上次若停在采集或暂停，记成已停下，要用户再点继续才采集；继续时同样必须先加上这条浮层。切到别的应用或回到 Mika 时浮层还在，不靠界面停在某一页。
+The data is collected only after the user clicks "Start Demonstration". Collection MAX is not operating the phone. There is a barrier-free floating layer at the top of the screen that says "Studying" or "Paused", and it can be paused, continued and ended. It uses the same window as the floating capsule and does not apply for notification permissions or "display on top of other applications". There can be notifications, but it is not the only outlet; it can also be stopped without notification permission. If this floating layer cannot be added, recording will not start. If the floating layer disappears midway, or the accessibility is turned off, the demonstration will be changed to stopped and will no longer be recorded, and the reason will be explained. It will not be collected when it is paused, not yet started, or when the application is restarted. After restarting, if the collection or pause last time was stopped, it will be recorded as stopped, and the user must click to continue again before collecting; when continuing, this floating layer must also be added first. When you switch to other applications or return to MAX, the floating layer is still there, and you do not need to stop on a certain page through the interface.
 
-事件来自无障碍里已有的点击、长按、文字变化、滚动、窗口切换。应用访问里禁用的应用不记。连续滚动、同一输入框的连续文字变化、短时间重复点击合并。不假定一次事件就是一个动作。不保存整屏图、录像或屏幕全文。
+Events come from clicks, long presses, text changes, scrolling, and window switching that are already available in accessibility. Applications disabled in application access are not remembered. Continuous scrolling, continuous text changes in the same input box, and short-term repeated click merging. It is not assumed that an event is an action. Do not save full-screen images, videos, or full screen text.
 
-密码、验证码、卡号等不写入步骤、日志或技能；目标或订正里命中敏感过滤的也不落盘。没有可靠节点的步骤标成信息不足，不编坐标。Mika 自己的界面事件丢掉，避免悬浮层污染轨迹。一次没走到的入口不能写成「不存在」。
+Passwords, verification codes, card numbers, etc. will not be written into procedures, logs or skills; targets or corrections that hit sensitive filters will not be recorded. Steps without reliable nodes are marked as insufficient information and no coordinates are compiled. MAX Discard its own interface events to avoid contaminating the trajectory of the suspended layer. An entrance that has not been reached once cannot be written as "does not exist".
 
-## 复盘和草稿
+## Reviews and drafts
 
-结束示范后可以改关键步骤、删掉误触。只有信息不足、说不清点了什么、窗口也认不出时才要求补充一句。来源分成观察到的、用户写明的、模型标明的推测。
+After the demonstration, you can change key steps and delete accidental touches. Only when the information is insufficient, you can’t explain what you ordered, and the window doesn’t recognize you, you ask for additional information. Sources are divided into observed, user-specified, and model-specified inferences.
 
-草稿走现有的五个小节和 `SkillDrafter.validate`，`source: demonstrated`，状态是待确认。不调用 `skill_save`，收下前目录里没有它，模型读不到。收下后仍是试用：正文标明还没有试跑成功；当前界面看不出入口或前置条件时停止套用，退回平常的查看和询问。
+The draft takes the existing five sections and `SkillDrafter.validate`, `source: demonstrated`, and the status is pending confirmation. If `skill_save` is not called, it will not be in the directory before being accepted, and the model cannot be read. After accepting, it is still a trial: the text indicates that the trial run has not been successful; if the entrance or preconditions are not visible in the current interface, the application will stop and return to normal viewing and inquiry.
 
-放弃、拒绝草稿、删除技能、收下之后，都删掉本机轨迹。轨迹里只留合并后的步骤，不留原始事件。
+After giving up, rejecting the draft, deleting the skill, or accepting it, the local track will be deleted. Only the merged steps remain in the trajectory, not the original events.
 
-## 这版不做
+## Not done in this version
 
-不在保存前自动回放，因此也不会为了验证再去付款、发送或下单。不把未验证写成试跑成功。
+It will not be played back automatically before saving, so it will not be paid, sent or placed for verification. Do not write unverified as a successful test run.

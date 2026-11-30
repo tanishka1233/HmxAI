@@ -19,14 +19,14 @@ class SettleBehindTest {
     }
 
     @Test fun visibleDuringTheTransitionWaitsInsteadOfFailing() {
-        // 第一次看到就再排一次
+        // The first time I saw it, I ranked it again.
         assertEquals(Plan.Wait(setOf(1), emptySet()), SettleBehind.plan(setOf(1, 2), listOf(front(1), behind(2)), 0, null))
-        // 刚排过:只等,不连着排
+        // Just queued: just wait, not queued continuously
         assertEquals(Plan.Wait(emptySet(), emptySet()), SettleBehind.plan(setOf(1, 2), listOf(front(1), behind(2)), 300, 300))
-        // 隔够了再排
+        // Wait until there's enough space between them.
         assertEquals(Plan.Wait(setOf(1), emptySet()),
             SettleBehind.plan(setOf(1), listOf(front(1)), 900, SettleBehind.REORDER_EVERY_MS))
-        // 落定了:留下
+        // settled: stay
         assertEquals(Plan.Done(setOf(1, 2), emptySet(), emptySet()),
             SettleBehind.plan(setOf(1, 2), listOf(behind(1), behind(2)), 1_200, 300))
     }
@@ -39,25 +39,25 @@ class SettleBehindTest {
     }
 
     @Test fun closeOutRechecksUnderTheLock() {
-        // 超时还看得见的仍看得见:走退路;另一个留下
+        // What is still visible after timeout is still visible: take a retreat; the other one stays.
         assertEquals(Plan.Done(setOf(2), setOf(1), emptySet()),
             SettleBehind.closeOut(setOf(1, 2), setOf(1), listOf(front(1), behind(2))))
-        // 超时那个这会儿落定了:留下
+        // The timeout one has now been settled: stay
         assertEquals(Plan.Done(setOf(1, 2), emptySet(), emptySet()),
             SettleBehind.closeOut(setOf(1, 2), setOf(1), listOf(behind(1), behind(2))))
-        // 已落定、此刻又看得见的是用户点开的:照留,不拿走
+        // What has been settled and can be seen at this moment is what the user clicked: keep it, don’t take it away
         assertEquals(Plan.Done(setOf(2), emptySet(), emptySet()), SettleBehind.closeOut(setOf(2), emptySet(), listOf(front(2))))
-        // 等的时候被别的任务拿到它屏上、或关了:不算留下,也不走退路
+        // While waiting, other tasks were put on the screen or turned off: it does not count as staying, nor as a way out.
         assertEquals(Plan.Done(emptySet(), emptySet(), setOf(1, 2)),
             SettleBehind.closeOut(setOf(1, 2), setOf(1), listOf(Seen(1, onMain = false, visible = true))))
     }
 
     @Test fun tasksNoLongerOnMainAreDroppedNotKept() {
-        // 被别的任务拿到另一块屏上、或已经关了(没列出)
+        // It was moved to another screen by other tasks, or it has been closed (not listed)
         val elsewhere = Seen(3, onMain = false, visible = true)
         assertEquals(Plan.Wait(setOf(1), setOf(3, 4)), SettleBehind.plan(setOf(1, 3, 4), listOf(front(1), elsewhere), 0, null))
         assertEquals(Plan.Done(setOf(1), emptySet(), setOf(3, 4)), SettleBehind.plan(setOf(1, 3, 4), listOf(behind(1), elsewhere), 0, null))
-        // 超时时已不在主屏的不走退路
+        // If you are no longer on the home screen when the timeout expires, there is no way out.
         assertEquals(Plan.Done(emptySet(), setOf(1), setOf(3)),
             SettleBehind.plan(setOf(1, 3), listOf(front(1), elsewhere), SettleBehind.TIMEOUT_MS, null))
     }

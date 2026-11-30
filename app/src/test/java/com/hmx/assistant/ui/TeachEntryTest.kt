@@ -10,7 +10,7 @@ import com.hmx.assistant.teach.ui.showDone
 class TeachEntryTest {
     private fun saved(goal: String) = TeachSession(id = "s1", goal = goal, phase = TeachPhase.Saved)
 
-    /** 收下以后又带着另一个目标进来:先问新目标,不要停在上一份的「已学会」页。 */
+    /** After accepting it, another goal comes in: Ask about the new goal first, and don’t stop at the “Learned” page of the previous one. */
     @Test fun aNewGoalBringsBackTheIntroInsteadOfTheOldDonePage() {
         assertFalse(showDone(saved("在小红书搜装修"), "在地图里找充电桩"))
     }

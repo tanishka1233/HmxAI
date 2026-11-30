@@ -3,16 +3,16 @@ package com.hmx.assistant.selfcheck
 import java.util.Locale
 
 /**
- * 自检认自检页上的文字时用的比法。读屏给的文字不一定和页面上写的一字不差:按钮默认会被系统主题显示成全大写,
- * 读屏读到的就是大写;空白也可能多一个、少一个,或者换成不断行空格。所以先把两边都规整一遍再比:
- * 前后空白去掉、中间的空白并成一个普通空格、大小写不分。
+ * The comparison method used by the self-test to recognize the text on the self-test page. The text provided by the screen reader may not be exactly the same as what is written on the page: the button will be displayed in all caps by the system theme by default.
+ * Screen reading reads capital letters; there may be one more space, one less space, or continuous spaces. So first straighten both sides and then compare:
+ * The leading and trailing blanks are removed, and the middle blanks are merged into an ordinary space, regardless of case.
  */
 internal object SelfCheckText {
     private val SPACES = Regex("[\\s\\p{Z}]+")
 
     /**
-     * 把任意十进制数字变体统一成 ASCII 数字:阿拉伯-印度数字(٠-٩)、扩展阿拉伯-印度数字(۰-۹)、全角数字等。
-     * 读屏给的文字在阿拉伯语等语言里会把数字按本地写法报回来,而页面模板和别处代码按 ASCII 数字算,不统一就认不上。
+     * Unify any decimal digit variant into ASCII digits: Arabic-Indian numerals (٠-٩), extended Arabic-Indian numerals (۰-۹), full-width digits, etc.
+     * The text provided by the screen reader will report the numbers according to the local writing method in Arabic and other languages, while the page template and other codes will be calculated according to ASCII numbers, and they will not be recognized if they are not consistent.
      */
     fun digitsToAscii(s: String): String = buildString(s.length) {
         for (c in s) {
@@ -28,8 +28,8 @@ internal object SelfCheckText {
     fun contains(text: String, part: String): Boolean = normalize(text).contains(normalize(part))
 
     /**
-     * 带一个数字的文字(「点了 %d 次」「计时 %d」「第 %d 行」)。[template] 是把数字换成 [sentinel] 后的整句;
-     * 认的时候数字前后两段照上面的比法比,中间只能是数字。
+     * Text with a number ("Clicked %d times" "Timed %d" "Line %d"). [template] is the entire sentence after replacing the numbers with [sentinel];
+     * When recognizing, compare the two sections before and after the number according to the comparison method above. There can only be numbers in the middle.
      */
     class Numbered(template: String, sentinel: String) {
         private val parts = normalize(template).split(normalize(sentinel))

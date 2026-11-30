@@ -29,13 +29,13 @@ import com.hmx.assistant.core.tool.Verb
 import com.hmx.assistant.core.assembly.toolDispatcher
 
 /**
- * 工具与主循环给模型的反馈文字(提示、错误说明、提醒):按典型情形逐条触发,原样写进金样。
- * 情形按行为描述,不依赖这些字放在哪个文件里。
+ * The feedback text (prompts, error descriptions, reminders) given to the model by the tool and the main loop: Triggered one by one according to typical situations, and written into the gold sample as it is.
+ * Situations are described by behavior, independent of which file these words are placed in.
  */
 internal object PromptSurfaceFeedback {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("c1", name, args)
 
-    /** 各错误码经一次失败的点击转成的说明(端口报什么码,模型就看到对应的说明)。 */
+    /** Each error code is converted into a description after a failed click (whatever code is reported by the port, the model will see the corresponding description). */
     private val FAILURE_CODES = listOf(
         "app_in_use_by_user", "app_in_use_by_other_task", "app_not_found", "no_focus", "not_editable", "no_app_open", "no_history",
         "tab_crashed", "obscured", "offscreen", "key_not_allowed", "no_tab_open", "handed_over", "site_mode_unavailable",
@@ -150,8 +150,8 @@ internal object PromptSurfaceFeedback {
     }
 
     /**
-     * 主循环的提醒、说明、来源标签:经主循环和它的策略里用它们的那些名字取(私有的按名字反射调),
-     * 证明每处用的是对的那条、填法对。带参数的照典型参数调。
+     * Reminders, descriptions, and source tags for the main loop: by the names used in the main loop and its strategies (private by name reflection),
+     * Prove that the correct item is used and the correct filling method is used in each place. Those with parameters are adjusted according to typical parameters.
      */
     fun loop(): String {
         fun fileCall(cls: String, name: String, vararg args: Any): String {
@@ -211,7 +211,7 @@ internal object PromptSurfaceFeedback {
         return PromptSurface.entries(items + loopResults())
     }
 
-    /** 主循环自己写的工具结果:一次给了多个调用、申报的 App 不是眼前的、没有确认关卡时申报。 */
+    /** The result of the tool written by the main loop: multiple calls are made at one time, the reported App is not what is in front of you, and it is reported when there is no confirmation level. */
     private fun loopResults(): List<Pair<String, String>> = runBlocking {
         fun reply(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
         val done = com.hmx.assistant.core.testing.answerReply("ok")

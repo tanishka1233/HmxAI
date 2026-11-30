@@ -3,12 +3,12 @@ package com.hmx.assistant.teach
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 
-/** 通知上的暂停、继续、结束、放弃。 */
+/** Pause, continue, end, abandon on notifications. */
 class TeachReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext as? MikaApp ?: return
+        val app = context.applicationContext as? MaxApp ?: return
         if (!app.teachReady) return
         when (intent.action) {
             TeachNotifier.PAUSE -> app.teach.pause()

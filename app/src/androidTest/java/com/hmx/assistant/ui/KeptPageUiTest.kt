@@ -16,7 +16,7 @@ import com.hmx.assistant.capsule.CapsuleKind
 import com.hmx.assistant.capsule.CapsuleView
 import com.hmx.assistant.capsule.CardActions
 import com.hmx.assistant.capsule.CardView
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import com.hmx.assistant.chat.ui.KeptLine
 import com.hmx.assistant.chat.ui.draft
 
-/** 留在后台运行的那一页在界面上:对话里那一行、胶囊、展开的卡片(实时画面、剩余时间、来源对话、两个按钮)。 */
+/** The page left running in the background is on the interface: the line in the conversation, the capsule, the expanded cards (live view, remaining time, source conversation, two buttons). */
 @RunWith(AndroidJUnit4::class)
 class KeptPageUiTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -42,7 +42,7 @@ class KeptPageUiTest {
         override fun answer(runKey: String, text: String) {}
         override fun approve(runKey: String, requestKey: Int) {}
         override fun decline(runKey: String, requestKey: Int) {}
-        override fun openMika(conversationId: String) { calls += "open $conversationId" }
+        override fun openMax(conversationId: String) { calls += "open $conversationId" }
         override fun zoom(on: Boolean) { calls += "zoom $on" }
         override fun openInput() {}
         override fun draft(text: String) {}
@@ -56,7 +56,7 @@ class KeptPageUiTest {
 
     @Test fun chatRowShowsHostTimeAndCloses() {
         var closed = 0
-        compose.setContent { MikaTheme(dark = false, reduceMotion = true) { KeptLine(page) { closed++ } } }
+        compose.setContent { MaxTheme(dark = false, reduceMotion = true) { KeptLine(page) { closed++ } } }
         compose.onNodeWithText("这一页保持在后台运行").assertIsDisplayed()
         compose.onNodeWithText("course.example.com · 2 小时后自动关").assertIsDisplayed()
         compose.onNodeWithTag("kept-close").performClick()
@@ -65,7 +65,7 @@ class KeptPageUiTest {
 
     @Test fun capsuleSaysBackgroundPageRunning() {
         compose.setContent {
-            MikaTheme(dark = false, reduceMotion = true) {
+            MaxTheme(dark = false, reduceMotion = true) {
                 CapsuleContent(CapsuleView.Shown(CapsuleKind.KeptPage, "后台网页运行中", conversationId = "c1", pill = true), onTap = {}, onStop = {}, onHandBack = {})
             }
         }
@@ -76,7 +76,7 @@ class KeptPageUiTest {
     @Test fun cardShowsLiveViewTimeSourceAndButtons() {
         val frame = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888)
         compose.setContent {
-            MikaTheme(dark = false, reduceMotion = true) {
+            MaxTheme(dark = false, reduceMotion = true) {
                 CapsuleCard(CardView.Kept(page), frame, zoomed = false, actions = actions, elapsed = { null }, height = 520.dp)
             }
         }

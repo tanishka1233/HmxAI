@@ -29,18 +29,18 @@ import okio.ByteString
 import okio.ByteString.Companion.toByteString
 
 /**
- * 流式识别(豆包、自建 Fun-ASR、百炼)共用的一个 client,也就只有一个连接池。
- * 独立于对话模型的 client:不跟随重定向(凭据只发往填的那个地址),读不设超时(说话时可能很久没有结果),不自动重试。
+ * Streaming recognition (Doubao, self-built Fun-ASR, Bailian) share a client, which means there is only one connection pool.
+ * Independent of the dialogue model, client: does not follow redirects (credentials are only sent to the address filled in), does not set a timeout for reading (there may be no results for a long time when speaking), and does not automatically retry.
  */
 internal val streamingAsrHttp: OkHttpClient = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
     .readTimeout(0, TimeUnit.MILLISECONDS).followRedirects(false).followSslRedirects(false)
     .retryOnConnectionFailure(false).build()
 
-/** 连好的识别 WebSocket:服务端消息进有界的 [incoming],连接断了就关上(异常断开时带着原因)。 */
+/** When the connection is good, WebSocket:, the server message enters the bounded [incoming], and when the connection is broken, it is closed (with a reason when the connection is abnormally disconnected). */
 internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: WebSocket) {
     fun sendText(text: String) { if (!socket.send(text)) throw IOException("ASR send failed") }
 
-    /** 发送队列积压超过 256 KiB(网络卡住了)就算失败,不无限攒音频。 */
+    /** If the sending queue backlog exceeds 256 KiB (the network is stuck), it will be considered a failure and the audio will not be saved indefinitely. */
     fun sendBinary(data: ByteArray) {
         if (socket.queueSize() > MAX_QUEUE || !socket.send(data.toByteString())) throw IOException("ASR send failed")
     }
@@ -51,8 +51,8 @@ internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: Web
 }
 
 /**
- * 连上就返回;握手失败时 401/403 报 [ModelError.Auth]、429 报 [ModelError.RateLimited],其余算网络错误,都不带服务端原话。
- * 收到的消息经 [fromText]/[fromBytes] 转成 [T](可以抛 IOException 拒收);单条超过 1 MiB([size] 量)或缓冲满了就断开。
+ * It will return when connected; when the handshake fails, 401/403 will be reported [ModelError.Auth], 429 will be reported [ModelError.RateLimited], and the rest are network errors, without the original words of the server.
+ * The received message is converted into [T](可以抛 IOException 拒收) through [fromText]/[fromBytes]; if a single message exceeds 1 MiB([size] or the buffer is full, it will be disconnected.
  */
 internal suspend fun <T> openAsrWebSocket(
     client: OkHttpClient,
@@ -96,56 +96,56 @@ internal suspend fun <T> openAsrWebSocket(
 private const val MAX_MESSAGE = 1024 * 1024
 
 /**
- * 一种流式识别协议在一次会话里要做的事:连接、开场、等开始、读结果、送音频、收尾。每次会话一个新的实例(可以带状态)。
- * 录音、上传和收结果并行、各段时限、出错怎么报,都由 [StreamingAsrSession] 管。
+ * What a streaming identification protocol does in a session: connect, start, wait to start, read results, send audio, and end. A new instance (can be stateful) per session.
+ * Recording, uploading and receiving results in parallel, time limits for each period, and how to report errors are all managed by [StreamingAsrSession].
  */
 internal interface AsrStream {
-    /** 一包多少个采样。 */
+    /** How many samples are in one pack? */
     val packetSamples: Int
 
-    /** 两包音频之间至少隔多少毫秒;0 表示来多少送多少。 */
+    /** The minimum number of milliseconds between two packets of audio; 0 means that the number that comes is given. */
     val packetGapMs: Long
 
-    /** 最后一包是空的也要发(协议靠它标记音频结束);否则没有剩余音频就不发。 */
+    /** The last packet must be sent even if it is empty (the protocol relies on it to mark the end of the audio); otherwise, it will not be sent if there is no remaining audio. */
     val sendsEmptyLast: Boolean get() = false
 
-    /** 整次会话(连接到终结果)的上限;null 不设。 */
+    /** The upper limit of the entire session (connected to the final result); null is not set. */
     val totalTimeoutMs: Long? get() = null
 
-    /** 读不懂服务端回复时报的说法。 */
+    /** I don’t understand what the server said in its reply to the Times. */
     val invalidResponse: String
 
-    /** 协议自己的错误(服务端报的错误码)报成什么;不是这类错误返回 null。 */
+    /** What is the protocol's own error (the error code reported by the server)? If this type of error is not returned null. */
     fun serviceError(e: Exception): ModelError?
 
     suspend fun connect()
 
-    /** 连上后先发的消息。 */
+    /** Message sent first after connecting. */
     fun open()
 
     /**
-     * 等服务端确认可以送音频(在连接时限内);中途的文字经 [partial] 交出。
-     * 返回非 null 表示服务端已经给了终结果,不再送音频。
+     * Wait for the server to confirm that the audio can be sent (within the connection time limit); the text in the middle is handed over by [partial].
+     * Returning non-null means that the server has given the final result and will no longer send audio.
      */
     suspend fun awaitStart(partial: (stable: String, tail: String) -> Unit): String?
 
-    /** 读到服务端说结束为止,返回最终文字;连接先断了抛 IOException。 */
+    /** After reading until the server says it is finished, the final text is returned; if the connection is broken first, IOException is thrown. */
     suspend fun awaitFinal(partial: (stable: String, tail: String) -> Unit): String
 
-    /** 送 [pcm] 的前 [count] 个采样;[last] 是录音结束后的最后一包。 */
+    /** Send the first [count] samples of [pcm]; [last] is the last packet after the recording ends. */
     fun sendAudio(pcm: ShortArray, count: Int, last: Boolean)
 
-    /** 音频全部送完之后要发的收尾消息。 */
+    /** A closing message to be sent after all the audio has been sent. */
     fun endAudio() {}
 
-    /** 断开;还没连上也可以调。 */
+    /** Disconnected; it can be adjusted even if it is not connected. */
     fun close()
 }
 
 /**
- * 一次按住说话:录音和上传、收结果同时进行;松开后送完剩下的音频和收尾消息,等服务端说结束才给 Final。
- * 断开、超时都算失败,不把没收完的中间结果当最终文字交出去(交出去的字会接着发给模型)。
- * 连接、等开始、等终结果各有时限;整次会话的上限看协议([AsrStream.totalTimeoutMs])。
+ * Press and hold once to speak: recording, uploading, and receiving results are performed at the same time; release the remaining audio and final message to send Final after the server says it is finished.
+ * Disconnection and timeout are considered failures, and the unfinished intermediate results are not handed over as the final text (the handed over words will then be sent to the model).
+ * There are time limits for connecting, waiting for start, and waiting for final result; the upper limit of the entire session depends on the protocol ([AsrStream.totalTimeoutMs]).
  */
 internal class StreamingAsrSession(
     private val recorder: StreamingRecorder,
@@ -199,7 +199,7 @@ internal class StreamingAsrSession(
     private suspend fun converse() {
         withTimeout(connectTimeoutMs) { stream.connect() }
         stream.open()
-        // 服务端确认前不送音频;这期间的录音留在录音器的队列里
+        // The server does not send audio before confirmation; the recording during this period remains in the recorder's queue.
         val early = withTimeout(connectTimeoutMs) { stream.awaitStart(::partial) }
         if (early != null) { out.finish(SpeechEvent.Final(early)); return }
         coroutineScope {

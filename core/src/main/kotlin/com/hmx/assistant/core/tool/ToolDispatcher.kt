@@ -31,28 +31,28 @@ import com.hmx.assistant.core.capability.PromptSections
 import com.hmx.assistant.core.safety.guard.OffScreenGuard
 
 /**
- * 工具调用的入口:解析参数,按名字在 [ToolRegistry] 里找到工具执行,再做所有工具共用的收尾
- * (动作之后附屏幕、清掉看图得来的点、动作清单、核查材料)。具体工具都在各自的能力里,这里不认识。
- * 由装配层按本任务的能力造出来:[tools] 是全部工具(按发给模型的顺序),[sections] 是系统提示词各组段落(按拼接顺序)。
+ * The entrance to tool calling: parse the parameters, find the tool execution in [ToolRegistry] by name, and then do the finishing touches common to all tools
+ * (After the action, a screen is attached, clearing the points obtained from looking at the picture, action list, and verification materials). The specific tools are all in their respective abilities, so I don’t know them here.
+ * It is created by the assembly layer according to the ability of this task: [tools] are all the tools (in the order sent to the model), [sections] are the groups of paragraphs of the system prompt words (in the splicing order).
  *
- * 有界面的能力(手机、网页)的界面状态不在这里:装配层给一个 [SurfaceLayer],分发器每次调用前后只经它做界面上的事。
- * 每次调用前按工具所属的屏记下在操作哪块屏([aim]),用错了屏的编号时不交给端口,直接说明该用哪一套工具。
+ * The interface status of interface capabilities (mobile phones, web pages) is not here: the assembly layer gives a [SurfaceLayer], and the dispatcher only does interface things through it before and after each call.
+ * Before each call, press the screen to which the tool belongs and write down which screen you are operating ([aim]). If you use the wrong screen number, do not hand it over to the port and directly indicate which set of tools to use.
  */
 class ToolDispatcher internal constructor(
     private val capabilities: List<Capability>,
     tools: List<AgentTool>,
     private val sections: List<PromptSections>,
     config: ToolConfig,
-    /** 有界面的能力共用的那一层;按本任务的工具上下文造(界面状态放进上下文,能力的工具从那里取)。 */
+    /** There is a layer shared by interface capabilities; it is built according to the tool context of this task (the interface state is put into the context, and the capability tools are taken from there). */
     surfaceLayer: (ToolContext) -> SurfaceLayer,
-    /** 改名前的工具名怎么认(见 [LegacyNames])。 */
+    /** How to recognize the tool name before it was renamed (see [LegacyNames]). */
     formerPrefix: Map<String, String> = emptyMap(),
     renamed: Map<String, String> = emptyMap(),
-    /** 去掉了、没有替代工具的旧名 → 现在该怎么做(见 [LegacyNames])。 */
+    /** Old name removed without replacement → What to do now (see [LegacyNames]). */
     retired: Map<String, String> = emptyMap(),
-    /** 整个换了名字的旧名 → 现在的名字(见 [LegacyNames])。 */
+    /** The entire renamed old name → the current name (see [LegacyNames]). */
     moved: Map<String, List<String>> = emptyMap(),
-    /** 外部选择可改变可用性的能力;只这些工具在目录和执行前重新检查。 */
+    /** External selections can change the availability of capabilities; only these tools are in the directory and rechecked before execution. */
     dynamicCapabilities: Set<String> = emptySet(),
 ) {
     private val evidenceLog = EvidenceLog()
@@ -60,14 +60,14 @@ class ToolDispatcher internal constructor(
     internal val ctx = ToolContext(
         config, evidenceLog, ToolIndex(tools), capabilities.firstNotNullOfOrNull { it.scripts }, shots,
     )
-    /** 有界面的能力(手机、网页)共用的那一层;界面上的事都经它。 */
+    /** There is a layer shared by interface capabilities (mobile phones, web pages); everything on the interface goes through it. */
     private val surfaces = surfaceLayer(ctx)
 
     init {
         capabilities.forEach { it.onTaskStart(ctx) }
     }
 
-    /** 用到才展开的组:收着的能力各一组,有屏幕的能力共用的通用工具一组([ToolGroups.SCREENS];没有收着的屏时它们一直都在)。 */
+    /** Groups that are expanded only when used: one group for each collapsed ability, and one group for common tools shared by screen abilities ([ToolGroups.SCREENS]; they are always there when there is no collapsed screen). */
     private val folding: List<String> = capabilities.filter { it.folds }.map { it.id }
     private val screenGroups: Set<String> = capabilities.filter { it.folds && it.family != null }.map { it.id }.toSet()
 
@@ -79,71 +79,71 @@ class ToolDispatcher internal constructor(
 
     private val registry = ToolRegistry(ctx, tools, ::groupOf, dynamicCapabilities)
 
-    /** 本任务已展开的能力组(按展开的先后)。 */
+    /** The ability groups that have been expanded for this task (in order of expansion). */
     private val opened = linkedSetOf<String>()
-    /** 本任务真的用过的能力组(调过组里的工具;单用就够的入口不算):下一轮开局据此预先展开。 */
+    /** Ability groups that have actually been used in this mission (tools in the group have been adjusted; entrances that are sufficient for single use are not counted): The next round will be started accordingly. */
     private val usedGroups = linkedSetOf<String>()
 
-    /** 本任务给了工具、却一个入口都没给的组(只读的任务里跑命令不给):不收,一开始就展开,免得整组看不见。 */
+    /** To the group that is given tools in this task, but not a single entrance (no command is given in the read-only task): Don’t accept it, expand it from the beginning, so that the whole group will not be invisible. */
     private val entryless: Set<String> by lazy { folding.filter { registry.members(it).isNotEmpty() && !registry.hasEntry(it) }.toSet() }
 
-    /** 已展开的能力组(不含 [ToolGroups.SCREENS])。 */
+    /** Expanded capability group (excluding [ToolGroups.SCREENS]). */
     val expanded: Set<String> get() = entryless + opened
 
-    /** 本任务真的用过的能力组。 */
+    /** Ability group that was really used in this task. */
     val used: Set<String> get() = usedGroups.toSet()
 
     /** 展开 [group](本任务提供了它的工具才展开);新展开的返回 true。 */
     fun expand(group: String): Boolean = group in folding && group !in entryless && registry.members(group).isNotEmpty() && opened.add(group)
 
     /**
-     * 开局预先展开:上一轮用过的组([previous]),和能力按这次的话认为一定用得上的(带着工作区里的文件时的沙箱,见 [Capability.preload])。
-     * 返回展开了的组。
+     * The start is pre-expanded: the groups used in the last round ([previous]), and the abilities that I think will be useful this time (for the sandbox when bringing files in the workspace, see [Capability.preload]).
+     * Returns the expanded group.
      */
     fun preload(task: String, previous: Collection<String>): List<String> =
         capabilities.filter { it.folds && (it.id in previous || it.preload(task)) }.map { it.id }.filter(::expand)
 
-    /** 用户这句话去掉各能力的说明(见 [Capability.userWords]);他这次打的字还要再去掉引用和附件行,见 [com.hmx.assistant.core.agent.UserWords.typed]。 */
+    /** In this sentence, the user removes the description of each ability (see [Capability.userWords]); in his typing this time, he also needs to remove the reference and attachment lines, see [com.hmx.assistant.core.agent.UserWords.typed]. */
     fun userWords(text: String): String = capabilities.fold(text) { t, c -> c.userWords(t) }
 
     private fun openSet(): Set<String> = expanded.let { e -> if (e.any { it in screenGroups }) e + ToolGroups.SCREENS else e }
 
     /**
-     * 此刻发给模型的工具:一直都在的、展开了的组(全文),收着的组只给入口(短说明),顺序固定(见 [ToolGroups])。
-     * [screenExtra] 是循环自己另给的、随有屏幕的组一起出现的定义(一次多步)。[all] 时当每组都展开了。
+     * The tools sent to the model at this moment: the always-present, expanded group (full text), the closed group only for entry (short description), and the order is fixed (see [ToolGroups]).
+     * [screenExtra] is a separate definition given by the loop itself that appears with groups with screens (multiple steps at a time). [all] when each group is expanded.
      */
     fun offeredNow(screenExtra: List<ToolSpec> = emptyList(), all: Boolean = false): List<ToolSpec> =
         registry.layered(if (all) folding.toSet() + ToolGroups.SCREENS else openSet(), if (screenGroups.isEmpty()) emptyMap() else mapOf(ToolGroups.SCREENS to screenExtra)).let {
             if (screenGroups.isEmpty()) it + screenExtra else it
         }
 
-    /** 改名前的工具名 → 现在的名字;读旧的个人技能、做法时用,调用旧名时提示新名。 */
+    /** The tool name before the name change → the current name; used when reading old personal skills and practices, and prompting for the new name when calling the old name. */
     val legacy = LegacyNames(ctx.tools, formerPrefix, renamed, retired, moved)
 
-    /** 看图模型;为空(设置里没有能看图的模型)时不提供视觉类工具。 */
+    /** Picture viewing model; when it is empty (there is no model that can view pictures in the settings), no visual tools are provided. */
     val vision: VisionService? get() = ctx.config.vision
-    /** 主模型自己看得到图。 */
+    /** The main model itself can be seen in the picture. */
     val seesImages: Boolean get() = ctx.config.visionEnabled
-    /** 写操作成功后等界面稳定再读一屏,把与上一屏的差异放进结果的 screen 字段。 */
+    /** After the write operation is successful, wait until the interface is stable before reading another screen, and put the difference from the previous screen into the screen field of the result. */
     val inlineScreen: Boolean get() = ctx.config.inlineScreen
-    /** 用户本次说过的话,memory_save / memory_edit 的引文据此校验;AgentLoop 往里加。 */
+    /** What the user said this time, the citations of memory_save / memory_edit are checked accordingly; AgentLoop is added. */
     val utterances: UserUtterances? get() = ctx.config.utterances
     private val imageOps: ImageOps? get() = ctx.config.imageOps
 
-    /** 给循环拼「可用渠道」行用(看技能有没有网页做法)。 */
+    /** Use "Available Channels" for looping (see if the skill has a web page method). */
     internal val skillCatalog: GuideCatalog? get() = ctx.config.skills
-    /** 最近在用的那个有界面的能力的 id;任务开始时是第一个(手机)。 */
+    /** The one I have been using recently id with interface capabilities; it was the first one (mobile phone) when the task started. */
     val surface: String get() = surfaces.current
 
-    /** 运行状态里写的此刻那个地方的版本(网页的手机版、电脑版);没有或读不到为 null。 */
+    /** The version of the current place written in the running status (mobile version, computer version of the web page); if it is not available or cannot be read, it is null. */
     suspend fun placeMode(): String? = surfaces.mode()
 
-    /** 本任务提供跑技能脚本的工具(参考资料的附注按它写)。 */
+    /** This task provides tools for running skill scripts (notes for reference materials are written according to it). */
     fun scriptsOffered(): Boolean = ctx.scripts?.offered() == true
 
     /**
-     * 系统提示词里各能力与核心的段落,按发给模型的同一份工具列表 [specs] 判断有没有;收着的能力组只在展开后才有自己的段落。
-     * [all] 时当每组都展开了(提示词版本按全部的样子算)。
+     * When the system prompts the paragraphs for each ability and core in the word, use the same tool list [specs] sent to the model to determine whether there are any; the closed ability group will only have its own paragraph after it is expanded.
+     * [all] When each group is expanded (the prompt word version is calculated as all of them).
      */
     fun promptSections(specs: List<ToolSpec>, all: Boolean = false): List<String> {
         val offered = specs.map { it.name }.toSet()
@@ -155,62 +155,62 @@ class ToolDispatcher internal constructor(
         return sections.flatMap { it.sections(env) }
     }
 
-    /** 不动屏幕的工具的守卫(本任务一份);没有为 null。 */
+    /** Guard for tools that do not move on the screen (one copy of this task); not null. */
     fun offScreenGuard(): OffScreenGuard? = capabilities.firstNotNullOfOrNull { it.guard() }
 
     fun definitions(): List<ToolSpec> = registry.definitions()
 
-    /** 会改变屏幕、页面状态(要过锁屏/暂停关卡):由工具声明的风险推出。 */
+    /** Will change the screen and page status (you need to pass the lock screen/pause level): introduced by the risk declared by the tool. */
     fun writesScreen(name: String): Boolean = registry.declared(name)?.writesScreen == true
 
-    /** 不动屏幕的工具(沙箱一类):不进屏幕守卫,由各自的守卫另管;结果里的图是文件。 */
+    /** Tools that do not move the screen (such as sandboxes): do not enter the screen guard, and are managed by their respective guards; the pictures in the results are files. */
     fun offScreen(name: String): Boolean = registry.declared(name)?.offScreen == true
 
-    /** 模型给这次调用写的用意(附加的 reason 参数);工具自己有叫 reason 的字段、没写或写空时为 null。 */
+    /** The intention written by the model for this call (additional reason parameters); the tool itself has a field called reason, or null when it is not written or empty. */
     fun callReason(name: String, args: JsonObject): String? {
         if (registry.declared(name)?.def?.ownReason == true) return null
         return (args["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.ifEmpty { null }
     }
 
-    /** 按名字查工具的声明(动作、能否批量、界面上的说法……)。 */
+    /** Check the statement of the tool by name (action, whether it can be batched, what it says on the interface...). */
     val index: ToolIndex get() = ctx.tools
 
-    /** 能放进 do_steps 的工具名,按定义里列出的顺序。 */
+    /** Tool names that can fit into do_steps are in the order listed in the definition. */
     fun batchable(): List<String> = registry.batchable()
 
-    /** 这个工具做的动作;不认识的名字为 null。 */
+    /** The action performed by this tool; the unknown name is null. */
     fun verb(name: String?): Verb? = ctx.tools.verb(name)
 
-    /** 这个工具作用在哪块屏上(屏幕工具的能力 id);不是屏幕工具为 null。 */
+    /** On which screen this tool acts (the ability of the screen tool id); not the screen tool is null. */
     fun surfaceOf(name: String): String? = surfaces.surfaceOf(registry.declared(name))
 
-    /** 自己不动界面、里面的动作一个个经执行入口回来(页面脚本)。 */
+    /** The interface does not move, and the actions inside are returned one by one through the execution entrance (page script). */
     fun composite(name: String): Boolean = registry.declared(name)?.composite == true
 
-    /** 不可逆判定按什么看这个工具的目标;只有声明为 External 的工具有。 */
+    /** Irreversible determination of what to look at this tool's target; only tools declared as External have this. */
     fun gateTarget(name: String): GateTarget? = registry.declared(name)?.takeIf { it.risk == Risk.External }?.gateTarget
 
-    /** 循环每次裁剪、压缩历史后告诉分发器模型还看得到哪些读取(按编号);差异的 base 不在其中时发全量。 */
+    /** After each trimming and compressing history of the loop, the dispatcher model is told which reads (by number) it can still see; if the difference base is not among them, the full amount will be sent. */
     fun setVisibleObservations(readIds: Set<String>) = surfaces.setVisible(readIds)
 
     /**
-     * 一次调用开始:记下它在操作哪块屏(屏幕工具是它自己那块,带 surface 参数的通用工具按参数;其余沿用此刻那块),
-     * 直到对应的 [release]。执行入口在判定之前进一次,分发时再进一次。
+     * Start with a call: write down which screen it is operating (the screen tool is its own screen, general tools with surface parameters follow the parameters; the rest use the current screen),
+     * Until the corresponding [release]. The execution entry is entered once before judgment and again during distribution.
      */
     fun aim(name: String, args: JsonObject) {
         surfaces.enter(registry.declared(name)?.aimAt(args))
     }
 
-    /** 那次调用结束;成功了它那块屏才算最近操作的屏(失败的调用不改默认值)。 */
+    /** That call ends; the screen that succeeds is considered the most recently operated screen (failed calls do not change the default value). */
     fun release(succeeded: Boolean) = surfaces.leave(succeeded)
 
     /**
-     * 用另一块屏的编号操作这块屏的工具:不交给端口,结果是 wrong_surface,说明编号属于哪块屏、该用哪个工具。
-     * 认不出编号是哪块屏的(过期太久、拼错)时为 null,照常交给工具(按过期处理)。
+     * Use the number of another screen to operate the tool on this screen: If it is not handed over to the port, the result is wrong_surface, indicating which screen the number belongs to and which tool should be used.
+     * If you cannot recognize which screen the number belongs to (it has expired too long or was spelled incorrectly), it will be null and hand it over to the tool as usual (processed as expired).
      */
     fun misaimed(name: String, args: JsonObject): ToolExecution? = registry.declared(name)?.let { surfaces.misaimed(it, args, ctx.tools) }
 
-    /** 只读的调用(读屏、报失败一类):工具声明会改变屏幕、页面或沙箱的一律拒绝,那些只能经执行入口做。 */
+    /** Read-only calls (screen reading, failure reporting, etc.): tool declarations that will change the screen, page or sandbox are all rejected, and those can only be done through the execution entrance. */
     suspend fun executeRead(call: Part.ToolCall, step: Int? = null): ToolExecution {
         val tool = registry.declared(call.name)
         if (tool != null && (!tool.readOnly || !tool.readOnly(parseArgs(call.argsJson)))) {
@@ -220,16 +220,16 @@ class ToolDispatcher internal constructor(
     }
 
     /**
-     * [pass] 只有执行入口给得出(守卫、关卡、不可逆判定、记录都在那里)。
-     * [step]:循环的轮次编号,和折叠摘要的「第 N 步」一致;不给时按已执行的调用数。
-     * [sub]:web_script 里的动作经它回到循环(守卫、关卡、记录照常);不给时脚本里的动作一律不做。
+     * [pass] Only the execution entrance is available (guards, levels, irreversible determinations, and records are all there).
+     * [step]: The round number of the loop is consistent with the "N step" of the folded summary; if not given, the number of calls executed will be used.
+     * [sub]: The actions in web_script return to the loop through it (guards, levels, and records are as usual); if not given, the actions in the script will not be performed.
      */
     @Suppress("UNUSED_PARAMETER")
     suspend fun execute(call: Part.ToolCall, pass: ActionPass, step: Int? = null, sub: SubActions? = null): ToolExecution = dispatch(call, step, sub)
 
     private var executed = 0
 
-    /** 宿主可提供运行级人工控制；核心不依赖界面或设备输入实现。 */
+    /** The host provides run-level manual control; the core does not rely on interface or device input implementation. */
     var manualControl: com.hmx.assistant.core.run.ManualControl? = null
     private val manualObserver = com.hmx.assistant.core.run.ManualControl.Observer()
 
@@ -241,13 +241,13 @@ class ToolDispatcher internal constructor(
         }
     }
 
-    /** 只锁单个屏幕操作；组合脚本的子步各自经过此入口，非屏幕工具不占用触控权。 */
+    /** Only a single screen operation is locked; the sub-steps of the combined script pass through this entrance respectively, and non-screen tools do not occupy touch rights. */
     internal suspend fun <T> withScreenControl(name: String, successful: (T) -> Boolean, block: suspend () -> T): T {
         val control = manualControl ?: return block()
         if (offScreen(name) || composite(name)) return block()
         val verb = verb(name)
         val observation = verb in setOf(Verb.Observe, Verb.ListElements, Verb.Screenshot, Verb.ReadPage)
-        // 后台网页正文不能证明已看过当前画面；每个分发器分别记录自己的观察代次。
+        // The text of the background web page cannot prove that the current screen has been viewed; each distributor records its own observation generation.
         return control.automatic(observation, refresh = observation && verb != Verb.ReadPage,
             refreshed = successful, observer = manualObserver, block = block)
     }
@@ -255,7 +255,7 @@ class ToolDispatcher internal constructor(
     private suspend fun dispatchAutomatic(call: Part.ToolCall, step: Int?, sub: SubActions?): ToolExecution {
         surfaces.skip()
         val tool = registry[call.name] ?: return unknown(call.name, parseArgs(call.argsJson))
-        // 收着的组里的工具(入口,或模型凭记忆调了没给它看的)照常执行;它那一组就此展开,结果里说一句,下一次调用起看得到整组
+        // The tools in the closed group (entrance, or the model adjusted from memory without showing it) are executed as usual; its group is expanded, and as a result, the entire group can be seen from the next call.
         val group = groupOf(tool)
         if (group != null && group != ToolGroups.SCREENS && tool.entry != Entry.Alone) usedGroups += group
         val opening = when {
@@ -300,15 +300,15 @@ class ToolDispatcher internal constructor(
         evidenceLog.step = ctx.currentStep
         ctx.callId = call.id
         ctx.sub = sub
-        // 页面脚本里的动作也经这里:各自记自己的停留,外层的照样含着里面的
+        // The actions in the page script also go through this: each remembers his own stop, and the outer layer still contains the inner one.
         val outerWait = ctx.pacedWaitMs
         val outerIdle = ctx.idleScrolls
         ctx.pacedWaitMs = 0
         ctx.idleScrolls = 0
         var mcpConnector: String? = null
-        // 界面上的准备(路线要的目标、改变界面的动作前先看一眼)与收尾都在界面一侧
+        // The preparation and finishing on the interface (goals on the route, taking a look before changing the actions on the interface) and finishing are all on one side of the interface.
         val result = surfaces.around(tool, args.o, inlineScreen) { reportsEffect ->
-            // 嵌套调用(页面脚本里的动作):里层走过的连接器归里层这次调用,外层恢复自己那份
+            // Nested calls (actions in page scripts): The connectors passed by the inner layer are returned to the inner layer for this call, and the outer layer restores its own share
             val outerMcpConnector = ctx.mcpConnector
             ctx.mcpConnector = null
             ctx.reportsEffect = reportsEffect
@@ -335,11 +335,11 @@ class ToolDispatcher internal constructor(
         ctx.idleScrolls = outerIdle + idled
         val ok = result.content["ok"] == JsonPrimitive(true)
         if (tool.logged) evidenceLog.logAction(stepLabel(), tool.name, tool.logTarget(args.o, result, ctx), tool.logTyped(args.o, result), result, tool.wideTarget)
-        // 读到的(结果里能力给的,和工具按结果另给的)记进账本,结果里换成账本里那几条
+        // What is read (the ones given by ability in the results, and the tools given separately according to the results) are recorded in the ledger, and the results are replaced by the items in the ledger.
         val seen = remember(result.observations + tool.observations(args.o, result, evidenceLog), tool.capability)
-        // 打进输入框的字(端口明确说不是密码框):之后读屏里的输入框回显不给回答作证
+        // The words typed into the input box (the port clearly states that it is not a password box): After reading the input box on the screen, the echo does not provide evidence of the answer.
         if (tool.verb == Verb.TypeText && ok && result.content["secret"] == JsonPrimitive(false)) args.o.argStr("text")?.let(evidenceLog::noteTyped)
-        // 停留里轻轻滚过页面:只记进运行记录,不给模型;走过的 MCP 连接器也一样只进记录
+        // While staying, gently scroll through the page: only the running records will be recorded, not the model; the MCP connectors passed by will also be recorded.
         val record = if (idled == 0 && mcpConnector == null) result.record else JsonObject(buildMap {
             putAll(result.record)
             if (idled > 0) put("idleScrolls", JsonPrimitive(idled))
@@ -352,15 +352,15 @@ class ToolDispatcher internal constructor(
     private fun remember(observations: List<Observation>, capability: String?): List<Observation> =
         observations.mapNotNull { o -> evidenceLog.observe(if (o.source != null) o else o.copy(source = capability ?: CORE_SOURCE))?.also { observer?.invoke(it) } }
 
-    /** 每条记进证据账本的观察(运行记录据此原样记下,评测能照样重建账本);由循环设置。 */
+    /** Each observation is recorded in the evidence ledger (the running record is recorded accordingly, and the assessment can still reconstruct the ledger); set by the loop. */
     var observer: ((Observation) -> Unit)? = null
 
-    /** MCP 调用开始/结束的通知(循环把任务状态标成正在调用哪个连接器)。 */
+    /** MCP Notification of the start/end of the call (the loop marks the task status as to which connector is being called). */
     fun observeMcpCalls(onStarted: (String) -> (() -> Unit)) {
         ctx.onMcpCallStarted = onStarted
     }
 
-    /** 不认识的工具;是改名前的名字时说清现在叫什么(不替模型换成新名执行)。 */
+    /** If you don’t recognize the tool; if it is the name before the name change, please specify what it is called now (do not replace the model with a new name). */
     private fun unknown(name: String, args: JsonObject) = ToolExecution(buildJsonObject {
         put("ok", false); put("error", "unknown_tool"); put("tool", name)
         val now = legacy.replacements(name, args).filter { registry[it] != null }
@@ -371,22 +371,22 @@ class ToolDispatcher internal constructor(
         put("recoverable", true)
     })
 
-    /** 证据账本此刻的位置(见 [EvidenceLedger.lastId]);动作之前记下,之后用 [readSince] 看动作之后有没有重新读过。 */
+    /** The current position of the evidence ledger (see [EvidenceLedger.lastId]); write it down before the action, and then use [readSince] to see if it has been re-read after the action. */
     fun ledgerMark(): Int = evidenceLog.ledger.lastId
 
     fun readSince(mark: Int): Boolean = evidenceLog.ledger.readSince(mark)
 
-    /** 按名字找本任务登记的工具;不认识为 null。 */
+    /** Find the tool registered for this task by name; it is not recognized as null. */
     internal fun declared(name: String): AgentTool? = registry.declared(name)
 
-    /** 工具声明的风险;不认识的名字为 null。 */
+    /** Tool declaration risk; unrecognized name is null. */
     fun declaredRisk(name: String): Risk? = registry.declared(name)?.risk
-    /** 工具按这次的参数声明的审批风险(不在屏上的工具才有);没声明为 null。 */
+    /** The approval risk declared by the tool according to this parameter (only for tools that are not on the screen); not declared as null. */
     fun approvalRisk(name: String, args: JsonObject = JsonObject(emptyMap())): com.hmx.assistant.core.action.Risk? =
         registry.declared(name)?.approvalRisk(args)
 
-    /** ask_user 拿到的用户回答;核查器按用户给的事实对照。 */
-    /** 用户发来的一屏(屏上的字)也是依据:回答里说的屏上内容从这里来。 */
+    /** ask_user Get the user answer; the checker compares the facts given by the user. */
+    /** The screen (words on the screen) sent by the user is also based on: the content on the screen mentioned in the answer comes from here. */
     fun noteUserScreen(screen: com.hmx.assistant.core.screen.user.UserScreen) {
         if (screen.blocked || screen.lines.isEmpty()) return
         evidenceLog.observe(Observation(ObsKind.Read, screen.lines.joinToString("\n") { it.text }, source = CORE_SOURCE,
@@ -400,56 +400,56 @@ class ToolDispatcher internal constructor(
     }
 
     /**
-     * 给核查器的证据:最近在用的那个能力再看一眼([Capability.freshLook],不影响模型手里的东西),加上本次任务的证据账本和动作清单。
-     * [withImage] 时连同一帧画面;防截屏页面不截。[fresh] 为 false 时不再看(只要账本做字面核对时)。
+     * Evidence for the verifier: Take another look at the ability you were using recently ([Capability.freshLook], which does not affect what the model is holding), plus the evidence ledger and action list for this task.
+     * [withImage] along with a frame; the anti-screenshot page will not be captured. When [fresh] is false, no longer look at it (as long as the ledger is verified literally).
      */
     suspend fun evidence(withImage: Boolean = false, fresh: Boolean = true): Evidence {
         val e = evidenceLog
-        // 看不到此刻的样子也照样交出之前读到的,由核查器判断
+        // Even if you can't see what it looks like at the moment, you can still hand over what you read before, and it will be judged by the verifier.
         val look = if (fresh) capabilities.firstOrNull { it.id == surface }?.freshLook(ctx, withImage) else null
         return Evidence(look?.observations.orEmpty(), look?.image, e.ledger.copy(), e.actionLog.toList(), look?.protected == true, ctx.appOpened,
             e.takeovers.toList(), userFacts = e.userFacts.toList())
     }
 
-    /** 开着时写操作执行前取目标元素与锚点(回放开关打开时由循环设置)。 */
+    /** When it is on, the target element and anchor point are taken before the write operation is executed (set by the loop when the playback switch is on). */
     var captureTargets: Boolean
         get() = surfaces.captureTargets
         set(v) { surfaces.captureTargets = v }
 
-    /** 运行记录用:模型编号此刻对应的端口编号(界面一侧给的;没有为空)。 */
+    /** For running records: the port number corresponding to the model number at the moment (given on the interface side; if not, it is empty). */
     fun portRecord(tool: String, args: JsonObject): JsonObject = surfaces.portRecord(registry.declared(tool), args)
 
-    /** 等此刻在用的那个地方稳定下来,最多 [timeoutMs];读不到状态也照常返回。 */
+    /** Wait until the place being used at the moment stabilizes, up to [timeoutMs]; if the status cannot be read, it will return as usual. */
     suspend fun settle(timeoutMs: Long) = surfaces.settle(timeoutMs)
 
-    /** 此刻在用的那个地方看得到的字(每个元素一条,不登记编号、不改模型手里的东西);读不到为空。 */
+    /** The words that can be seen in the place in use at the moment (one for each element, no registration number, no change of the things in the model's hand); if it cannot be read, it is empty. */
     suspend fun visibleText(): List<String> = surfaces.visibleText()
 
-    /** 在此刻在用的那个地方等到 [until] 成立(或看出意外、到时限、[interrupted]);见 [SurfaceLayer.waitUntil]。 */
+    /** Wait until [until] is established in the place being used at the moment (or see an accident, reach the time limit, [interrupted]); see [SurfaceLayer.waitUntil]. */
     suspend fun waitUntil(until: Until, clock: () -> Long, interrupted: () -> Boolean): UntilOutcome = surfaces.waitUntil(until, clock, interrupted)
 
-    /** 此刻这块屏上要做一次对外动作(发送、提交)了:交给这块屏的能力([Capability.onOutwardStart]),做完一定接着 [outwardEnd]。 */
+    /** At this moment, an external action (send, submit) needs to be done on this screen: hand it over to the ability of this screen ([Capability.onOutwardStart]), and after completion, it must be followed by [outwardEnd]. */
     fun outwardStart(site: String) {
         capabilities.firstOrNull { it.id == surface }?.onOutwardStart(ctx, site)
     }
 
-    /** 对外动作做完([done]:做成了)。 */
+    /** The external action is completed ([done]: completed). */
     fun outwardEnd(site: String, done: Boolean) {
         capabilities.firstOrNull { it.id == surface }?.onOutwardEnd(ctx, site, done)
     }
 
-    /** 此刻这块屏上要做一个改动屏幕的动作了:按这块屏的能力的节奏先停一会儿([Capability.beforeWrite])。 */
+    /** At this moment, there is an action to be made on this screen to change the screen: stop for a while according to the rhythm of this screen's capabilities ([Capability.beforeWrite]). */
     internal suspend fun beforeWrite(tool: String, outward: Boolean): Paced {
         suspend fun prepare() = capabilities.firstOrNull { it.id == surface }?.beforeWrite(ctx, verb(tool), outward) ?: Paced.NONE
         return manualControl?.automatic(observer = manualObserver) { prepare() } ?: prepare()
     }
 
-    /** 那个动作做完了:交给这块屏的能力([Capability.afterWrite])。 */
+    /** That action is done: give it to the ability of this screen ([Capability.afterWrite]). */
     internal fun afterWrite(tool: String, result: JsonObject) {
         capabilities.firstOrNull { it.id == surface }?.afterWrite(ctx, verb(tool), result)
     }
 
-    /** 接管的结局交回后才知道,由循环补记进动作清单(核查器据此知道接管有没有真的发生)。 */
+    /** The outcome of the takeover is known only after it is handed over, and is added to the action list through the loop (the verifier knows based on this whether the takeover actually occurred). */
     fun noteTakeover(reason: String, back: HandBack) {
         val effect = when (back.outcome) {
             HandBackOutcome.complete -> if (back.userFinished) "用户说已自己办完(未核实)" else "用户已交回(未核实)"
@@ -461,41 +461,41 @@ class ToolDispatcher internal constructor(
         if (back.outcome == HandBackOutcome.complete) capabilities.forEach { it.onUserAnswered(ctx) }
     }
 
-    /** 动作清单里的「第 N 步」和循环的轮次一致(批里的几步同属一轮);回放没有轮次。 */
+    /** The "N step" in the action list is consistent with the round of the loop (several steps in the batch belong to the same round); there is no round in playback. */
     private fun stepLabel() = if (ctx.currentStep > 0) "第${ctx.currentStep}步" else "回放"
 
-    /** 发给主模型的一张图,按 [ModelImage] 统一编码;[screenshotId] 是屏幕画面的回看编号。 */
+    /** A picture sent to the main model is uniformly encoded by [ModelImage]; [screenshotId] is the review number of the screen. */
     fun modelImage(img: ByteArray, screenshotId: Int?): Part.Image = ModelImage.part(img, imageOps, screenshotId)
 
     /**
-     * 主模型能看图时此刻在用的那个地方的一帧画面和它的编号(可回看);受保护页面、付款页不给,还什么都没打开、拿不到时为 null。
-     * 回放交还时用它。
+     * The main model can view a frame and its number (can be viewed back) in the place where the picture is being used at the moment; it is null when the protected page and payment page are not given, and nothing is opened and cannot be obtained.
+     * Use it when replaying a handoff.
      */
     suspend fun imageNow(): Pair<ByteArray, Int>? = surfaces.imageNow()
 
-    /** 此刻的样子:给模型的内容([content],和读取一样登记编号)连同同一时刻的画面([image],没有为 null)。 */
+    /** What it looks like at the moment: the content of the model ([content], the same registration number as the read) together with the scene at the same time ([image], not null). */
     class Glance(val content: JsonObject, val image: ByteArray?, val imageId: Int, val observations: List<Observation> = emptyList())
 
-    /** 主模型能看图时动作之后再看一眼:内容和画面是同一时刻的;什么都没打开时为 null。读到的记进账本。 */
+    /** The main model can take a second look after the action when viewing the picture: the content and the picture are at the same time; when nothing is opened, it is null. What is read is recorded in the ledger. */
     suspend fun lookNow(): Glance? = surfaces.viewNow()?.let { v -> Glance(v.content, v.image, v.imageId, remember(v.observations, surface)) }
 
-    /** 打开链接的工具此刻会不会放行这组参数(只看链接规则与参考资料,不执行)。 */
+    /** Will the tool that opens the link release this set of parameters at this moment (only look at the link rules and reference materials, not execute them). */
     fun linkAllowed(action: String?, uri: String?, pkg: String?): Boolean =
         LinkPolicy.check(action, uri, pkg) == null && (action != null || (uri to pkg) in ctx.allowedLinks)
 
-    /** 循环把带链接的参考资料交给模型时登记这些链接。 */
+    /** The loop registers these links when passing linked references to the model. */
     fun allowLinks(links: List<Link>) {
         links.forEach { ctx.allowedLinks += it.uri to it.packageName }
     }
 
-    /** 本次任务里 memory_save / memory_edit 写下的(结果卡片显示变更并可撤销)。 */
+    /** Written by memory_save / memory_edit in this task (the result card shows the change and can be undone). */
     val savedChanges: List<Change> get() = ctx.savedChanges
 
     private companion object {
-        /** 展开了一组时结果里说明的那个字段。 */
+        /** The field specified in the results when a group is expanded. */
         const val MORE_TOOLS = "moreTools"
     }
 
-    /** 测试用:回看记录里有没有留着图。 */
+    /** For testing: Look back to see if there are any pictures in the record. */
     internal fun keepsRecallImages(): Boolean = shots.recalls.any { it.png != null }
 }

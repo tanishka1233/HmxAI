@@ -17,7 +17,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,7 +35,7 @@ class ChatCardsTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.6f)) {
-                MikaTheme(dark = false, reduceMotion = true) {
+                MaxTheme(dark = false, reduceMotion = true) {
                     Box(Modifier.width(240.dp).testTag("narrow-card")) {
                         NeedCard("Xác nhận", "Nội dung", buttons = {
                             CardButton(cancel, onClick = { calls += "cancel" })

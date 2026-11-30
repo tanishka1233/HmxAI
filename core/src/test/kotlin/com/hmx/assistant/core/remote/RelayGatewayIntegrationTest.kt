@@ -25,7 +25,7 @@ import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 
-/** 真正启动 Go 网关,经 WebSocket 接到与 Android 完全相同的隧道与 MCP 入口。 */
+/** Really start the Go gateway and receive the same tunnel and MCP entrance as Android via WebSocket. */
 class RelayGatewayIntegrationTest {
     @get:Rule val tmp = TemporaryFolder()
 

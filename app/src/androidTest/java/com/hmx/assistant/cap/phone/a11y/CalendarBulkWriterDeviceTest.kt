@@ -19,7 +19,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** 真日历提供方契约：只清理本次测试唯一标记的事件，不读取或改动其它日程。 */
+/** True calendar provider contract: Only clear events uniquely marked for this test, and do not read or modify other schedules. */
 @RunWith(AndroidJUnit4::class)
 class CalendarBulkWriterDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

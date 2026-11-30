@@ -29,8 +29,8 @@ internal suspend fun readAloud(
 }
 
 /**
- * 迁移后的朗读入口:模型从目录解析、经同一控制器/注册表创建,音色/语速/流式偏好留在 [settings]。
- * 未选模型、关闭总开关或文本为空时静默跳过;解析失败抛给调用方显示。
+ * Migrated reading entrance: the model is parsed from the directory and created through the same controller/registry, and the timbre/speech rate/streaming preferences remain in [settings].
+ * It will be skipped silently when no model is selected, the main switch is turned off, or the text is empty; parsing failure will be displayed to the caller.
  */
 internal suspend fun readAloudMigrated(
     text: String,

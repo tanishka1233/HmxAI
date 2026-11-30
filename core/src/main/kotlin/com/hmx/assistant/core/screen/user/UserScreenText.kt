@@ -19,24 +19,24 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
- * 用户屏幕上的字从哪来:先用前台 App 的无障碍树;树不够用(和任务读屏同一套判断,[TreeAdequacy])时再认画面上的字(OCR),
- * 只补树里没有的、去掉认错的行。每行带中心点,看不到图的模型也分得清左边右边(聊天里对方和自己的气泡)。
+ * Where do the words on the user's screen come from: first use the accessibility tree in the front desk App; when the tree is not enough (the same set of judgments as the task screen reading, [TreeAdequacy]), then recognize the words on the screen (OCR),
+ * Only fill in what is not in the tree and remove the lines that admit mistakes. Each line has a center point, and the model that cannot see the picture can also distinguish the left and right sides (the bubbles between the other party and itself in the chat).
  */
 object UserScreenText {
-    /** 一屏最多留这么多行、每行这么多字:够看清这一屏,又不把上下文撑大。 */
+    /** There can be at most this many lines and this many words per line on one screen: it is enough to see the screen clearly without overwhelming the context. */
     const val MAX_LINES = 120
     const val MAX_CHARS = 200
 
-    /** 树不是明显够用:要再认一遍画面上的字。受保护的页面画面是黑的,不认。 */
+    /** The tree is not obviously enough: you have to read the words on the screen again. The screen of the protected page is black and cannot be recognized. */
     fun needsOcr(s: ScreenSnapshot): Boolean = TreeAdequacy.ofTree(s).quality.let { it != TreeQuality.Adequate && it != TreeQuality.Protected }
 
     /**
-     * 屏上的字,从上到下、同一行从左到右。树里有名字的元素(密码框不算)和 [ocr] 里树没有的行合在一起;
-     * [top]/[bottom](0–999)以外是状态栏、导航条那几条,那里认出的字(时间、电量)不要。第二个值是有没有用到认出来的字。
+     * The words on the screen are from top to bottom and from left to right on the same line. Elements with names in the tree (password boxes are not counted) are combined with rows without trees in [ocr];
+     * Other than [top]/[bottom](0–999) are the status bar and navigation bar. The words recognized there (time, battery) are not required. The second value is whether any recognized words are used.
      */
     fun lines(s: ScreenSnapshot, ocr: List<VisibleTextLine>?, top: Int = 0, bottom: Int = 999): Pair<List<ScreenLine>, Boolean> {
         val named = s.elements.filter { !it.secret && it.name.isNotBlank() }
-        // 元素的中心是像素,bounds 和认出来的字一样是 0–999:都换成 0–999 再合、再排
+        // The center of the element is a pixel, bounds is the same as the recognized character 0-999: replace it with 0-999 and then combine and arrange
         val tree = named.filterNot { joinsChildren(it, named) }
             .map { ScreenLine(clip(it.name), normalize(it.centerX, s.width), normalize(it.centerY, s.height)) }
         val extra = ocr?.let { VisibleText.missing(s, VisibleText.legible(it)) }.orEmpty()
@@ -49,8 +49,8 @@ object UserScreenText {
     }
 
     /**
-     * [e] 只是把框在它里面的那几段字连起来(一行设置项、一条消息的整块):去掉它的名字里这几段后不剩字。
-     * 这时留里面那几段,各有各的位置;名字里有自己的字时照留。
+     * [e] Just connect the few paragraphs framed inside it (a row of settings, the entire block of a message): there are no words left after removing these paragraphs from its name.
+     * At this time, leave the few paragraphs inside, each with its own place; if there are words of your own in the name, leave them as well.
      */
     private fun joinsChildren(e: UiElement, all: List<UiElement>): Boolean {
         val inner = all.filter { it !== e && inside(it.bounds, e.bounds) && area(it.bounds) < area(e.bounds) }
@@ -63,7 +63,7 @@ object UserScreenText {
     private fun inside(a: List<Int>, b: List<Int>) = a.size == 4 && b.size == 4 && a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]
     private fun area(b: List<Int>) = if (b.size == 4) (b[2] - b[0]).toLong() * (b[3] - b[1]) else 0L
 
-    /** 同一行的容差(0–999):中心高低差不到这么多的算同一行,按左右排。 */
+    /** Tolerance of the same row (0–999): If the center height difference is less than this much, it is considered the same row, and the rows are arranged according to the left and right. */
     private const val ROW = 12
 
     private fun clip(t: String): String {
@@ -72,7 +72,7 @@ object UserScreenText {
     }
 }
 
-/** 一屏的说明存成的 JSON(和截图放在一起);读不懂的返回 null。 */
+/** The one-screen description is saved as JSON (put it together with the screenshot); if it cannot be read, it will be returned to null. */
 object UserScreenJson {
     fun encode(s: UserScreen): String = buildJsonObject {
         put("id", s.id); put("takenAt", s.takenAt)

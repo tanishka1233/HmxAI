@@ -8,7 +8,7 @@ import com.hmx.assistant.core.prompt.Prompts
 import com.hmx.assistant.core.tool.AgentTool
 import com.hmx.assistant.core.tool.ToolContext
 
-/** 音频能力:把文字合成成音频文件、把音频存进音乐库。没有配置声音模型时整个能力不装。 */
+/** Audio capabilities: synthesize text into audio files and save audio into the music library. If the sound model is not configured, the entire capability will not be installed. */
 const val AUDIO = "audio"
 
 internal class AudioCapability(

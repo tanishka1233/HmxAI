@@ -3,9 +3,9 @@ package com.hmx.assistant.core.model
 import com.hmx.assistant.core.agent.AgentLoop
 
 /**
- * 插话打断流式回复之后发给模型的历史(见 AgentLoop.keepInterrupted):用户的话,
- * 被打断的那段只有文字的回复(句子可能断在半截,不带思考和调用),接着插话和运行时状态两条用户消息。
- * 各服务商的适配器都要把它原样转成合法的请求。
+ * The history sent to the model after interrupting the streaming reply (see AgentLoop.keepInterrupted): user's words,
+ * The interrupted section only contains a text reply (the sentence may be broken in half, without thinking or calling), followed by two user messages of interruption and runtime status.
+ * The adapter of each service provider must convert it into a legal request as it is.
  */
 internal object InterruptedHistory {
     const val ASK = "详细介绍一下光合作用"
@@ -15,8 +15,8 @@ internal object InterruptedHistory {
 
     val messages = listOf(
         Message(Role.User, listOf(Part.Text(ASK)), Author.User),
-        Message(Role.Assistant, listOf(Part.Text(PARTIAL)), Author.Mika),
+        Message(Role.Assistant, listOf(Part.Text(PARTIAL)), Author.MAX),
         Message(Role.User, listOf(Part.Text(STEER)), Author.User),
-        Message(Role.User, listOf(Part.Text(RUNTIME)), Author.Mika),
+        Message(Role.User, listOf(Part.Text(RUNTIME)), Author.MAX),
     )
 }

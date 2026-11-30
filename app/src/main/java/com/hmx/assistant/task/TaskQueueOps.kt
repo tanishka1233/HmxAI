@@ -1,6 +1,6 @@
 package com.hmx.assistant.task
 
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.i18n.tr
 import android.os.Build
 import com.hmx.assistant.R
@@ -18,7 +18,7 @@ import com.hmx.assistant.task.TaskService.Companion.nextResultId
 import com.hmx.assistant.task.TaskService.Companion.notifyDelivery
 import com.hmx.assistant.task.TaskService.Companion.start
 
-// 任务服务:并发名额、追问排队与渠道回执
+// Task service: concurrent quota, inquiry queue and channel receipt
 internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
@@ -27,15 +27,15 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
         val run = center.byConversation(delivery.threadId)
         val resultId = nextResultId()
         val own = delivery !is Delivery.Result ||
-            ownResultNotice(delivery, run?.key, run?.state?.value ?: TaskState.Idle, (application as MikaApp).deskReportsEnding)
+            ownResultNotice(delivery, run?.key, run?.state?.value ?: TaskState.Idle, (application as MaxApp).deskReportsEnding)
         notifyDelivery(this, delivery, resultId, scheduled, ownResult = own)
     }
 }
 
 /**
- * 任务办完时自己发不发「任务完成」通知:运行 [runKey] 以 [end] 收尾、有前台此刻正跟着它并会把这个结局说出来
- * ([deskReportsEnding])时不发,前台那一条就是唯一的声音;进程没了以后补送的([Delivery.Result.restored])、
- * 找不到是哪次运行的,和其余情况一样照旧自己发。
+ * When the task is completed, whether to send a "task completed" notification by itself: run [runKey] and end with [end], the front desk will follow it at the moment and will tell the ending.
+ * ([deskReportsEnding]), the one in the front desk is the only sound; it will be sent after the process is gone ([Delivery.Result.restored]),
+ * I can't find which time it was run, so I send it myself just like other situations.
  */
 internal fun ownResultNotice(
     delivery: Delivery.Result,
@@ -45,37 +45,37 @@ internal fun ownResultNotice(
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
 /**
- * 任务总数上限:宽的常量(见 [TaskCapacity]),同时操作手机的任务数由 [seatLimit] 管。
- * 每次决定开始还是排队时发布到 [TaskCenterState.parallelLimit],前台按同一个数预判。
+ * The upper limit of the total number of tasks: wide constant (see [TaskCapacity]), the number of tasks operating the phone at the same time is managed by [seatLimit].
+ * Every time a decision is made to start or queue, it is published to [TaskCenterState.parallelLimit], and the front desk predicts based on the same number.
  */
 internal fun TaskService.limit(): ParallelLimit =
     ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
 
 /**
- * 手机座位数。在座位和登记处的锁里调用:只读内存里的设置和开服务时记下的 [TaskService.lowRam],
- * 不做阻塞读写、不拿别的锁。
+ * Number of mobile seats. Called in the lock of the seat and registration area: the settings in the read-only memory and the [TaskService.lowRam] written down when opening the service,
+ * Do not block reading and writing, and do not take other locks.
  */
 internal fun TaskService.seatLimit(): ParallelLimit =
     ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, FeatureFlags.get(this).parallelMax())
 
-/** 登记处里没人用的最小槽位;只在登记处的锁内调用。 */
+/** The smallest slot in the registry that no one uses; only called within the registry's lock. */
 internal fun TaskService.freeSlot(): Int {
     val used = center.runs().map { it.slot }.toSet()
     return generateSequence(0) { it + 1 }.first { it !in used }
 }
 
-/** 这个对话空着就当场开始;还有任务就留在持久队列里,它收尾时([onRunEnded])交出来。查与留在同一把锁里。 */
+/** This conversation will start on the spot if it is empty; if there are any tasks, they will stay in the persistent queue and be handed over when it ends ([onRunEnded]). Check and stay in the same lock. */
 internal fun TaskService.deferMessage(threadId: String, text: String, messageId: String) {
-    // 暂停时不留给下一件:恢复后不能自己跑起来
+    // Do not leave the next item when paused: cannot start running by itself after resuming
     if (pausedBlocks()) return
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), QueuedSource.Fallback)
     if (center.deferOrStart(threadId, text, messageId, QueuedSource.Fallback)) startFollowUp(item)
     else keepForeground()
 }
 
-/** 用户明确选了「排队」:这个对话还有任务就写进持久队列;刚好空了就当场开始。 */
+/** The user explicitly selected "queuing": if there are still tasks in this conversation, they will be written into the persistent queue; if they happen to be empty, they will be started on the spot. */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
-    // 暂停时不入队:入了队,恢复后就会自己跑起来。调用方写进去的那一项也拿掉
+    // Not joining the team during timeout: If you join the team, you will start running by yourself after resuming. The item written by the caller is also removed.
     if (pausedBlocks()) {
         center.followUps.remove(messageId)
         finishPausedStart(com.hmx.assistant.core.run.RunProvenance(), null, null, null, null, null, followUp = null)
@@ -83,20 +83,20 @@ internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId
     }
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
-        // 这个对话刚空:不先入队,直接走 startNew;若这中间又来了任务,tryStart 会把它原子放回队列
+        // This dialogue is just empty: do not join the queue first, go directly to startNew; if another task comes in the meantime, tryStart will put its atom back into the queue
         startFollowUp(item)
     } else {
         keepForeground()
     }
 }
 
-/** 取这个对话的下一件;只取一件,由 startNew 登记或放回。 */
+/** Get the next item in this conversation; only get one item, registered or put back by startNew. */
 internal fun TaskService.drainReady(conversationId: String?) {
     if (pausedBlocks() || teachingBlocks()) return
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
-/** 起动一件排队项;先确认已经写盘,起不来就放回队列,别停在 claim 状态。 */
+/** Start a queued item; first confirm that it has been written to the disk. If it cannot be started, put it back in the queue. Don't stop in the claim state. */
 internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     if (!center.persistFollowUp(item)) return
     runCatching {
@@ -107,7 +107,7 @@ internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
 
 internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = false): Channel = when (peer.channelId) {
     LocalChannel.ID -> if (scheduled) scheduledLocalChannel else localChannel
-    else -> checkNotNull((application as com.hmx.assistant.MikaApp).wechat.channelFor(peer.channelId)) {
+    else -> checkNotNull((application as com.hmx.assistant.MaxApp).wechat.channelFor(peer.channelId)) {
         "unknown channel ${peer.channelId}"
     }
 }
@@ -117,8 +117,8 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
 }
 
 /**
- * 每个新登记的任务只确认一次，不转发运行阶段。立即进入可靠送达账本并占住发送顺序，
- * 网络发送在后台进行；重复消息不会建任务，因此也不会再确认。
+ * Each newly registered task is only confirmed once and does not forward the running phase. Immediately enter the reliable delivery ledger and occupy the sending sequence,
+ * Network sending occurs in the background; repeated messages will not create a task and therefore will not be confirmed again.
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
@@ -128,12 +128,12 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     }
 }
 
-/** 排队中的任务被取消(已移出队伍):没开跑,直接记为已取消;排在它后面的下一件接着取。 */
+/** The task in the queue is canceled (has been removed from the queue): it has not started running, and is directly recorded as canceled; the next task behind it will be picked up. */
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)
-    run.mcpExternalId?.let { (application as com.hmx.assistant.MikaApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
+    run.mcpExternalId?.let { (application as com.hmx.assistant.MaxApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
     run.workflowAttemptId?.let { attempt ->
-        (application as com.hmx.assistant.MikaApp).workflowInterrupted(attempt)
+        (application as com.hmx.assistant.MaxApp).workflowInterrupted(attempt)
     }
     run.triggerWindowKey?.let { key ->
         TriggerRuntime.actionFailed(this, key, Conversation.CANCELLED_OUTCOME)

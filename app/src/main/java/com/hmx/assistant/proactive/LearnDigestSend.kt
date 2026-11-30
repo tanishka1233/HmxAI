@@ -14,11 +14,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// 学习:汇总摘要与笔记摘要的模型调用
+// Learning: Model calling for summary summarization and note summarization
 /**
- * 当日、周、月归纳共用的发请求:同意、建模型、失败后停一段都和别的批一样。[begin] 在请求发出前记下在做哪一份;
- * [request] 调模型;[apply] 把读懂了的结果记进 [pool],返回写进日志的一句;[tried] 给这一份的失败次数加一
- * (模型回了错、回复读不懂才算;根本没连上的不算)。
+ * Summarize shared requests for the day, week, and month: approval, model building, and pause after failure are all the same as other batches. [begin] Note which one you are working on before sending the request;
+ * [request] Adjust the model; [apply] Record the understood results in [pool] and return the sentence written in the log; [tried] Add one to the number of failures for this copy
+ * (The model will only be counted if the reply is wrong and the reply cannot be read; it will not be counted if the reply is not connected at all).
  */
 internal fun LearnRunner.sendRollup(
     scope: CoroutineScope, what: String, call: ProactiveCall, pool: DigestPool, begin: () -> Unit,
@@ -57,7 +57,7 @@ internal fun LearnRunner.sendRollup(
         dayInFlight = null
         spanInFlight = null
         try {
-            // 途中被清空过的(句子换成了新的一份),这次的结果不写回去
+            // It was cleared on the way (the sentence was replaced with a new one), and the result this time will not be written back.
             val stillOk = digestPool === pool &&
                 runCatching { on() && digest() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
             if (!stillOk) {
@@ -85,7 +85,7 @@ internal fun LearnRunner.sendRollup(
             failed(clock())
             tried()
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
         slot.wakeOthers(this@sendRollup)
         evaluate()
     }
@@ -95,9 +95,9 @@ internal fun LearnRunner.sendRollup(
 }
 
 /**
- * 当日消息归纳的第 1 级:这个 App 还没归纳过的通知原文(最旧的先发,一批最多 [LearnTuning.NOTES_BATCH_MAX] 段)交给模型出几句话。
- * 同意、建模型、失败后停一段都和归纳话题的那一批一样。这一批回来之后:读懂了的记下句子;模型回了错、回复读不懂的也算做过
- * (不再发同一批);根本没连上的、被取消的(锁屏、开关变了)不算,留着下次。
+ * The first level of news summary of the day: The original text of this App notification that has not been summarized (the oldest one is sent first, and the batch has the most [LearnTuning.NOTES_BATCH_MAX] paragraphs) is given to the model to write a few sentences.
+ * Agreeing, building a model, and pausing after failure are all the same as the group that summarized the topic. After this batch comes back: those who understand it will write down the sentences; if the model replies wrongly, those who don’t understand it will be considered done.
+ * (The same batch will not be sent again); those that are not connected at all or canceled (lock screen, switch changed) will not be counted and will be saved for next time.
  */
 internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
     val j = journal ?: return publish(LearnStatus.Waiting)
@@ -136,7 +136,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
         slot.release(this@sendNotes)
         notesApp = null
         try {
-            // 途中被清空过(日志、句子换成了新的一份)的,这次的结果不能写回去:那会把清掉的东西带回来
+            // If it has been cleared on the way (the log and sentences are replaced with a new one), the results this time cannot be written back: that will bring back the cleared things.
             val stillOk = journal === j && digestPool === pool &&
                 runCatching { on() && digest() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                     .getOrDefault(false)
@@ -147,7 +147,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                     val before = pool.data()
                     val added = pool.add(packageName, batch, result.notes, z, clock())
                     pool.expire(dayOf(clock()))
-                    // 句子存上了,才把原文标成「做过了」并存:中途进程没了,最坏是同一批再归纳一次,不会丢
+                    // After the sentence is saved, the original text is marked as "done" and co-existed: the process is lost in the middle, the worst is to summarize the same batch again, and it will not be lost.
                     if (saveDigest(pool)) {
                         j.markNoted(batch)
                         saveJournal()
@@ -156,8 +156,8 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                         val drops = result.dropped.entries.joinToString(",") { "${it.key}=${it.value}" }
                         log("notes batch: ${batch.size} entries, $added notes" + if (drops.isEmpty()) "" else ", dropped $drops")
                     } else {
-                        // 句子没存上:这一批不算做过。原文要是照样标成「做过了」并存下去,重启后句子没有、原文也不再排队,
-                        // 这一批就永远丢了。内存里的句子也退回去——留着的话,下次再归纳这一批就重了
+                        // The sentence was not saved: This batch is not counted as done. If the original text is still marked as "done" and saved, there will be no sentences and the original text will no longer be queued after restarting.
+                        // This batch is lost forever. The sentences in the memory are also returned - if they are kept, it will be heavy to summarize this batch next time
                         restoreDigest(before)
                         failed(clock())
                         log("notes batch not kept: ${batch.size} entries, digest save failed")
@@ -179,7 +179,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
             log("notes apply failed: ${e.javaClass.simpleName}")
             failed(clock())
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
         slot.wakeOthers(this@sendNotes)
         evaluate()
     }

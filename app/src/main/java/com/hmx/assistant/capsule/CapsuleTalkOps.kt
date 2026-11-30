@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.voice.ui.VoiceCopy
 import com.hmx.assistant.voice.HoldToTalk
 import com.hmx.assistant.voice.SpeechChoice
@@ -16,24 +16,24 @@ import com.hmx.assistant.capsule.CapsuleController.Companion.NOTE_SENT_MS
 import com.hmx.assistant.capsule.CapsuleController.Companion.NOTE_SHORT_MS
 import com.hmx.assistant.capsule.CapsuleController.Companion.NOTE_LONG_MS
 
-// 胶囊:按住说话与说话结果、提示条
-/** 此刻能不能在胶囊上说话:有面板窗口、不是「你来处理」那一条、语音输入没设成不用。 */
+// Capsule: Press and hold to speak and speak results, prompt bar
+/** Can I speak on the capsule at this moment: There is a panel window, it is not the "You handle it" one, and the voice input is not set to disable. */
 internal fun CapsuleController.canTalk(): Boolean = panelWindow != null && !isBar() && !edgeHidden &&
-    (context.applicationContext as MikaApp).speech.choice.value != SpeechChoice.Off
+    (context.applicationContext as MaxApp).speech.choice.value != SpeechChoice.Off
 
-/** 读屏的「说话」:没在说就开始(没有手指,只能发出),在说就发出。 */
+/** "Speaking" in screen reading: start when you are not speaking (no fingers, you can only speak), and speak when you are speaking. */
 internal fun CapsuleController.toggleTalk() {
     if (talk.active && !talk.byTouch && !talk.released) talk.finish(CapsuleVoice.Drop.Send)
     else beginTalk(byTouch = false)
 }
 
 /**
- * 开始说:先等着的单击、双击不算了。说给谁按单击会展开的那张卡片(空闲图标上先去读最近那段对话,读到后面板顶上那句跟着换)。
- * 没有录音权限(胶囊弹不了权限框)、语音输入用不了时不录,胶囊上说一句,点一下打开 Mika。
+ * Let’s start by saying: Waiting for clicks and double-clicks first does not count. Tell who to click on the card that will expand (on the idle icon, read the most recent conversation first, then change to the sentence at the top of the panel after reading it).
+ * There is no recording permission (the capsule cannot pop up the permission box), and the voice input is not recorded when it is not available. Say something on the capsule and click to open MAX.
  */
 internal fun CapsuleController.beginTalk(byTouch: Boolean) {
     val v = view ?: return
-    // 松开后还在转时可以重新按:上一段由 talk.begin 丢掉
+    // You can press it again while it is still spinning after releasing it: the previous segment is lost by talk.begin
     if (capturing || (talk.active && !talk.released) || !canTalk()) return
     resetTaps()
     wake()
@@ -52,16 +52,16 @@ internal fun CapsuleController.beginTalk(byTouch: Boolean) {
         }
         CapsuleTalk.Begin.NoPermission -> {
             loading?.cancel()
-            showNote(tr(R.string.capsule_voice_need_mic), CapsuleKind.Failed, opensMika = true, NOTE_LONG_MS)
+            showNote(tr(R.string.capsule_voice_need_mic), CapsuleKind.Failed, opensMax = true, NOTE_LONG_MS)
         }
         is CapsuleTalk.Begin.Unavailable -> {
             loading?.cancel()
-            showNote(tr(R.string.capsule_voice_not_ready), CapsuleKind.Failed, opensMika = true, NOTE_LONG_MS)
+            showNote(tr(R.string.capsule_voice_not_ready), CapsuleKind.Failed, opensMax = true, NOTE_LONG_MS)
         }
     }
 }
 
-/** 说完了:按松开时的落点发出或打开卡片;没听清、出错时胶囊上说一句(说法和输入栏一样)。 */
+/** Finished speaking: press the release point to send or open the card; if you don’t hear clearly or make an error, the capsule will say something (the saying is the same as the input field). */
 internal fun CapsuleController.spoken(drop: CapsuleVoice.Drop, state: HoldToTalk.State) {
     val idleJob = talkIdle
     talkIdle = null
@@ -73,13 +73,13 @@ internal fun CapsuleController.spoken(drop: CapsuleVoice.Drop, state: HoldToTalk
         is HoldToTalk.State.Problem -> {
             idleJob?.cancel()
             when (val why = state.why) {
-                null -> showNote(VoiceCopy.NO_MATCH, CapsuleKind.Failed, opensMika = false, NOTE_SHORT_MS)
-                SpeechFailure.NoPermission -> showNote(tr(R.string.capsule_voice_need_mic), CapsuleKind.Failed, opensMika = true, NOTE_LONG_MS)
-                // 缺权限的是识别服务:胶囊上说不清,带到 Mika 里(在那里按住说话会有说明和去它设置页的按钮)
+                null -> showNote(VoiceCopy.NO_MATCH, CapsuleKind.Failed, opensMax = false, NOTE_SHORT_MS)
+                SpeechFailure.NoPermission -> showNote(tr(R.string.capsule_voice_need_mic), CapsuleKind.Failed, opensMax = true, NOTE_LONG_MS)
+                // What lacks permission is the recognition service: it’s unclear on the capsule, so bring it to MAX (press and speak there and there will be an explanation and a button to go to its settings page)
                 is SpeechFailure.ServiceNoPermission ->
-                    showNote(tr(R.string.capsule_voice_service_need_mic), CapsuleKind.Failed, opensMika = true, NOTE_LONG_MS)
-                is SpeechFailure.Unavailable -> showNote(tr(R.string.capsule_voice_not_ready), CapsuleKind.Failed, opensMika = true, NOTE_LONG_MS)
-                else -> showNote(VoiceCopy.failure(why), CapsuleKind.Failed, opensMika = false, NOTE_LONG_MS)
+                    showNote(tr(R.string.capsule_voice_service_need_mic), CapsuleKind.Failed, opensMax = true, NOTE_LONG_MS)
+                is SpeechFailure.Unavailable -> showNote(tr(R.string.capsule_voice_not_ready), CapsuleKind.Failed, opensMax = true, NOTE_LONG_MS)
+                else -> showNote(VoiceCopy.failure(why), CapsuleKind.Failed, opensMax = false, NOTE_LONG_MS)
             }
         }
         else -> idleJob?.cancel()
@@ -87,8 +87,8 @@ internal fun CapsuleController.spoken(drop: CapsuleVoice.Drop, state: HoldToTalk
 }
 
 /**
- * 松开直接发出:发给单击会展开的那张卡片里的对话(和双击发屏幕同一套),胶囊上闪「已插话 / 已回答 / 已发出:…」。
- * 那张卡片没有输入框(要你接管、同意)时不发,展开卡片,字先放进输入框。
+ * Release and send directly: Send to the conversation in the card that will be expanded by clicking on it (the same as the double-click to send the screen), and the capsule will flash "Interrupted/Answered/Sent:...".
+ * If the card does not have an input box (requiring your acceptance and approval), do not send it. Expand the card and put the words into the input box first.
  */
 internal fun CapsuleController.sendSpoken(text: String) {
     val target = CapsuleCards.of(model.cardRuns(), follow, idle)
@@ -100,11 +100,11 @@ internal fun CapsuleController.sendSpoken(text: String) {
         return
     }
     submit(target, kind, text, CapsuleCards.conversationOf(target), inputUi.followUpMode)
-    showNote(CapsuleVoice.sent(kind, text), CapsuleKind.Done, opensMika = false, NOTE_SENT_MS)
+    showNote(CapsuleVoice.sent(kind, text), CapsuleKind.Done, opensMax = false, NOTE_SENT_MS)
     refresh()
 }
 
-/** 拖到「改一改」松开:展开卡片,字在输入框里、键盘弹出,改完自己发。 */
+/** Drag to "Change" and release: Expand the card, the words will appear in the input box, the keyboard will pop up, and you can send it after you have made the changes. */
 internal fun CapsuleController.editSpoken(text: String) {
     open()
     inputUi = inputUi.withSpoken(text)
@@ -112,9 +112,9 @@ internal fun CapsuleController.editSpoken(text: String) {
     if (card?.let(CapsuleCards::input) != null) openInput()
 }
 
-internal fun CapsuleController.showNote(text: String, kind: CapsuleKind, opensMika: Boolean, ms: Long) {
+internal fun CapsuleController.showNote(text: String, kind: CapsuleKind, opensMax: Boolean, ms: Long) {
     resetTaps()
-    note = CapsuleNote(text, kind, opensMika, ++noteCount)
+    note = CapsuleNote(text, kind, opensMax, ++noteCount)
     wake()
     noteJob?.cancel()
     noteJob = scope.launch {

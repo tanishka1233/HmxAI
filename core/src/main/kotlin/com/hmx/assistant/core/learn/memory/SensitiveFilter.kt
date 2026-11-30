@@ -6,19 +6,19 @@ import java.time.DateTimeException
 import java.time.LocalDate
 
 /**
- * 记忆与技能草稿的敏感信息关卡:命中就不存。
- * 手机号、地址、生日、家人称呼不在此列——它们是办事常用的事实。
+ * Sensitive information level of memory and skill draft: hit will not be saved.
+ * Mobile phone numbers, addresses, birthdays, and family names are not included here—they are common facts for getting things done.
  */
 object SensitiveFilter {
     private const val KEYWORDS =
         "支付密码|密码|口令|验证码|校验码|动态码|安全码|安全问题|" +
             "(?<![A-Za-z])(?:password|passcode|passwd|cvv|cvc|verification code|security code|security question|one-time code)(?![A-Za-z])"
-    // 这两个词太短,常见于普通英文(pinned、hotpot),只在后面跟数字时才算
+    // These two words are too short and are common in ordinary English (pinned, hotpot), and only count when followed by numbers.
     private const val DIGIT_KEYWORDS = "(?<![A-Za-z])(?:pin|otp)(?![A-Za-z])"
     private const val GAP = "[\\s:：=,，是为叫]{0,4}(?:(?:is|was|are)\\s+)?"
     private const val OWNER = "\\s*(?:就是|是|为)(?:我的|我|用户的)?\\s*"
 
-    // 关键词与 4 位以上数字/字母串之间只允许很短的连接(「是」「:」「 is 」),免得一句普通话里的数字被误判
+    // Only short connections ("Yes", ":", "is") are allowed between keywords and more than 4 digits/letter strings to avoid misinterpretation of numbers in a Mandarin sentence.
     private val KEYWORD_RULES = listOf(
         Regex("(?:$KEYWORDS)$GAP[A-Za-z0-9]{4,}", RegexOption.IGNORE_CASE),
         Regex("(?<![A-Za-z0-9])[A-Za-z0-9]{4,}$OWNER(?:$KEYWORDS)", RegexOption.IGNORE_CASE),
@@ -26,15 +26,15 @@ object SensitiveFilter {
         Regex("(?<![A-Za-z0-9])[0-9]{4,}$OWNER$DIGIT_KEYWORDS", RegexOption.IGNORE_CASE),
     )
     private val ID_NUMBER = Regex("(?<![0-9])[1-9][0-9]{16}[0-9Xx](?![0-9A-Za-z])")
-    // 数字之间允许单个空格或连字符(卡号常分组书写)
+    // A single space or hyphen is allowed between numbers (card numbers are always written in groups)
     private val CARD_LIKE = Regex("(?<![0-9])[0-9](?:[ -]?[0-9]){12,18}(?![0-9])")
     private val SPACES = Regex("\\s+")
     private val ID_WEIGHTS = intArrayOf(7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
     private const val ID_CHECK = "10X98765432"
 
-    /** 命中的类别名(`api_key`|`id_number`|`card_number`|`password`);未命中 null。 */
+    /** Hit category name (`api_key`|`id_number`|`card_number`|`password`); miss null. */
     fun hit(text: String): String? {
-        // 全角数字字母、兼容字符先统一;关键词规则再对去掉空白的文本查一遍(「验证码 1 2 3 4」)
+        // Full-width numbers, letters, and compatible characters should be unified first; keyword rules should be checked again with the blank text removed ("Verification Code 1 2 3 4")
         val t = Normalizer.normalize(text, Normalizer.Form.NFKC)
         val compact = SPACES.replace(t, "")
         return when {
@@ -46,7 +46,7 @@ object SensitiveFilter {
         }
     }
 
-    /** 出生日期段是真实日期,末位符合 ISO 7064 MOD 11-2。 */
+    /** The birth date range is a real date, and the last digit matches ISO 7064 MOD 11-2. */
     private fun validId(id: String): Boolean {
         val birth = try {
             LocalDate.of(id.substring(6, 10).toInt(), id.substring(10, 12).toInt(), id.substring(12, 14).toInt())

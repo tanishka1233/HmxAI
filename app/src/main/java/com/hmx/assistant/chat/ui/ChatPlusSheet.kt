@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.testTag
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.core.learn.knowledge.FrontMatter
 import com.hmx.assistant.core.learn.skills.SkillStatus
@@ -57,29 +57,29 @@ import com.hmx.assistant.settings.RecommendedTask
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.DirectionalIcon
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaCard
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxCard
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.PlainListTheme
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.hmx.assistant.ui.Route
 
-/** 技能列表里的一项:界面用 SKILL.md 头部写的显示名和说明。 */
+/** An item in the skill list: the display name and description written in the header of the interface are SKILL.md. */
 internal data class PlusSkill(val name: String, val display: String, val description: String)
 
-/** 「＋」面板里正在看的那一页。 */
+/** The page you are viewing in the "+" panel. */
 private enum class PlusView { Main, Photos, Skills, Tasks }
 
-/** 弹窗顶部把手占的高度;整屏的 82% 里要把它扣掉。 */
+/** The height of the handle at the top of the pop-up window; it needs to be removed within 82% of the entire screen. */
 private val PlusHandleHeight = 22.dp
 private val PlusInset = 12.dp
 
-/** 剪贴板里的文字;没有、或者只有非文字内容时为 null。 */
+/** Text in the clipboard; null when there is no or only non-text content. */
 internal fun readClipboardText(context: Context): String? {
     val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
     if (clip.itemCount == 0) return null
@@ -87,9 +87,9 @@ internal fun readClipboardText(context: Context): String? {
 }
 
 /**
- * 「＋」打开的功能面板:从底部升起,先占半屏;往上拖(或滚)到 82%,往下拖、点遮罩或返回关掉。
- * 分三层:最上面一排四个按钮和最近照片,往这条消息里放东西;中间两张大卡片(教 Mika、技能)决定这一轮怎么做;
- * 最下面「常用」一行,进去是常用说法、已存清单和流程。相册、技能、常用在面板里翻到二级页。
+ * The function panel opened by "+": rise from the bottom and occupy half of the screen; drag up (or scroll) to 82%, drag down, click mask or return to close.
+ * It is divided into three layers: the top row of four buttons and recent photos, put something into this message; the two big cards in the middle (teaching MAX, skills) determine what to do in this round;
+ * The "Commonly Used" line at the bottom contains commonly used expressions, saved lists, and processes. For photo albums, skills, and frequently used items, turn to the second page in the panel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +101,7 @@ internal fun ChatPlusSheet(
     onFull: () -> Unit,
     onDeviceFiles: (() -> Unit)?,
     onPaste: () -> Unit,
-    /** 只有空着的时候才能开始示范;任务在跑时为 null,这一行不出现。 */
+    /** The demonstration can only be started when it is empty; when the task is running, it is null, and this line does not appear. */
     onTeach: (() -> Unit)?,
     onChecklists: () -> Unit,
     onWorkflows: () -> Unit,
@@ -112,39 +112,39 @@ internal fun ChatPlusSheet(
     val context = LocalContext.current
     val attach = rememberAttachLaunchers(onPicked, onToggle, onFull, onDeviceFiles)
     var view by remember { mutableStateOf(PlusView.Main) }
-    // 技能要读盘;真到「技能」那一页才读,面板开合不额外读
+    // Skills require disk reading; they can only be read when you reach the "Skills" page. No additional reading is required when opening and closing the panel.
     val skills by produceState<List<PlusSkill>?>(null, view) {
         if (view == PlusView.Skills && value == null) {
             value = withContext(Dispatchers.IO) { loadSkills(context) }
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    // 和设置页一样的简约列表配色:浅灰底上放白块,不描边
+    // The same simple list color scheme as the settings page: white blocks on a light gray background, no strokes
     PlainListTheme {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = c.bg,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
         dragHandle = { PlusHandle() },
         scrimColor = Color.Black.copy(alpha = 0.28f),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // 半屏→展开到整屏的 82%:把手加上内容正好这么高
+            // Half screen → expand to 82% of the full screen: the handle plus the content is exactly this high
             val body = (maxHeight * 0.82f - PlusHandleHeight).coerceAtLeast(0.dp)
             Column(Modifier.fillMaxWidth().height(body)) {
                 when (view) {
                     PlusView.Main -> Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset, vertical = 4.dp),
                     ) {
-                        // 第一块:往这条消息里放东西。四个按钮和最近照片放在同一张白卡片里
-                        MikaCard {
+                        // The first piece: put something into this message. Four buttons and recent photos in the same white card
+                        MaxCard {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
-                                QuickButton(MikaIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
-                                QuickButton(MikaIcons.Photo, AttachCopy.ALBUM, "plus-album") { view = PlusView.Photos }
-                                QuickButton(MikaIcons.Paperclip, AttachCopy.FILES, "plus-files", attach.files)
-                                QuickButton(MikaIcons.Copy, stringResource(R.string.plus_clipboard), "plus-clipboard", onPaste)
+                                QuickButton(MaxIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
+                                QuickButton(MaxIcons.Photo, AttachCopy.ALBUM, "plus-album") { view = PlusView.Photos }
+                                QuickButton(MaxIcons.Paperclip, AttachCopy.FILES, "plus-files", attach.files)
+                                QuickButton(MaxIcons.Copy, stringResource(R.string.plus_clipboard), "plus-clipboard", onPaste)
                             }
                             val recent = attach.recent.orEmpty()
                             if (attach.access != PhotoAccess.None && recent.isNotEmpty()) {
@@ -152,24 +152,24 @@ internal fun ChatPlusSheet(
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        // 第二块:这一轮怎么做、存下来的拿来再用。和设置页一样的列表
-                        MikaCard {
+                        // The second piece: How to do this round and use the saved ones again. The same list as the settings page
+                        MaxCard {
                             var first = true
                             onTeach?.let { teach ->
-                                PlusRow(MikaIcons.Hand, stringResource(R.string.teach_menu), stringResource(R.string.plus_sub_teach), first = true, onClick = teach, tag = "plus-teach")
+                                PlusRow(MaxIcons.Hand, stringResource(R.string.teach_menu), stringResource(R.string.plus_sub_teach), first = true, onClick = teach, tag = "plus-teach")
                                 first = false
                             }
-                            PlusRow(MikaIcons.Book, stringResource(R.string.memory_skills), null, first = first, onClick = { view = PlusView.Skills }, tag = "plus-skills", trailing = { RowChevron() })
+                            PlusRow(MaxIcons.Book, stringResource(R.string.memory_skills), null, first = first, onClick = { view = PlusView.Skills }, tag = "plus-skills", trailing = { RowChevron() })
                             PlusRow(
-                                MikaIcons.Star, stringResource(R.string.plus_reuse), null,
+                                MaxIcons.Star, stringResource(R.string.plus_reuse), null,
                                 onClick = { view = PlusView.Tasks }, tag = "plus-reuse",
                                 trailing = {
-                                    Text(stringResource(R.string.plus_reuse_hint), style = MikaType.Caption, color = c.ink3)
+                                    Text(stringResource(R.string.plus_reuse_hint), style = MaxType.Caption, color = c.ink3)
                                     RowChevron()
                                 },
                             )
                             attach.deviceFiles?.let { open ->
-                                PlusRow(MikaIcons.Folder, stringResource(R.string.device_browser_title), null, onClick = open, trailing = { RowChevron() })
+                                PlusRow(MaxIcons.Folder, stringResource(R.string.device_browser_title), null, onClick = open, trailing = { RowChevron() })
                             }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -202,17 +202,17 @@ internal fun ChatPlusSheet(
 }
 }
 
-/** 顶部把手:一条 36×5 的短横线;拖动和点按的语义由 Material 的弹窗壳子给。 */
+/** Top handle: A short 36×5 horizontal line; dragging and clicking semantics are given by the popup shell of Material. */
 @Composable
 private fun PlusHandle() {
     Box(Modifier.fillMaxWidth().height(PlusHandleHeight), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(width = 36.dp, height = 5.dp).background(MikaTheme.colors.ink3.copy(alpha = 0.35f), CircleShape))
+        Box(Modifier.size(width = 36.dp, height = 5.dp).background(MaxTheme.colors.ink3.copy(alpha = 0.35f), CircleShape))
     }
 }
 
 /**
- * 面板里的一行:图标块、标题、一句说明,右边可以带箭头或别的。
- * [first] 为卡片首行时不画上分隔线;分隔线从文字处开始。
+ * A line in the panel: icon block, title, a description, and an arrow or something else on the right.
+ * [first] does not draw a dividing line when it is the first line of the card; the dividing line starts from the text.
  */
 @Composable
 private fun PlusRow(
@@ -224,7 +224,7 @@ private fun PlusRow(
     tag: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 54.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .then(if (first) Modifier else Modifier.drawBehind {
@@ -238,19 +238,19 @@ private fun PlusRow(
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = c.ink2)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaxType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {
-                Text(subtitle, style = MikaType.Caption, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaxType.Caption, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         trailing?.invoke(this)
     }
 }
 
-/** 二级页顶上的一行:返回、标题,右边放链接。 */
+/** A line at the top of the secondary page: return, title, and links on the right. */
 @Composable
 private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -260,26 +260,26 @@ private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable 
             Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
-            DirectionalIcon(MikaIcons.Back, stringResource(R.string.back), Modifier.size(16.dp), tint = c.ink)
+            DirectionalIcon(MaxIcons.Back, stringResource(R.string.back), Modifier.size(16.dp), tint = c.ink)
         }
-        Text(title, Modifier.weight(1f), style = MikaType.Label, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f), style = MaxType.Label, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing?.invoke(this)
     }
 }
 
-/** 二级页里的小链接(「全部照片」「更改范围」)。 */
+/** Small links on the secondary page ("All Photos" and "Change Range"). */
 @Composable
 private fun SheetLink(text: String, onClick: () -> Unit) {
     Text(
         text,
-        Modifier.clip(MikaShapes.Tile).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
-        style = MikaType.Hint, color = MikaTheme.colors.accent,
+        Modifier.clip(MaxShapes.Tile).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
+        style = MaxType.Hint, color = MaxTheme.colors.accent,
     )
 }
 
 /**
- * 第一张卡片里的最近照片:最新的四张缩略图,末尾一块「更多」进「最近的照片」页。
- * 点一下选上或取消,长按看大图(选中状态不变);[onPreview] 为空时用 App 自带的查看页。
+ * Recent photos in the first card: the latest four thumbnails, with a "More" at the end to enter the "Recent Photos" page.
+ * Click to select or cancel, long press to see the big picture (the selected state remains unchanged); when [onPreview] is empty, use the built-in view page of App.
  */
 @Composable
 internal fun PlusRecentRow(
@@ -304,27 +304,27 @@ internal fun PlusRecentRow(
     }
 }
 
-/** 最近照片末尾的「更多」:和缩略图一样大的灰砖,图标加一行字。字放不下时省略,不折行。 */
+/** "More" at the end of recent photos: a gray brick the same size as the thumbnail, with an icon plus a line of text. If the words cannot fit, omit them and do not break lines. */
 @Composable
 private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.weight(1f).aspectRatio(1f).clip(MikaShapes.Tile).background(c.fill)
+        Modifier.weight(1f).aspectRatio(1f).clip(MaxShapes.Tile).background(c.fill)
             .clickable(role = Role.Button, onClick = onClick).testTag("plus-more-photos"),
         contentAlignment = Alignment.Center,
     ) {
-        // 图标带权重但不撑满:Column 先量文字,格子矮时缩的是图标,字不被裁
+        // The icon is weighted but not full: Column Measure the text first. When the grid is short, the icon will be shrunk and the text will not be cropped.
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Icon(MikaIcons.Photos, null, Modifier.weight(1f, fill = false).size(22.dp), tint = c.ink2)
+            Icon(MaxIcons.Photos, null, Modifier.weight(1f, fill = false).size(22.dp), tint = c.ink2)
             Text(
                 AttachCopy.MORE, Modifier.testTag("plus-more-photos-label"),
-                style = MikaType.Caption, color = c.ink2, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                style = MaxType.Caption, color = c.ink2, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** 相册的二级页:四列最近的照片(点一下选上,右上角是序号;再点取消;长按看大图,选中状态不变)。[onGrant] 是没给照片权限时。 */
+/** Secondary page of the album: four columns of recent photos (click once to select, the serial number is in the upper right corner; click again to cancel; long press to see the enlarged picture, the selected status remains unchanged). [onGrant] is when photo permission is not given. */
 @Composable
 internal fun PlusPhotosPage(
     access: PhotoAccess,
@@ -335,7 +335,7 @@ internal fun PlusPhotosPage(
     onAlbum: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val preview = rememberPhotoPreview()
     Column(Modifier.fillMaxSize().padding(horizontal = PlusInset)) {
         SheetHead(
@@ -352,13 +352,13 @@ internal fun PlusPhotosPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
             ) {
-                Text(AttachCopy.NEED_ACCESS, style = MikaType.Caption, color = c.ink2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                MikaButton(AttachCopy.GRANT, onGrant, kind = ButtonKind.Primary, size = ButtonSize.Medium)
-                Text(AttachCopy.GRANT_HINT, style = MikaType.Hint, color = c.ink3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(AttachCopy.NEED_ACCESS, style = MaxType.Caption, color = c.ink2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                MaxButton(AttachCopy.GRANT, onGrant, kind = ButtonKind.Primary, size = ButtonSize.Medium)
+                Text(AttachCopy.GRANT_HINT, style = MaxType.Hint, color = c.ink3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             recent == null -> Box(Modifier.fillMaxSize())
             recent.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(AttachCopy.NO_PHOTOS, style = MikaType.Caption, color = c.ink3)
+                Text(AttachCopy.NO_PHOTOS, style = MaxType.Caption, color = c.ink3)
             }
             else -> LazyVerticalGrid(
                 GridCells.Fixed(4),
@@ -375,10 +375,10 @@ internal fun PlusPhotosPage(
     }
 }
 
-/** 技能的二级页:点一个把「用这个技能」写进输入框,回对话页。 */
+/** Second-level page of skills: Click one and write "Use this skill" into the input box to return to the dialog page. */
 @Composable
 private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit, onBack: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset)) {
         SheetHead(title = stringResource(R.string.memory_skills), onBack = onBack)
         when {
@@ -386,11 +386,11 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
             skills.isEmpty() -> Text(
                 stringResource(R.string.plus_skills_empty),
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                style = MikaType.Caption, color = c.ink3,
+                style = MaxType.Caption, color = c.ink3,
             )
-            else -> MikaCard {
+            else -> MaxCard {
                 skills.forEachIndexed { i, skill ->
-                    PlusRow(MikaIcons.Book, skill.display, skill.description, first = i == 0, onClick = { onPick(skill) })
+                    PlusRow(MaxIcons.Book, skill.display, skill.description, first = i == 0, onClick = { onPick(skill) })
                 }
             }
         }
@@ -398,7 +398,7 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** 「常用」的二级页:上面去已存清单和流程,下面是常用说法(点一条填进输入框,不自动发)。 */
+/** Second-level page of "Commonly used": go to the saved list and process at the top, and the commonly used sayings below (click one to fill in the input box, it will not be automatically sent). */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,
@@ -407,12 +407,12 @@ private fun PlusReusePage(
     onWorkflows: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset)) {
         SheetHead(title = stringResource(R.string.plus_reuse), onBack = onBack)
-        MikaCard {
-            PlusRow(MikaIcons.ListChecks, stringResource(R.string.checklists_title), null, first = true, onClick = onChecklists, trailing = { RowChevron() })
-            PlusRow(MikaIcons.Route, stringResource(R.string.workflows_title), null, onClick = onWorkflows, trailing = { RowChevron() })
+        MaxCard {
+            PlusRow(MaxIcons.ListChecks, stringResource(R.string.checklists_title), null, first = true, onClick = onChecklists, trailing = { RowChevron() })
+            PlusRow(MaxIcons.Route, stringResource(R.string.workflows_title), null, onClick = onWorkflows, trailing = { RowChevron() })
         }
         Spacer(Modifier.height(16.dp))
         PlusLabel(stringResource(R.string.plus_reuse_phrases))
@@ -420,12 +420,12 @@ private fun PlusReusePage(
             Text(
                 stringResource(R.string.recommendations_empty),
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MikaType.Caption, color = c.ink3,
+                style = MaxType.Caption, color = c.ink3,
             )
         } else {
-            MikaCard {
+            MaxCard {
                 tasks.forEachIndexed { i, task ->
-                    PlusRow(MikaIcons.Star, task.title, task.prompt, first = i == 0, onClick = { onPick(task) })
+                    PlusRow(MaxIcons.Star, task.title, task.prompt, first = i == 0, onClick = { onPick(task) })
                 }
             }
         }
@@ -435,26 +435,26 @@ private fun PlusReusePage(
 
 @Composable
 private fun PlusLabel(text: String) {
-    Text(text, Modifier.padding(start = 16.dp, bottom = 6.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
+    Text(text, Modifier.padding(start = 16.dp, bottom = 6.dp), style = MaxType.Caption, color = MaxTheme.colors.ink3)
 }
 
-/** 第一排的按钮:图标和下面一行字,整块可点。 */
+/** The buttons in the first row: icons and a line of words below, the whole block can be clicked. */
 @Composable
 private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(
-        Modifier.weight(1f).clip(MikaShapes.Tile).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp).testTag(tag),
+        Modifier.weight(1f).clip(MaxShapes.Tile).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp).testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, null, Modifier.size(26.dp), tint = c.ink)
-        Text(label, style = MikaType.Caption, color = c.ink2, maxLines = 1)
+        Text(label, style = MaxType.Caption, color = c.ink2, maxLines = 1)
     }
 }
 
-/** 已收下的个人技能;停用的不列(它已经不用了),显示名和说明取 SKILL.md 头部。 */
+/** Received personal skills; disabled ones are not listed (it is no longer used), and the display name and description are SKILL.md header. */
 private fun loadSkills(context: Context): List<PlusSkill> {
-    val files = (context.applicationContext as? MikaApp)?.memory?.skills() ?: return emptyList()
+    val files = (context.applicationContext as? MaxApp)?.memory?.skills() ?: return emptyList()
     return files.list()
         .filter { it.status != SkillStatus.suspended }
         .map { s ->

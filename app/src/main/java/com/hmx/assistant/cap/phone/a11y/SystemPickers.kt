@@ -7,11 +7,11 @@ import android.provider.MediaStore
 import android.provider.Settings
 
 /**
- * 目标 App 调起的系统界面所在的包(权限框、选择器、文件和照片选择器):出现在前台不算被切走。
- * 按标准 Intent 解析得到,不写死包名。
+ * Target App The package where the system interface called up is located (permission box, selector, file and photo selector): appearing in the foreground does not count as being cut away.
+ * It is obtained by parsing according to the standard Intent, and the package name is not hard-coded.
  */
 internal object SystemPickers {
-    /** 系统自带的选择器(ResolverActivity 等)所在的包。 */
+    /** The package where the system's own selectors (ResolverActivity, etc.) are located. */
     const val SYSTEM_PACKAGE = "android"
     private const val ACTION_REQUEST_PERMISSIONS = "android.content.pm.action.REQUEST_PERMISSIONS"
 

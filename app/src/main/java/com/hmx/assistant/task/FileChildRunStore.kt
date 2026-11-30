@@ -9,7 +9,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 子 Run 的独立账本；重启时进行中的子 Run 变成未知，绝不自动重跑或给用户单独投递。 */
+/** The independent account book of the child Run; the ongoing child Run becomes unknown when restarting, and will never be automatically rerun or delivered to the user individually. */
 class FileChildRunStore(private val file: File) : ChildRunStore {
     private val records = linkedMapOf<String, ChildRecord>()
 

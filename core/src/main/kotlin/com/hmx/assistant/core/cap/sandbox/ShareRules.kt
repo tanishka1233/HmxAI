@@ -6,14 +6,14 @@ import java.nio.file.LinkOption
 import com.hmx.assistant.core.workspace.SandboxError
 import com.hmx.assistant.core.workspace.SandboxPaths
 
-/** 存到「下载/Mika」的规则;share_file 工具和沙箱里的 `mika share` 共用,两条路一样严。 */
+/** The rules for saving to "Download/MAX"; the share_file tool is shared with the `mika share` in the sandbox, and both paths are equally strict. */
 object ShareRules {
     const val MAX_BYTES = 100L shl 20
 
     /**
-     * [path] 是沙箱路径(相对路径以 /workspace 为基),必须在工作区里、经 [SandboxPort.hostPath] 解析(链接逃逸为 null),
-     * 是普通文件(不跟随链接)、不超过 100 MB;[name] 默认用文件自己的名字,必须是不含控制字符的单个文件名。
-     * 返回宿主文件与保存名;不合规则抛 [SandboxError]。
+     * [path] is a sandbox path (the relative path is based on /workspace and must be parsed by [SandboxPort.hostPath] in the workspace (link escape is null),
+     * It is an ordinary file (does not follow a link), no more than 100 MB;[name]. By default, the file's own name is used, which must be a single file name without control characters.
+     * Return the host file and save name; throw [SandboxError] if it is illegal.
      */
     fun check(sandbox: SandboxPort, workspace: String, path: String, name: String?): Pair<File, String> {
         val p = SandboxPaths.normalize(path)?.takeIf(SandboxPaths::isWritable)
@@ -33,10 +33,10 @@ object ShareRules {
 
     fun plainName(n: String): Boolean = SandboxPaths.plainName(n)
 
-    /** 文件名上限 255 字节(UTF-8),留出系统加「 (n)」序号的余地。 */
+    /** The upper limit of the file name is 255 bytes (UTF-8), leaving room for the system to add a "(n)" serial number. */
     const val NAME_MAX_BYTES = 240
 
-    /** 按 UTF-8 字节(和可选的字数)截短,保留扩展名(扩展名本身太长时不保留),不劈开字符。 */
+    /** Truncate by UTF-8 bytes (and optional number of words), retain the extension (not if the extension itself is too long), and do not split characters. */
     fun fitName(name: String, maxBytes: Int = NAME_MAX_BYTES, maxChars: Int = Int.MAX_VALUE): String {
         fun bytes(t: String) = t.toByteArray(Charsets.UTF_8).size
         fun chars(t: String) = t.codePointCount(0, t.length)

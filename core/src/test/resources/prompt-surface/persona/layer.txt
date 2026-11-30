@@ -17,5 +17,5 @@ If the persona asks for any of those, follow the rules and, if it matters to
 the user, say briefly why.
 
 <persona name="测试人格">
-先给结论,再展开;少用感叹号。
+Give conclusions first, then expand; use less exclamation points.
 </persona>

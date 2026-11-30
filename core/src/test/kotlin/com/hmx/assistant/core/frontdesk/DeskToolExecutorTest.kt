@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskToolExecutorTest {
-    /** 假的任务端口:记下收到的调用,派出去的任务按顺序编号 t1、t2…;[queueAt] 非空时派单结果是排队。 */
+    /** Fake task port: record the calls received, and the dispatched tasks are numbered in sequence t1, t2...; [queueAt] When it is not empty, the dispatch result is queued. */
     private class FakePort : DeskTaskPort {
         data class Dispatch(val words: String, val note: String, val parent: String)
 
@@ -37,7 +37,7 @@ class DeskToolExecutorTest {
             return queueAt?.let { DispatchOutcome.Queued(id, it) } ?: DispatchOutcome.Started(id)
         }
 
-        /** 带文件派的:子会话编号 f1、f2…,[prepare] 给出的原话记在 [withFiles]。 */
+        /** With file pie: sub-session numbers f1, f2…, [prepare] The original words given are recorded in [withFiles]. */
         val withFiles = mutableListOf<Pair<String, String>>()
 
         override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
@@ -59,7 +59,7 @@ class DeskToolExecutorTest {
     private val port = FakePort()
     private val ledger = DeskLedger()
     private val notified = mutableListOf<DeskTaskEntry>()
-    /** 核对用户原话:[said] 给派单、补话、回答,[saidNow] 给取消;默认认模型给的那段本身。 */
+    /** Check the user's original words: [said] for dispatching orders, supplementary words, and answers, [saidNow] for cancellation; by default, the paragraph itself given by the model is recognized. */
     private var said: (String) -> String? = { it }
     private var saidNow: (String) -> String? = { it }
     private val words = object : DeskWords {
@@ -222,7 +222,7 @@ class DeskToolExecutorTest {
         val finished = listOf(TaskState.Succeeded("订好了"), TaskState.Failed("满了", FailKind.GaveUp), TaskState.Cancelled)
         var latest = dispatch().str("task_id")!!
         finished.forEachIndexed { i, state ->
-            // 上一件同话任务已经结束:30 秒内再说同一句,当新任务派。
+            // The previous same sentence task has ended: if you say the same sentence within 30 seconds, a new task will be sent.
             port.states.getValue(latest).value = state
             now += 1_000
             val again = dispatch()
@@ -230,7 +230,7 @@ class DeskToolExecutorTest {
             assertEquals("t${i + 2}", again.str("task_id"))
             latest = again.str("task_id")!!
         }
-        // 最后派出的那件还在跑:同一句话仍然认成重复。
+        // The last one dispatched is still running: the same sentence is still considered a duplicate.
         port.states.getValue("t4").value = TaskState.Running(step = 1, note = "tap")
         now += 1_000
         assertEquals(buildJsonObject { put("status", "already_dispatched"); put("task_id", "t4") }, dispatch())
@@ -259,7 +259,7 @@ class DeskToolExecutorTest {
         assertNull(ledger.find("查天气", since = 201))
         assertNull(ledger.find("订机票", since = 0))
     }
-    // 带文件的一句:用户打的话照样要核对;派成一件新任务,登记进账本、交给前台跟进,和 dispatch_task 同形
+    // A sentence with the document: The user's input must still be checked; it is assigned as a new task, registered in the ledger, and handed over to the front desk for follow-up, which is the same as dispatch_task
     @Test
     fun dispatchWithFilesChecksWordsAndRecordsTheTask() {
         val result = runBlocking { executor().dispatchWithFiles("看看这份合同", "看合同") { child -> "看看这份合同\n附件:$child/a.pdf" } }
@@ -276,7 +276,7 @@ class DeskToolExecutorTest {
         assertEquals(1, port.withFiles.size)
     }
 
-    // 只发了文件、没写话:没有要核对的原话,照样派;文件没放进去时回 failed,不登记
+    // Only documents were sent, no words were written: there was no original words to be verified, so they were sent anyway; when the documents were not put in, the reply was failed, and no registration was done.
     @Test
     fun dispatchWithFilesWithoutWordsAndFailedPrepare() {
         said = { null }
@@ -288,7 +288,7 @@ class DeskToolExecutorTest {
         assertEquals(1, ledger.all().size)
     }
 
-    // 交给后台的是片段所在的整句:摘掉否定词改不了用户的意思
+    // What is given to the background is the entire sentence where the fragment is located: removing negative words cannot change the user's meaning.
     @Test
     fun dispatchHandsOverTheWholeSentence() {
         val sentence = "不要删除那些照片，先帮我看看有多少张"
@@ -309,7 +309,7 @@ class DeskToolExecutorTest {
         assertEquals(listOf("t1" to sentence), port.answered)
     }
 
-    // 一句话办两件事:两件都带整句,不因为原话相同被当成重复;同一件再派一次才算重复
+    // Do two things in one sentence: both have complete sentences, and will not be regarded as repetitions because the original words are the same; sending the same thing again will be considered a repetition.
     @Test
     fun oneSentenceCanStartTwoTasks() {
         val sentence = "帮我订日料,再查汇率"
@@ -322,7 +322,7 @@ class DeskToolExecutorTest {
         assertEquals(buildJsonObject { put("status", "already_dispatched"); put("task_id", "t2") }, again)
     }
 
-    // 取消也要用户这一轮的原话:没带、或只是之前说过的,都不停
+    // Cancellation also requires the user's original words for this round: they didn't bring it, or they just said it before, it won't stop.
     @Test
     fun cancelNeedsTheCurrentTurnsWords() {
         dispatch()
@@ -336,7 +336,7 @@ class DeskToolExecutorTest {
         assertEquals(listOf("t1"), port.cancelled)
     }
 
-    // 不是用户开口的一轮(汇报):什么原话都不认,四个工具都不动后台
+    // It’s not a user-speaking round (report): I don’t recognize any of the original words, and the four tools don’t touch the background.
     @Test
     fun noWordsAreAcceptedOnAReportTurn() {
         dispatch()

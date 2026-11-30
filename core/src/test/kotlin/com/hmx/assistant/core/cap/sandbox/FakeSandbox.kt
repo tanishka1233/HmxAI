@@ -8,7 +8,7 @@ import com.hmx.assistant.core.learn.knowledge.ScriptEntry
 import com.hmx.assistant.core.workspace.WorkspaceFileGate
 import com.hmx.assistant.core.workspace.SandboxTree
 
-/** 宿主目录放在临时目录里的沙箱;命令不真跑,按 [next] 回结果并记下收到的参数。 */
+/** The host directory is placed in the sandbox in the temporary directory; the command does not actually run, press [next] to return the result and note down the parameters received. */
 class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = false)) : SandboxPort {
     class Run(val workspace: String, val argv: List<String>, val cwd: String?, val timeoutMs: Long)
 
@@ -28,7 +28,7 @@ class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = fals
 
     override fun status() = status
 
-    /** awaitReady 之后的状态(模拟后台准备好了或失败了);null = 不变。 */
+    /** The state after awaitReady (the simulation background is ready or failed); null = unchanged. */
     var afterWait: SandboxStatus? = null
     var waits = 0
 
@@ -67,7 +67,7 @@ class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = fals
         else -> skillsDir to normalized.removePrefix(SandboxPaths.SKILLS).trimStart('/')
     }
 
-    override suspend fun share(file: File, name: String): String { shared += file to name; return "Download/Mika/$name" }
+    override suspend fun share(file: File, name: String): String { shared += file to name; return "Download/MAX/$name" }
     override fun freeBytes() = free
     override fun workspaceBytes(workspace: String) = used
 
@@ -82,7 +82,7 @@ class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = fals
     override fun scriptManifest(skillPath: String): List<ScriptEntry> = manifests[skillPath].orEmpty()
 
     var prepares = 0
-    /** 与打包的那份不一致(且恢复不了)的脚本:"<技能>/<文件>"。 */
+    /** Script that is inconsistent with the packaged one (and cannot be restored): "<skill>/<file>". */
     val tampered = mutableSetOf<String>()
     override suspend fun prepare() { prepares++ }
     override suspend fun verifyScript(skillPath: String, file: String) = "$skillPath/$file" !in tampered

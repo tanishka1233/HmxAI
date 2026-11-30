@@ -3,22 +3,22 @@ package com.hmx.assistant.core.learn.skills
 import com.hmx.assistant.core.learn.knowledge.FrontMatter
 
 /**
- * 别人分享来的一份 SKILL.md 变成待收下的草稿(#165)。不经过模型,也不直接进试用:要用户在「待确认」里看过、收下才用。
- * 出处由代码写成导入([PersonalSkill.SOURCE_IMPORTED]),自学用的几行去掉;格式、大小、敏感内容过和自学草稿同一道校验
- * ([SkillDrafter.validate])。内置技能的名字不能用;同名的个人技能已有时成为它的更新草稿,收下前能看到改了哪几行。
+ * A SKILL.md shared by others becomes a draft to be accepted (#165). There is no need to go through the model or go directly to the trial: the user has to read it in "To be confirmed" and accept it before using it.
+ * The source is written in the code as import ([PersonalSkill.SOURCE_IMPORTED]), and a few lines used for self-study are removed; the format, size, and sensitive content are verified in the same way as the self-study draft.
+ * ([SkillDrafter.validate]). The name of the built-in skill cannot be used; the personal skill with the same name has sometimes become its update draft, and you can see which lines have been changed before accepting it.
  */
 object SkillImport {
     sealed interface Result {
-        /** 放进待收下时用的编号和草稿。 */
+        /** Insert the number and draft for acceptance. */
         data class Ready(val id: String, val skill: PersonalSkill) : Result
-        /** 不收:[problem] 是 [SkillDrafter.validate] 的码,或 `builtin_name`、`draft_pending`。 */
+        /** Not accepted: [problem] is the code of [SkillDrafter.validate], or `builtin_name`, `draft_pending`. */
         data class Rejected(val problem: String) : Result
     }
 
-    /** 本机才有意义的几行(出处、学自哪次运行、更新指向);分享出去时去掉,导入时由代码重写。 */
+    /** A few lines that are meaningful only to this machine (source, when it was learned from when it was run, update pointer); remove them when sharing, and rewrite them in the code when importing. */
     private val LOCAL_FIELDS = listOf("updates", "learned_from", "source")
 
-    /** 分享出去的全文:去掉 [LOCAL_FIELDS],其余原样。 */
+    /** Full text shared: remove [LOCAL_FIELDS] and leave the rest as is. */
     fun shareable(markdown: String): String =
         LOCAL_FIELDS.fold(markdown.replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) }
 

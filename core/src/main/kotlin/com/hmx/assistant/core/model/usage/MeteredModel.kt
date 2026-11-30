@@ -11,7 +11,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
-/** 一次调用是为哪个用途发的。存储里记 [key];认不出的 key(以后的版本写的)读成 [Other]。 */
+/** The purpose for which a call is issued. The storage is recorded as [key]; the unrecognizable key (written in later versions) is read as [Other]. */
 enum class UsagePurpose(val key: String) {
     Main("main"), Vision("vision"), Light("light"), Other("other"), Proactive("proactive");
 
@@ -26,15 +26,15 @@ enum class UsagePurpose(val key: String) {
     }
 }
 
-/** 一个模型是谁的、为哪个用途建的:记用量时原样带上。[providerName] 是建模型时服务商的名字(服务商删了也留着)。 */
+/** Whose model is it and for what purpose is it built? Bring it as is when recording the usage. [providerName] is the name of the service provider when building the model (the service provider will be retained even if it is deleted). */
 data class UsageSource(
     val providerId: String, val providerName: String, val model: String, val purpose: UsagePurpose,
     val deepSeekDirect: Boolean = false,
 )
 
 /**
- * 一次逻辑调用的结果:[usage] 为 null 表示服务商没报用量(或调用失败),不估 token。
- * [httpAttempts] 是这次调用实际发出的推理请求数;两参数形式保留给不关心请求数的观察者。
+ * The result of a logical call: [usage] is null, which means that the service provider did not report the usage (or the call failed) and does not estimate token.
+ * [httpAttempts] is the number of inference requests actually issued by this call; the two-parameter form is reserved for observers who don't care about the number of requests.
  */
 fun interface UsageSink {
     fun record(source: UsageSource, usage: Usage?)
@@ -43,16 +43,16 @@ fun interface UsageSink {
 }
 
 /**
- * 给模型套上计量:每次 [ChatModel.complete](及逐段文字的那一路)结束都记一笔,成功且带用量的记 token。
- * 适配器为兼容服务而重发的每个 HTTP 请求都计入次数,最终回复的 token 只记一次;没发请求的本地失败不算 HTTP 请求。
- * 对调用方透明:名字、能力照旧,异常原样抛出,逐段文字照常回调;原模型支持逐段文字,套上的也支持。
- * 记账本身出错不影响调用。
+ * Add measurement to the model: every time [ChatModel.complete](及逐段文字的那一路) ends, a record will be recorded, and if it is successful and the amount is recorded, token will be recorded.
+ * Each HTTP request resent by the adapter for compatible services is counted, and the final token reply is only counted once; local failures that do not send requests are not counted as HTTP requests.
+ * Transparent to the caller: the name and capabilities are the same as before, exceptions are thrown as they are, and callbacks are made as usual. The original model supports text by paragraph, and the set one also supports it.
+ * Errors in the accounting itself do not affect the call.
  */
 fun ChatModel.metered(
     source: UsageSource, sink: UsageSink,
     /**
-     * 适配器在同一次调用里再发一个请求(兼容重试、刷新令牌后重发)之前调,第二个参数是这次调用已经发出的请求数——
-     * 它们要等这次调用结束才记进账本,按次数设上限的调用方得自己把它们加上。抛出就不再发,这次调用以这个错误结束。
+     * The adapter is called before sending another request in the same call (compatible with retry and resending after refreshing the token). The second parameter is the number of requests that have been sent in this call——
+     * They will not be recorded into the ledger until the end of this call, and callers with a cap on the number of times will have to add them themselves. If it is thrown, it will not be sent again, and this call ends with this error.
      */
     beforeRetry: (UsageSource, Int) -> Unit = { _, _ -> },
     beforeCall: (UsageSource) -> Unit = {},
@@ -74,11 +74,11 @@ private open class MeteredModel(
         counted(system, messages, tools) { inner.complete(system, messages, tools) }
 
     protected suspend fun counted(system: String, messages: List<Message>, tools: List<ToolSpec>, call: suspend () -> ModelReply): ModelReply {
-        // 在一次运行里调用的,也记到这次运行名下(见 RunUsageTally)
+        // If it is called in a run, it will also be recorded in the name of this run (see RunUsageTally)
         val context = currentCoroutineContext()
         val tally = context[RunUsageTally]
         val conversation = context[ConversationMeter]
-        // 拒绝时不建请求计数、不调用适配器，也不记一笔不存在的逻辑调用。
+        // When rejecting, the request count is not established, the adapter is not called, and a non-existent logical call is not recorded.
         tally?.checkBudget()
         beforeCall(source)
         val step = context[ConversationMeter.MainRequest]?.step

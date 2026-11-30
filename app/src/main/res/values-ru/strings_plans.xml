@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">Напоминание от Mika</string>
+    <string name="trigger_reminder">Напоминание от MAX</string>
     <string name="trigger_not_started_body">Не удалось запустить задачу по расписанию. Проверьте её на странице «Задачи по расписанию» и запустите снова.</string>
     <string name="trigger_start_failed">Не удалось запустить</string>
     <string name="trigger_not_started">Задача по расписанию не запустилась</string>
-    <string name="trigger_interrupted_body">Задача по расписанию была прервана, и её результат подтвердить нельзя. Сначала проверьте, что произошло на самом деле; Mika не будет повторять её автоматически.</string>
+    <string name="trigger_interrupted_body">Задача по расписанию была прервана, и её результат подтвердить нельзя. Сначала проверьте, что произошло на самом деле; MAX не будет повторять её автоматически.</string>
     <string name="trigger_unconfirmed">Нужно проверить результат задачи по расписанию</string>
     <string name="trigger_unlock_failed">Задаче по расписанию не удалось пробудить или разблокировать телефон. Разблокируйте его перед следующим запуском или проверьте «Разрешить удалённое пробуждение и разблокировку» и сохранённые данные блокировки экрана в разделе «Настройки › Подключить компьютер».</string>
     <string name="trigger_alarm_title">Для задач по расписанию нужно разрешение «Будильники и напоминания»</string>
@@ -13,7 +13,7 @@
     <string name="plans_alarm_body">Без этого разрешения задачи по расписанию могут запускаться с опозданием или не запускаться вовсе. Включить его нужно только один раз.</string>
     <string name="plans_running_n">Активных: %1$d</string>
     <string name="plans_stopped_n">Выключенных: %1$d</string>
-    <string name="plans_empty">Задач по расписанию пока нет\nНажмите +, чтобы создать задачу, или скажите Mika в чате, когда вам напомнить или что-то для вас сделать.</string>
+    <string name="plans_empty">Задач по расписанию пока нет\nНажмите +, чтобы создать задачу, или скажите MAX в чате, когда вам напомнить или что-то для вас сделать.</string>
     <string name="plans_none_running">Нет активных задач по расписанию</string>
     <string name="plans_none_stopped">Нет выключенных задач по расписанию</string>
     <string name="plans_footer">Нажмите +, чтобы создать задачу, или скажите в чате «каждый день в 8…» или «сообщи, когда цена упадёт»; результаты вернутся в этот чат. На запуск по времени может влиять экономия заряда; выключение или удаление затрагивает только будущие запуски.</string>
@@ -27,7 +27,7 @@
     <string name="plans_add">Новая задача по расписанию</string>
     <string name="plans_task_mode">Выполнить задачу</string>
     <string name="plans_reminder_mode">Только напоминание</string>
-    <string name="plans_content_task">Что должна сделать Mika?</string>
+    <string name="plans_content_task">Что должна сделать MAX?</string>
     <string name="plans_content_reminder">Текст напоминания</string>
     <string name="plans_repeat_interval">Интервал</string>
     <string name="plans_repeat_weekly">Еженедельно</string>
@@ -40,7 +40,7 @@
     <string name="plans_notify_change">При изменении</string>
     <string name="plans_notify_each">Каждый раз</string>
     <string name="plans_cooldown_minutes">Минимум минут между запусками (необязательно)</string>
-    <string name="plans_when_idle">Ждать, пока Mika освободится</string>
+    <string name="plans_when_idle">Ждать, пока MAX освободится</string>
     <string name="plans_execution_window">Период выполнения</string>
     <string name="plans_window_anytime">В любое время</string>
     <string name="plans_window_off_peak">Вне пиковых часов</string>
@@ -127,7 +127,7 @@
     <string name="plans_screen_off_unlock">Разблокировка для шагов на телефоне</string>
     <string name="plans_screen_off_fix">Исправить</string>
     <string name="plans_screen_off_foot">Напоминания, веб-шаги и шаги в песочнице выполняются при выключенном экране без разблокировки. Графический ключ нельзя снять автоматически.</string>
-    <string name="plans_screen_off_open_failed">Не удалось открыть эту страницу настроек. Найдите Mika в системных настройках.</string>
+    <string name="plans_screen_off_open_failed">Не удалось открыть эту страницу настроек. Найдите MAX в системных настройках.</string>
     <string name="plans_preauth_call_title">Предварительно разрешить AI-звонок</string>
     <string name="plans_preauth_call_sub">Разрешить запланированной задаче звонить на один точный номер без подтверждения во время запуска</string>
     <string name="plans_preauth_call_number">Разрешённый номер</string>

@@ -24,17 +24,17 @@ import com.hmx.assistant.R
 import com.hmx.assistant.backup.BackupEngine
 import com.hmx.assistant.backup.BackupException
 import com.hmx.assistant.backup.BackupManifest
-import com.hmx.assistant.MikaQuit
+import com.hmx.assistant.MaxQuit
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.StateCard
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.time.LocalDate
@@ -144,21 +144,21 @@ fun BackupScreen(onBack: () -> Unit) {
 
     PageScaffold(stringResource(R.string.backup_title), onBack) {
         StateCard(
-            MikaIcons.Shield,
+            MaxIcons.Shield,
             stringResource(R.string.backup_warning_title),
             stringResource(R.string.backup_warning_body),
             TileTone.Warn,
         )
 
         GroupLabel(stringResource(R.string.backup_included_label))
-        Text(stringResource(R.string.backup_included_body), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        Text(stringResource(R.string.backup_included_body), style = MaxType.Caption, color = MaxTheme.colors.ink2)
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.backup_excluded_body), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        Text(stringResource(R.string.backup_excluded_body), style = MaxType.Caption, color = MaxTheme.colors.ink2)
         Spacer(Modifier.height(12.dp))
 
         GroupCard {
             ListRow(
-                MikaIcons.Download, stringResource(R.string.backup_export),
+                MaxIcons.Download, stringResource(R.string.backup_export),
                 first = true, onClick = {
                     if (!busy) {
                         val name = "mika-backup-${BuildConfig.VERSION_NAME}-${LocalDate.now()}.zip"
@@ -167,25 +167,25 @@ fun BackupScreen(onBack: () -> Unit) {
                 },
             ) { }
             ListRow(
-                MikaIcons.Archive, stringResource(R.string.backup_import),
+                MaxIcons.Archive, stringResource(R.string.backup_import),
                 onClick = { if (!busy) importLauncher.launch(arrayOf("application/zip")) },
             ) { }
         }
 
         status?.let {
             Spacer(Modifier.height(12.dp))
-            Text(it, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+            Text(it, style = MaxType.Caption, color = MaxTheme.colors.ink2)
         }
         Text(
             stringResource(R.string.backup_restart_note),
             Modifier.padding(top = 12.dp),
-            style = MikaType.Hint, color = MikaTheme.colors.ink3,
+            style = MaxType.Hint, color = MaxTheme.colors.ink3,
         )
     }
 
     // Import over existing data: replace everything, or cancel.
     if (pendingManifest != null) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { pendingManifest = null; pendingImportUri = null },
             title = { Text(stringResource(R.string.backup_import_confirm_title)) },
             text = { Text(stringResource(R.string.backup_import_confirm_body)) },
@@ -207,7 +207,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
     // Import done: show what came back, then close the app so the fresh data loads.
     importedManifest?.let { manifest ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { importedManifest = null },
             title = { Text(stringResource(R.string.backup_imported_title)) },
             text = {
@@ -220,7 +220,7 @@ fun BackupScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton({
                     importedManifest = null
-                    MikaQuit.quit(context)
+                    MaxQuit.quit(context)
                 }) { Text(stringResource(R.string.backup_close_app)) }
             },
             dismissButton = {

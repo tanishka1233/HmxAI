@@ -6,18 +6,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 放进前台上下文的相关记忆总共最多这么多字。 */
+/** The total number of relevant memories put into the foreground context can be up to this many words. */
 const val DESK_MEMORY_MAX_CHARS = 1_500
 
-/** 每句话最多取这么多条相关记忆。 */
+/** Each sentence can fetch at most this many related memories. */
 private const val DESK_MEMORY_ITEMS = 5
 
-/** 查一次记忆最多等这么久;读记忆文件卡住时只少这一段,前台照常说话。 */
+/** The maximum time you can wait to check the memory is this long; when reading the memory file and it gets stuck, this paragraph will be missing, and the front desk will talk as usual. */
 const val DESK_MEMORY_TIMEOUT_MS = 3_000L
 
 /**
- * 前台每句用户原话的相关记忆:记忆总开关([enabled])开着时按这句话检索,一条一行,总长不超过 [DESK_MEMORY_MAX_CHARS];
- * 开关关着、没检索到、或超过 [timeoutMs] 还没读出来时为 null。只读本机记忆,不联网。
+ * Relevant memory for each user's original sentence at the front desk: When the memory master switch ([enabled] is on, press this sentence to search, one line at a time, and the total length does not exceed [DESK_MEMORY_MAX_CHARS];
+ * It is null when the switch is off, not retrieved, or exceeds [timeoutMs] and has not been read out. Read only local memory, not connected to the Internet.
  */
 class AppDeskMemory(
     private val enabled: () -> Boolean,
@@ -37,7 +37,7 @@ class AppDeskMemory(
             val line = "- " + item.content
             val next = if (out.isEmpty()) line else "\n$line"
             if (out.length + next.length > DESK_MEMORY_MAX_CHARS) {
-                // 第一条就超长时截短放进去,别的放不下就不放了。
+                // If the first item is too long, cut it short and put it in. If the other items cannot fit, leave them out.
                 if (out.isEmpty()) out.append(line.takeWhole(DESK_MEMORY_MAX_CHARS))
                 break
             }

@@ -17,13 +17,13 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.trPlural
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 
-/** 只认几档的设置(沙箱时长、上传体积、工作区空间等):一行显示当前档位,点开单选;没有「不限制」。 */
+/** Only recognize settings for a few files (sandbox duration, upload volume, workspace space, etc.): one line displays the current file, click to open the radio; there is no "no limit". */
 @Composable
 internal fun TierSettingRow(
     @StringRes title: Int,
@@ -35,11 +35,11 @@ internal fun TierSettingRow(
     modifier: Modifier = Modifier,
 ) {
     var editing by remember { mutableStateOf(false) }
-    ListRow(MikaIcons.Clock, stringResource(title), onClick = { editing = true }, modifier = modifier) {
+    ListRow(MaxIcons.Clock, stringResource(title), onClick = { editing = true }, modifier = modifier) {
         RowValue(trPlural(label, current))
         RowChevron()
     }
-    if (editing) MikaDialog(
+    if (editing) MaxDialog(
         onDismissRequest = { editing = false },
         title = { Text(stringResource(title)) },
         text = {

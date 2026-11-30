@@ -19,7 +19,7 @@ class CascadeCallProvider(
     private val engine: CascadeEngine,
     private val use: CallUse,
     private val language: String? = null,
-    /** 电话前台的尾随附注(这通电话所属任务的状态),每次调模型前取一次;没有所属任务时为 null。 */
+    /** The trailing annotation of the phone front desk (the status of the task to which this call belongs) is taken once before each model adjustment; when there is no task to which it belongs, it is null. */
     private val background: DeskBackground? = null,
     private val meter: ConversationMeter? = null,
 ) : CallRealtimeProvider {
@@ -34,7 +34,7 @@ class CascadeCallProvider(
         enablePhoneDtmf: Boolean,
         languageTag: String?,
     ): CallRealtimeSession {
-        // 运营商电话:拨号键 + 电话前台(只有请示主人)
+        // Operator phone: dial key + telephone front desk (only the owner)
         val tools = if (enablePhoneDtmf) VolcRealtimeProtocol.phoneCallTools(languageTag).map { LlmBrain.toolSpec(it as JsonObject) } else emptyList()
         return engine.open(use, systemPrompt, tools, language, background = background, meter = meter)
     }

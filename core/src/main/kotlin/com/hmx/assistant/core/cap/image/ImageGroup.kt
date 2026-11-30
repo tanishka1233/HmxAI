@@ -2,12 +2,12 @@ package com.hmx.assistant.core.cap.image
 
 import com.hmx.assistant.core.tool.AgentTool
 
-/** 图片一组:花一次钱生成/改图、把工作区里的图存进相册。保存的工具只在用户允许时提供。 */
+/** A group of pictures: Spend one time to generate/modify pictures and save the pictures in the workspace into the album. Saved tools are only available with user permission. */
 internal object ImageGroup {
-    /** 全部声明(不认识本任务的开关);给 knownTools、运行记录认名字用。 */
+    /** All declarations (the switches of this task are not recognized); used for knownTools and running records to identify names. */
     val tools: List<AgentTool> = listOf(ImageGenerate, ImageEdit, ImageSave(ask = true))
 
-    /** 本任务实际给的工具:保存没打开时连声明都不发。 */
+    /** The tool actually given in this task: it does not even send a statement when it is saved and not opened. */
     fun forTask(saveEnabled: Boolean, askBeforeSave: Boolean): List<AgentTool> = buildList {
         add(ImageGenerate)
         add(ImageEdit)

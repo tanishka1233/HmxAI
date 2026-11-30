@@ -1,6 +1,6 @@
 package com.hmx.assistant.device
 
-/** 生物识别优先的锁屏页(没有密码框、也没有数字键盘)需要一次「用密码解锁」的回退点击。 */
+/** The biometric-first lock screen (no password box or numeric keypad) requires an "unlock with password" fallback click. */
 internal object KeyguardReveal {
     data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val width get() = right - left
@@ -11,10 +11,10 @@ internal object KeyguardReveal {
     data class Candidate(val bounds: Bounds, val clickable: Boolean, val digit: Boolean)
 
     /**
-     * 从 SystemUI 窗口的候选中挑一个最可能是「切换到凭据输入」的大面积点击目标:
-     * 排除数字键和不可点节点,只留覆盖窗口 [minAreaFraction] 以上的大目标,取其中面积最大者。
-     * 「使用密码」这类大按钮能被选中,而「取消」「紧急呼叫」这类小文字链接被排除。
-     * 没有符合条件的目标时返回 null——宁可不动,也不乱点。
+     * Select a large-area click target that is most likely to be "switch to credential input" from the candidates in the SystemUI window:
+     * Exclude numeric keys and non-clickable nodes, leaving only large targets covering the window [minAreaFraction] or above, and choose the one with the largest area.
+     * Large buttons such as "Use Password" can be selected, while small text links such as "Cancel" and "Emergency Call" are excluded.
+     * If there is no target that meets the conditions, it will return null - it is better to stay still than to mess around.
      */
     fun fallbackTarget(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Bounds? {
         if (!valid(window)) return null

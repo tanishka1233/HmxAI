@@ -36,10 +36,10 @@ class JsSourceTest {
     }
 
     @Test fun ambiguousSlashCannotHideImport() {
-        // `)` 之后的 / 若被当成除号,后面的引号会把 import 吞进「字符串」;两种读法都走,所以照样找到
+        // If the / after `)` is treated as a division sign, the following quotation marks will swallow import into the "string"; both reading methods are used, so we can still find it
         bad("if (a) /'/; import('x'); '/")
         bad("if (a) {} /'/; import('x'); '/")
-        // 反过来:真的是除号,若被当成正则会把 import 吞进「正则」
+        // On the other hand: it is really a division sign. If it is regarded as a regular expression, import will be swallowed into the "regular expression"
         bad("x = (a) / 2; import('x'); y = 1 / 3")
         bad("i++ /'/; import('x'); '/")
         bad("of /'/; import('x'); '/")

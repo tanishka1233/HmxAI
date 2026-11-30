@@ -14,7 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.hmx.assistant.core.device.shell.ShellTransport
 import com.hmx.assistant.ui.components.SelectChip
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,11 +40,11 @@ import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.ValueTone
 import com.hmx.assistant.ui.components.focusHighlightTarget
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.memory.ui.Link
 
-/** 设置 › 手机操作:权限与配对的状态,重新配对、解除配对。Root 能力集中在高级与其他的独立页面。 */
+/** Settings › Phone operations: permissions and pairing status, re-pairing, unpairing. Root Capabilities are concentrated in advanced and other independent pages. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhoneOpsScreen(
@@ -67,18 +67,18 @@ fun PhoneOpsScreen(
         GroupCard {
             val (a11yText, a11yTone) = StatusCopy.accessibilityValue(status.accessibility)
             ListRow(
-                MikaIcons.Hand, stringResource(R.string.settings_a11y), first = true,
+                MaxIcons.Hand, stringResource(R.string.settings_a11y), first = true,
                 onClick = check.problems.firstOrNull { it is Problem.Accessibility }?.let { { onProblem(it) } },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),
             ) { RowValue(a11yText, a11yTone) }
-            // 安卓 12 以下手机功能不可用,不列这一行(系统版本那一行已说明)
+            // The functions of mobile phones below Android 12 are not available and are not listed in this row (the system version row has been explained)
             if (status.sdkInt >= Prerequisites.MIN_SDK) {
                 val helper = status.builtinShell
                 val (hText, hTone) = PhoneSetupCopy.statusValue(helper)
                 val reconnect = PhoneSetupCopy.canReconnect(helper)
                 ListRow(
-                    MikaIcons.Link, PhoneSetupCopy.ROW_TITLE,
-                    // 右边的值已说明状态;只有连不上时才在下面说原因
+                    MaxIcons.Link, PhoneSetupCopy.ROW_TITLE,
+                    // The value on the right has already stated the status; only if the connection cannot be made, the reason will be stated below.
                     if (reconnect && helper is BuiltinShellStatus.Failed) PhoneSetupCopy.failure(helper.reason).title else null,
                     onClick = { onProblem(Problem.PhoneHelper(helper)) },
                 ) { if (reconnect) RowValue(PhoneSetupCopy.RECONNECT, ValueTone.Link) else RowValue(hText, hTone) }
@@ -104,7 +104,7 @@ fun PhoneOpsScreen(
                     else -> TileTone.Neutral
                 }
                 ListRow(
-                    MikaIcons.Shield,
+                    MaxIcons.Shield,
                     stringResource(R.string.phone_shizuku_group),
                     subtitle = shizukuValue,
                     tone = shizukuTileTone,
@@ -115,7 +115,7 @@ fun PhoneOpsScreen(
             val tooOld = status.sdkInt < Prerequisites.MIN_SDK
             val focusWarning = Problem.FocusMayLeak in check.problems
             ListRow(
-                MikaIcons.Phone, stringResource(R.string.settings_system_version),
+                MaxIcons.Phone, stringResource(R.string.settings_system_version),
                 when {
                     tooOld -> stringResource(R.string.settings_android, androidRelease)
                     focusWarning -> stringResource(R.string.settings_android_focus, androidRelease)
@@ -138,7 +138,7 @@ fun PhoneOpsScreen(
             GroupLabel(stringResource(R.string.phone_transport_title))
             GroupCard {
                 Box(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.SHELL_TRANSPORT)) {
-                    // 固定三选一,和其它页面一样用分段控件
+                    // Fixed three choices, using segmented controls like other pages
                     val options = listOf(
                         ShellTransport.Auto to stringResource(R.string.phone_transport_auto),
                         ShellTransport.WirelessDebugging to stringResource(R.string.phone_transport_wireless),
@@ -164,7 +164,7 @@ fun PhoneOpsScreen(
                     else R.string.phone_shizuku_open_app
                 )
                 ListRow(
-                    MikaIcons.Shield,
+                    MaxIcons.Shield,
                     actionTitle,
                     // Surface the status text as subtitle when permission is needed so
                     // the user immediately understands why the row is highlighted red.
@@ -176,7 +176,7 @@ fun PhoneOpsScreen(
                 ) { RowChevron() }
                 if (!shizuku.installed || !shizuku.running) {
                     ListRow(
-                        MikaIcons.Book,
+                        MaxIcons.Book,
                         stringResource(R.string.phone_shizuku_guide),
                         onClick = onOpenShizukuGuide,
                         modifier = Modifier.testTag("phone-shizuku-guide"),
@@ -187,13 +187,13 @@ fun PhoneOpsScreen(
 
             GroupLabel(stringResource(R.string.phone_channel))
             GroupCard {
-                ListRow(MikaIcons.Link, PhoneSetupCopy.REPAIR, first = true, onClick = onRepair) {
+                ListRow(MaxIcons.Link, PhoneSetupCopy.REPAIR, first = true, onClick = onRepair) {
                     RowChevron()
                 }
                 val paired = status.wirelessPaired ?: (status.builtinShell != BuiltinShellStatus.NotPaired)
                 ListRow(
-                    MikaIcons.Close, PhoneSetupCopy.UNPAIR,
-                    titleColor = if (paired) MikaTheme.colors.bad else MikaTheme.colors.ink3,
+                    MaxIcons.Close, PhoneSetupCopy.UNPAIR,
+                    titleColor = if (paired) MaxTheme.colors.bad else MaxTheme.colors.ink3,
                     tone = if (paired) TileTone.Bad else TileTone.Neutral,
                     onClick = if (paired) ({ confirmUnpair = true }) else null,
                 )
@@ -206,16 +206,16 @@ fun PhoneOpsScreen(
         }
     }
     if (confirmUnpair) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmUnpair = false },
             title = { Text(PhoneSetupCopy.UNPAIR_TITLE) },
             text = { Text(PhoneSetupCopy.UNPAIR_BODY) },
             confirmButton = {
-                TextButton({ confirmUnpair = false; onUnpair() }) { Text(PhoneSetupCopy.UNPAIR_CONFIRM, color = MikaTheme.colors.bad) }
+                TextButton({ confirmUnpair = false; onUnpair() }) { Text(PhoneSetupCopy.UNPAIR_CONFIRM, color = MaxTheme.colors.bad) }
             },
             dismissButton = { TextButton({ confirmUnpair = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
 
-// ---------- 通知 ----------
+// ---------- Notice ----------

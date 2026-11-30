@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,10 +21,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.hmx.assistant.ui.MainActivity
 
-/** 第一次用 ChatGPT 登录成功后说明一次:Mika 里的用量走你的 ChatGPT 套餐。 */
+/** After successfully logging in with ChatGPT for the first time, please explain once: The usage in MAX will go to your ChatGPT package. */
 @Composable
 internal fun ChatGptWelcome(onDismiss: () -> Unit) {
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(ModelsCopy.CHATGPT_WELCOME_TITLE) },
         text = { Text(ModelsCopy.CHATGPT_WELCOME_BODY) },
@@ -33,8 +33,8 @@ internal fun ChatGptWelcome(onDismiss: () -> Unit) {
 }
 
 /**
- * 登录要用的系统能力:授权页用系统浏览器打开;回调页(换完令牌之后才给出)写成功或失败的原因,再放一个回到 Mika 的链接(intent 链接,点了由浏览器打开 Mika);
- * 登录完(成功或失败)把 Mika 带回前台。安卓限制后台打开界面,带不回来时用户点回调页的链接或从最近任务回来。
+ * System capabilities required for login: the authorization page is opened with the system browser; the callback page (given after the token is exchanged) writes the reason for success or failure, and then puts a link back to MAX (intent link, click it and it will be opened by the browser MAX);
+ * After logging in (success or failure), bring MAX back to the front desk. Android restricts the background opening interface and cannot bring it back when the user clicks the link of the callback page or returns from the recent task.
  */
 internal class AndroidSignInBrowser(private val context: Context) : SignInBrowser {
     override fun open(url: String) {
@@ -62,7 +62,7 @@ internal class AndroidSignInBrowser(private val context: Context) : SignInBrowse
     }
 }
 
-/** 回调后浏览器里那一页:一句话加一个回到 App 的按钮。文字转义后放进去。 */
+/** The page in the browser after the callback: Add a button to return to App in one sentence. The text is escaped and put in. */
 internal object SignInPage {
     fun html(title: String, text: String, back: String, backUrl: String): String {
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

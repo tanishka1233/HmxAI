@@ -53,17 +53,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.hmx.assistant.ui.components.GlassBlurSupported
 import com.hmx.assistant.ui.components.cardSurface
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.settings.ui.models.edit
 import com.hmx.assistant.ui.Route
 
 /**
- * 对话页里长按的一条消息:[key] 认是哪一条(「选择文字」记的就是它),[from] 是谁说的,[text] 是复制、引用用的纯文字
- * (回答去掉了 Markdown 符号,用户的话去掉了附件、屏幕、引用那几行),[bounds] 是它在窗口里的位置和大小,[lifted] 画抬起的那一张。
+ * A long-pressed message in the conversation page: [key] Which one does it belong to ("Select text" remembers it), [from] Who said it, [text] is pure text for copying and quoting
+ * (The Markdown symbol is removed in the answer, and the lines of attachment, screen, and reference are removed in the user's words.
  */
 internal class MessageTarget(
     val key: String,
@@ -73,16 +73,16 @@ internal class MessageTarget(
     val lifted: @Composable () -> Unit,
 )
 
-/** 对话页给消息的长按菜单:[selecting] 是此刻处在「选择文字」里的那一条,[open] 弹出菜单。 */
+/** The long-press menu for messages on the conversation page: [selecting] is the one in "Select Text" at the moment, and [open] pops up the menu. */
 internal class MessageMenuHost(val selecting: String?, val open: (MessageTarget) -> Unit)
 
-/** 没有时(单独测某个部件)消息照旧长按就选中文字。 */
+/** When there is no message (testing a component alone), the text is still selected by long pressing. */
 internal val LocalMessageMenu = compositionLocalOf<MessageMenuHost?> { null }
 
 /**
- * 一条消息的文字部分:长按(振一下)弹出复制 / 引用 / 选择文字的菜单;选了「选择文字」的那条换回系统的长按选中([selectTag] 标在选区上)。
- * 文字里的链接照旧点开(点击由里面的文字先处理)。文件卡片、「查看过程」不包在里面。[text] 为空时不弹菜单。
- * [modifier] 是这条消息自己的底(背景、宽度、内边距),抬起的那张按它的位置和大小摆;外边距放在外面。
+ * The text part of a message: long press (vibrate) to pop up the copy/quote/select text menu; the one that selects "Select Text" returns to the system's long press selection ([selectTag] is marked on the selection).
+ * Links in the text are still clicked (clicks are processed first by the text inside). File cards and "View Process" are not included. When [text] is empty, the menu will not pop up.
+ * [modifier] is the bottom (background, width, padding) of this message. The raised one is placed according to its position and size; the outer margin is placed outside.
  */
 @Composable
 internal fun MessageArea(
@@ -101,9 +101,9 @@ internal fun MessageArea(
     }
     val haptic = LocalHapticFeedback.current
     val label = stringResource(R.string.chat_message_actions)
-    // 在窗口里的位置和大小(不裁掉滚出列表的部分);只在回调里读,不引起重组
+    // The position and size in the window (do not cut off the part that rolls out of the list); only read in the callback, does not cause reorganization
     val bounds = remember { mutableStateOf(Rect.Zero) }
-    // 手势一直用最新的这一份(流式回答时会不停重组),不因重组重启、丢掉按到一半的长按
+    // Gestures always use the latest one (it will be reorganized continuously during streaming responses), and will not be restarted due to reorganization, or the long press in the middle will be lost.
     val open by rememberUpdatedState({ host.open(MessageTarget(key, from, text, bounds.value, lifted)) })
     Box(
         Modifier
@@ -111,7 +111,7 @@ internal fun MessageArea(
             .then(modifier)
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = {
-                    // 和系统里长按一样振一下
+                    // It vibrates like a long press in the system.
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     open()
                 })
@@ -122,8 +122,8 @@ internal fun MessageArea(
 }
 
 /**
- * 长按一条消息后的菜单(和侧栏里长按对话同一个样子,见 [LongPressMenu]):那条消息抬起,下面是复制、引用、选择文字;
- * 一条已答完的回答还能「从这里分支」,用户自己的话能「从这里重新问」(见 [onBranch]、[onBranchRetry])。用户自己的话靠右,菜单也靠右。
+ * The menu after long-pressing a message (the same as the long-press conversation in the sidebar, see [LongPressMenu]): the message is lifted, and below are the copy, quote, and text selection;
+ * A completed answer can also be "branched from here", and the user's own words can be "reasked from here" (see [onBranch], [onBranchRetry]). The user's own words are to the right, and the menu is also to the right.
  */
 @Composable
 internal fun MessageMenu(
@@ -143,15 +143,15 @@ internal fun MessageMenu(
     LongPressMenu(
         target.bounds, progress, pane = stringResource(R.string.chat_message_actions), tag = "message-menu",
         entries = buildList {
-            add(MenuEntry(stringResource(R.string.chat_copy), MikaIcons.Copy, "message-menu-copy", onClick = onCopy))
-            add(MenuEntry(stringResource(R.string.chat_quote), MikaIcons.Quote, "message-menu-quote", onClick = onQuote))
-            add(MenuEntry(stringResource(R.string.chat_select_text), MikaIcons.SelectText, "message-menu-select", onClick = onSelect))
-            onSaveChecklist?.let { add(MenuEntry(stringResource(R.string.checklist_save_reply), MikaIcons.ListChecks, "message-menu-checklist", onClick = it)) }
-            onSaveTask?.let { add(MenuEntry(stringResource(R.string.saved_task_save), MikaIcons.Star, "message-menu-save-task", onClick = it)) }
-            onBranch?.let { add(MenuEntry(stringResource(R.string.chat_branch), MikaIcons.Route, "message-menu-branch", onClick = it)) }
-            onBranchRetry?.let { add(MenuEntry(stringResource(R.string.chat_branch_retry), MikaIcons.Route, "message-menu-branch-retry", onClick = it)) }
-            onEdit?.let { add(MenuEntry(stringResource(R.string.chat_edit_message), MikaIcons.Edit, "message-menu-edit", onClick = it)) }
-            onWithdraw?.let { add(MenuEntry(stringResource(R.string.chat_withdraw_message), MikaIcons.Close, "message-menu-withdraw", onClick = it)) }
+            add(MenuEntry(stringResource(R.string.chat_copy), MaxIcons.Copy, "message-menu-copy", onClick = onCopy))
+            add(MenuEntry(stringResource(R.string.chat_quote), MaxIcons.Quote, "message-menu-quote", onClick = onQuote))
+            add(MenuEntry(stringResource(R.string.chat_select_text), MaxIcons.SelectText, "message-menu-select", onClick = onSelect))
+            onSaveChecklist?.let { add(MenuEntry(stringResource(R.string.checklist_save_reply), MaxIcons.ListChecks, "message-menu-checklist", onClick = it)) }
+            onSaveTask?.let { add(MenuEntry(stringResource(R.string.saved_task_save), MaxIcons.Star, "message-menu-save-task", onClick = it)) }
+            onBranch?.let { add(MenuEntry(stringResource(R.string.chat_branch), MaxIcons.Route, "message-menu-branch", onClick = it)) }
+            onBranchRetry?.let { add(MenuEntry(stringResource(R.string.chat_branch_retry), MaxIcons.Route, "message-menu-branch-retry", onClick = it)) }
+            onEdit?.let { add(MenuEntry(stringResource(R.string.chat_edit_message), MaxIcons.Edit, "message-menu-edit", onClick = it)) }
+            onWithdraw?.let { add(MenuEntry(stringResource(R.string.chat_withdraw_message), MaxIcons.Close, "message-menu-withdraw", onClick = it)) }
         },
         onDismiss = onDismiss,
         alignEnd = target.from == QuoteMessage.From.You,
@@ -159,7 +159,7 @@ internal fun MessageMenu(
     )
 }
 
-/** 菜单开着时后面那层:安卓 12 起按出现的进度模糊([MenuBlur]),无障碍也只读菜单。菜单没开时什么也不加。 */
+/** When the menu is open, the back layer: starting from Android 12, the progress that appears is blurred ([MenuBlur]), and the menu is accessible and only readable. Nothing is added when the menu is not open. */
 internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier =
     if (!open) this else this
         .then(
@@ -170,21 +170,21 @@ internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier
         )
         .clearAndSetSemantics {}
 
-/** 把消息的纯文字放进剪贴板,提示一句「已复制」。 */
+/** Put the plain text of the message into the clipboard and a "Copied" message will appear. */
 internal fun copyMessage(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MAX", text))
     Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
 }
 
-/** 引用怎么念给读屏:「引用 Mika:……」「引用你的话:……」。 */
+/** How to read a quote to a screen reader: "Quote MAX:..." "Quote of your words:...". */
 @Composable
 private fun quoteDescription(q: QuoteMessage.Quote): String =
-    stringResource(if (q.from == QuoteMessage.From.Mika) R.string.chat_quoting_mika else R.string.chat_quoting_you, q.text)
+    stringResource(if (q.from == QuoteMessage.From.MAX) R.string.chat_quoting_mika else R.string.chat_quoting_you, q.text)
 
-/** 输入框上方待发的引用:左边一道竖线,引的内容最多两行,右边 × 去掉。 */
+/** The quotation to be sent above the input box: a vertical line on the left, the quotation content can be up to two lines, and the × on the right is removed. */
 @Composable
 internal fun QuoteChip(quote: QuoteMessage.Quote, onRemove: () -> Unit, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val remove = stringResource(R.string.chat_quote_remove)
     val said = quoteDescription(quote)
     Row(
@@ -194,7 +194,7 @@ internal fun QuoteChip(quote: QuoteMessage.Quote, onRemove: () -> Unit, modifier
         Box(Modifier.width(3.dp).height(30.dp).background(c.accent, CircleShape))
         Text(
             quote.text, Modifier.weight(1f).padding(start = 10.dp).semantics { contentDescription = said },
-            style = MikaType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaxType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         Box(
             Modifier.size(40.dp).clip(CircleShape)
@@ -203,15 +203,15 @@ internal fun QuoteChip(quote: QuoteMessage.Quote, onRemove: () -> Unit, modifier
                 .testTag("quote-remove"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(MikaIcons.Close, null, Modifier.size(14.dp), tint = c.ink3)
+            Icon(MaxIcons.Close, null, Modifier.size(14.dp), tint = c.ink3)
         }
     }
 }
 
-/** 用户的话里引的那条:气泡上方一小块淡色,最多两行。 */
+/** The one quoted in the user's words: a small area of ​​light color above the bubble, two lines at most. */
 @Composable
 internal fun SentQuote(quote: QuoteMessage.Quote, maxWidth: Dp) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val said = quoteDescription(quote)
     Row(
         Modifier.padding(bottom = 4.dp).widthIn(max = maxWidth).background(c.ink.copy(alpha = 0.05f), QuoteShape)
@@ -221,8 +221,8 @@ internal fun SentQuote(quote: QuoteMessage.Quote, maxWidth: Dp) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(2.dp).height(16.dp).background(c.ink3, CircleShape))
-        Text(quote.text, Modifier.padding(start = 8.dp), style = MikaType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(quote.text, Modifier.padding(start = 8.dp), style = MaxType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
-private val QuoteShape = MikaShapes.Chip
+private val QuoteShape = MaxShapes.Chip

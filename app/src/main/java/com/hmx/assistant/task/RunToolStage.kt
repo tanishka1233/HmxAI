@@ -12,7 +12,7 @@ import com.hmx.assistant.cap.sandbox.GrantedFolderFiles
 import com.hmx.assistant.cap.sandbox.SandboxDirs
 import com.hmx.assistant.cap.phone.setup.RootShell
 import com.hmx.assistant.cap.root.RootCommands
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.agent.AgentLoop
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.core.agent.TaskState
@@ -34,7 +34,7 @@ import java.io.File
 import com.hmx.assistant.core.assembly.toolDispatcher
 import com.hmx.assistant.core.cap.web.WEB
 
-// 运行装配:工具分发器
+// Run Assembly: Tool Distributor
 internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: RunPhone, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?): RunTools {
     var smsLogin by a::smsLogin
     var webStack by a::webStack
@@ -61,33 +61,33 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
-    // 外部 MCP server 只在主任务接;子任务/条件检查/评测不接,避免绕过父任务审批、影响评测可复现
+    // External MCP server is only accepted in the main task; subtasks/condition checks/evaluations are not accepted to avoid bypassing the approval of the parent task and affecting the reproducibility of the evaluation.
     if (!conditionCheck) {
-        // 连上的当场归 resources:收尾(含取消、失败、连到一半被停)关作用域时一起关,stdio server 的进程和沙箱租约跟着放掉
-        mcpConnections = (service.application as MikaApp).mcpServers.connectionsFor(
+        // When the connection is returned on the spot and resources: ends (including cancellation, failure, and the connection is stopped halfway), the scope is closed together, and the processes and sandbox leases of stdio server are released accordingly.
+        mcpConnections = (service.application as MaxApp).mcpServers.connectionsFor(
             resources,
             com.hmx.assistant.mcp.ConversationMcpResultStore(SandboxDirs(service), workspaceKey),
             workspaceKey.wire,
         )
-        // 连接失败、超过总时限没连上的只在任务卡片上提示一句,不打断任务;详情在设置页的健康状态里
+        // If the connection fails or fails to connect after the total time limit is exceeded, there will only be a prompt on the task card and the task will not be interrupted; the details are in the health status of the settings page.
         mcpConnections?.failures?.takeIf { it.isNotEmpty() }?.let { failures ->
-            val store = (service.application as MikaApp).mcpServers
+            val store = (service.application as MaxApp).mcpServers
             val names = store.servers.value.associate { it.id to it.name }
             (runState._state.value as? TaskState.Running)?.let {
                 publish(it.copy(note = tr(R.string.mcp_servers_run_failed, failures.joinToString(", ") { f -> names[f.first] ?: f.first })))
             }
         }
     }
-    // 对话里有通知提醒(第三方文字)时和电脑交来的任务一样:不管「自主模式」开没开,付款照样先问
+    // When there is a notification reminder (third-party text) in the conversation, it is the same as the task handed over by the computer: regardless of whether the "autonomous mode" is turned on or not, payment will still be asked first.
     val runApproval = approvalControl.start(alwaysAsk = provenance.origin == RunOrigin.Mcp || noticeTainted).also { approval = it }
-    // 插件:环境变量、工具规格、提示词钩子共用同一个脚本入口
+    // Plug-in: environment variables, tool specifications, and prompt word hooks share the same script entry
     val pluginRunner = com.hmx.assistant.plugin.PluginScriptRunner(
         envProvider = { com.hmx.assistant.settings.EnvVarStore.get(service).all() })
-    val pluginTools = (service.application as MikaApp).plugins.toolSpecs()
+    val pluginTools = (service.application as MaxApp).plugins.toolSpecs()
     val promptHook = com.hmx.assistant.plugin.PluginPromptHook(
-        (service.application as MikaApp).plugins, pluginRunner, { model.name },
+        (service.application as MaxApp).plugins, pluginRunner, { model.name },
         { com.hmx.assistant.settings.EnvVarStore.get(service).all() })
-    // 一个任务里沙箱命令累计时长上限(设置 › 干活时,默认 30 分钟);主任务和它派的子任务同档,各自独立累计
+    // The upper limit of the cumulative duration of sandbox commands in a task (Settings › When working, the default is 30 minutes); the main task and the subtasks it dispatches are on the same schedule, and each accumulates independently
     val sandboxBudgetMs = FeatureFlags.get(service).sandboxBudgetMinutes() * 60_000L
     val childRunner = if (provenance.origin == RunOrigin.Ui && web != null) ChildAgentRunner(
         create = { childSpec, childResources ->
@@ -105,18 +105,18 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 adaptiveVision = speed.adaptiveVision)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-                // 子任务跟着询问 / 自主;询问时它也过关卡,子任务里花钱的一步一律不做
+                // The subtask follows the inquiry/autonomous; it also passes the level when asked, and the step in the subtask that costs money will not be done.
                 confirmations = runApproval.gate(), approvals = runApproval, autonomous = runApproval.startedAutonomous,
                 promptTransform = { promptHook.transform(it) },
                 reviewFinalAnswer = false, flags = speed, outwardPacing = OutwardPacing.human(), personaLabel = personaLabel)
         },
-        store = (service.application as MikaApp).childRuns,
+        store = (service.application as MaxApp).childRuns,
         ownerAlive = { job?.isActive == true },
     ).also { children = it } else null
-    // 自身端口:只给手机上、有用户的 UI 主任务;子任务、条件检查、定时、渠道、MCP 都没有。
-    // 状态只读工具一直给;操作类工具等用户打开「允许 Mika 操作自己的界面」。
+    // Self port: only for mobile phones and users with UI main tasks; subtasks, condition checks, timings, channels, MCP are not available.
+    // Status read-only tools always open "Allow MAX to operate their own interface" for users such as operation tools.
     val selfPort = if (provenance.origin == RunOrigin.Ui && !conditionCheck) {
-        (service.application as? MikaApp)?.let { app -> com.hmx.assistant.self.AndroidSelfPort(app, conversationId, key) }
+        (service.application as? MaxApp)?.let { app -> com.hmx.assistant.self.AndroidSelfPort(app, conversationId, key) }
     } else null
     val deviceImports = if (provenance.origin == RunOrigin.Ui &&
         provenance.attendance != Attendance.Unattended && !runSpec.readOnly) {
@@ -135,10 +135,10 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             com.hmx.assistant.cap.phone.sms.AndroidSmsLogin(service, phoneServices.smsLogin, appAccess,
                 accessedPhone, privatePhone) { phone?.screen }.also { smsLogin = it }
         } else null,
-        phoneCalls = (service.application as MikaApp).callPort.takeIf {
-            !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
+        phoneCalls = (service.application as MaxApp).callPort.takeIf {
+            !conditionCheck && (service.application as MaxApp).calls.settings.state.value.enabled
         },
-        // 设置里允许 Mika 改自己时,才把 settings_list、settings_set 发给模型
+        // Only when MAX is allowed to change itself in the settings, settings_list and settings_set will be sent to the model.
         selfConfig = if (FeatureFlags.get(service).selfConfig()) {
             com.hmx.assistant.settings.SelfConfigImpl(FeatureFlags.get(service))
         } else null,
@@ -148,19 +148,19 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         taskMemory = taskMemory,
         utterances = utterances, conversationId = conversationId,
         web = web,
-        // 同一个网站一页一页看:换页前补足停留,不连着秒开
+        // View the same website page by page: make up the pause before changing the page, and open it in seconds without interruption.
         webPacing = { PagePacing.human() },
-        // 停留时像人一样把页面轻轻滚几下
+        // When staying, gently scroll the page a few times like a human would
         webIdleScroll = { IdleScroll(Random.Default) },
-        // 在 App 里一步一步操作:动作之间停一会儿,限制浏览快慢的 App 停得更久、屏数有上限
-        // (全局档位 + 设置里的按应用覆盖)
+        // Step by step operation in App: pause for a while between actions, limit browsing speed App, pause longer, and have an upper limit on the number of screens
+        // (Global gear + override by app in settings)
         appPacing = { pace.appPacing() },
         appTempo = { pace.of(it).tempo },
         appCapped = { pace.capped(it) },
         appIdleScroll = { IdleScroll(Random.Default) },
-        // 上传只认当前工作区里的普通文件(与沙箱同一套路径规则);技能目录、工作区外一律越界
+        // Upload only recognizes ordinary files in the current workspace (the same set of path rules as the sandbox); the skill directory and outside the workspace are all out of bounds
         workspacePath = web?.let { { p: String -> sandbox.uploadCheck(workspaceKey, p) } },
-        // 同项目对话共用 p:<projectId>,其余按对话隔离
+        // Shared p:<projectId> with the same project dialogue, and the rest are isolated by dialogue
         sandbox = sandbox, workspace = { workspaceKey.wire },
         sandboxBudgetMs = sandboxBudgetMs,
         deviceFiles = if (deviceImports != null && FeatureFlags.get(service).deviceFiles()) {
@@ -193,25 +193,25 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         scheduleTrigger = if (provenance.origin == RunOrigin.Ui) { trigger -> TriggerRuntime.schedule(service, trigger) } else null,
         scheduleAdmin = if (provenance.origin == RunOrigin.Ui) LocalScheduleAdmin(service) else null,
         childHost = childRunner,
-        // 用户要求时写下或改写个人技能(和自学收下的放在同一处,设置里立刻能看到)
+        // Write or rewrite personal skills when requested by the user (put them in the same place as those collected by self-study, and you can see them immediately in the settings)
         personalSkills = memoryRuntime.skills(),
-        // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
+        // The running records of previous rounds of this dialogue (read-only; history_read only recognizes the rounds of this dialogue in runSpec)
         runRecords = RunStore(service).reader(),
-        // 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的):只给用户在手机上发起的任务;主动能力没开时不去碰它
+        // The original text of the notifications of these two days and the saved summary of each day, week, and month (saved by the active function): only tasks initiated by the user on the mobile phone are given; do not touch it when the active function is not turned on
         notices = if (provenance.origin == RunOrigin.Ui && !conditionCheck && FeatureFlags.get(service).proactive()) {
-            (service.application as MikaApp).proactive.noticeSource()
+            (service.application as MaxApp).proactive.noticeSource()
         } else null,
-        // 机主结果推送:只给用户明说「发我微信」的手机 UI 主任务;绑定快照、复查与同文幂等都在发送器一侧
+        // Result push to the owner: only to the mobile phone where the user explicitly said "Send me WeChat" UI Main task; binding snapshot, review and same text exponentiation are all on the sender side
         wechatOwner = if (provenance.origin == RunOrigin.Ui && !conditionCheck && explicitWechatOwnerRequest(goal)) {
-            AndroidWechatOwnerPort(service.application as MikaApp, key)
+            AndroidWechatOwnerPort(service.application as MaxApp, key)
         } else null,
         mcpServers = mcpEndpoints(),
-        // 仅用户明确配置并启用时提供通用搜索;否则继续用浏览器搜索。
+        // Universal search is only provided when explicitly configured and enabled by the user; otherwise search with the browser continues.
         webSearch = com.hmx.assistant.settings.WebSearchSettings.get(service).service(),
-        // 已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才登记 root 工具(子任务、条件检查不给)
+        // The root tool must be registered only after the user has turned on "Allow MAX to execute root commands" on root's mobile phone (subtasks and condition checks are not allowed)
         root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() }
             ?.let { r -> RootCommands(RootShell::su, r::commandsAllowed) { a -> if (a == null) r.suGone() else r.commandsDenied(a) } },
-        // 看/操作 Mika 自己;开关关着时只给只读状态
+        // View/operate MAX yourself; only give read-only status when the switch is off
         self = selfPort,
         selfOperate = selfPort?.takeIf { FeatureFlags.get(service).selfOperate() },
         pluginTools = pluginTools, pluginScriptRunner = pluginRunner,

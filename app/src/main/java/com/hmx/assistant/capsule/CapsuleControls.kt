@@ -35,9 +35,9 @@ object CapsuleEdge {
         (if (side == DockSide.Left) area.edgeLeft + room else area.width - area.edgeRight + room).coerceAtLeast(0)
 
     /**
-     * 藏起来时窗口摆在哪儿:窗口一直是一颗那么大([extra] 是比半圆宽出来的那截),整块往屏幕外挪出这一截,
-     * 只留半圆贴在实边上。屏幕外那部分点不到,不会挡住下面的 App;窗口尺寸从头到尾不变,
-     * 拖出来时只挪位置,系统不会跑窗口缩放过渡,胶囊从第一帧就跟手。
+     * Where to place the window when it is hidden: The window is always as big as a star ([extra] is the section wider than the semicircle), and the entire window is moved out of the screen.
+     * Leave only the semicircle attached to the solid edge. The part outside the screen cannot be clicked and will not block the App below; the window size remains unchanged from beginning to end.
+     * When dragging out, you only move the position, the system will not run the window zoom transition, and the capsule will follow you from the first frame.
      */
     fun tuckedOffset(side: DockSide, area: DockArea, room: Int, extra: Int): Int = offset(side, area, room) - extra
 }

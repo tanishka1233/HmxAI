@@ -53,7 +53,7 @@ class RateLimitGovernorTest {
         val start = currentTime
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
-        // 消费掉了：第二次不再等
+        // It’s been consumed: Don’t wait for the second time
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
     }

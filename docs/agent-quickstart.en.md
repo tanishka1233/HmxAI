@@ -2,7 +2,7 @@
 
 [简体中文](agent-quickstart.md) | English
 
-For AI agents on a computer: follow these fixed steps to install Mika and connect the phone, without weighing options. Full details: [Install](computer-install.en.md) and [CLI](cli.en.md).
+For AI agents on a computer: follow these fixed steps to install MAX and connect the phone, without weighing options. Full details: [Install](computer-install.en.md) and [CLI](cli.en.md).
 
 ## 1. Resolve the latest release tag
 
@@ -19,7 +19,7 @@ Below, `<tag>` is that value (e.g. `v0.1.31`) and `<ver>` is the version without
 ## 2. CLI or Skill
 
 - Agent supports skills: **install the Skill by default**; it bundles the CLI script.
-- Otherwise install the CLI: `pipx install 'git+https://github.com/wangzan101/Mika.git@<tag>#subdirectory=companions/mika'`.
+- Otherwise install the CLI: `pipx install 'git+https://github.com/tanishka1233/HmxAI.git@<tag>#subdirectory=companions/mika'`.
 
 ## 3. Install the Skill
 
@@ -28,7 +28,7 @@ Below, `<tag>` is that value (e.g. `v0.1.31`) and `<ver>` is the version without
 POSIX:
 
 ```sh
-curl -L -o mika.zip https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip
+curl -L -o mika.zip https://github.com/tanishka1233/HmxAI/archive/refs/tags/<tag>.zip
 unzip -q mika.zip -d mika-src
 mkdir -p <skills-directory> && cp -R mika-src/Mika-<ver>/companions/mika <skills-directory>/mika
 python3 <skills-directory>/mika/scripts/mika_cli.py --version
@@ -37,10 +37,10 @@ python3 <skills-directory>/mika/scripts/mika_cli.py --version
 Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip -OutFile mika.zip
+Invoke-WebRequest https://github.com/tanishka1233/HmxAI/archive/refs/tags/<tag>.zip -OutFile mika.zip
 Expand-Archive mika.zip -DestinationPath mika-src
 New-Item -ItemType Directory -Force "<skills-directory>" | Out-Null
-Copy-Item -Recurse mika-src\Mika-<ver>\tools\mika "<skills-directory>\mika"
+Copy-Item -Recurse mika-src\MAX-<ver>\tools\mika "<skills-directory>\mika"
 py -3 "<skills-directory>\mika\scripts\mika_cli.py" --version
 ```
 
@@ -61,7 +61,7 @@ Use the connection method the user picked on the phone (Settings › Connect a c
    mika --url http://PHONE:8765 --token-file /path/to/token doctor --json
    ```
 
-State `unauthorized`: ask the user to allow USB debugging on the phone. `offline`: ask them to replug the cable. Connection information unreadable (`connection_info`): ask them to unlock the phone and open Mika once, then run `connect` again.
+State `unauthorized`: ask the user to allow USB debugging on the phone. `offline`: ask them to replug the cable. Connection information unreadable (`connection_info`): ask them to unlock the phone and open MAX once, then run `connect` again.
 
 ## Export a run record
 

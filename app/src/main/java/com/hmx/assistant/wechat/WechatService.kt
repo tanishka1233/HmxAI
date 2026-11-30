@@ -6,16 +6,16 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.enterForeground
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.settings.FeatureFlags
 import com.hmx.assistant.task.TaskService
 
-/** 只保活微信长轮询；任务执行仍由 TaskService 管理。 */
+/** Only keep-alive WeChat long polling; task execution is still managed by TaskService. */
 class WechatService : Service() {
-    private val runtime get() = (application as MikaApp).wechat
+    private val runtime get() = (application as MaxApp).wechat
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -24,7 +24,7 @@ class WechatService : Service() {
         if (intent?.action == ACTION_TURN_OFF && !FeatureFlags.get(this).quitRequested()) runtime.setEnabled(false)
         val foreground = enterForeground(
             NOTIFICATION_ID,
-            onFailure = { Log.w("MikaWechat", "WeChat service could not enter the foreground", it) },
+            onFailure = { Log.w("MaxWechat", "WeChat service could not enter the foreground", it) },
         ) { notification() }
         if (!foreground || FeatureFlags.get(this).quitRequested() || !runtime.sync()) {
             runtime.stop()

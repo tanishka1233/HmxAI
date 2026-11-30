@@ -17,11 +17,11 @@ class ApprovalPolicyTest {
     @Test fun everyOriginAndAttendance() {
         for (origin in RunOrigin.entries) for (attendance in Attendance.entries) for (level in ActionRisk.entries) {
             val run = RunProvenance(origin, attendance)
-            // 不花钱的:不可逆的在无人值守/不在手机上不做,其余(只读、改动、对外但可撤销)谁发起都做
+            // Free of charge: Irreversible will not be done when unattended/not on the phone, and the rest (read-only, modified, external but revocable) will be done by anyone who initiates it.
             val unattended = origin != RunOrigin.Ui || attendance == Attendance.Unattended
             val noMoney = if (level == ActionRisk.Irreversible && unattended) Approval.Deny else Approval.Allow
             assertEquals("$origin $attendance $level", noMoney, ApprovalPolicy.decide(Risk(level), run))
-            // 花钱的:只有手机上发起、人在场时问;问不到的(渠道、定时、MCP、子任务、无人值守)不做
+            // Those that cost money: can only be initiated on mobile phones and asked when people are present; those that cannot be asked (channels, timing, MCP, sub-tasks, unattended) will not be done
             val expected = if (origin == RunOrigin.Ui && attendance != Attendance.Unattended) Approval.Ask else Approval.Deny
             assertEquals("$origin $attendance $level payment", expected, ApprovalPolicy.decide(Risk(level, payment = true), run))
         }

@@ -11,7 +11,7 @@ import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.core.learn.teach.TeachPhase
 
-/** 采集或暂停时的常驻通知。没有这条通知就不算在看；进程没了不会自己再采。 */
+/** Persistent notification when collecting or pausing. Without this notification, it is not considered watching; if the process is gone, it will not be picked again by itself. */
 object TeachNotifier {
     const val PAUSE = "com.hmx.assistant.teach.PAUSE"
     const val RESUME = "com.hmx.assistant.teach.RESUME"
@@ -20,7 +20,7 @@ object TeachNotifier {
     private const val CHANNEL = "teach"
     private const val ID = 7
 
-    /** 通知只是附加提示。失败（例如没有通知权限）不影响采集；采集靠 [TeachChip]。 */
+    /** Notifications are just additional reminders. Failure (e.g. no notification permission) does not affect collection; collection relies on [TeachChip]. */
     fun tryShow(context: Context, phase: TeachPhase) {
         runCatching { show(context, phase) }
     }

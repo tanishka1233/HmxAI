@@ -1,28 +1,28 @@
 package com.hmx.assistant.proactive
 
 /**
- * 请系统重绑之后,监听还是没连上时再做什么。纯逻辑,[ProactiveRuntime] 照着做。
+ * Please do something else if the monitoring is still not connected after rebinding the system. Pure logic, [ProactiveRuntime] just do it.
  *
- * 「请系统重绑」只对系统记着「暂停」的监听有效,也就是 Mika 自己请它解绑过的(锁屏、完全退出)。
- * 系统自己没绑上的,这个请求没有任何效果:有的系统在 App 没在运行、又不允许它自启动时拒绝绑定监听,而且不再重试
- * (开机、进程被强行停止之后都是这样);之后用户打开 Mika,监听已授权、没连着,也不在「暂停」里,怎么请都连不上。
- * 这时先按组件名请系统解绑一次——它就进了「暂停」——再请重绑,系统才会真的去绑;Mika 此刻在运行,绑得上。
+ * "Please system rebind" is only effective for monitors whose system remembers "pause", that is, MAX has asked it to unbind itself (lock screen, completely exit).
+ * The system itself is not bound, and this request has no effect: some systems refuse to bind the listener when App is not running and does not allow it to start automatically, and will not try again.
+ * (This is the case after booting and after the process is forcibly stopped); after the user opens MAX, the monitoring is authorized, not connected, and is not in "pause", and cannot be connected no matter how hard it is requested.
+ * At this time, first press the component name to ask the system to unbind it once - it will enter "pause" - and then rebind it, and the system will actually bind it; MAX It is running at the moment and can be bound.
  *
- * 只在这几样都成立时做:在看守、没锁屏(锁着本来就不该连着)、没连上、通知使用权还在;
- * 并且系统有按组件名解绑的接口([SDK_BY_NAME] 起)。更早的系统上没有办法,照旧等系统自己绑。
- * 系统只是绑得慢时多做这一次也无妨:它正在绑的那一次照常完成;已经绑上、只是连上的回调来得晚的,
- * 会多断开再连上一次,补收时重复的由去重挡掉。
+ * Only do it when these are true: under guard, not locked (it should not be connected when locked), not connected, and the notification rights are still there;
+ * And the system has an interface for unbinding by component name (starting from [SDK_BY_NAME]. There is no solution for earlier systems, so we have to wait for the system to bind itself.
+ * It doesn't hurt to do this one more time when the system is just tying slowly: the time it is tying is completed as usual; the callback that has already been tied but is just connected will come later.
+ * It will be disconnected and reconnected multiple times, and the repeated blocks will be removed and reconnected during recollection.
  */
 object ListenerReconnect {
-    /** 请重绑之后等这么久再看;正常连上用不了一秒。 */
+    /** Please wait this long before reconnecting; it takes less than a second to connect normally. */
     const val WAIT_MS = 3_000L
-    /** 按组件名解绑的接口从这个系统版本开始有。 */
+    /** The interface to unbind by component name is available starting from this system version. */
     const val SDK_BY_NAME = 34
 
     enum class Step {
-        /** 什么都不做。 */
+        /** Do nothing. */
         None,
-        /** 按组件名请系统解绑,再请重绑。 */
+        /** Please press the component name to unbind the system, and then rebind it. */
         Reregister,
     }
 

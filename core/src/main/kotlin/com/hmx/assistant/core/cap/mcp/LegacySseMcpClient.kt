@@ -34,11 +34,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 旧版 MCP 传输(HTTP+SSE,2024-11-05):先 GET 一条 SSE 流,服务端发 `endpoint` 事件给出 POST 地址;
- * 之后 JSON-RPC 请求都 POST 到该地址,响应从 SSE 流回来。
+ * Old version MCP transmission (HTTP+SSE, 2024-11-05): First GET a SSE stream, the server sends a `endpoint` event to give the POST address;
+ * Afterwards JSON-RPC requests are POST to this address, and responses flow back from SSE.
  *
- * 只在用户明确选择旧版、或服务端只支持旧版时使用。和 [HttpMcpEndpoint] 一样:目录连接时冻结,
- * `tools/call` 不自动重试,关闭时取消 SSE 连接并让进行中的调用失败。
+ * Only used when the user explicitly selects the old version, or the server only supports the old version. Same as [HttpMcpEndpoint]: directory connection freezes,
+ * `tools/call` does not automatically retry, cancels SSE connection on close and fails in-flight calls.
  */
 class LegacySseMcpEndpoint private constructor(
     override val serverId: String,
@@ -138,7 +138,7 @@ class LegacySseMcpEndpoint private constructor(
             http: OkHttpClient = OkHttpClient(),
             headers: Map<String, String> = emptyMap(),
             timeoutSec: Int = 60,
-            clientName: String = "Mika",
+            clientName: String = "MAX",
             clientVersion: String = "1",
             protocolVersion: String = PROTOCOL_VERSION,
         ): Result<LegacySseMcpEndpoint> = runCatching {
@@ -284,7 +284,7 @@ class LegacySseMcpEndpoint private constructor(
             }
         }
 
-        /** endpoint 事件会给绝对或相对地址;不允许跳协议、带 userinfo 或换主机。 */
+        /** endpoint events will give absolute or relative addresses; protocol jumps, userinfo or host changes are not allowed. */
         private fun resolveEndpoint(base: HttpUrl, payload: String): HttpUrl? {
             val url = base.resolve(payload.trim()) ?: return null
             if (url.scheme != "http" && url.scheme != "https") return null
@@ -296,7 +296,7 @@ class LegacySseMcpEndpoint private constructor(
     }
 }
 
-/** 工具结果解析和 HTTP 传输保持一致;单独放一处,避免两边分叉。 */
+/** Tool result analysis is consistent with HTTP transmission; put it in a separate place to avoid bifurcation on both sides. */
 private object LegacyResultReader {
     fun resultToResource(result: JsonObject): McpResult = mcpResourceResult(result)
     fun resultToPrompt(result: JsonObject): McpResult = mcpPromptResult(result)

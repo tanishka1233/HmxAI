@@ -1,19 +1,19 @@
 package com.hmx.assistant.core.screen.map
 
 /**
- * 把屏图渲染成给模型看的紧凑地图文字（design D8）。屏没有语义名（D3），名字就用骨架锚点自描述；
- * 图超长只截屏清单，不挤掉元素列表。
+ * Renders the screen map into compact map text for the model to see (design D8). The screen does not have a semantic name (D3), and the name is self-describing using the skeleton anchor point;
+ * If the picture is too long, only the screenshot list will be captured, and the element list will not be squeezed out.
  */
 object ScreenMapRender {
-    /** 你现在在哪个屏；认不出返回空串。 */
+    /** Which screen are you on now? If you don't recognize it, an empty string will be returned. */
     fun renderPosition(graph: ScreenGraph, currentId: String?): String {
         val node = currentId?.let { graph.nodes[it] } ?: return ""
         return "你现在在「${label(node)}」屏"
     }
 
     /**
-     * 进入某 App 时给模型的屏图：有图才给，读不到屏([skeletonTexts] 为 null)不给；
-     * 认得出当前屏就带「你在哪 + 从这怎么走」，认不出只给屏清单。
+     * The screen image given to the model when entering a certain App: only if there is a picture, not if the screen cannot be read ([skeletonTexts] is null);
+     * If the current screen is recognized, it will show "Where are you + how to get from here". If it is not recognized, only the screen list will be displayed.
      */
     fun renderMapFor(graph: ScreenGraph?, skeletonTexts: Set<String>?): String? {
         if (graph == null || graph.nodes.isEmpty()) return null
@@ -23,8 +23,8 @@ object ScreenMapRender {
     }
 
     /**
-     * 屏清单 + 从当前屏出发的路。超 [maxScreens] 截屏清单、超 [maxChars] 截整段。
-     * 图空返回空串。
+     * Screen list + path from current screen. Super [maxScreens] to capture the screenshot list, super [maxChars] to capture the entire paragraph.
+     * Figure empty returns an empty string.
      */
     fun renderMap(graph: ScreenGraph, currentId: String?, maxScreens: Int = 12, maxChars: Int = 1200): String {
         if (graph.nodes.isEmpty()) return ""

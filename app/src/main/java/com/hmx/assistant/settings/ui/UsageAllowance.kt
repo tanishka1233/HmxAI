@@ -35,8 +35,8 @@ import com.hmx.assistant.settings.matchesAllowanceConnection
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RowChevron
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -49,8 +49,8 @@ import com.hmx.assistant.settings.ui.models.refresh
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
 /**
- * 一家服务商一次余额查询的状态:从加载中到有值(或查不到为 null)。
- * [updated] 是上次查到的时刻,跨手动刷新保留(刷新中、刷新失败都还显示上一次的时间),换 Key 才清掉。
+ * The status of a balance query of a service provider: from loading to having value (or not found null).
+ * [updated] is the last time found. It is retained across manual refreshes (the last time is still displayed during refresh and failed refresh). It is cleared after changing to Key.
  */
 internal class AllowanceQuery internal constructor(source: AllowanceSource?, lastUpdated: MutableState<Instant?>) {
     var value: ProviderAllowance? by mutableStateOf(null)
@@ -59,9 +59,9 @@ internal class AllowanceQuery internal constructor(source: AllowanceSource?, las
 }
 
 /**
- * 挂在组合上查一遍这家服务商的额度:打开所在界面才跑,Key 版本([revision])或手动 [refresh]
- * 变了作废重来;列表和密钥可能已更新、界面还没来得及重组时,结果经 [ProviderStore.matchesAllowanceConnection]
- * 核对后才落地。没有查询源([source] 为 null)不跑,loading 保持 false。
+ * Hang on the combination to check the quota of this service provider: open the interface and run, Key version ([revision]) or manually [refresh]
+ * If it changes, invalidate it and start again; the list and key may have been updated, and the interface has not had time to reorganize, and the result has been [ProviderStore.matchesAllowanceConnection]
+ * Landed after verification. There is no query source ([source] is null) does not run, loading remains false.
  */
 @Composable
 internal fun rememberAllowanceQuery(
@@ -76,13 +76,13 @@ internal fun rememberAllowanceQuery(
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                Log.w("MikaAllowance", "Failed to query provider quota (${source.name}, ${error.javaClass.simpleName})")
+                Log.w("MaxAllowance", "Failed to query provider quota (${source.name}, ${error.javaClass.simpleName})")
                 null
             } catch (_: IllegalArgumentException) {
-                Log.w("MikaAllowance", "Invalid provider quota request (${source.name})")
+                Log.w("MaxAllowance", "Invalid provider quota request (${source.name})")
                 null
             }
-            // 列表和密钥版本可能已更新，但界面还没来得及重组。
+            // The list and key version may have been updated, but the interface hasn't had a chance to be reorganized.
             if (store.matchesAllowanceConnection(provider, revision)) {
                 query.value = result
                 if (result != null) query.updated = Instant.now()
@@ -102,7 +102,7 @@ internal fun UsageAllowanceCard(providers: List<Provider>, store: ProviderStore,
     GroupCard {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr(R.string.usage_allowance_title), Modifier.weight(1f).padding(vertical = 12.dp),
-                style = MikaType.Body, color = MikaTheme.colors.ink)
+                style = MaxType.Body, color = MaxTheme.colors.ink)
             if (routes.any { (_, route) -> route.source != null }) {
                 TextButton(onClick = { refresh++ }) { Text(tr(R.string.refresh)) }
             }

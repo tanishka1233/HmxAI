@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 内置浏览器怎么用网络代理:支持才设、带账号密码的 SOCKS 用不了;只替当前的 HTTP 代理答账号密码。 */
+/** How to use a network proxy with the built-in browser: SOCKS with an account and password cannot be used; it only provides the account and password for the current HTTP agent. */
 class WebProxyTest {
     private val saved = NetProxy.sharedSource
 
@@ -48,7 +48,7 @@ class WebProxyTest {
         repeat(3) { assertEquals("alice" to "correct", auth.credentialsFor("proxy.example.test")) }
         assertNull(auth.credentialsFor("proxy.example.test"))
 
-        // 即使设置没改,下一页也能在代理会话失效后再次认证。
+        // Even if the settings are not changed, the next page can be authenticated again after the proxy session expires.
         auth.onPageStarted()
         assertEquals("alice" to "correct", auth.credentialsFor("proxy.example.test"))
     }

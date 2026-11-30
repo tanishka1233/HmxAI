@@ -17,13 +17,13 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * 远程收件库里终态和插话去向的存储格式,只在收件这一层用:领域类型([TaskState]、[FailKind])改名、加值不动盘上的字。
- * 读不出来的(格式坏了、更新的版本写的类别)不抛异常,按读不出来的失败返回,电脑照样拿到一个终态。
+ * The storage format of the final status and interrupt destination in the remote inbox is only used at the incoming layer: field type ([TaskState], [FailKind]). Change the name and add value without moving the words on the disk.
+ * If the format cannot be read (the format is broken, the category is written in a newer version), no exception will be thrown, and the failure will be returned if it cannot be read, and the computer will still get a final state.
  */
 internal object RemoteTaskRecord {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** 盘上读不懂的终态一律报成这个。 */
+    /** Any final state that cannot be read on the disk will always be reported as this. */
     val UNREADABLE: TaskState.Terminal = TaskState.Failed("The saved result of this task could not be read.", FailKind.Environment)
 
     data class Result(val state: TaskState.Terminal, val runId: String? = null)
@@ -62,7 +62,7 @@ internal object RemoteTaskRecord {
         steers.forEach { s -> addJsonObject { put("messageId", s.messageId); put("state", s.state) } }
     }.toString()
 
-    /** 坏掉的条目跳过,不连累整份结果。 */
+    /** Broken entries are skipped without compromising the entire result. */
     fun decodeSteers(text: String): List<RemoteSteer> = runCatching {
         (json.parseToJsonElement(text) as JsonArray).mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
@@ -70,7 +70,7 @@ internal object RemoteTaskRecord {
         }
     }.getOrDefault(emptyList())
 
-    /** 盘上的类别名单独定下,不跟着枚举改名走;新加的类别在这里编译不过,逼着定一个名字。 */
+    /** The category names on the disk are determined separately and are not renamed along with the enumeration; the newly added categories cannot be compiled here and are forced to determine a name. */
     private fun wire(kind: FailKind): String = when (kind) {
         FailKind.GaveUp -> "gave_up"
         FailKind.Model -> "model"
@@ -82,7 +82,7 @@ internal object RemoteTaskRecord {
         FailKind.Interrupted -> "interrupted"
     }
 
-    /** 也认早先直接写枚举名的记录(如 `Interrupted`);认不出的(更新的版本写的)算运行环境出错。 */
+    /** Records that previously wrote the enumeration name directly (such as `Interrupted`) are also recognized; records that are unrecognizable (written by newer versions) are considered errors in the operating environment. */
     private fun kind(raw: String?): FailKind = FailKind.entries.firstOrNull { wire(it) == raw }
         ?: FailKind.entries.firstOrNull { it.name == raw } ?: FailKind.Environment
 

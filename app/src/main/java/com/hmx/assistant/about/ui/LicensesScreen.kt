@@ -22,13 +22,13 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaCard
+import com.hmx.assistant.ui.components.MaxCard
 import com.hmx.assistant.ui.components.SubPage
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.settings.ui.models.use
 
-/** 许可证页上第三方组件的数据;与仓库 licenses/THIRD_PARTY_NOTICES.md 的条目一一对应(LicensesTest 核对)。 */
+/** Data for third-party components on the license page; corresponds one-to-one with the entries in the warehouse licenses/THIRD_PARTY_NOTICES.md (check LicensesTest). */
 object Licenses {
     data class Entry(val name: String, val license: String, val note: String)
 
@@ -85,8 +85,8 @@ object Licenses {
 }
 
 /**
- * 许可证页(关于页底部「Apache-2.0 开源许可」进来):先是许可证原文(assets/licenses/Apache-2.0.txt),
- * 下面列出随 Mika 发布的第三方组件,一个组件一行(名称、许可证),说明在行下面;页脚指向完整文本。
+ * License page (enter "Apache-2.0 Open Source License" at the bottom of the About page): First, the original text of the license (assets/licenses/Apache-2.0.txt),
+ * Third-party components distributed with MAX are listed below, one line per component (name, license), with a description below the line; the footer points to the full text.
  */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
@@ -102,11 +102,11 @@ fun LicensesScreen(onBack: () -> Unit) {
     val thirdParty = Licenses.ENTRIES.filter { it.name != "HMXPANEL" } + runtime
     SubPage(AboutCopy.LICENSE_TITLE, onBack) {
         if (licenseText.isNotEmpty()) {
-            MikaCard(Modifier.padding(bottom = 12.dp).testTag("license-text")) {
+            MaxCard(Modifier.padding(bottom = 12.dp).testTag("license-text")) {
                 Text(
                     licenseText.trimEnd(), Modifier.padding(16.dp),
-                    style = MikaType.Micro.copy(fontFamily = FontFamily.Monospace),
-                    color = MikaTheme.colors.ink2,
+                    style = MaxType.Micro.copy(fontFamily = FontFamily.Monospace),
+                    color = MaxTheme.colors.ink2,
                 )
             }
         }
@@ -115,7 +115,7 @@ fun LicensesScreen(onBack: () -> Unit) {
             thirdParty.forEachIndexed { i, e ->
                 Column {
                     ListRow(null, e.name, e.license, first = i == 0)
-                    Text(e.note, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = MikaType.Hint, color = MikaTheme.colors.ink2)
+                    Text(e.note, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = MaxType.Hint, color = MaxTheme.colors.ink2)
                 }
             }
         }

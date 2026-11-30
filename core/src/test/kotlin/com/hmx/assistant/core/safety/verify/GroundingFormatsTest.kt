@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 不同模型写回答、引原文的格式各不相同:比对前两边统一写法,对的回答不因格式判成「找不到」。 */
+/** Different models have different formats for writing answers and quoting the original text: compare the first two sides with the same writing method, and the correct answer will not be judged as "not found" due to the format. */
 class GroundingFormatsTest {
     private val screen = listOf("当前 App:com.example.notes\nJetpack Compose 入门\n阅读 5.3万\n价格 ¥128")
 
@@ -20,7 +20,7 @@ class GroundingFormatsTest {
             "最新一篇是「Jetpack Compose 入门」[@e16, @e17]\n依据: 「Jetpack Compose 入门」",
             "最新一篇是“Jetpack Compose 入门”[1]\n依据：“Jetpack Compose 入门”[^1]",
             "最新一篇是 Jetpack Compose 入门 @e16。\n依据: Jetpack Compose 入门【2】",
-            // 全角字母数字、全角冒号
+            // Full-width alphanumeric, full-width colon
             "最新一篇是「Ｊｅｔｐａｃｋ Ｃｏｍｐｏｓｅ 入门」\n依据：「Ｊｅｔｐａｃｋ Ｃｏｍｐｏｓｅ 入门」",
         )
         for (a in styles) assertEquals(a, true, Grounding.found("最新一篇是什么", a, screen))
@@ -30,14 +30,14 @@ class GroundingFormatsTest {
         assertEquals(true, Grounding.found("阅读量多少", "阅读 53000\n依据: 阅读 5.3万", screen))
         assertEquals(true, Grounding.found("阅读量多少", "5.3万次阅读\n依据: 「阅读 5.3万」", screen))
         assertEquals(true, Grounding.found("多少钱", "价格 128 元\n依据：价格 ¥128", screen))
-        // 数不对照样对不上
+        // The number doesn't match the sample.
         assertEquals(false, Grounding.found("阅读量多少", "阅读 6.3万\n依据: 阅读 6.3万", screen))
         assertEquals(false, Grounding.found("多少钱", "128.5 元(@e3)\n依据: 价格 128.5", screen))
     }
 
-    /** 回答里有空引号(JSON 的 ""、空的「」):以前在取引文时抛 NoSuchElementException,整个任务「异常中断」。 */
+    /** There are empty quotes ("" in JSON, empty "") in the answer: In the past, NoSuchElementException was thrown when fetching quotations, and the entire task was "abnormally aborted". */
     @Test fun emptyQuotesAreSkipped() {
-        // 多一个空字段不改变判断结果(键名本身算不算引文是另一回事,这里只比有无空引号)
+        // One more empty field does not change the judgment result (whether the key name itself counts as a quotation is another matter, here it only compares whether there are empty quotation marks)
         val withEmpty = "```json\n{\"title\": \"Jetpack Compose 入门\", \"recent\": \"\", \"price\": \"¥128\"}\n```"
         val without = "```json\n{\"title\": \"Jetpack Compose 入门\", \"price\": \"¥128\"}\n```"
         assertEquals(Grounding.found("标题和价格", without, screen), Grounding.found("标题和价格", withEmpty, screen))
@@ -50,7 +50,7 @@ class GroundingFormatsTest {
         assertFalse(Grounding.quoteInReads("Kotlin 协程 (@e16)", screen))
     }
 
-    /** 网页标题在工具结果里、不在页面正文里:也是证据,核查器看得到,兜底也认。 */
+    /** The title of the web page is in the tool results but not in the body of the page: this is also evidence, which the verifier can see and recognize. */
     @Test fun toolFactsAreEvidence() = runTest {
         val criteria = Criteria(listOf("回答给出页面的大标题"), "read", fallback = false)
         val pass = """{"checks": [{"criterion": "回答给出页面的大标题", "status": "met", "quote": "Example Domain"}], "verdict": "pass", "reason": "标题对得上"}"""
@@ -64,13 +64,13 @@ class GroundingFormatsTest {
         assertTrue(body, "\"kind\":\"fact\"" in body && "Example Domain" in body)
     }
 
-    // 屏上被截断的文字(以 … 结尾)只是值的一部分:建立在它上面的回答不算完整核实
+    // The truncated text on the screen (ending with ...) is only part of the value: the answer based on it does not count as a complete verification
     @Test fun truncatedTextIsPartialEvidence() = runTest {
         val shown = listOf("当前 App:com.example.jobs\nAndroid 工程师 · Kotlin + Jetpack…\n薪资 25-40K")
         assertTrue(Grounding.builtOnTruncated("岗位要求「…Kotlin + Jetpack ...」\n依据: 列表第一条", shown))
         assertTrue(Grounding.builtOnTruncated("要求 Kotlin + Jetpack...\n依据: 列表第一条", shown))
         assertTrue(Grounding.builtOnTruncated("要求「Kotlin + Jetpack」\n依据: 列表第一条", shown))
-        // 没截断的值、或另有完整原文:照常
+        // Untruncated value, or complete original text: as usual
         assertFalse(Grounding.builtOnTruncated("薪资「25-40K」\n依据: 列表第一条", shown))
         assertFalse(Grounding.builtOnTruncated("要求「Kotlin + Jetpack」\n依据: 详情页", shown + "岗位要求 Kotlin + Jetpack Compose"))
 

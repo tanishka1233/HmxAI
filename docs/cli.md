@@ -1,14 +1,14 @@
-# 电脑端 CLI 与 Agent Skill
+# PC version CLI and Agent Skill
 
-简体中文 | [English](cli.en.md)
+Simplified Chinese | [English](cli.en.md)
 
-> 从电脑使用 Mika，先看[从电脑使用 Mika](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。
+> 从电脑使用 MAX，先看[从电脑使用 MAX](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。
 
-CLI 与 MCP 是并列入口,共用手机端的远程任务服务。CLI 调用普通 HTTP 任务 API,不需要 MCP SDK、握手、工具发现或 MCP 客户端配置。Skill 告诉电脑 Agent 怎样使用 CLI、处理追问和报告真实结果;手机上的 Mika 仍负责规划和执行。
+CLI and MCP are parallel entrances and share the remote task service on the mobile phone. CLI Invoke the normal HTTP task API, requiring no MCP SDK, handshake, tool discovery or MCP client configuration. Skill tells the computer Agent how to use CLI, handle inquiries, and report actual results; MAX on the phone is still responsible for planning and execution.
 
 ```mermaid
 flowchart LR
-    Skill["电脑 Agent + Skill"] --> CLI["Mika CLI"]
+    Skill["电脑 Agent + Skill"] --> CLI["MAX CLI"]
     Shell["用户 / Shell 脚本"] --> CLI
     Client["MCP 客户端"] --> MCP
     subgraph Phone["Android 手机 · 同一监听与鉴权"]
@@ -24,15 +24,15 @@ flowchart LR
     CLI -->|"HTTP，可经 ADB 转发"| API
 ```
 
-## 安装与维护
+## Installation and maintenance
 
 安装、升级、回退和卸载见 [CLI / Skill 安装指南](computer-install.md)。CLI 与 MCP 通常二选一。手机需要 task API v1,官方 APK 从 v0.1.23 起提供。
 
 只装 Skill 时,下面的 `mika` 代表 `python3 <技能目录>/mika/scripts/mika_cli.py`（Windows 用 `py -3`）。
 
-## 连接手机
+## Connect mobile phone
 
-ADB 模式需要 Android platform-tools。数据线或已经配对并连接的无线 ADB 都可以；无线 ADB 需要这台电脑与手机完成配对、连接，并在 `adb devices` 中显示为 `device`。Mika 在手机内为启动助手完成的配对，不等于电脑已配对；它们也不同于下面的直接局域网访问。
+ADB mode requires Android platform-tools. A data cable or a wireless ADB that has been paired and connected is acceptable; wireless ADB requires the computer to complete pairing and connection with the mobile phone, and display as `device` in `adb devices`. MAX Pairing done within the phone to launch the assistant does not mean the computer has been paired; they are also different from direct LAN access below.
 
 ```bash
 mika devices --json
@@ -40,32 +40,32 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-只有一个在线设备时可省略 `--device`;也支持已有的 ANDROID_SERIAL 环境变量。多设备不猜目标,连接失败也不切换到另一台手机。`connect` 调用 Mika 写到手机上的官方启动脚本,打开电脑连接并启动所需助手;此动作不提交业务任务。其余命令只读取当前连接。
+`--device` can be omitted when there is only one online device; the existing ANDROID_SERIAL environment variable is also supported. Multiple devices will not guess the target, and the connection will not switch to another phone if the connection fails. `connect` Call MAX to write the official startup script on the mobile phone, open the computer connection and start the required assistant; this action does not submit business tasks. The remaining commands only read the current connection.
 
-每次调用重新读取当前令牌、端口和开机编号,申请自己的 `adb forward tcp:0` 临时端口,完成后只删除该转发。令牌只保存在进程内存中,启动脚本的原始输出不转发到终端。CLI 退出不关闭手机服务,也不停止正在执行的任务。
+Each call re-reads the current token, port and boot number, applies for its own `adb forward tcp:0` temporary port, and only deletes the forwarding after completion. The token is only kept in process memory and the raw output of the startup script is not forwarded to the terminal. CLI Exiting does not close the mobile phone service, nor does it stop the task being executed.
 
-同一台手机并排装了调试版时，可以用 `mika connect --package com.hmx.assistant.dev` 连接。后续用 `doctor`、`task` 或 `ui` 时继续指定同一个包名。省略 `--package` 时连接 `com.hmx.assistant`。如果两个版本都开启电脑连接，请为它们设置不同的监听端口。`--package` 用于 ADB 连接，不能与 `--url` 同用。
+When the debug version is installed side by side on the same mobile phone, you can use `mika connect --package com.hmx.assistant.dev` to connect. Continue to specify the same package name when using `doctor`, `task` or `ui` subsequently. Concatenates `com.hmx.assistant` when `--package` is omitted. If both versions enable computer connections, set different listening ports for them. `--package` is used for ADB connections and cannot be used with `--url`.
 
-CLI 会处理端口转发，无需照 MCP 步骤手工转发固定端口。拔插后先让同一台手机重新出现在 ADB 中；手机重启或电脑连接开关被关闭后，再运行 `connect`。
+CLI will handle port forwarding, there is no need to follow the MCP steps to manually forward fixed ports. After unplugging, let the same mobile phone reappear in ADB; restart the mobile phone or the computer connection switch is turned off, and then run `connect`.
 
-电脑上另有程序占着默认的 ADB 服务器端口(通常是 5037)、和米卡用的 ADB 冲突时,可以给米卡单独指定一个服务器端口:
+If there is another program on the computer that occupies the default ADB server port (usually 5037), which conflicts with the ADB used by MAX, you can specify a separate server port for MAX:
 
 ```bash
 mika --adb-server-port 5038 devices --json
 mika --adb-server-port 5038 connect --device SERIAL --json
 ```
 
-之后的 `doctor`、`task`、`ui`、`notification-doctor` 都带上同一个选项。这是电脑上 ADB 服务器的端口,与手机上 Mika 的监听端口无关,也不能与 `--url` 同用。不指定时沿用 adb 自己的选择(包括 `ANDROID_ADB_SERVER_PORT` 环境变量)。换了服务器端口后,无线 ADB 设备要在这个服务器上重新 `adb -P 5038 connect`。有的手机拔插 USB 时会重启 `adbd`,由 USB 启动的手机助手会随之退出;在 Mika 里完成无线调试配对后,手机端会自己重新拉起助手。
+Subsequent `doctor`, `task`, `ui`, and `notification-doctor` all carry the same option. This is the port of the ADB server on the computer. It has nothing to do with the listening port of MAX on the mobile phone, and cannot be used with `--url`. If not specified, adb your own choice will be used (including `ANDROID_ADB_SERVER_PORT` environment variables). After changing the server port, the wireless ADB device needs to be re-`adb -P 5038 connect` on this server. Some mobile phones will restart `adbd` when unplugging and plugging USB, and the mobile assistant started by USB will exit accordingly; after completing wireless debugging and pairing in MAX, the mobile phone will re-launch the assistant on its own.
 
-也可以使用手机设置里显式开启的局域网/私有网络连接:
+You can also use the LAN/private network connection explicitly enabled in the phone settings:
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
 ```
 
-令牌文件只包含访问令牌,由用户按私有文件保存。URL 使用服务器根地址或 `/api/v1`,不要填 `/mcp`;不允许 URL 内嵌凭据。CLI 不跟随 HTTP 重定向、不使用环境中的 HTTP 代理。服务器沿用私有网络限制;局域网 HTTP 的链路本身不加密,可使用 ADB 或可信私有组网。
+The token file only contains access tokens and is saved as a private file by the user. URL Use server root address or `/api/v1`, do not fill in `/mcp`; URL embedded credentials are not allowed. CLI does not follow HTTP redirects and does not use HTTP proxies in the environment. The server continues to use private network restrictions; the LAN HTTP link itself is not encrypted, and ADB or trusted private networking can be used.
 
-## 经 ADB 只读读屏
+## Read only by ADB
 
 ```bash
 mika screen --device SERIAL --json
@@ -73,11 +73,11 @@ mika screen --device SERIAL --json
 mika screen --device SERIAL --package com.hmx.assistant.dev --json
 ```
 
-`screen` 经已授权的 ADB 以 shell 身份运行 Mika APK 里的读屏入口,读出各显示屏(包括 Mika 的虚拟屏)上可访问的窗口和控件树,每个窗口带 `display_id`。它用安卓公开的 `UiAutomation` 能力连接,并带 `FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES`,读屏期间 Mika 的无障碍服务照常运行;系统自带的 `adb shell uiautomator dump` 用的是会压制其他无障碍服务的连接,会让 Mika 暂时断开,所以不要用它代替。系统给不出这种连接时直接报错,不退回会压制的方式。
+`screen` The authorized ADB runs the screen reading portal in MAX APK as shell to read out the accessible windows and control trees on each display screen (including the virtual screen of MAX), with each window marked with `display_id`. It uses Android's public `UiAutomation` capabilities to connect and brings `FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES`. During screen reading, the MAX accessibility service runs as usual; the system's own `adb shell uiautomator dump` uses a connection that suppresses other accessibility services and causes MAX to be temporarily disconnected, so do not use it instead. When the system cannot provide such a connection, it will directly report an error and will suppress the method if it is not returned.
 
-只读:不点击、不输入、不改设置,也不需要手机上的任务服务。密码框(及其子控件)不输出文字和描述,只标 `password: true`;单次最多 2500 个控件、60 层,每段文字最多 1000 个字符,整次输出约 100 万个字符;获得焦点的、活动的窗口先读。超出时 `truncated` 为真,`truncated_by` 写明是哪一项(`nodes`、`depth`、`text`、`output`),用结果前先看 `node_count` 和 `truncated`。另一个界面自动化会话正占用时返回 `screen_unavailable`(`reason` 为 `connect_failed`),手机上 15 秒内读不完返回 `timeout`。需要包含此入口的 Mika 版本;旧版本返回 `reason` `outdated_app` 并提示更新,ADB 出错为 `adb_failed`,输出不是读屏结果为 `unreadable`,都不会把手机上的原始输出当结果。只用局域网连接(`--url`)时没有这个命令。
+Read-only: No clicking, no input, no setting changes, and no task service on the phone is required. The password box (and its sub-controls) does not output text and description, but only marks `password: true`; a maximum of 2500 controls, 60 layers, and a maximum of 1000 characters per paragraph of text are output at a time; the focused and active window is read first. When exceeded, `truncated` is true, `truncated_by` indicate which item it is (`nodes`, `depth`, `text`, `output`). Look at `node_count` and `truncated` before using the result. When another interface automation session is occupied, `screen_unavailable` is returned (`reason` is `connect_failed`), and if the reading cannot be completed within 15 seconds on the mobile phone, `timeout` is returned. The MAX version of this entry needs to be included; the old version returns `reason` `outdated_app` and prompts for update, ADB error is `adb_failed`, the output is not screen reading and the result is `unreadable`, and the original output on the mobile phone will not be regarded as the result. This command is not available when only using LAN connection (`--url`).
 
-## 任务命令
+## mission order
 
 ```bash
 mika --device SERIAL task run --goal-file task.txt --json
@@ -90,35 +90,35 @@ mika --device SERIAL task list --limit 10 --json
 mika --device SERIAL task export TASK_OR_RUN_ID --json
 ```
 
-简单文本也可用 `--goal` / `--text`;文件参数为 `-` 时读取标准输入。`run --conversation CONVERSATION_ID` 创建同一远程对话中的下一项任务,`answer` 只回答当前追问。保留现有对话的 mcp- 前缀以兼容已经发出的 ID;这个历史前缀不代表 CLI 走 MCP 协议。
+Simple text can also be used `--goal` / `--text`; standard input is read when the file parameter is `-`. `run --conversation CONVERSATION_ID` Creates the next task in the same remote conversation, `answer` only answers the current follow-up question. Preserve the mcp-prefix of existing conversations for compatibility with already-issued ID; this historical prefix does not represent the CLI move away from the MCP protocol.
 
-`run` 返回任务 ID 即结束。`wait` 一次最多等待 50 秒,状态变化或任务结束时返回;如果已经在等回答或手机接管,立即交回。预算用完仍返回当前状态,不判失败、不取消、不重新提交。取消返回的 `accepted` 只表示请求已交给任务服务;必须查询到 cancelled 才能报告已经取消。
+`run` returns to task ID and ends. `wait` Wait up to 50 seconds at a time and return when the status changes or the task ends; if you are already waiting for an answer or the phone takes over, hand it back immediately. If the budget is used up, it will still return to the current status and will not be judged as failure, cancellation or resubmission. `accepted` returned by cancellation only means that the request has been handed over to the task service; cancelled must be queried to report that it has been cancelled.
 
-`steer` 向 `running` 的远程任务追加要求,保留同一个任务 ID 和上下文;也支持 `--text-file`(文件或 `-` 标准输入)。最多 4000 字符。返回 `accepted: true` 与 `message_id` 只表示收件箱已接收;用 `status` 查询 `steers` 中这条消息的 `state`: `received` 为已收到,`joined` 为已加入当前任务上下文,`not_applied` 为结束或取消前未用上。`joined` 不表示要求已经执行成功。正在执行的动作会先做完,追加要求不会撤销已做的事。
+`steer` Appends requirements to a remote task of `running`, preserving the same task ID and context; also supports `--text-file` (file or `-` standard input). Maximum 4000 characters. Returning `accepted: true` and `message_id` only means that the inbox has been received; use `status` to query `state` of this message in `steers`: `received` means it has been received, `joined` means it has been added to the current task context, and `not_applied` means it was not used before ending or canceling. `joined` does not mean that the request has been successfully executed. The action being executed will be completed first, and additional requests will not undo what has been done.
 
-排队、暂停、追问、手机接管和终态任务拒绝追加(409);追问用 `answer`,接管/审批在手机上处理。任务结束竞态也不会把追加要求转成新任务。响应丢失时不要重复发送;查询同一任务,没有收到消息编号且无法确认时照实报告不确定。此入口需要 APK 的 `task_steer` 能力;旧 APK 会提示升级,不回退成新任务。
+Queuing, pausing, questioning, mobile phone takeover and final task refusal to add (409); use `answer` for questioning, and takeover/approval are processed on the mobile phone. The additional requirements will not be converted into new tasks when the task ends. Do not resend when the response is lost; when querying the same task, if the message number is not received and cannot be confirmed, the report is uncertain. This entrance requires APK's `task_steer` ability; the old APK will prompt for upgrade and will not fall back to a new task.
 
-`export` 按任务编号或运行记录编号拉取这一轮已经落盘的脱敏记录(和手机「查看过程」同一份 `run.json` + `events.jsonl`,再过一遍脱敏)。默认一个 JSON 对象,`exportFormat` 为 1,头里写明 `task_id`、`conversation_id`、run_id;`events` 是事件数组。`partial` 为 true 表示还在进行,内容是到目前为止的事件。`--events` 改成第一行是头、之后一行一个事件。默认不含截图文件,`media` 事件只留编号和步号。未知编号会失败并说明原因;手机上自己发起的运行拉不到。旧 APK 没有 run_export 能力时会提示升级。
+`export` Press the task number or running record number to pull out this round of desensitization records that have been placed on the disk (the same as the "View Process" on the mobile phone `run.json` + `events.jsonl`, go through the desensitization again). By default, there is a JSON object, `exportFormat` is 1, and `task_id`, `conversation_id`, run_id are written in the header; `events` is an event array. `partial` means true is still in progress, and the content is the events so far. `--events` Change the first line to be the header, and each subsequent line to have an event. The screenshot file is not included by default, and only the number and step number are left for the `media` event. The unknown number will fail and the reason will be explained; the operation initiated by the mobile phone cannot be pulled. The old APK will be prompted to upgrade when it does not have the run_export ability.
 
-`--json` 将成功结果和错误都作为单个 JSON 对象写入 stdout;默认输出缩进 JSON,错误写入 stderr。连接选项和 `--json` 可以写在命令前后。可用 `--request-timeout` 调整 HTTP 超时;等待请求的读取预算至少是任务等待时间加 5 秒。
+`--json` Writes both success results and errors as a single JSON object stdout; default output indentation JSON, errors are written stderr. Connection options and `--json` can be written before and after the command. You can adjust the HTTP timeout using `--request-timeout`; the read budget for waiting requests is at least the task wait time plus 5 seconds.
 
-| 退出码 | 含义 |
+| exit code | meaning |
 | --- | --- |
-| 0 | 调用成功;任务仍可能运行、等待用户或尚未完成取消。 |
-| 1 | API 明确拒绝,或查询到任务 failed / cancelled。 |
-| 2 | 输入、配置、连接或协议不兼容。 |
-| 4 | 写入结果不明;可能已被手机接受,没有自动重试。 |
-| 130 | 本地读取/等待被中断,没有请求取消手机任务。 |
+| 0 | The call was successful; the task may still be running, waiting for the user, or not yet complete with cancellation. |
+| 1 | API explicitly rejects, or the task failed / cancelled is found. |
+| 2 | Input, configuration, connection, or protocol incompatibility. |
+| 4 | The writing result is unknown; it may have been accepted by the mobile phone and there is no automatic retry. |
+| 130 | Local reading/waiting was interrupted, and there was no request to cancel the mobile phone task. |
 
-支持 `task_recovery` 的手机会在执行前保存收件记录。新版 CLI 会在发送前生成小写 UUID，用作任务编号。自动化程序也可以先保存自己的 UUID，通过 `task run --request-id UUID --goal ...` 提交。回执丢失时，退出码 4 的错误里带有 `task_id`。重新连接同一台手机，运行 `mika task status UUID` 即可查询。若暂时返回 404，需要重试时请使用原编号、原目标及原对话参数。相同请求返回原任务，复用编号提交不同内容返回 409。CLI 不会自动重发。
+Phones that support `task_recovery` will save receipt records before execution. The new version CLI generates lowercase UUID before sending, which is used as the task number. Automated programs can also save their own UUID first and submit it through `task run --request-id UUID --goal ...`. When a receipt is lost, the exit code 4 error contains `task_id`. Reconnect to the same phone and run `mika task status UUID` to query. If 404 is returned temporarily, please use the original number, original target, and original conversation parameters when you need to try again. The same request returns the original task, and submitting different content with a reused number returns 409. CLI will not automatically resend.
 
-手机进程重启后，可用原编号读取原答复、核验状态、失败原因或取消状态。未正常收尾的任务返回 `failed` 和 `failure_kind=interrupted`。删除对话会清除对应的远程任务内容，旧编号返回 410，也不能再次启动任务。已收尾的任务记录保留 30 天、至多最近 1000 条，过后同一编号按新请求处理。升级前只在内存里的编号无法补回。在旧手机版本上，普通提交仍可用，丢回执后需要核对近期任务。显式指定 `--request-id` 会要求升级手机；此时报错写明手机版本与缺失的能力，去掉该参数即可照常提交。
+After the mobile phone process is restarted, the original number can be used to read the original reply, verification status, failure reason or cancellation status. Tasks that do not end normally return `failed` and `failure_kind=interrupted`. Deleting the conversation will clear the corresponding remote task content, the old number will return to 410, and the task cannot be started again. Completed task records are retained for 30 days, up to the most recent 1,000 records, after which the same number will be processed as a new request. The number that was only in the memory before the upgrade cannot be restored. On the old mobile version, ordinary submissions are still available, and you need to check recent tasks after losing the receipt. Explicitly specifying `--request-id` will require upgrading the mobile phone; at this time, an error message will indicate the mobile phone version and missing capabilities. Remove this parameter and submit as usual.
 
-`doctor` 只检查连接/API 和可用的设备状态,`model_configuration` 明确为 unverified。它不会调用模型或提交任务,也不能证明真实手机操作已经验收。结果缺少 `verified` 时表示核实情况未知。付款确认、手机接管和手机本地任务的访问边界与 MCP 共用同一套规则。
+`doctor` only checks connections/API and available device status, `model_configuration` explicitly unverified. It does not call the model or submit the task, nor can it prove that the real mobile phone operation has been accepted. Missing `verified` from the result indicates that the verification status is unknown. The access boundaries for payment confirmation, phone takeover, and phone local tasks share the same set of rules as MCP.
 
-## 任务附件与下载
+## Task attachments and downloads
 
-任务 API 声明 `task_files` 时，CLI 可以随任务上传本地文件，并按任务编号下载该轮实际导出的文件。每批最多 9 件、合计 200 MiB。文件按块传输，完整导入对话工作区后才派发任务。回答已有追问和运行中追加仍使用文本。
+When task API declares `task_files`, CLI can upload local files along with the task and download the files actually exported in this round according to the task number. Maximum 9 pieces per batch, total 200 MiB. Files are transferred in chunks, and tasks are dispatched only after they are fully imported into the conversation workspace. Answering existing questions and appending on the fly still use text.
 
 ```bash
 mika task run --goal "核对清单并导出结果" --attach 清单.csv --attach 图片.png --json
@@ -126,53 +126,53 @@ mika task status TASK_ID --json
 mika task download TASK_ID FILE_ID --output 核对结果.csv
 ```
 
-`status` 返回的 `files` 含输出文件的编号、名称、字节数和导出时的 SHA-256。CLI 在目标目录暂存并校验数据，校验通过后才创建指定文件。已有同名文件会保留。macOS 和 Linux 上不支持硬链接的卷（例如 exFAT）使用独占创建后复制，若这一步写盘中断，需检查输出文件。可下载范围沿用手机保留的远程任务索引。任务编号的保留期结束后，已导出的文件仍可从手机的下载目录查看。带附件的提交丢失回执时，先按原请求编号查询。任务台重试会沿用原上传编号及顺序。重新运行带附件路径的 CLI 命令会得到新的上传编号。如果原请求已受理，手机会返回 409，可按原请求编号查回结果。
+`status` The `files` returned contains the output file number, name, number of bytes and SHA-256 when exported. CLI Temporarily store and verify the data in the target directory, and only create the specified file after passing the verification. Existing files with the same name will be retained. Volumes that do not support hard links on macOS and Linux (such as exFAT) use exclusive creation and then copy. If the disk writing is interrupted in this step, check the output file. The downloadable range follows the remote task index retained by the mobile phone. After the retention period of the task number has expired, the exported file can still be viewed from the download directory of the mobile phone. When a submission with attachments loses its receipt, first query based on the original request number. Taskbench retry will use the original upload number and sequence. Rerunning the CLI command with the attachment path will give you the new upload number. If the original request has been accepted, the phone will return 409, and you can check the result by the original request number.
 
-## 浏览器任务台
+## browser taskbench
 
 ```bash
 mika ui                      # 打开本机浏览器里的任务台
 mika ui --device SERIAL --no-open
 ```
 
-`mika ui` 在 `127.0.0.1` 的随机端口起一个只给本机用的页面，用同一套任务命令派任务、看进度、回答追问、追加要求和取消，界面按浏览器语言显示简体中文或英文。链接末尾 `#` 后面是本次启动的会话密钥，浏览器不会把它发给别处；服务端还核对 Host 和 Origin，只接受固定几种操作。它是给人用的交互界面，不支持 `--json`。详见[从电脑使用 Mika](computer.md#电脑任务台mika-ui)。
+`mika ui` 在 `127.0.0.1` 的随机端口起一个只给本机用的页面，用同一套任务命令派任务、看进度、回答追问、追加要求和取消，界面按浏览器语言显示简体中文或英文。链接末尾 `#` 后面是本次启动的会话密钥，浏览器不会把它发给别处；服务端还核对 Host 和 Origin，只接受固定几种操作。它是给人用的交互界面，不支持 `--json`。详见[从电脑使用 MAX](computer.md#电脑任务台mika-ui)。
 
-## HTTP 契约
+## HTTP Contract
 
-以下路径都在 `/api/v1` 下,使用同一 Bearer 认证;POST 正文是 application/json 对象。API 通过结构化错误的 code/message 和 HTTP 状态返回失败,不返回 MCP 信封。未知字段会被拒绝。
+The following paths are all under `/api/v1`, using the same Bearer authentication; the POST body is a application/json object. API Failure returned via structured errors of code/message and HTTP status does not return a MCP envelope. Unknown fields will be rejected.
 
-| 方法与路径 | 输入 / 返回 |
+| Methods and Paths | Input / Return |
 | --- | --- |
-| GET 根路径 | API 版本、服务器版本、能力和输入上限。 |
-| GET /device | 只读设备状态;未提供设备接口时返回 503。 |
-| POST /uploads | `name` 和字节数 `size`，返回一次性 `upload_id`。 |
-| POST /uploads/ID | 按顺序发送 `offset` 和 Base64 的 `data`，每块原始数据最多 128 KiB，确认值为 `next_offset`。 |
-| POST /uploads/ID/discard | 空对象，放弃暂存的附件。未使用的编号空闲 30 分钟后失效。 |
-| POST /tasks | `goal`、可选的 `conversation`、“request_id” 和上传编号列表 `attachments`。带请求编号时，返回的任务编号与之相同。 |
-| GET /tasks/ID/files/FILE_ID?offset=N | 返回本轮输出文件自该字节偏移起的一块数据，响应含 `offset` 与 Base64 的 `data`。 |
-| GET /tasks?limit=10 | 最近远程任务;limit 范围 1–50。 |
-| GET /tasks/ID | 当前任务状态。 |
-| POST /tasks/ID/wait | timeout_s 范围 1–50,默认 30;返回状态与 changed。 |
-| POST /tasks/ID/answer | text;返回 task_id 与 accepted。 |
-| POST /tasks/ID/steer | text;202 返回 task_id、message_id 与 accepted。只接受 running 任务。 |
-| POST /tasks/ID/cancel | 空对象;接受时 202,终态任务 200,返回 accepted。 |
+| GET Root path | API Version, server version, capabilities and input cap. |
+| GET /device | Read-only device status; returns 503 when no device interface is provided. |
+| POST /uploads | `name` and the number of bytes `size`, returns a one-time `upload_id`. |
+| POST /uploads/ID | Send `offset` and `data` of Base64 in sequence, with a maximum of 128 raw data per block KiB, with a confirmation value of `next_offset`. |
+| POST /uploads/ID/discard | Empty object, discard the temporary attachment. Unused numbers expire after being idle for 30 minutes. |
+| POST /tasks | `goal`, optionally `conversation`, "request_id" and a list of upload numbers `attachments`. When the request number is included, the returned task number is the same. |
+| GET /tasks/ID/files/FILE_ID?offset=N | Returns a block of data from this byte offset in the output file of this round, and responds to `data` containing `offset` and Base64. |
+| GET /tasks?limit=10 | Recent remote tasks;limit Range 1–50. |
+| GET /tasks/ID | Current task status. |
+| POST /tasks/ID/wait | timeout_s Range 1–50, default 30; return status is the same as changed. |
+| POST /tasks/ID/answer | text; Returns task_id and accepted. |
+| POST /tasks/ID/steer | text;202 returns task_id, message_id and accepted. Only accept running quests. |
+| POST /tasks/ID/cancel | Empty object; 202 when accepted, 200 in final task, return accepted. |
 
-业务校验失败为 400,任务不存在为 404,当前状态不能回答为 409,任务服务拒绝启动为 503。认证、来源和限流策略与 `/mcp` 共用。两种入口使用同一远程任务索引；任务控制接口只认电脑交来的任务。状态中有运行记录时额外返回 `"run_id"`，任务 ID 与运行 ID 各自保留。
+The service verification failure is 400, the task does not exist is 404, the current status cannot be answered is 409, and the task service refuses to start is 503. Authentication, origin and throttling policies are shared with `/mcp`. Both entrances use the same remote task index; the task control interface only recognizes tasks handed over by the computer. When there is a running record in the status, `"run_id"` is additionally returned, and the task ID and the running ID are retained respectively.
 
-支持历史查询的手机在发现响应中报告 `history` 能力及 `"history_enabled"` 字段。机主先在手机「连接电脑 → 高级设置」授权历史查看，以下 GET 接口才可读取本机对话与运行记录。未授权或读取期间撤销授权返回 `403 history_disabled`，缺失的对话、运行或请求返回 404。
+Phones that support history queries report the `history` capability and the `"history_enabled"` field in the discovery response. The owner first needs to check the authorization history in "Connect to Computer → Advanced Settings" on the mobile phone. Only the following GET interface can read the machine's conversation and operation records. Unauthorized or revoked authorization during read returns `403 history_disabled`, missing conversations, runs, or requests return 404.
 
-| 路径 | 返回 |
+| path | return |
 | --- | --- |
-| /history/conversations | `conversations` 列出 ID、标题和更新时间，`next_offset` 指向下一页。 |
-| /history/conversations/C | `turns` 含要求、答复、`"run_id"` 与 `turn_index`，页内按对话顺序排列。`offset` 从最新轮次往前计，`total` 为当前总轮数。 |
-| /history/conversations/C/runs/R | 该对话所属运行的 `events` 与 Trace `rows`，并报告归档是否存在及是否仍在录制。 |
-| /history/conversations/C/runs/R/bodies/S | 指定 Trace span 的脱敏请求与回复正文，`text` 为一页，`next_offset` 为后续字符位置。 |
+| /history/conversations | `conversations` lists ID, title and update time, `next_offset` points to the next page. |
+| /history/conversations/C | `turns` includes request, reply, `"run_id"` and `turn_index`, arranged in the order of dialogue on the page. `offset` Counting forward from the latest round, `total` is the current total number of rounds. |
+| /history/conversations/C/runs/R | This conversation belongs to running `events` and Trace `rows` and reports whether the archive exists and is still recording. |
+| /history/conversations/C/runs/R/bodies/S | Specify the desensitization request and reply text of Trace span, `text` is a page, and `next_offset` is the subsequent character position. |
 
-保存的轮次只有在实际核验过时才返回 `verified`。旧记录缺少核验信息时省略该字段。由电脑派发的轮次可带 `"source_task_id"`，即使排队时取消、没有运行编号，也能与近期任务对应。
+Saved rounds will only return `verified` if they are actually verified. This field is omitted when the old record lacks verification information. Rounds dispatched by the computer can carry `"source_task_id"`. Even if they are canceled during the queue and do not have a run number, they can still correspond to recent tasks.
 
-各接口只接受 `offset`、`limit`。默认每页 20 项，最多 50 项；正文默认且最多每页 3,000 个字符。`next_offset` 为 null 表示已到末页。长对话文本和运行事件的展示节选分别带 `text_truncated` 或 `truncated`。历史读取不把手机任务加入远程控制索引，不能用它的编号去回答、追加或取消手机任务。
+Each interface only accepts `offset`, `limit`. Default is 20 items per page, maximum is 50; text is default and maximum is 3,000 characters per page. `next_offset` is null to indicate that the last page has been reached. Long dialogue text and display excerpts of running events are preceded by `text_truncated` or `truncated` respectively. History reading does not add the mobile phone task to the remote control index, and its number cannot be used to answer, add or cancel the mobile phone task.
 
-## 开发验证
+## Development verification
 
 ```bash
 ./gradlew :core:test :core:cliTest :app:testDebugUnitTest :app:assembleDebug
@@ -180,4 +180,4 @@ mika ui --device SERIAL --no-open
 python3 -m unittest discover -s companions/mika/tests -v
 ```
 
-纯 JVM 测试覆盖共享服务、API/MCP 互操作、鉴权、状态与原有协议回归。`cliTest`(要 Python 3.10+,不在 `check` 里,需要时显式运行)运行真实 CLI 对 Kotlin HTTP 服务的契约测试(核对 CLI 只请求 `/api/v1`),以及假 ADB、丢响应、令牌变化、端口清理和独立 Skill 目录测试。这些都不需要真机或模型 Key。真机无线断连、手机重启和真实 Agent 执行需要另行验收,不能用这些隔离测试代替。
+Pure JVM testing covers shared services, API/MCP interoperability, authentication, status and original protocol regression. `cliTest` (requires Python 3.10+, not in `check`, runs explicitly when needed) runs real CLI contract tests against Kotlin HTTP services (checks CLI only requests `/api/v1`), as well as fake ADB, dropped responses, token changes, port cleanup and standalone Skill Directory test. None of these require real machines or models Key. Real machine wireless disconnection, mobile phone restart and real Agent execution require separate acceptance and cannot be replaced by these isolation tests.

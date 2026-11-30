@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** OauthUrls 的注释说 userinfo 一律拒绝;只写了密码、没写用户名时也不能例外。 */
+/** The comment of OauthUrls says that userinfo will always be rejected; no exceptions can be made when only the password is written but not the username. */
 class OauthUrlsUserinfoTest {
     private val hosts = setOf("auth.x.ai")
 

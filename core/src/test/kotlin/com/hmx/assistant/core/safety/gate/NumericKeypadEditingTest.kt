@@ -86,7 +86,7 @@ class NumericKeypadEditingTest {
         val screen = pricePad().let { it.copy(elements = it.elements.filterNot { e -> e.ref == "@stock" }) }
         val hit = tap(screen, "@done")
         assertNotNull(hit)
-        // 卖家价格页的「预估服务费/到手价」只是页面内容,不是应付金额,不按付款判;但仍按不可逆动作拦。
+        // The "estimated service fee/received price" on the seller's price page is only the content of the page, not the amount payable, and is not subject to payment; however, it is still subject to irreversible action.
         assertFalse(ClassifiedRisk.assess(Verb.Tap, hit) { screen }.payment)
     }
 

@@ -14,10 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 远程(MCP)、定时等非 Ui 来源的运行也照常回放路线(TaskRun 对所有来源都接了 routes)。
- * 路线里记录过的付款步骤,在这些运行里此刻一律被拒(#217 的 approval_unavailable),
- * Replayer 应把它当作对不上交还模型,而不是和 AgentLoop 修掉的那次一样直接抛
- * "unexpected refusal" 崩掉整个任务(RouteReplay 的契约:路线出问题都不影响任务)。
+ * Remote (MCP), scheduled and other non-Ui sources also operate as normal playback routes (TaskRun are connected to routes for all sources.
+ * The payment steps recorded in the route are all rejected at this time in these runs (#217's approval_unavailable),
+ * Replayer should treat it as a failure to return the model, rather than throwing it away directly like the time AgentLoop repaired it.
+ * "unexpected refusal" collapses the entire mission (RouteReplay's contract: problems with the route will not affect the mission).
  */
 class ReplayerDeniedApprovalTest {
     @Test fun deniedPaymentStepHandsBackToTheModelInsteadOfCrashing() = runTest {
@@ -33,7 +33,7 @@ class ReplayerDeniedApprovalTest {
         val route = Route("r-pay", "买{1}", 1, listOf("com.shop"), emptyMap(), listOf(step), lastUsedMs = 0)
         val sink = Events()
         val d: ToolDispatcher = toolDispatcher(s).also { it.captureTargets = true }
-        // 回放沿用这次运行的 provenance:远程来源付款一律拒绝(见 ApprovalPolicy)
+        // Replays using provenance: remote sources from this run are always rejected (see ApprovalPolicy)
         val executor = ActionExecutor(d, OperationGuards(), ConfirmationGate(), {}, ActionRecorder(sink),
             provenance = RunProvenance(RunOrigin.Mcp, Attendance.Unattended))
         val out = Replayer(d, executor, gate = {}, sink = sink).run(RouteChoice(route, listOf("矿泉水")))
@@ -41,7 +41,7 @@ class ReplayerDeniedApprovalTest {
         assertTrue("the denied tap must not run", s.taps.isEmpty())
     }
 
-    /** 对照:同样的路线在 Ui/在场运行里走既有 confirmation_required 路径,照常交还模型、不崩。 */
+    /** Comparison: The same route takes the existing confirmation_required path in Ui/ field operation, and returns the model as usual without crashing. */
     @Test fun confirmationRequiredStepStillStopsForConfirmation() = runTest {
         val shop = listOf(
             ui("@e1", "text", "订单确认", listOf(0, 0, 999, 60), clickable = false),

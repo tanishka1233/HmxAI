@@ -3,9 +3,9 @@ package com.hmx.assistant.core.run
 import java.util.Locale
 
 /**
- * 渠道里主人发来的整句指令。只认整句完全一致的几种写法(去掉首尾空白、不分大小写),
- * 句子里带这些字的普通消息照常当新任务,免得「停止播放音乐」这类任务被当成指令。
- * 单独的「取消」不算:它常是在回答 Mika 的选项。
+ * The entire command sent by the owner in the channel. Only recognize several ways of writing the entire sentence that are completely consistent (remove leading and trailing blanks, regardless of case),
+ * Ordinary messages with these words in the sentence are treated as new tasks as usual, so that tasks such as "stop playing music" are not regarded as instructions.
+ * "Cancel" alone does not count: it is always the answer to the MAX option.
  */
 object ChannelCommands {
     private val STOP = setOf("停止", "停止任务", "取消任务", "全部停止", "/停止", "stop", "/stop", "/cancel")

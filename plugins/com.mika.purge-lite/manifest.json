@@ -4,8 +4,8 @@
   "name": "提示词体检",
   "version": "0.5.3",
   "kind": "capability",
-  "description": "拦截 Mika 的系统提示词,按 persona.conf 改写后再发给模型;另外能扫目录、读片段、打补丁、回滚。",
-  "author": "Mika",
+  "description": "拦截 MAX 的系统提示词,按 persona.conf 改写后再发给模型;另外能扫目录、读片段、打补丁、回滚。",
+  "author": "MAX",
   "minApp": "0.1.46",
   "permissions": [
     "run-scripts",

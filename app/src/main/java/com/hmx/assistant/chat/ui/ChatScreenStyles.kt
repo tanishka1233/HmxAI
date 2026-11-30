@@ -8,48 +8,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 跳转目标行高亮停留多久(毫秒)。 */
+/** How long (milliseconds) the jump target row remains highlighted. */
 internal const val JUMP_HIGHLIGHT_MS = 1_800L
 
-/** 竖线的位置(从左边算起);步骤点、转圈的中心都在这条线上。 */
+/** The position of the vertical line (counted from the left); the step points and the center of the circle are all on this line. */
 internal val StepRail = 8.dp
 
-/** 输入栏外壳的左右留白;空态的推荐卡片也按它和输入框左右对齐。 */
+/** The left and right sides of the input field shell are left blank; the empty recommendation cards are also aligned with the left and right sides of the input box. */
 internal val ComposerInset = 12.dp
 
-internal val FileTileShape = MikaShapes.Tile
-internal val EmptyLead = MikaType.Value
-/** 空对话的问候:比大标题轻一档(中粗),字距略收。 */
-internal val EmptyGreeting = MikaType.LargeTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = (-0.3).sp)
-internal val BubbleText = MikaType.Body.copy(fontSize = 15.sp)
-/** 回答:正文字号,两端对齐(中文整段行尾整齐,最后一行除外)。 */
-/** Mika 回答的正文:左对齐(两端对齐会把字撑开)、行高约 1.55 倍(段内紧凑,段与段靠段距拉开)、字距略松。 */
-internal val AnswerText = MikaType.Body.copy(fontSize = 15.sp, lineHeight = 23.5.sp, letterSpacing = 0.2.sp, textAlign = TextAlign.Start)
-internal val NowText = MikaType.Value
-internal val ClockText = MikaType.Hint.copy(fontFeatureSettings = "tnum")
-internal val StepText = MikaType.Caption
-internal val StepCurrentText = MikaType.Caption.copy(fontWeight = FontWeight.Medium)
-/** 插话收成的小字:14sp,比正文淡一点点。 */
+internal val FileTileShape = MaxShapes.Tile
+internal val EmptyLead = MaxType.Value
+/** Greetings for empty conversations: One stop lighter than the headline (medium bold), with slightly closer spacing. */
+internal val EmptyGreeting = MaxType.LargeTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = (-0.3).sp)
+internal val BubbleText = MaxType.Body.copy(fontSize = 15.sp)
+/** Answer: Text size, aligned at both ends (the entire Chinese paragraph has neat line endings, except for the last line). */
+/** MAX The text of the answer: left-justified (aligning both ends will spread the words), line height is about 1.55 times (the paragraphs are compact, and the paragraphs are separated by paragraph spacing), and the word spacing is slightly loose. */
+internal val AnswerText = MaxType.Body.copy(fontSize = 15.sp, lineHeight = 23.5.sp, letterSpacing = 0.2.sp, textAlign = TextAlign.Start)
+internal val NowText = MaxType.Value
+internal val ClockText = MaxType.Hint.copy(fontFeatureSettings = "tnum")
+internal val StepText = MaxType.Caption
+internal val StepCurrentText = MaxType.Caption.copy(fontWeight = FontWeight.Medium)
+/** The small print that inserts the harvest: 14sp, a little lighter than the main text. */
 internal val SupplementText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
-/** 干活中插话的右侧胶囊:比用户气泡小一圈,右下尾角。 */
+/** The capsule on the right that was interrupted while working: one circle smaller than the user bubble, at the lower right corner. */
 internal val SteerPillShape = RoundedCornerShape(14.dp, 14.dp, 5.dp, 14.dp)
-internal val NoteText = MikaType.Hint
-internal val DoneText = MikaType.Caption
-internal val NeedTitle = MikaType.Value.copy(fontWeight = FontWeight.SemiBold)
-internal val CardBody = MikaType.Body
-private val PillText = MikaType.Caption
-private val ChipText = MikaType.Hint.copy(fontWeight = FontWeight.Medium)
-internal val FileName = MikaType.Body.copy(fontWeight = FontWeight.Medium)
-internal val FileMeta = MikaType.Hint
+internal val NoteText = MaxType.Hint
+internal val DoneText = MaxType.Caption
+internal val NeedTitle = MaxType.Value.copy(fontWeight = FontWeight.SemiBold)
+internal val CardBody = MaxType.Body
+private val PillText = MaxType.Caption
+private val ChipText = MaxType.Hint.copy(fontWeight = FontWeight.Medium)
+internal val FileName = MaxType.Body.copy(fontWeight = FontWeight.Medium)
+internal val FileMeta = MaxType.Hint
 
 /**
- * 聊天回答的 Markdown 排版:正文深灰、加粗纯黑,段距 14(比行距多出约半行),标题不放大,列表点淡,
- * 引用和行内代码是比回答气泡深一级的浅色底。
+ * The Markdown layout of the chat answer: dark gray text, bold black, paragraph spacing 14 (about half a line more than the line spacing), the title is not enlarged, and the list is light.
+ * Quotes and inline code are one shade darker than the answer bubble.
  */
-internal fun chatMarkdownLook(c: com.hmx.assistant.ui.theme.MikaColors): com.hmx.assistant.ui.MarkdownLook {
+internal fun chatMarkdownLook(c: com.hmx.assistant.ui.theme.MaxColors): com.hmx.assistant.ui.MarkdownLook {
     val deeper = if (c.isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0xFFE9EBEF)
     return com.hmx.assistant.ui.MarkdownLook(
         gap = 14,

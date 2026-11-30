@@ -1,6 +1,6 @@
 package com.hmx.assistant.wechat
 
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.run.Channel
 import com.hmx.assistant.core.run.Delivery
 import com.hmx.assistant.core.run.DeliveryState
@@ -11,8 +11,8 @@ import com.hmx.assistant.core.cap.wechat.WechatOwnerResult
 import java.security.MessageDigest
 
 /**
- * 机主结果推送的出口:构造时快照账号与投递目标,发送时重读比对——运行中途换绑、停用或线程失效都判
- * 不可用且一次都不发。投递经 [Outbox]:同一运行同一段文本只发一次,结局不明也不自动重发。
+ * The exit of the host result push: snapshot account and delivery target during construction, re-read and compare when sending - it will be judged by changing the binding, deactivating or thread failure during operation.
+ * Not available and not sent even once. Delivery experience [Outbox]: The same text will only be sent once for the same run, and the ending will not be automatically re-sent.
  */
 class AndroidWechatOwnerPort internal constructor(
     private val store: WechatStore,
@@ -20,7 +20,7 @@ class AndroidWechatOwnerPort internal constructor(
     private val outbox: Outbox,
     private val runKey: String,
 ) : WechatOwnerPort {
-    constructor(app: MikaApp, runKey: String) : this(app.wechat.store, app.wechat.channel, app.outbox, runKey)
+    constructor(app: MaxApp, runKey: String) : this(app.wechat.store, app.wechat.channel, app.outbox, runKey)
 
     private val expectedAccount: WechatAccount? = store.account()
     private val expectedPeer = store.boundOwnerPeer()

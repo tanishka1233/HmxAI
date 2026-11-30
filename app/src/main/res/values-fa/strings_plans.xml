@@ -40,7 +40,7 @@
     <string name="plans_notify_change">هنگام تغییر</string>
     <string name="plans_notify_each">هر بار</string>
     <string name="plans_cooldown_minutes">حداقل فاصلهٔ بین اجراها به دقیقه (اختیاری)</string>
-    <string name="plans_when_idle">صبر کن تا Mika آزاد شود</string>
+    <string name="plans_when_idle">صبر کن تا MAX آزاد شود</string>
     <string name="plans_execution_window">بازهٔ اجرا</string>
     <string name="plans_window_anytime">در هر زمان</string>
     <string name="plans_window_off_peak">ساعات غیر اوج</string>
@@ -125,7 +125,7 @@
     <string name="plans_screen_off_unlock">باز کردن قفل برای مراحل گوشی</string>
     <string name="plans_screen_off_fix">رفع</string>
     <string name="plans_screen_off_foot">یادآورها و مراحل وب و سندباکس با صفحهٔ خاموش و بدون باز کردن قفل اجرا می‌شوند. قفل الگویی را نمی‌توان خودکار باز کرد.</string>
-    <string name="plans_screen_off_open_failed">این صفحهٔ تنظیمات باز نشد. Mika را در تنظیمات سیستم پیدا کنید.</string>
+    <string name="plans_screen_off_open_failed">این صفحهٔ تنظیمات باز نشد. MAX را در تنظیمات سیستم پیدا کنید.</string>
     <string name="plans_preauth_call_title">پیش‌مجوز تماس هوش مصنوعی</string>
     <string name="plans_preauth_call_sub">به این کار زمان‌بندی‌شده اجازه دهید بدون تأیید لحظه‌ای با یک شماره مشخص تماس بگیرد</string>
     <string name="plans_preauth_call_number">شماره تأییدشده</string>

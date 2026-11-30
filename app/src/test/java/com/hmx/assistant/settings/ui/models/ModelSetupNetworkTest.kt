@@ -28,7 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 对着本地服务核对目录请求与用户单独确认的模型试调用。 */
+/** Verify directory requests against local services and model test calls individually confirmed by the user. */
 class ModelSetupNetworkTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
@@ -78,7 +78,7 @@ class ModelSetupNetworkTest {
 
         runBlocking {
             vm.saveWithoutTest()
-            // 第一家服务商一出现，表单就可能隐藏；保存手填模型并重置表单后才回到 Idle。
+            // The form may be hidden as soon as the first provider appears; save the hand-filled model and reset the form before returning to Idle.
             withTimeout(15_000) { vm.state.first { !it.showForm && it.form.test == ListState.Idle } }
         }
         val saved = store.providers.value.single()
@@ -102,8 +102,8 @@ class ModelSetupNetworkTest {
     }
 
     /**
-     * 已经有主模型时保存服务商只发一次 GET;之后每次换主模型只对那一个模型发一次请求,没通过原来的主模型不变;
-     * 核实过的模型不再发请求。
+     * When there is already a main model, the saving service provider will only send GET once; after that, each time the main model is changed, only one request will be sent to that model, and the original main model will not change if it is not passed;
+     * No more requests will be made for verified models.
      */
     @Test fun savingWithAMainSendsOnlyTheCatalogRequestAndEachMainChoiceProbesOnce() {
         server.enqueue(modelList("gpt-x", "gpt-y", "tts-z"))
@@ -132,7 +132,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests[2].body.readUtf8().contains("\"model\":\"gpt-x\""))
     }
 
-    /** 手填的轻量模型对那一个模型发一次试调用;没通过,原来的轻量不动。 */
+    /** The hand-filled lightweight model sends a test call to that model; if it fails, the original lightweight model does not move. */
     @Test fun typedLightModelIsProbedOnceAndRejectedOnFailure() {
         server.enqueue(modelList("gpt-x"))
         server.enqueue(rejected())
@@ -152,7 +152,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests.last().body.readUtf8().contains("\"model\":\"gpt-typo\""))
     }
 
-    /** 第一家、还没有主模型:推荐的模型没通过时服务商照样存下、不定主模型,只发了一次试调用。 */
+    /** The first company does not have a main model yet: when the recommended model fails, the service provider still saves the main model and only issues a trial call. */
     @Test fun failedFirstProbeKeepsTheProviderWithoutAMain() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(rejected())
@@ -178,7 +178,7 @@ class ModelSetupNetworkTest {
         assertEquals(listOf("/models"), List(server.requestCount) { server.takeRequest().path })
     }
 
-    /** 第一家、还没有主模型:只对推荐的那一个模型发一次试调用(走它自己的接口),通了当主模型;再测试只测确认的那个。 */
+    /** The first company does not have a main model yet: it only sends a test call to the recommended model (using its own interface), and it becomes the main model; then it tests only the confirmed one. */
     @Test fun firstProviderProbesOnlyTheRecommendedResponsesModel() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(toolCall())

@@ -13,29 +13,29 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 前台眼里一件任务所处的阶段。 */
+/** The stage of a task in the eyes of the front desk. */
 enum class DeskTaskPhase { Running, Queued, NeedsYou, Done, Failed, Cancelled }
 
-/** 在做、要你处理的任务最多记这么多条最近进展。 */
+/** The tasks you are working on and required to handle can only record so many recent progresses. */
 const val DESK_RECENT_LINES = 3
 
-/** 一件任务的全程最多记这么多步(进度条展开时看的),更早的丢掉。 */
+/** The entire process of a task can only be recorded so many steps at most (viewed when the progress bar is expanded), so discard it earlier. */
 const val DESK_STEPS_MAX = 60
 
-/** 一件任务走过的一步:[text] 已剥细节、截短,[atMs] 是第一次看到这一步的时刻。 */
+/** A step in a task: [text] The details have been stripped away and truncated. [atMs] is the moment when I see this step for the first time. */
 data class DeskStep(val text: String, val atMs: Long)
 
 /**
- * 一件任务此刻在等用户做的事:[action] 为 null 时是在问一个问题([prompt],[options] 非空时是可选的几项);
- * 否则是要用户动手(确认、接管、让前置条件满足),[prompt] 是任务给的说明(可能没有)。[prompt] 是原文,不剥不截。
+ * A task is waiting for the user to do something at the moment: [action] is asking a question when it is null ([prompt], [options] when it is not empty, it is several optional items);
+ * Otherwise, the user is required to take action (confirm, take over, and satisfy the preconditions). [prompt] is the instructions given by the task (maybe none). [prompt] is the original text, neither stripped nor cut.
  */
 data class DeskNeed(val prompt: String?, val options: List<String>? = null, val action: ActionKind? = null)
 
 /**
- * 前台列出的一件任务:[line] 是当前一句话(已剥细节),[position] 是排队时排第几(从 1 起);
- * [recent] 是在做、要你处理时最近几条不同的进展(已剥细节,最新的在最后,最多 [DESK_RECENT_LINES] 条)。
- * [goal] 是交给后台的原话;[startedAt] 是开始做的时刻(排队时为 null);[steps] 是到此刻走过的每一步
- * (最多 [DESK_STEPS_MAX] 步,最新的在最后);[need] 是要你处理时在等你做的事;[updatedAt] 是最近一次有变化的时刻。
+ * A task listed at the front desk: [line] is the current sentence (details stripped), [position] is the order in the queue (starting from 1);
+ * [recent] are the latest several different progresses that you have made while doing it (the details have been stripped away, the latest is at the end, and the maximum is [DESK_RECENT_LINES].
+ * [goal] is the original words given to the backend; [startedAt] is the moment when we started doing it (null when queuing); [steps] is every step we have taken until now
+ * (At most [DESK_STEPS_MAX] steps, the latest at the end); [need] is what is waiting for you to do when you want to process it; [updatedAt] is the last time there was a change.
  */
 data class DeskTaskView(
     val taskId: String,
@@ -49,17 +49,17 @@ data class DeskTaskView(
     val steps: List<DeskStep> = emptyList(),
     val need: DeskNeed? = null,
     val updatedAt: Long = 0L,
-    /** 在等手机座位时占着手机的那个对话:点这一行跳过去;不在等座位时为 null。 */
+    /** The conversation occupying the mobile phone while waiting for a seat: click this line to skip; when not waiting for a seat, it is null. */
     val jumpTo: String? = null,
 )
 
 /**
- * 一条会话常驻的前台:按任务编号订阅它派出的各件任务,把值得说的变化(见 [DeskEvents]、[ReportPolicy])
- * 按发生先后排成一队,一条一条交给此刻接着的入口 [DeskSurface];没有入口在线时交给 [DeskSink]。
- * 前台自己不说话、不持有模型:怎么说由各入口自己定。
+ * A session's permanent front desk: subscribe to each task it dispatches according to the task number, and make changes worth mentioning (see [DeskEvents], [ReportPolicy])
+ * Arrange them in a queue according to the order of occurrence, and hand them over one by one to the following entrance at the moment [DeskSurface]; when there is no entry online, hand it over to [DeskSink].
+ * The front desk does not speak or hold the model: it is up to each entrance to decide how to say it.
  *
- * 投递规则:同一时刻只送一条,上一条送完(入口说完)才送下一条;入口说到一半被打断时,这条改交给之后换上来的入口,
- * 没有新入口就交给 sink,每条只送达一次。
+ * Delivery rules: Only one message is delivered at the same time, and the next message is delivered only after the previous message has been delivered (the entrance is finished); when the entrance is interrupted in the middle of the speech, this message will be transferred to the next entrance.
+ * If there is no new entry, it will be handed over to sink, and each entry will only be delivered once.
  */
 class FrontDesk(
     private val conversationId: String,
@@ -68,7 +68,7 @@ class FrontDesk(
     private val ledger: DeskLedger,
     private val policy: ReportPolicy,
     private val sink: DeskSink,
-    /** 记每一步时刻用的钟;测试换成假的。 */
+    /** Remember the clock used for each step; replace the test with a fake one. */
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val reports = Channel<DeskReport>(Channel.UNLIMITED)
@@ -78,42 +78,42 @@ class FrontDesk(
     private val current = MutableStateFlow<DeskSurface?>(null)
     private val surface: DeskSurface? get() = current.value
 
-    /** 此刻接着的入口;入口断开后为 null。别的入口可据此在空出来时接上,不去抢正在用的(比如通话)。 */
+    /** The next entry at this moment; after the entry is disconnected, it is null. Other entrances can be connected accordingly when they become available, without having to grab the ones that are in use (such as calls). */
     val attached: StateFlow<DeskSurface?> = current.asStateFlow()
 
-    /** 这次对话前台派过的任务及各自阶段,按派单先后;收尾了的留在列表里,标成对应终态。 */
+    /** The tasks assigned by the front desk of this dialogue and their respective stages are arranged in the order of dispatch; the completed tasks are left in the list and marked as the corresponding final state. */
     val active: StateFlow<List<DeskTaskView>> = views.asStateFlow()
 
     init {
         scope.launch { for (report in reports) deliver(report) }
     }
 
-    /** 接上一个入口(替换之前接着的);关掉返回的句柄即断开,之后的汇报交给 sink。 */
+    /** Connect an entry (replace the one connected before); close the returned handle to disconnect, and subsequent reports will be handed over to sink. */
     fun attach(surface: DeskSurface): AutoCloseable {
         current.value = surface
         return AutoCloseable { current.compareAndSet(surface, null) }
     }
 
-    /** 开始跟一件刚派出的任务(派单时账本已由派单方记好);同一件只跟一次,不认识的编号忽略。 */
+    /** Start following a task that has just been dispatched (the account book has been recorded by the dispatching party when dispatching the order); only follow the same task once, and ignore numbers that you do not recognize. */
     fun track(taskId: String, title: String) {
         follow(taskId, title, report = true)
     }
 
-    /** 这件任务在不在这个前台的跟进里(派出后交给它跟,或重开会话时接回过)。 */
+    /** This task is not in the follow-up of this front desk (it was handed over to it after being sent, or it was picked up when the session was restarted). */
     fun tracks(taskId: String): Boolean = synchronized(tracked) { taskId in tracked }
 
     /**
-     * 用户在界面上直接回答这件任务在问的问题(点了问题卡上的一个选项);不归这个前台跟的任务不认。
-     * 返回任务收下了没有。
+     * The user directly answers the question asked by this task on the interface (clicks an option on the question card); the front desk does not recognize the task.
+     * Have you accepted the return mission?
      */
     fun answer(taskId: String, words: String): Boolean = tracks(taskId) && tasks.answer(taskId, words)
 
-    /** 用户在界面上点了停止这件任务;不归这个前台跟的任务不认。返回停下了没有。 */
+    /** The user clicks on the interface to stop the task; the task does not return to the front desk and is not recognized. Did the return stop? */
     fun cancel(taskId: String): Boolean = tracks(taskId) && tasks.cancel(taskId)
 
     /**
-     * 会话重新打开时接回之前派过的任务:补回账本,还在跑的重新订阅、只汇报之后的变化;
-     * 已经收尾的只标出终态,不再汇报。
+     * When the session is reopened, the previously assigned tasks will be taken back: make up the ledger, resubscribe while it is still running, and only report subsequent changes;
+     * For those that have been completed, only the final state will be marked and will not be reported again.
      */
     fun restore(entries: List<DeskTaskEntry>) {
         for (entry in entries) {
@@ -122,33 +122,33 @@ class FrontDesk(
         }
     }
 
-    /** [report] 为 false 时当前状态只用来标阶段,不当成一次变化汇报(接回时这些早已说过)。 */
+    /** When [report] is false, the current status is only used to mark the stage and does not constitute a change report (this has already been said when receiving it). */
     private fun follow(taskId: String, title: String, report: Boolean) {
         val states = tasks.state(taskId) ?: return
         synchronized(tracked) { if (!tracked.add(taskId)) return }
         val current = states.value
         updateView(taskId, title, current)
-        // 接回时已收尾的只标终态;刚派出就收尾的(很快失败)照常汇报这一条。
+        // Those that have been completed when picked up will only be marked with the final state; those that have been completed just after being sent out (failed soon) will report this as usual.
         if (!report && current is TaskState.Terminal) return
         scope.launch {
             var previous: TaskState? = if (report) null else current
-            // 排过队才说「开始了」:派单当场就开始的,派单结果里已经告诉用户在办了,再说一遍是重复。
+            // Waiting in line before saying "start": the order dispatch starts on the spot. The order dispatch result has already told the user that it is being processed. Saying it again is a repetition.
             var queued = phaseOf(taskId, current) == DeskTaskPhase.Queued
-            // 收到终态那一条就停止订阅,之后状态流再变也不再理会。
+            // Stop subscribing when the final state is received, and ignore any subsequent changes in the state flow.
             states.transformWhile { emit(it); it !is TaskState.Terminal }.collect { next ->
                 val event = DeskEvents.classify(taskId, previous, next)
                 previous = next
                 updateView(taskId, title, next)
                 val wasQueued = queued
                 if (phaseOf(taskId, next) == DeskTaskPhase.Queued) queued = true
-                // 不说的「开始了」也照样过一遍汇报规则,进度的安静期从开始时算起,不会一开始就紧跟着报一句进度。
+                // Even if you don't say "start", you still have to go through the reporting rules. The quiet period of progress is calculated from the beginning, and there will not be a progress report immediately after the beginning.
                 val say = event != null && policy.shouldReport(event) && (event !is DeskEvent.Started || wasQueued)
                 if (say) reports.trySend(DeskReport(event!!, title))
             }
         }
     }
 
-    /** 刚派出、任务服务还没接手的(Idle):不在开始队列里就是正在开始,不当成排队(否则卡片先闪「排队中」,前台也照着说还在排队)。 */
+    /** The task has just been dispatched and the task service has not yet taken over (Idle): If it is not in the starting queue, it is starting, and it is not regarded as queuing (otherwise the card will flash "queuing" first, and the front desk will still be queuing as it says). */
     private fun phaseOf(taskId: String, state: TaskState): DeskTaskPhase =
         if (state == TaskState.Idle && tasks.queuePosition(taskId) == null) DeskTaskPhase.Running else deskPhaseOf(state)
 
@@ -161,12 +161,12 @@ class FrontDesk(
             val before = old?.recent.orEmpty()
             val moving = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.NeedsYou
             val recent = if (line != null && moving) {
-                // 重复出现的一句挪到最后,不重复记。
+                // Move the recurring sentence to the end without repeating it.
                 (before - line + line).takeLast(DESK_RECENT_LINES)
             } else {
                 before
             }
-            // 全程:和上一步说的不一样才算新的一步
+            // The whole process: a new step is different from what was said in the previous step
             val steps = old?.steps.orEmpty().let { s ->
                 if (line != null && moving && s.lastOrNull()?.text != line) (s + DeskStep(line, now)).takeLast(DESK_STEPS_MAX) else s
             }
@@ -180,12 +180,12 @@ class FrontDesk(
                 jumpTo = (state as? TaskState.Held)?.reason?.takeIf { it.waitingSeat }?.ref,
             )
             val replaced = if (old != null) list.map { if (it.taskId == taskId) view else it } else list + view
-            // 一件任务开始会让后面排队的往前挪,排队位置每次都整体重取。
+            // When a task starts, those behind in the queue will move forward, and the queue position will be retaken as a whole every time.
             replaced.map { it.copy(position = if (it.state == DeskTaskPhase.Queued) tasks.queuePosition(it.taskId) else null) }
         }
     }
 
-    /** 要你处理时在等你做的事;不在等你时为 null。说明是原文(问题卡上要看全,引号里的选项、名字都留着)。 */
+    /** It's something that's waiting for you to do when you want it to be handled; it's null when it's not waiting for you. The instructions are from the original text (read the entire question card, and leave all the options and names in quotation marks). */
     private fun needOf(state: TaskState): DeskNeed? = when (state) {
         is TaskState.WaitingInput -> DeskNeed(state.prompt.trim().ifBlank { null }, state.options?.takeIf { it.isNotEmpty() })
         is TaskState.WaitingConfirmation -> DeskNeed(null, action = ActionKind.Confirm)
@@ -206,7 +206,7 @@ class FrontDesk(
                 if (!target.deliver(report)) record(report)
                 return
             } catch (e: CancellationException) {
-                // 前台自己被收掉时照常退出;否则是入口被用户打断,这条换个去处再送。
+                // When the front desk itself is closed, exit as usual; otherwise, the entrance is interrupted by the user, and this message will be sent to another place.
                 currentCoroutineContext().ensureActive()
                 interrupted = target
             } catch (e: Exception) {
@@ -222,13 +222,13 @@ class FrontDesk(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // 兜底写失败只丢这一条,不能让投递协程停下、后面的汇报全丢。
+            // If the bottom line fails, only this one will be lost. Do not stop the delivery coroutine and all subsequent reports will be lost.
         }
     }
 
     private fun lineOf(state: TaskState): String? = when (state) {
         is TaskState.Running -> deskLine(state.narration)
-        // 等座位这句要留着「对话标题」:说的就是去哪个对话处理,剥掉就只剩「等用完手机」
+        // The "waiting for a seat" sentence should be kept as a "conversation title": it refers to which dialogue to handle. If you peel it off, you will only be left with "waiting for the phone."
         is TaskState.Held -> when {
             state.reason.queued -> null
             state.reason.waitingSeat -> state.reason.why.take(DESK_LINE_MAX_CHARS).ifBlank { null }
@@ -242,7 +242,7 @@ class FrontDesk(
     }
 }
 
-/** 任务此刻在前台眼里是哪一种(在做、排队、要你处理、做完、没做成、取消);任务板和电话前台共用这一套。 */
+/** What kind of task does the front desk see at the moment (doing, queued, asking you to handle, completed, not completed, canceled); the task board and the phone front desk share this set. */
 fun deskPhaseOf(state: TaskState): DeskTaskPhase = when (state) {
     TaskState.Idle -> DeskTaskPhase.Queued
     is TaskState.Running -> DeskTaskPhase.Running

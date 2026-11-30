@@ -11,9 +11,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.hmx.assistant.R
 
-/** Mika 的标志:圆角方块里的图标画。圆角默认按边长的 0.28(36dp 约 10,76dp 约 22)。 */
+/** MAX symbol: an icon in a rounded square. By default, the rounded corners are 0.28 of the side length (36dp is about 10, 76dp is about 22). */
 @Composable
-fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f) {
+fun MaxLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f) {
     Image(
         painterResource(R.drawable.mika_launcher_art), contentDescription = null,
         modifier.size(size).clip(RoundedCornerShape(corner)),

@@ -17,15 +17,15 @@ import com.hmx.assistant.task.TaskService.Companion.RELOCK_POLL_TRIES
 import com.hmx.assistant.task.TaskService.Companion.RELOCK_POLL_MS
 import com.hmx.assistant.task.TaskService.Companion.cancel
 
-// 任务服务:任务期间解锁与结束后重新上锁
-/** 一次任务驱动的解锁完成:以此刻的主屏交互计数为基线,并挂上常驻提醒(见 [startUnlockGuard])。 */
+// Mission service: unlocking during the mission and re-locking after the mission ends
+/** A task-driven unlock is completed: take the home screen interaction count at this moment as the baseline, and hang up a permanent reminder (see [startUnlockGuard]). */
 internal fun TaskService.noteTaskUnlock() = taskRelock.unlocked(
     com.hmx.assistant.cap.phone.a11y.ScreenAccessibility.mainInteractionCount())
 
 /**
- * 任务收尾时调用([ignore] 是正在收尾的这个)。还有别的任务占着或等着手机座位就等(只聊天的不用等);都放开了才裁决:
- * 已锁→了结;不能锁(无障碍不在、或还留着一页)→警告;等待期里用户动了主屏→等一段空闲再裁;
- * 否则经全局动作回锁,并轮询等系统确认,两次不确认就换成常驻警告。
+ * Called when the task is finished ([ignore] is the one being finished). There are other tasks occupying or waiting for the mobile phone seat (those who only chat do not need to wait); only after letting them go will the decision be made:
+ * Locked → Closed; Unable to lock (no barrier, or one page left) → Warning; The user moved the home screen during the waiting period → Wait for a period of free time before cutting;
+ * Otherwise, it will be locked back through global actions and polled to wait for system confirmation. If it is not confirmed twice, it will be replaced by a permanent warning.
  */
 internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = relockMutex.withLock {
     val keyguard = getSystemService(android.app.KeyguardManager::class.java)
@@ -50,7 +50,7 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
         TaskRelock.Decision.LOCK -> Unit
     }
     repeat(2) {
-        // 重试间隙里来了新任务、或用户动了手机:这次回锁一律让位,重新裁决
+        // If a new task comes during the retry interval, or the user moves the phone: this time the lock will be given up and the decision will be made again.
         when (decision()) {
             TaskRelock.Decision.NONE -> { clearUnlockGuardIfSafe(); return@withLock }
             TaskRelock.Decision.WAIT -> return@withLock
@@ -70,13 +70,13 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
     notifyRelockFailed()
 }
 
-/** 系统意义上的已锁:锁屏在显示;有安全锁的还要求设备层也锁上。 */
+/** Locked in the system sense: the lock screen is displayed; if there is a security lock, the device layer is also required to be locked. */
 internal fun TaskService.systemLockConfirmed(keyguard: android.app.KeyguardManager): Boolean =
     keyguard.isKeyguardLocked && (!keyguard.isKeyguardSecure || keyguard.isDeviceLocked)
 
 /**
- * 解锁期间挂的常驻提醒:任务被中断、进程没了它也留在通知栏,提醒用户检查锁屏。
- * 通知发不出去(权限、渠道被关)时回锁义务立不住,调用方据此不去解锁。
+ * A permanent reminder that hangs during unlocking: if a task is interrupted or the process is gone, it will remain in the notification bar to remind the user to check the lock screen.
+ * When the notification cannot be sent (permissions and channels are closed), the lockback obligation cannot be established, and the caller will not unlock it accordingly.
  */
 internal fun TaskService.startUnlockGuard(): Boolean {
     ensureChannels(this)
@@ -93,12 +93,12 @@ internal fun TaskService.startUnlockGuard(): Boolean {
     }.getOrDefault(false)
 }
 
-/** 没有挂着的回锁义务时摘掉常驻提醒;义务还挂着(别的任务解的)不能摘。 */
+/** Remove the permanent reminder when there is no pending lockback task; the task cannot be removed if it is still pending (solved by other tasks). */
 internal fun TaskService.clearUnlockGuardIfSafe() {
     if (!taskRelock.hasPending()) runCatching { getSystemService(NotificationManager::class.java).cancel(ID_RELOCK) }
 }
 
-/** 回锁没能确认:同一个编号的常驻警告换上岗,用户看到之前一直在。 */
+/** The lockback failed to be confirmed: the resident warning with the same number has been replaced before the user saw it. */
 internal fun TaskService.notifyRelockFailed() {
     ensureChannels(this)
     runCatching {
@@ -111,7 +111,7 @@ internal fun TaskService.notifyRelockFailed() {
     }
 }
 
-/** 解锁失败后转为等用户手动解锁:发一条可点回对话的提醒([status] 是不含凭据的状态码)。 */
+/** After the unlocking fails, the user will wait for manual unlocking: send a reminder that can be clicked back to the conversation ([status] is a status code without credentials). */
 internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, status: String) {
     ensureChannels(this)
     val safeStatus = status.takeIf { it.matches(Regex("[a-z_]{1,50}")) }.orEmpty()

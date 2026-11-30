@@ -13,12 +13,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 换页时界面状态:返回到还在栈里的页原样恢复,出栈后重新进来是新的一页。 */
+/** Interface status when changing pages: Return to the page that is still on the stack and restore it as it is. After popping out of the stack, it will be a new page when you re-enter. */
 @RunWith(AndroidJUnit4::class)
 class NavSlideStateTest {
     @get:Rule val compose = createComposeRule()
@@ -27,7 +27,7 @@ class NavSlideStateTest {
     fun backRestoresAndReentryStartsFresh() {
         var stack by mutableStateOf(listOf("root", "list"))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 val states = rememberPageStates()
                 NavSlide(stack, depth = { it.size }, states = states, pageKey = { it.last() }) { s ->
                     var taps by rememberSaveable { mutableIntStateOf(0) }
@@ -41,18 +41,18 @@ class NavSlideStateTest {
         repeat(2) { compose.onNodeWithText("tap-list").performClick() }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 进下一层再返回:上一层原样
+        // Go to the next level and return: the previous level is the same
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("tap-detail").performClick()
         compose.onNodeWithText("detail:1").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 出栈的那一层再进来:从头开始
+        // Return to the level where you exited the stack: start from the beginning
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("detail:0").assertIsDisplayed()
 
-        // 返回到根,再从入口进 list:也从头开始
+        // Return to the root, then enter list: from the entrance and start from the beginning
         compose.runOnIdle { stack = listOf("root") }
         compose.onNodeWithText("root:0").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
@@ -61,10 +61,10 @@ class NavSlideStateTest {
 
     @Test
     fun sameTopWithDifferentStackKeepsThePage() {
-        // 下面的页被抽掉、最上面不变:不重演换页、不出现两份同名页
+        // The lower pages are removed, but the top page remains unchanged: no page changes are repeated, and two pages with the same name do not appear.
         var stack by mutableStateOf(listOf("root", "call", "settings"))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 val states = rememberPageStates()
                 NavSlide(stack, depth = { it.size }, states = states, pageKey = { it.last() }) { s ->
                     var taps by rememberSaveable { mutableIntStateOf(0) }

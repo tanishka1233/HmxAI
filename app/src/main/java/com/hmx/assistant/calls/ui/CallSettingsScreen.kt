@@ -36,12 +36,12 @@ import com.hmx.assistant.R
 import com.hmx.assistant.calls.*
 import com.hmx.assistant.ui.components.PlainListTheme
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSpace
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.LocalMikaColors
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSpace
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.LocalMaxColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,21 +71,21 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
             handledFocusRequest = focusRequest
         }
     }
-    // 待命通知「去处理」:先回到工作台,由工作台打开已有的待命检查页
+    // "Process" the standby notification: Return to the workbench first, and open the existing standby check page from the workbench
     LaunchedEffect(openStandbyChecklist) {
         if (openStandbyChecklist) {
             instructionsOpen = false
             voiceProfilesOpen = false
         }
     }
-    // 这里的子页都不是导航路由,系统返回键要先关子页,不能直接退出整个电话页
+    // The subpages here are not navigation routes. The system return key must first close the subpages. You cannot directly exit the entire phone page.
     BackHandler(enabled = voiceProfilesOpen || instructionsOpen) {
         voiceProfilesOpen = false
         instructionsOpen = false
     }
-    // 电话几页用简约列表:浅灰页面、纯白分组、图标不垫底块
+    // Simple list for phone pages: light gray pages, pure white groups, icons without bottom blocks
     PlainListTheme { when {
-        // 迁移后旧的配置页不再用:在这里从语音目录里选通话用的实时模型,新增/编辑去目录
+        // The old configuration page is no longer used after migration: select the real-time model for calls from the voice directory, add/edit and go to the directory
         voiceProfilesOpen && runtime.realtimeMigrated -> CallVoiceScreen(
             runtime, onBack = { voiceProfilesOpen = false }, onOpenServices = onOpenVoiceCatalog,
         )
@@ -150,9 +150,9 @@ private fun CallSettingsWorkspace(
             handledFocusRequest = focusRequest
         }
     }
-    // 待命受阻的通知只展开已有的待命检查页(原因与去设置都在那里);通话或锁屏拨号进行中不打断
-    // 待命受阻的通知只展开已有的待命检查页(原因与去设置都在那里);通话或锁屏拨号进行中不打断。
-    // 一次性请求:处理完就清,之后再进电话页不会重开。
+    // The notification of blocked standby will only expand the existing standby check page (the reason and settings are all there); it will not interrupt the call or lock screen dialing in progress.
+    // The notification of blocked standby will only expand the existing standby check page (the reasons and settings are all there); the call or lock screen dialing will not be interrupted while in progress.
+    // One-time request: it will be cleared after processing, and the phone page will not be reopened later.
     LaunchedEffect(openStandbyChecklist) {
         if (!openStandbyChecklist) return@LaunchedEffect
         if (idle && pendingLockedDial == null) {
@@ -261,12 +261,12 @@ private fun CallSettingsWorkspace(
 
     PageBackground(Modifier.testTag("call-settings")) {
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            if (standalone) TopBar(stringResource(R.string.app_name), MikaIcons.Gear, { settingsOpen = true },
+            if (standalone) TopBar(stringResource(R.string.app_name), MaxIcons.Gear, { settingsOpen = true },
                 stringResource(R.string.calls_settings_title), right = {
-                    BarIconButton(MikaIcons.Info, stringResource(R.string.about_check), onAbout, badge = updateAvailable)
+                    BarIconButton(MaxIcons.Info, stringResource(R.string.about_check), onAbout, badge = updateAvailable)
                 })
-            else TopBar(stringResource(R.string.calls_title), MikaIcons.Back, onBack, stringResource(R.string.back), right = {
-                BarIconButton(MikaIcons.Gear, stringResource(R.string.calls_settings_title), { settingsOpen = true })
+            else TopBar(stringResource(R.string.calls_title), MaxIcons.Back, onBack, stringResource(R.string.back), right = {
+                BarIconButton(MaxIcons.Gear, stringResource(R.string.calls_settings_title), { settingsOpen = true })
             })
             if (!idle) {
                 val callId = state.callId
@@ -274,7 +274,7 @@ private fun CallSettingsWorkspace(
                     state = state, feedback = feedback,
                     canAnswer = ready && !busy && !controlBusy && callId != null && state.canAnswer,
                     canControl = !controlBusy && callId != null,
-                    modifier = Modifier.padding(horizontal = MikaSpace.Page),
+                    modifier = Modifier.padding(horizontal = MaxSpace.Page),
                     onAnswer = { callId?.let { perform { runtime.answer(it) } } },
                     onHangup = { callId?.let { perform(priority = true) { runtime.hangup(it) } } },
                     onTakeover = {
@@ -317,7 +317,7 @@ private fun CallSettingsWorkspace(
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)
-                        .padding(horizontal = MikaSpace.Page).padding(top = 8.dp, bottom = 24.dp)
+                        .padding(horizontal = MaxSpace.Page).padding(top = 8.dp, bottom = 24.dp)
                         .testTag("call-page-" + tab.name.lowercase()),
                 ) {
                     val visibleFeedback = feedback?.takeIf {
@@ -433,26 +433,26 @@ private enum class CallWorkspaceTab(val label: Int) {
 
 @Composable
 private fun CallWorkspaceTabs(selected: CallWorkspaceTab, onSelect: (CallWorkspaceTab) -> Unit) {
-    // 分段控件选中的一段要白色浮起;电话页的分组底是浅灰,这里用回全局配色
-    CompositionLocalProvider(LocalMikaColors provides callTabColors()) {
+    // The selected segment of the segmented control should be raised in white; the bottom of the group on the phone page is light gray, and the global color matching is used here.
+    CompositionLocalProvider(LocalMaxColors provides callTabColors()) {
         SegmentedControl(
             CallWorkspaceTab.entries.map { stringResource(it.label) }, selected.ordinal,
             { onSelect(CallWorkspaceTab.entries[it]) },
-            Modifier.padding(horizontal = MikaSpace.Page).padding(top = 4.dp, bottom = 4.dp),
+            Modifier.padding(horizontal = MaxSpace.Page).padding(top = 4.dp, bottom = 4.dp),
             tags = CallWorkspaceTab.entries.map { "call-tab-" + it.name.lowercase() },
         )
     }
 }
 
-/** 全局配色(未换成电话配色前的那套)。 */
+/** Global color matching (the set before switching to phone color matching). */
 @Composable
-private fun callTabColors() = if (MikaTheme.colors.isDark) com.hmx.assistant.ui.theme.DarkColors
+private fun callTabColors() = if (MaxTheme.colors.isDark) com.hmx.assistant.ui.theme.DarkColors
     else com.hmx.assistant.ui.theme.LightColors
 
 @Composable
 internal fun CallFeedback(result: CallActionResult) {
     FooterNote(result.message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = if (result.ok) MikaTheme.colors.ink3 else MaterialTheme.colorScheme.error)
+        color = if (result.ok) MaxTheme.colors.ink3 else MaterialTheme.colorScheme.error)
 }
 
 @Composable
@@ -510,11 +510,11 @@ internal fun CurrentCallCard(
         CallAutoAnswerStage.ANSWERING -> stringResource(R.string.calls_auto_answering)
         else -> if (state.aiActive) stringResource(R.string.calls_ai_active) else phaseLabel(state.phase)
     }
-    MikaCard(modifier.padding(bottom = 6.dp).testTag("call-current")) {
+    MaxCard(modifier.padding(bottom = 6.dp).testTag("call-current")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconTile(MikaIcons.Phone, if (state.aiActive || cancelAuto) TileTone.Accent else TileTone.Neutral)
+                IconTile(MaxIcons.Phone, if (state.aiActive || cancelAuto) TileTone.Accent else TileTone.Neutral)
                 Column(Modifier.weight(1f)) {
                     Text(phase, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val party = state.number?.let { "\u2066$it\u2069" }
@@ -522,12 +522,12 @@ internal fun CurrentCallCard(
                     val direction = state.direction?.let { directionLabel(it) }
                     val subtitle = listOfNotNull(direction, party).joinToString(" · ")
                     if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                        color = MikaTheme.colors.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = MaxTheme.colors.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (state.aiActive || state.liveTranscript.isNotEmpty()) {
                     IconButton(onClick = onTranscript, modifier = Modifier.testTag("call-current-transcript")) {
-                        Icon(MikaIcons.Message, contentDescription = stringResource(R.string.calls_live_transcript),
-                            tint = MikaTheme.colors.accent)
+                        Icon(MaxIcons.Message, contentDescription = stringResource(R.string.calls_live_transcript),
+                            tint = MaxTheme.colors.accent)
                     }
                 }
             }
@@ -535,17 +535,17 @@ internal fun CurrentCallCard(
             state.liveTranscript.lastOrNull { it.text.isNotBlank() }?.let { latest ->
                 Row(
                     Modifier.fillMaxWidth()
-                        .clip(MikaShapes.Chip)
-                        .background(MikaTheme.colors.fill)
+                        .clip(MaxShapes.Chip)
+                        .background(MaxTheme.colors.fill)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                         .testTag("call-current-latest"),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(callTranscriptSpeakerLabel(latest.role)),
-                        style = MaterialTheme.typography.labelMedium, color = MikaTheme.colors.ink3,
+                        style = MaterialTheme.typography.labelMedium, color = MaxTheme.colors.ink3,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 80.dp))
-                    Text(latest.text, style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink,
+                    Text(latest.text, style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
             }
@@ -560,8 +560,8 @@ internal fun CurrentCallCard(
                         }
                         Button(onClick = action.second, enabled = if (cancelManual || showTakeover) canControl else canAnswer,
                             modifier = Modifier.weight(1.25f).heightIn(min = 48.dp).testTag(action.third),
-                            shape = MikaShapes.Button, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MikaTheme.colors.accent, contentColor = MikaTheme.colors.onAccent),
+                            shape = MaxShapes.Button, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaxTheme.colors.accent, contentColor = MaxTheme.colors.onAccent),
                         ) { Text(stringResource(action.first), textAlign = TextAlign.Center) }
                     }
                     if (cancelAuto) OutlinedButton(onClick = onCancelAuto, enabled = canControl,
@@ -572,7 +572,7 @@ internal fun CurrentCallCard(
                         modifier = Modifier.weight(.85f).heightIn(min = 48.dp).testTag("call-hangup"),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                     ) { Text(stringResource(R.string.calls_hangup), textAlign = TextAlign.Center,
-                        color = if (canControl) MaterialTheme.colorScheme.error else MikaTheme.colors.ink3) }
+                        color = if (canControl) MaterialTheme.colorScheme.error else MaxTheme.colors.ink3) }
                 }
             }
             if (canUseKeypad) TextButton(
@@ -587,7 +587,7 @@ internal fun CurrentCallCard(
             feedback?.let {
                 Text(it.message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    color = if (it.ok) MikaTheme.colors.ink3 else MaterialTheme.colorScheme.error)
+                    color = if (it.ok) MaxTheme.colors.ink3 else MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -603,7 +603,7 @@ internal fun LiveCallTranscript(callId: String?, lines: List<CallTranscriptLine>
         }
     }
     if (lines.isEmpty()) {
-        Text(stringResource(R.string.calls_live_waiting), style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink3)
+        Text(stringResource(R.string.calls_live_waiting), style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink3)
     } else Column(Modifier.testTag("call-live-transcript"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         (if (expanded) lines else lines.takeLast(3)).forEach { line ->
             CallTranscriptText(line)
@@ -619,7 +619,7 @@ internal fun CallReceivePage(
     onProfile: (() -> Unit)?,
     onResume: () -> Unit, onInstructions: () -> Unit, onStartStandby: () -> Unit,
 ) {
-    // 都准备好了就不再占一张卡;缺什么才在顶上提示
+    // Once everything is ready, it won’t occupy a single card; if anything is missing, you’ll be prompted at the top.
     if (missing.isNotEmpty()) CallReadyCard(missing, config, standby = false, onOpen = onSetup)
     if (state.aiActive || state.liveTranscript.isNotEmpty()) {
         GroupCard {
@@ -634,22 +634,22 @@ internal fun CallReceivePage(
     val paused = state.autoAnswerStage == CallAutoAnswerStage.PAUSED
     GroupCard {
         ListRow(
-            MikaIcons.Bell, autoLabel, autoAnswerSummary(config, state), first = true,
+            MaxIcons.Bell, autoLabel, autoAnswerSummary(config, state), first = true,
             tone = when (state.autoAnswerStage) {
                 CallAutoAnswerStage.STANDBY -> TileTone.Ok
                 CallAutoAnswerStage.PAUSED, CallAutoAnswerStage.BLOCKED -> TileTone.Warn
                 else -> TileTone.Neutral
             },
         ) {
-            MikaSwitch(
+            MaxSwitch(
                 config.autoAnswer, onToggle,
                 modifier = Modifier.testTag("call-auto-answer").semantics { contentDescription = autoLabel },
                 enabled = controlsEnabled && (config.autoAnswer || canTurnOn),
             )
         }
-        if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = MikaTheme.colors.accent,
+        if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = MaxTheme.colors.accent,
             onClick = onResume.takeIf { controlsEnabled }, modifier = Modifier.testTag("call-resume-auto"))
-        // 后台待命正常时不用看;停了、需要处理时才出来
+        // There is no need to look at it when the background is on standby; it will come out only when it is stopped and needs to be processed.
         val standbyStopped = !state.backgroundStandbyRunning && !state.backgroundStandbyStarting
         if (config.autoAnswer && standbyStopped && (canStartStandby || standbyNeedsSetup)) {
             CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby, onSetup.takeIf { standbyNeedsSetup })
@@ -658,13 +658,13 @@ internal fun CallReceivePage(
 
     GroupLabel(stringResource(R.string.calls_rules))
     GroupCard(Modifier.testTag("call-incoming-rules")) {
-        ListRow(MikaIcons.Person, stringResource(R.string.calls_rule_scope), first = true, onClick = onRules,
+        ListRow(MaxIcons.Person, stringResource(R.string.calls_rule_scope), first = true, onClick = onRules,
             modifier = Modifier.testTag("call-rules-scope")) { RowValue(rulesSummary(config)); RowChevron() }
-        ListRow(MikaIcons.Clock, stringResource(R.string.calls_rule_delay), onClick = onRules,
+        ListRow(MaxIcons.Clock, stringResource(R.string.calls_rule_delay), onClick = onRules,
             modifier = Modifier.testTag("call-rules-delay")) {
             RowValue(stringResource(R.string.calls_seconds_value, config.autoAnswerDelaySeconds)); RowChevron()
         }
-        ListRow(MikaIcons.Heart, stringResource(R.string.calls_bypass_title), onClick = onBypass,
+        ListRow(MaxIcons.Heart, stringResource(R.string.calls_bypass_title), onClick = onBypass,
             modifier = Modifier.testTag("call-rules-important")) {
             RowValue(if (config.bypassIncomingNumbers.isEmpty()) stringResource(R.string.calls_none_added)
                 else stringResource(R.string.calls_numbers_count, config.bypassIncomingNumbers.size))
@@ -674,11 +674,11 @@ internal fun CallReceivePage(
 
     GroupLabel(stringResource(R.string.calls_how_to_talk))
     GroupCard {
-        ListRow(MikaIcons.Message, stringResource(R.string.calls_greeting), first = true,
+        ListRow(MaxIcons.Message, stringResource(R.string.calls_greeting), first = true,
             onClick = onProfile, modifier = Modifier.testTag("call-settings-profile")) {
             RowValue(stringResource(if (config.greeting.isBlank()) R.string.calls_not_set else R.string.calls_is_set)); RowChevron()
         }
-        ListRow(MikaIcons.Doc, stringResource(R.string.calls_instructions_entry), onClick = onInstructions,
+        ListRow(MaxIcons.Doc, stringResource(R.string.calls_instructions_entry), onClick = onInstructions,
             modifier = Modifier.testTag("call-instructions")) { RowChevron() }
     }
     FooterNote(stringResource(R.string.calls_privacy_note))
@@ -696,7 +696,7 @@ private fun CallPreferencesPage(
     var simOpen by rememberSaveable { mutableStateOf(false) }
     GroupLabel(stringResource(R.string.calls_settings_sound))
     GroupCard {
-        ListRow(MikaIcons.Mic, stringResource(R.string.calls_voice_title), first = true,
+        ListRow(MaxIcons.Mic, stringResource(R.string.calls_voice_title), first = true,
             onClick = onVoiceProfiles.takeIf { canConfigure }, modifier = Modifier.testTag("call-settings-voice")) {
             if (voiceNeedsChange) StatusPill(stringResource(R.string.calls_voice_needs_change), PillTone.Warn)
             else RowValue(callVoiceShort(voiceSummary))
@@ -706,14 +706,14 @@ private fun CallPreferencesPage(
 
     GroupLabel(stringResource(R.string.calls_settings_this_phone))
     GroupCard {
-        ListRow(MikaIcons.Check, stringResource(R.string.calls_checklist_title),
+        ListRow(MaxIcons.Check, stringResource(R.string.calls_checklist_title),
             first = true, tone = if (missing.isEmpty()) TileTone.Ok else TileTone.Warn,
             onClick = onChecklist, modifier = Modifier.testTag("call-settings-checklist")) {
             if (missing.isEmpty()) RowValue(stringResource(R.string.calls_checklist_done))
             else RowValue(stringResource(R.string.calls_checklist_left, missing.size), ValueTone.Warn)
             RowChevron()
         }
-        ListRow(MikaIcons.Sound, stringResource(R.string.calls_audio_title),
+        ListRow(MaxIcons.Sound, stringResource(R.string.calls_audio_title),
             onClick = onAudio, modifier = Modifier.testTag("call-settings-audio")) {
             if (config.audioVerified) RowValue(callAudioSummary(config).substringBefore(" · "))
             else RowValue(stringResource(R.string.calls_not_confirmed), ValueTone.Warn)
@@ -726,7 +726,7 @@ private fun CallPreferencesPage(
             preferred != null -> stringResource(R.string.calls_sim_unavailable)
             else -> stringResource(R.string.calls_sim_ask_each_time)
         }
-        CallFoldRow(MikaIcons.Phone, stringResource(R.string.calls_default_sim_settings), simOpen, "call-settings-sim",
+        CallFoldRow(MaxIcons.Phone, stringResource(R.string.calls_default_sim_settings), simOpen, "call-settings-sim",
             value = summary) { simOpen = !simOpen }
         if (simOpen) {
             HorizontalDivider()
@@ -741,15 +741,15 @@ private fun CallPreferencesPage(
 
     GroupLabel(stringResource(R.string.calls_settings_records))
     GroupCard {
-        ListRow(MikaIcons.Spark, stringResource(R.string.calls_summary_enable), first = true,
+        ListRow(MaxIcons.Spark, stringResource(R.string.calls_summary_enable), first = true,
             modifier = Modifier.toggleable(config.summaryEnabled, enabled = canConfigure, role = Role.Switch,
                 onValueChange = onSummaryEnabled)) {
-            MikaSwitch(config.summaryEnabled, null, modifier = Modifier.testTag("call-summary-enabled"), enabled = canConfigure)
+            MaxSwitch(config.summaryEnabled, null, modifier = Modifier.testTag("call-summary-enabled"), enabled = canConfigure)
         }
     }
     FooterNote(stringResource(R.string.calls_summary_cloud_consent))
 
-    // 不再有「启用」大开关:做完准备清单就是启用,不想用了在这里停用
+    // There is no longer a big "enable" switch: enable it after completing the preparation list, and disable it here if you don't want to use it.
     if (config.enabled) {
         Spacer(Modifier.height(16.dp))
         GroupCard {
@@ -757,13 +757,13 @@ private fun CallPreferencesPage(
                 Modifier.fillMaxWidth().clickable(enabled = !stopBusy, role = Role.Button, onClick = onStop)
                     .heightIn(min = 52.dp).testTag("call-disable"),
                 contentAlignment = Alignment.Center,
-            ) { Text(stringResource(R.string.calls_disable_short), style = MaterialTheme.typography.bodyLarge, color = MikaTheme.colors.bad) }
+            ) { Text(stringResource(R.string.calls_disable_short), style = MaterialTheme.typography.bodyLarge, color = MaxTheme.colors.bad) }
         }
         FooterNote(stringResource(R.string.calls_disable_sub))
     }
 }
 
-/** 通话语音在行尾只写「跟随语音设置 / 电话单独设置」,具体模型进去再看。 */
+/** For the call voice, only "Follow voice settings/Phone independent settings" is written at the end of the line. Please go in and see the specific model. */
 internal fun callVoiceShort(summary: String): String = summary.substringBefore(" · ")
 
 @Composable
@@ -817,14 +817,14 @@ internal fun CallFoldRow(
         IconTile(icon)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink3) }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink3) }
         }
         value?.let {
             Text(
                 it,
                 Modifier.widthIn(max = 160.dp),
-                style = MikaType.Value,
-                color = MikaTheme.colors.ink3,
+                style = MaxType.Value,
+                color = MaxTheme.colors.ink3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -836,7 +836,7 @@ internal fun CallFoldRow(
 @Composable
 internal fun CallExpandIcon(expanded: Boolean) {
     Icon(
-        MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) -90f else 90f), tint = MikaTheme.colors.ink3,
+        MaxIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) -90f else 90f), tint = MaxTheme.colors.ink3,
     )
 }
 
@@ -844,8 +844,8 @@ internal fun CallExpandIcon(expanded: Boolean) {
 internal fun CallPrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = MikaShapes.Button,
-        colors = ButtonDefaults.buttonColors(containerColor = MikaTheme.colors.accent, contentColor = MikaTheme.colors.onAccent),
+        shape = MaxShapes.Button,
+        colors = ButtonDefaults.buttonColors(containerColor = MaxTheme.colors.accent, contentColor = MaxTheme.colors.onAccent),
     ) { Text(text) }
 }
 
@@ -887,12 +887,12 @@ private fun CallProfileDialog(config: CallConfig, onDismiss: () -> Unit, onSave:
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaTextField(greeting, { greeting = it }, modifier = Modifier.fillMaxWidth(),
+                MaxTextField(greeting, { greeting = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.calls_greeting)) }, maxLines = 3, enabled = !busy,
                     supportingText = { Text(stringResource(R.string.calls_greeting_hint)) })
-                MikaTextField(prompt, { prompt = it }, modifier = Modifier.fillMaxWidth(),
+                MaxTextField(prompt, { prompt = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.calls_instructions)) }, maxLines = 5, enabled = !busy)
-                MikaTextField(seconds, { seconds = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(),
+                MaxTextField(seconds, { seconds = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.calls_duration)) }, singleLine = true, enabled = !busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 if (error) Text(stringResource(R.string.calls_action_failed), color = MaterialTheme.colorScheme.error)

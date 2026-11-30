@@ -27,12 +27,12 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** 手动检查更新这一次的结果;自动检查不改它(失败时不打扰)。 */
+/** The manual check updates the result this time; the automatic check doesn't change it (and doesn't bother if it fails). */
 enum class CheckStatus { Idle, Checking, Done, Failed }
 
 /**
- * 检查更新的状态。[latest] 是最近一次查到的版本(更新记录用),[update] 是比当前新的那个(有它才有红点)。
- * [manualRounds] 每完成一次手动检查加一,页面据此给出「已是最新」「连不上」之类的提示。
+ * Check the status of updates. [latest] is the latest version found (used for updating records), and [update] is the one that is newer than the current version (it is the only one with the red dot).
+ * [manualRounds] Each time a manual check is completed, one is added, and the page accordingly gives prompts such as "already up to date" and "cannot connect".
  */
 data class UpdateState(
     val latest: ReleaseInfo? = null,
@@ -44,8 +44,8 @@ data class UpdateState(
 }
 
 /**
- * 每次打开 App 都自动查一次,只挡住连着来的:离上次自动检查不到 [MIN_GAP_MS](来回切几下、旋转屏幕)不再查。
- * 上次时间比现在还晚(改过系统时间)也算到期。
+ * Every time App is opened, it will be automatically checked once, and only consecutive ones will be blocked: [MIN_GAP_MS](来回切几下、旋转屏幕) will not be checked again until it is less than [MIN_GAP_MS](来回切几下、旋转屏幕) from the last automatic check.
+ * If the last time is later than now (the system time has been changed), it is also considered expired.
  */
 object UpdateSchedule {
     const val MIN_GAP_MS = 2 * 60 * 1000L
@@ -54,22 +54,22 @@ object UpdateSchedule {
 }
 
 /**
- * 检查更新,没有自己的服务器:直连 GitHub 发布页接口,开了镜像时也按用户的顺序问镜像;
- * 连不上、限流、读不懂都算这次没查到。镜像不支持 API 时退到发布页取 tag 和附件信息。
- * 查到的版本和上次自动检查的时间存在 [file],App 重开后红点还在;装了新版后当前版本不再落后,红点自然消失。
- * 这里只检查版本；用户主动下载、安装由 [ApkUpdater] 处理。
+ * Check for updates. There is no own server: Directly connect to GitHub publishing page interface. When mirroring is turned on, it also asks for mirroring in the order of the user;
+ * If you can't connect, the current is limited, or you can't read, it will be considered as not being found this time. If the image does not support API, return to the release page to obtain tag and attachment information.
+ * The version found and the time of the last automatic check exist [file],App. After restarting, the red dot is still there; after installing the new version, the current version is no longer lagging behind, and the red dot disappears naturally.
+ * Only the version is checked here; user-initiated downloading and installation are handled by [ApkUpdater].
  */
 class UpdateChecker(
     private val file: File,
     private val currentVersion: String,
     private val client: OkHttpClient = defaultClient(),
-    private val releaseApi: String = MikaLinks.LATEST_RELEASE_API,
-    private val releasesUrl: String = MikaLinks.RELEASES,
-    /** 当前的镜像设置;每次检查取一次,用户在检查途中改了顺序也不影响这一次。 */
+    private val releaseApi: String = MaxLinks.LATEST_RELEASE_API,
+    private val releasesUrl: String = MaxLinks.RELEASES,
+    /** The current mirroring settings are taken once for each check. If the user changes the order during the check, it will not affect this time. */
     private val mirrorSettings: () -> MirrorSettings = { MirrorSettings.OFF },
     private val now: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    /** 本机支持的 ABI(Build.SUPPORTED_ABIS),用来挑发布里合适的 APK;为空时取全架构包。 */
+    /** The ABI(Build.SUPPORTED_ABIS) supported by this machine is used to select the appropriate APK in the release; when it is empty, the full architecture package is obtained. */
     private val deviceAbis: List<String> = emptyList(),
 ) {
     private val _state = MutableStateFlow(UpdateState())
@@ -78,23 +78,23 @@ class UpdateChecker(
     private val mutex = Mutex()
     private var lastAttempt: Long? = null
     private var loaded = false
-    // 记录当前结果的来源，跨重启也不能把镜像摘要当作官方摘要。
+    // Record the source of the current result, and the image summary cannot be regarded as the official summary across restarts.
     private var latestOfficial = false
 
-    /** 每次打开 App 时调:到期就在后台查一次,失败不吭声。 */
+    /** Every time App is opened, it will be checked once in the background when it expires, and no sound will be made if it fails. */
     fun autoCheckInBackground() = scope.launch { autoCheck() }
 
-    /** 用户点了「检查更新」。 */
+    /** The user clicked "Check for Updates". */
     fun checkInBackground() {
         scope.launch { check(manual = true) }
     }
 
-    /** 读出存着的结果(只读一次),红点不用等联网。 */
+    /** Read out the saved results (only read once), the red dots do not need to wait for the Internet connection. */
     suspend fun load() = mutex.withLock { loadLocked() }
 
     /**
-     * 到期就查一次,返回这次有没有真的去查。开查前先记下这次的时间:同时进来的第二次(查还没完)看到的是刚记的时间,
-     * 不会再查一遍。
+     * Check it once when it is due, and return whether you really checked it this time. Before starting the investigation, write down the time: when you come in for the second time at the same time (the investigation is not over yet), you will see the time you just recorded.
+     * Won't check again.
      */
     suspend fun autoCheck(): Boolean {
         val due = mutex.withLock {
@@ -145,14 +145,14 @@ class UpdateChecker(
                 }
                 completeManual(if (foundAny) CheckStatus.Done else CheckStatus.Failed)
             } finally {
-                // 取消检查也要清除手动等待状态，避免界面一直转圈。
+                // To cancel the check, you must also clear the manual waiting state to prevent the interface from spinning in circles.
                 completeManual(if (foundAny) CheckStatus.Done else CheckStatus.Failed)
                 save()
             }
         }
     }
 
-    /** 各来源并行查询，结果按到达顺序交给同一个协程处理。 */
+    /** Each source is queried in parallel, and the results are handed over to the same coroutine for processing in the order of arrival. */
     private suspend fun fetchLatest(settings: MirrorSettings, onResult: (ReleaseInfo, Boolean) -> Unit) = coroutineScope {
         val sources = buildList {
             add("")
@@ -163,7 +163,7 @@ class UpdateChecker(
             launch(Dispatchers.IO) {
                 val found = withTimeoutOrNull(PROBE_TIMEOUT_MS) {
                     try {
-                        UpdateProbe.fetch(client, source, releaseApi, releasesUrl, deviceAbis, "Mika/$currentVersion")
+                        UpdateProbe.fetch(client, source, releaseApi, releasesUrl, deviceAbis, "MAX/$currentVersion")
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -179,7 +179,7 @@ class UpdateChecker(
         }
     }
 
-    /** 同版本补全缺失信息；校验数据只属于其对应的 APK 地址。 */
+    /** The same version completes missing information; the verification data only belongs to its corresponding APK address. */
     private fun mergeRelease(previous: ReleaseInfo, candidate: ReleaseInfo, previousOfficial: Boolean, candidateOfficial: Boolean): ReleaseInfo {
         val clearsGuess = candidate.apkListKnown && candidate.apkUrl == null &&
             !previous.apkListKnown && previous.apkSize == null && previous.apkDigest == null
@@ -207,7 +207,7 @@ class UpdateChecker(
         val trustedOther = !candidateOfficial || previousOfficial || other === candidate
         return candidate.copy(
             name = candidate.name.takeUnless { it.isBlank() || it == candidate.version } ?: previous.name,
-            // 官方结果优先:镜像代理 API 时可能给出缓存或错误的说明,由官方覆盖。
+            // Official results take precedence: The mirror proxy API may give cached or wrong instructions, which will be covered by the official.
             notes = if (candidateOfficial && !previousOfficial) {
                 candidate.notes.ifBlank { previous.notes }
             } else {
@@ -231,7 +231,7 @@ class UpdateChecker(
         lastAttempt = (o["lastAttempt"] as? JsonPrimitive)?.longOrNull
         latestOfficial = (o["latestOfficial"] as? JsonPrimitive)?.content == "true"
         val latest = (o["latest"] as? JsonObject)?.let(Releases::fromJson)?.let {
-            // 旧记录没有来源，不能将其校验数据视作可信的官方数据。
+            // Old records have no provenance and their verification data cannot be considered trustworthy official data.
             if (o["latestOfficial"] == null) it.copy(apkSize = null, apkDigest = null) else it
         }
         _state.update { it.withLatest(latest) }
@@ -252,10 +252,10 @@ class UpdateChecker(
     }
 
     companion object {
-        /** 一个来源最多花这么久(镜像可能要走「API → 发布页 → 附件页」三次请求);各路并行,不会叠加。 */
+        /** A source can take up to this long (the mirror may have to go through "API → Release page → Attachment page" three requests); all paths are parallel and will not overlap. */
         private const val PROBE_TIMEOUT_MS = 12_000L
 
-        /** 有的网络连 GitHub 时快时慢:超时放短,失败就换备用来源。走设置 › 网络代理和更新镜像。 */
+        /** Some network connections GitHub are sometimes fast and sometimes slow: shorten the timeout and switch to a backup source if it fails. Go to Settings › Network Proxy and Update Images. */
         fun defaultClient(): OkHttpClient = NetProxy.shared.client(OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)

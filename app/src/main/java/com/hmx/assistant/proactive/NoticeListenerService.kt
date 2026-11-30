@@ -2,21 +2,21 @@ package com.hmx.assistant.proactive
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 
 /**
- * 主动能力的通知监听。组件默认是停用的,功能打开时才由 [ProactiveRuntime] 启用(系统「通知使用权」列表里才有 Mika)。
- * 这里只把系统回调转给 [ProactiveRuntime],连上之前什么都不做。
+ * Notification listening for active capabilities. The component is disabled by default and is enabled by [ProactiveRuntime] when the function is turned on (MAX is only available in the system "Notification Rights" list).
+ * Here we only transfer the system callback to [ProactiveRuntime], and do nothing before connecting.
  */
 class NoticeListenerService : NotificationListenerService() {
-    private val runtime get() = (application as MikaApp).proactive
+    private val runtime get() = (application as MaxApp).proactive
 
     override fun onListenerConnected() {
         runtime.onConnected(this)
     }
 
     override fun onListenerDisconnected() {
-        // 断开之后不能再调这个监听的任何方法;之后只能由 [ProactiveRuntime] 经静态的 requestRebind 请系统重绑
+        // After disconnection, you cannot adjust any method of this monitoring; after that, it can only be done by [ProactiveRuntime] via static requestRebind. Please ask the system to rebind it.
         runtime.onDisconnected(this)
     }
 
@@ -25,20 +25,20 @@ class NoticeListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
-        // 用户点开、划掉、清空:已经看过了,从收件箱里去掉;App 自己撤回、超时等不算
+        // The user clicks on, crosses out, and clears: it has been viewed and removed from the inbox; App Self-retraction, timeout, etc. do not count
         if (sbn != null && reason in SEEN_REASONS) runtime.onSeen(sbn.key, reason)
     }
 
-    /** 请系统解绑;只在连着时有效,不在连着时调用会抛异常,这里吞掉。返回请求有没有发出去。 */
+    /** Please unbind the system; it is only valid when connected. If called when not connected, an exception will be thrown. Swallow it here. Returns whether the request has been sent. */
     fun unbindQuietly(): Boolean = runCatching { requestUnbind() }.isSuccess
 
     /**
-     * 通知栏里现有的通知;读不出来为 null——系统可能给 null,也可能抛异常(还没连上、刚断开)。
-     * 读不出来和「通知栏是空的」要分开:前者这次补收等于没做,还得再试。
+     * The existing notification in the notification bar cannot be read as null - the system may give null, or it may throw an exception (not connected yet, just disconnected).
+     * Unable to read and "the notification bar is empty" should be separated: the former means that the supplementary payment has not been done this time, and you have to try again.
      */
     fun activeOrNull(): Array<StatusBarNotification>? = runCatching { activeNotifications }.getOrNull()
 
-    /** 系统给这条通知排的重要程度(NotificationManager.IMPORTANCE_*);读不出来(还没连上、系统没给)为 null。 */
+    /** The system ranks the importance of this notification (NotificationManager.IMPORTANCE_*); the importance that cannot be read (not connected yet, the system does not give it) is null. */
     fun importanceOf(key: String): Int? = runCatching {
         val ranking = Ranking()
         if (currentRanking.getRanking(key, ranking)) ranking.importance else null

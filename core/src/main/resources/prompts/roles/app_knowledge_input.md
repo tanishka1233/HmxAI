@@ -1,13 +1,13 @@
 App:{{app}}
-结局:{{outcome}}
-目标:{{goal}}
-回答或没办成的原因:{{said}}
+Ending:{{outcome}}
+Target:{{goal}}
+Reason for answer or failure:{{said}}
 
-这个 App 现有的说明(空着就是没有):
+The existing description of this App (empty means no):
 {{built_in}}
 
-已有的补充(空着就是没有):
+Existing additions (empty means none):
 {{current}}
 
-这次在这个 App 里的动作:
+This time the action in this App:
 {{actions}}

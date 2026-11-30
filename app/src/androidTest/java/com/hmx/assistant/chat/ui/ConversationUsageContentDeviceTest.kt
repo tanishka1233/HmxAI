@@ -18,7 +18,7 @@ import com.hmx.assistant.settings.ProviderConfig
 import com.hmx.assistant.settings.ProviderStore
 import com.hmx.assistant.settings.connect
 import com.hmx.assistant.settings.ensureConfig
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.KeyGenerator
 import org.junit.Assert.assertTrue
@@ -28,8 +28,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /**
- * 用量面板正文:选了主模型时显示当前模型和它服务商的余额,「查看 Token 用量」点掉既关面板又发跳转;
- * 本对话单独指定了主模型时显示的是这个对话自己的模型。
+ * Usage panel text: When the main model is selected, the balance of the current model and its service provider is displayed. Click "View Token Usage" to close the panel and jump;
+ * When this dialog specifies the main model separately, the dialog's own model is displayed.
  */
 @RunWith(AndroidJUnit4::class)
 class ConversationUsageContentDeviceTest {
@@ -46,7 +46,7 @@ class ConversationUsageContentDeviceTest {
         return ProviderStore(tmp.root, AesGcmKeyCipher { key })
     }
 
-    /** 连上一家只挂一个模型的服务商;返回 (服务商, 模型配置 id)。 */
+    /** Connect to a service provider that only hangs one model; return (service provider, model configuration id). */
     private fun ProviderStore.oneModel(name: String, host: String, model: String): Pair<Provider, String> {
         val p = connect(name, ProviderConfig.Kind.OpenAiCompat, "https://$host.test/v1", "key", listOf(ListedModel(model)))
         return p to ensureConfig(p.id, model, caps)!!
@@ -54,7 +54,7 @@ class ConversationUsageContentDeviceTest {
 
     private fun show(store: ProviderStore?) {
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 ConversationUsageContent(null, onDismiss = { dismissed.set(true) }, onOpenUsage = { opened.set(true) }, store = store)
             }
         }
@@ -69,7 +69,7 @@ class ConversationUsageContentDeviceTest {
         show(s)
         compose.onNodeWithText("当前模型").assertIsDisplayed()
         compose.onNodeWithText("测试服务商").assertIsDisplayed()
-        // 临时目录里的服务商地址接不上余额查询:如实标「未接入额度查询」,不猜一个数
+        // The service provider address in the temporary directory cannot be connected to the balance query: mark "Not connected to the balance query" as it is, and do not guess a number.
         compose.onNodeWithText("未接入额度查询").assertIsDisplayed()
         compose.onNodeWithTag("conversation-usage-open-detail").assertIsDisplayed().performClick()
         assertTrue(dismissed.get())
@@ -84,15 +84,15 @@ class ConversationUsageContentDeviceTest {
         val ownConfig = s.oneModel("本对话服务商", "own", "m-y").second
         val override = mutableStateOf<ModelChoice?>(null)
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 ConversationUsageContent(null, onDismiss = {}, onOpenUsage = {}, store = s, mainOverride = override.value)
             }
         }
 
-        // 跟随全局:显示全局主模型和它的服务商
+        // Follow the global: Display the global main model and its service providers
         compose.onNodeWithText("m-x").assertIsDisplayed()
         compose.onNodeWithText("全局服务商").assertIsDisplayed()
-        // 本对话在主模型入口里单独指定了 m-y:面板跟着换成它和它的服务商,全局那家不再出现
+        // This dialogue is separately specified in the main model entrance. The m-y: panel is then replaced with it and its service provider, and the global one no longer appears.
         compose.runOnIdle { override.value = ModelChoice.Model(ownConfig) }
         compose.onNodeWithText("m-y").assertIsDisplayed()
         compose.onNodeWithText("本对话服务商").assertIsDisplayed()

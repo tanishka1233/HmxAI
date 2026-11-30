@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 长驻进程的租约:平时和 shared 一样挡住独占的,独占的一来就收回,不会被挡住。 */
+/** The lease of a permanent process: usually blocks the exclusive one like shared. The exclusive one will be taken back as soon as it comes and will not be blocked. */
 class SandboxTreeLeaseTest {
     @Test fun exclusiveRevokesLeaseInsteadOfWaiting() = runBlocking {
         val tree = SandboxTree()
@@ -35,7 +35,7 @@ class SandboxTreeLeaseTest {
         assertFalse(lease.revoked)
     }
 
-    /** 独占期间要的租约排在它后面,拿到时没被收回过。 */
+    /** The lease requested during the exclusivity period was ranked behind it and had not been taken back when it was obtained. */
     @Test fun leaseRequestedDuringExclusiveWaitsAndIsFresh() = runBlocking {
         val tree = SandboxTree()
         val stopped = AtomicInteger()
@@ -54,7 +54,7 @@ class SandboxTreeLeaseTest {
         lease.close()
     }
 
-    /** 普通的 shared 仍然挡住独占的;租约不改它。 */
+    /** Ordinary shared still blocks the exclusive; the lease does not change it. */
     @Test fun plainSharedStillBlocksExclusive() = runBlocking {
         val tree = SandboxTree()
         val inside = kotlinx.coroutines.CompletableDeferred<Unit>()

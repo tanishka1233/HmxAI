@@ -3,31 +3,31 @@ package com.hmx.assistant.core.model
 import okhttp3.Request
 
 /**
- * 粘贴进来的 API Key 怎么收。
+ * How to collect the API Key pasted in?
  *
- * OkHttp 4.12 的 `Headers.checkValue` 只接受制表符和 U+0020..U+007E。`\n`、`\r`、其它小于 0x20 的控制字符,
- * 以及任何大于 0x7E 的字符(中文、emoji、全角符号)都会在构造 Request 时抛 [IllegalArgumentException],
- * 而且发生在发出请求之前,调用方的网络 try/catch 罩不住。
+ * OkHttp 4.12's `Headers.checkValue` only accepts tab characters and U+0020..U+007E. `\n`, `\r`, other control characters less than 0x20,
+ * and any characters greater than 0x7E (Chinese, emoji, full-width symbols) will throw [IllegalArgumentException] when constructing Request,
+ * And it happens before the request is issued, and the caller's network try/catch cannot cover it.
  *
- * 零宽 / BOM 这类看不见的字符直接去掉,剩下的还能当普通 Key 用。换行(`\n`、`\r`)和其它放不进请求头的字符
- * 原样留下,由 [Accepted.notice] 标成 [Notice.IllegalCharacters],调用方不要拿去发请求或保存。
+ * Invisible characters such as zero-width / BOM are removed directly, and the remaining characters can be used as ordinary Key. Newlines (`\n`, `\r`) and other characters that cannot be placed in the request header
+ * Leave it as it is, marked from [Accepted.notice] to [Notice.IllegalCharacters], and the caller should not use it to send requests or save it.
  */
 object ApiKeyText {
     enum class Notice {
-        /** 没有去掉什么,字符也都放得进请求头。 */
+        /** Nothing is removed, and all characters can be put into the request header. */
         None,
-        /** 只去掉了零宽、BOM 这类看不见的字符;剩下的是可用的 Key。 */
+        /** Only invisible characters such as zero-width and BOM are removed; the rest are usable Key. */
         InvisibleRemoved,
-        /** 还含有放不进请求头的字符(含换行)。这些字符没有被改掉。 */
+        /** It also contains characters that cannot be placed in the request header (including newlines). These characters have not been changed. */
         IllegalCharacters,
     }
 
     data class Accepted(val text: String, val notice: Notice)
 
     /**
-     * 按一次输入(粘贴或逐字改)收 Key:去掉看不见的零宽 / BOM,不改其余字符。
-     * `\n`、`\r` 留在原文里,和中文、emoji 一样算放不进请求头。
-     * 首尾空白留着,由保存时的 `trim()` 处理;中间的普通空格也留着,照旧拿去问服务商。
+     * Press input once (paste or change character by character) to close Key: to remove the invisible zero-width / BOM without changing the remaining characters.
+     * `\n`, `\r` are left in the original text, and like Chinese, emoji cannot be included in the request header.
+     * Leave the leading and trailing blanks, which will be processed by `trim()` when saving; keep the ordinary spaces in the middle, and ask the service provider as usual.
      */
     fun accept(raw: String): Accepted {
         var removedInvisible = false
@@ -45,12 +45,12 @@ object ApiKeyText {
     }
 
     /**
-     * [value] 整段都能放进 OkHttp 的头值。空串可以;制表符和 U+0020..U+007E 可以;
-     * 其余控制字符和非 ASCII 不行。查的是将要放进头的整段(含 `Bearer ` 前缀)。
+     * [value] The entire paragraph can fit into the header value of OkHttp. Empty strings are OK; tab characters and U+0020..U+007E are OK;
+     * Other control characters and characters other than ASCII do not work. What is being searched is the entire section that will be put into the header (including the `Bearer ` prefix).
      */
     fun isHeaderLegal(value: String): Boolean = value.all { c -> c == '\t' || c.code in 0x20..0x7E }
 
-    /** 零宽、BOM、以及改写文字方向的格式字符。这些粘贴时常被带进来,本身不是密钥的一部分。 */
+    /** Zero-width, BOM, and formatting characters that change the text direction. These pastes are brought in from time to time and are not themselves part of the key. */
     private fun isInvisible(c: Char): Boolean = when (c) {
         '\u061C', // ARABIC LETTER MARK
         '\u180E', // MONGOLIAN VOWEL SEPARATOR
@@ -65,8 +65,8 @@ object ApiKeyText {
 }
 
 /**
- * 把 [value] 放进名为 [name] 的头。不合法时抛 [ModelError.IllegalHeader],不调用 OkHttp
- * (它抛的 [IllegalArgumentException] 消息里带着头的原文,会把 Key 打进日志)。
+ * Put [value] into the header named [name]. If it is illegal, throw [ModelError.IllegalHeader] and do not call OkHttp
+ * (The original text with the header in the [IllegalArgumentException] message it throws will enter Key into the log).
  */
 fun Request.Builder.headerOrReject(name: String, value: String): Request.Builder {
     if (!ApiKeyText.isHeaderLegal(value)) throw ModelError.IllegalHeader(name)

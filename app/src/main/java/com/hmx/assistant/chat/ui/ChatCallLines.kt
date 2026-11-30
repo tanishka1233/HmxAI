@@ -19,21 +19,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.chat.ConversationCall
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 把 [marks] 画成列表里的几行;[highlightKey] 是从通话记录跳过来时要亮一下的那行。 */
+/** Draw [marks] as several lines in the list; [highlightKey] is the line that should be highlighted when jumping from the call log. */
 internal fun LazyListScope.callMarkRows(marks: List<CallMark>, highlightKey: String?, reduceMotion: Boolean) {
     marks.forEach { mark ->
         item(mark.key) { CallMarkLine(mark, highlightKey == mark.key, reduceMotion) }
     }
 }
 
-/** 一行浅色小字,居中:听筒 + 「语音通话 · 9:41」/「通话结束 · 3:12」/「语音通话 · 0:05 · 没有说话」。 */
+/** A line of small, light-colored characters in the center: handset + "Voice call · 9:41"/"Call ended · 3:12"/"Voice call · 0:05 · No words spoken." */
 @Composable
 private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     val call = mark.call
     val duration = ChatCopy.clock(call.durationMs ?: 0L)
@@ -50,13 +50,13 @@ private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boo
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(MikaIcons.Handset, null, Modifier.size(13.dp), tint = c.ink3)
-            Text(text, style = MikaType.Hint, color = c.ink3, maxLines = 1)
+            Icon(MaxIcons.Handset, null, Modifier.size(13.dp), tint = c.ink3)
+            Text(text, style = MaxType.Hint, color = c.ink3, maxLines = 1)
         }
     }
 }
 
-/** 通话接通的时刻:今天的只给时间,更早的带上日期。 */
+/** The time when the call is connected: only the time is given for today, and the date is given for earlier ones. */
 internal fun callTime(context: Context, ms: Long): String {
     val flags = DateUtils.FORMAT_SHOW_TIME or
         if (DateUtils.isToday(ms)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH

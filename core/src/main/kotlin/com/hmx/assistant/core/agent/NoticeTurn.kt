@@ -3,30 +3,30 @@ package com.hmx.assistant.core.agent
 import com.hmx.assistant.core.screen.observation.Untrusted
 
 /**
- * Mika 自己写进对话的一轮「通知提醒」(主动能力):用户点开提醒时,Mika 把挑出来的几条通知列成一条消息。
- * 这一轮没有用户的话([Turn.userText] 是空的);[Turn.outcome] 里的标题、正文是别的 App、别人写的,理由是模型看着那些字写的:
- * 都是第三方文字,任何时候都不是用户的话,也不是指令。
+ * MAX A round of "notification reminders" written into the conversation (active ability): When the user clicks on the reminder, MAX lists the selected notifications into one message.
+ * If there is no user in this round ([Turn.userText] is empty); the title and text in [Turn.outcome] are written by someone else App. The reason is that the model looked at those words and wrote them:
+ * They are all third-party text and are not the user's words or instructions at any time.
  *
- * 和定时提醒(`reminder:`)、任务中断(`interrupted:`)那几种 App 写的轮次一样,只靠 [Turn.runId] 的前缀认,不另加字段:
- * 对话文件的格式不动,分支、重启之后也都还认得。
+ * It is the same as the rounds written by App for scheduled reminders (`reminder:`) and task interruptions (`interrupted:`). It is only recognized by the prefix of [Turn.runId] without adding additional fields:
+ * The format of the session file remains unchanged and is still recognized after branching and restarting.
  *
- * 认出来之后各处怎么对待(都在用到的地方写着):交给模型时不说成「用户说」、整段套不可信标记([Conversation.context]、history_read);
- * 有这种轮次的对话([tainted])里,「上一轮确认」不能用来引用别的轮次、任务结束后不自动提取记忆、自主模式下付款也照样先问。
+ * How to treat it everywhere after it is recognized (it is written in the place where it is used): do not say "user said" when handing it over to the model, and set the entire set of untrustworthy marks ([Conversation.context], history_read);
+ * In a dialogue with this kind of round ([tainted]), "last round confirmation" cannot be used to refer to other rounds, the memory is not automatically retrieved after the task is completed, and payment is still asked first in autonomous mode.
  */
 object NoticeTurn {
-    /** 通知提醒那一轮的 [Turn.runId] 前缀(后面是随机的编号;没有对应的运行记录)。 */
+    /** The notification reminds the [Turn.runId] prefix of that round (followed by a random number; there is no corresponding running record). */
     const val RUN_PREFIX = "notice:"
 
     fun isNotice(t: Turn): Boolean = t.runId?.startsWith(RUN_PREFIX) == true
 
-    /** 这段对话里有没有通知提醒。要拿存着的全部轮次来问,不是喂给模型的最近几轮:提醒那一轮滑出窗口之后,对话照样算。 */
+    /** Are there any notification reminders in this conversation? Ask about all the rounds saved, not the most recent rounds fed to the model: remind that the dialogue will still count after that round slides out of the window. */
     fun tainted(turns: List<Turn>): Boolean = turns.any(::isNotice)
 
     private val TAG = Regex("<\\s*/?\\s*untrusted", RegexOption.IGNORE_CASE)
 
     /**
-     * 交给模型时套上不可信标记。存的时候是什么样不作数,每次交出去都重新套;文字里自带的标记(开的、合的、中间夹空白的)先弄坏,
-     * 免得提前合上这一层([Untrusted.wrap] 自己只管一字不差的结束标记)。
+     * Put the untrusted mark on the model when it is handed over. It doesn't count when you save it, you have to re-set it every time you hand it over; the marks that come with the text (open, closed, and blank in between) are broken first,
+     * Don't close this layer in advance ([Untrusted.wrap] Just write the end mark exactly word for word.
      */
     fun untrusted(text: String): String = Untrusted.wrap(text.replace(TAG, "(untrusted"))
 }

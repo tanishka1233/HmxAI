@@ -6,19 +6,19 @@ import com.hmx.assistant.core.screen.uistate.AfterTaskMarks
 import com.hmx.assistant.shell.IMikaShell
 
 /**
- * 任务收尾时 Mika 屏上的 App 怎么办:把模型标下的去留交给内置助手([IMikaShell.finishDisplay]),
- * 由它按规则([AppsAfterTask])留下或关掉、再释放虚拟屏。要在还原静音之前调:正在出声的先关掉,留下的不会在还原时突然响。
- * 助手没做成(出错、不认得这块屏)时屏照旧在收尾时释放,上面的 App 随屏关掉。
+ * What to do if MAX appears App on the screen at the end of the task: Leave the marked part of the model to the built-in assistant ([IMikaShell.finishDisplay]),
+ * It leaves or turns off the virtual screen according to the rules ([AppsAfterTask], and then releases the virtual screen. Adjust before restoring to mute: turn off the ones that are making sounds first, so that the remaining ones will not suddenly sound when restoring.
+ * When the assistant is not completed (an error occurs, the screen is not recognized), the screen is still released at the end, and the App above is turned off along with the screen.
  */
 internal object AppsAfterTaskEnd {
     private const val TAG = "AppsAfterTask"
 
-    /** 这个进程里最近一次任务结束时的结果(给诊断信息的一行,只有个数);还没有过为 null。 */
+    /** The result at the end of the latest task in this process (a line of diagnostic information, only the number); it has not been null. */
     @Volatile var lastLine: String? = null
         private set
 
     data class Outcome(val kept: List<String>, val closed: List<String>, val note: String?) {
-        /** 运行记录里的一句:留下、关掉的键和原因。 */
+        /** A sentence in the running record: the keys and reasons for leaving and turning off. */
         val detail: String
             get() = listOfNotNull(
                 "kept ${kept.joinToString(",").ifEmpty { "-" }}",

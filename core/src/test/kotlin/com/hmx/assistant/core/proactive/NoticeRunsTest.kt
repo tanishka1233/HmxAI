@@ -30,7 +30,7 @@ class NoticeRunsTest {
         val m = NoticeRuns.summary(before, events, noticeTurnInContext = false)
         assertEquals("完成", m.conclusion)
         assertFalse(everyWord(m).any { it.contains(private) })
-        // 别的照留:目标是用户自己的话,步骤只有工具的名字
+        // Other considerations: If the target is the user himself, the steps only have the name of the tool.
         assertEquals(before.goal, m.goal)
         assertEquals(before.steps, m.steps)
         assertEquals(before.id, m.id)
@@ -48,7 +48,7 @@ class NoticeRunsTest {
     }
 
     @Test fun aRunInAReminderConversationCountsAsHavingReadThem() {
-        // 没调读通知的工具,但提醒那一轮(通知原文)就在上文里
+        // There is no tool to read notifications, but the reminder (the original text of the notification) is above
         val events: List<RunEvent> = listOf(
             act(1, "act", "launch_app", target = "com.example.chat"), act(2, "act", "tap", target = "com.example.chat"),
             RunEvent.TaskEnded(500L, "failed", "没找到「$private」那条"),
@@ -58,7 +58,7 @@ class NoticeRunsTest {
     }
 
     @Test fun carryingTheDigestBlockAloneDoesNotCount() {
-        // 开工时带着「来自通知」的那一段归纳、但没读通知原文:照常记。不然非保守档下几乎每个任务的摘要都没了回答
+        // When I started work, I carried the summary "from the notice" but did not read the original text of the notice: Remember as usual. Otherwise, the summary of almost every task under the non-conservative file will be unanswered.
         val events: List<RunEvent> = listOf(
             RunEvent.State(10L, ObservedContext.RUN_STATE, "420"),
             act(1, "act", "launch_app", target = "com.example.shop"), act(2, "act", "tap", target = "com.example.shop"),

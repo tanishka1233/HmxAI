@@ -1,15 +1,15 @@
 package com.hmx.assistant.core.cap.transcribe
 
-/** 把一个工作区音频转成文字。 */
+/** Convert a workspace audio to text. */
 interface TranscribePort {
-    /** 路径是 `/workspace/...`；读文件、选服务商、发请求都由 App 侧做。 */
+    /** The path is `/workspace/...`; reading files, selecting service providers, and sending requests are all done by App. */
     suspend fun transcribe(path: String, language: String?): Transcript
 }
 
-/** 转写结果；[language] 是服务商/设置给的语言，不知道为 null。 */
+/** Transcription result; [language] is the language given by the service provider/settings, I don’t know it is null. */
 class Transcript(val text: String, val language: String? = null)
 
-/** 转写自己的错误；服务商的 HTTP 错误仍用 [com.hmx.assistant.core.model.ModelError]。 */
+/** Translate your own errors; service provider errors of HTTP are still written as [com.hmx.assistant.core.model.ModelError]. */
 sealed class TranscribeError(message: String) : Exception(message) {
     class Unsupported(message: String) : TranscribeError(message)
     class TooLarge(val bytes: Long) : TranscribeError("audio is too large")

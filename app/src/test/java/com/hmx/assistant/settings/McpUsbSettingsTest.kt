@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 经 USB 的电脑连接:开关怎么变、令牌何时换、连接信息文件何时写何时删、不跨重启,和局域网那种互不影响。 */
+/** Computer connection through USB: how to change the switch, when to change the token, when to write and delete the connection information file, no cross-restart, and the kind of local area network that does not affect each other. */
 class McpUsbSettingsTest {
     @get:Rule val tmp = TemporaryFolder()
     private var boot = "5"
@@ -36,14 +36,14 @@ class McpUsbSettingsTest {
         val t = u.enable()
         assertTrue(t.length >= 40)
         assertEquals(t, u.enable())
-        // 没在监听前不写给电脑
+        // Do not write to the computer before monitoring
         assertFalse(info.exists())
         u.publish(8765)
         val o = Json.parseToJsonElement(info.readText()).jsonObject
         assertEquals("http://127.0.0.1:8765/mcp", o["url"]!!.jsonPrimitive.content)
         assertEquals("Bearer $t", o["headers"]!!.jsonObject["Authorization"]!!.jsonPrimitive.content)
         assertEquals("5", o["boot"]!!.jsonPrimitive.content)
-        // 进程重启(同一次开机)接着开着、令牌不变
+        // The process restarts (the same boot) and continues to run, and the token remains unchanged.
         val again = usb()
         assertTrue(again.enabled.value)
         assertEquals(t, again.token())
@@ -81,7 +81,7 @@ class McpUsbSettingsTest {
         val after = usb()
         assertFalse(after.enabled.value)
         assertNull(after.token())
-        // 上次开机留下的连接信息也清掉
+        // The connection information left behind from the last boot is also cleared.
         assertFalse(info.exists())
     }
 
@@ -96,7 +96,7 @@ class McpUsbSettingsTest {
         val u = usb()
         McpModes.apply(McpModes.ACTION_USB_ON, n, u)
         assertTrue(u.enabled.value)
-        // 打开 USB 不会打开局域网那种
+        // Opening USB will not open the LAN
         assertFalse(n.enabled.value)
         assertFalse(network().enabled.value)
         assertEquals(McpModes.Listen.LoopbackOnly, McpModes.listen(n.enabled.value, u.enabled.value))
@@ -104,7 +104,7 @@ class McpUsbSettingsTest {
         val t = u.token()
         McpModes.apply(McpModes.ACTION_USB_ON, n, u)
         assertEquals(t, u.token())
-        // 没有动作(服务被系统重建)、不认识的动作:开关不变
+        // No action (the service was rebuilt by the system), unknown action: the switch remains unchanged
         McpModes.apply(null, n, u)
         McpModes.apply("something.else", n, u)
         assertTrue(u.enabled.value)
@@ -113,7 +113,7 @@ class McpUsbSettingsTest {
         assertFalse(u.enabled.value)
         assertEquals(McpModes.Listen.Off, McpModes.listen(n.enabled.value, u.enabled.value))
 
-        // 通知上的「关闭」两种都关
+        // "Close" on notifications turns off both
         n.setEnabled(true)
         u.enable()
         assertEquals(McpModes.Listen.PrivateNetworks, McpModes.listen(n.enabled.value, u.enabled.value))

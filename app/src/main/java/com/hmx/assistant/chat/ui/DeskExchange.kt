@@ -28,13 +28,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.ui.MarkdownText
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡。行 key 与 [chatItemKeys] 一致。
+ * The front desk's round contains several lines in the conversation (according to the prototype): the user's words (not reported in the round), the front desk's reply (the same light gray block as other answers, with a small tool label on top).
+ * For tasks sent by the front desk, do not draw a card in the dialogue, look at the progress bar above the input box; when you are asked to handle it, there is a question card at the end of the dialogue. The row key is consistent with [chatItemKeys].
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -49,20 +49,20 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
- * 没说出话就收尾的那一轮(只派了单)整行不画。
+ * If you reply from the front desk: light gray block, short words are wide, long words are covered; when thinking, add "thinking" in three dots, and the words are long (with a cursor at the end);
+ * In the round that ended without saying anything (only orders were sent), the entire line was not drawn.
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
     if (!deskReplyShown(ex)) return
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val text = ex.deskReply.orEmpty()
     val working = ex.status == ExchangeStatus.Working
     Column(Modifier.fillMaxWidth().padding(bottom = if (joinedBelow) JoinedReplyGap else ReplyGap).testTag("desk-reply")) {
         ex.deskTool?.let { tool ->
             Text(
-                tool, Modifier.padding(bottom = 4.dp).background(c.fill, MikaShapes.Chip).padding(horizontal = 8.dp, vertical = 1.dp),
-                style = MikaType.Micro, color = c.ink3, maxLines = 1,
+                tool, Modifier.padding(bottom = 4.dp).background(c.fill, MaxShapes.Chip).padding(horizontal = 8.dp, vertical = 1.dp),
+                style = MaxType.Micro, color = c.ink3, maxLines = 1,
             )
         }
         when {
@@ -71,25 +71,25 @@ private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAb
             working -> Thinking(reduceMotion)
         }
         if (ex.status is ExchangeStatus.Failed) {
-            Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
+            Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MaxType.Caption, color = c.ink3)
         }
     }
 }
 
-/** 还没开口:灰块里三个起伏的点加一句「在想」。 */
+/** Haven't spoken yet: Add the word "thinking" to the three undulating dots in the gray block. */
 @Composable
 private fun Thinking(reduceMotion: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(Modifier.answerSurface(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ThinkingDots(reduceMotion)
-        Text(stringResource(R.string.desk_thinking), style = MikaType.Caption, color = c.ink3, maxLines = 1)
+        Text(stringResource(R.string.desk_thinking), style = MaxType.Caption, color = c.ink3, maxLines = 1)
     }
 }
 
-/** 前台在想:三个依次起伏的小点;关了动画时静止。 */
+/** The front desk is thinking: three small dots that rise and fall in sequence; they remain still when the animation is turned off. */
 @Composable
 private fun ThinkingDots(reduceMotion: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.padding(vertical = 6.dp, horizontal = 2.dp).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(4.dp),

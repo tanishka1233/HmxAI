@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** StatusBarNotification 之后那一半(纯映射);读系统对象的那一半要在真机上验。 */
+/** The half after StatusBarNotification (pure mapping); the half that reads system objects must be tested on a real machine. */
 class RawNoticeTest {
     private val raw = RawNotice("k", "com.tencent.mm", 42, "张三", null, "一行", emptyList(), false, 0, false, true, null)
 
@@ -32,7 +32,7 @@ class RawNoticeTest {
         assertFalse(plain.groupSummary || plain.foregroundService || plain.ongoing)
     }
 
-    // 会话名、是不是群:只有带会话样式的才往下传
+    // Session name, whether it is a group: only those with session style will be uploaded.
     @Test fun conversationNameAndGroupOnlyComeFromMessagingStyle() {
         val styled = raw.copy(messagingStyle = true, title = "爬山群: 张三", conversationTitle = "爬山群", groupConversation = true).toRecord()
         assertEquals("爬山群", styled.conversationTitle)
@@ -42,7 +42,7 @@ class RawNoticeTest {
         assertEquals(null, plain.group)
     }
 
-    // 重要程度在「默认」以下的是不出声的;拿不到重要程度时当会出声
+    // If the importance level is below "Default", no sound will be made; if the importance level is not reached, the sound will be made.
     @Test fun lowImportanceMeansSilent() {
         assertFalse(raw.toRecord().silent)
         assertTrue(raw.copy(importance = 2).toRecord().silent)

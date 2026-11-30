@@ -1,28 +1,28 @@
 package com.hmx.assistant.core.device.shell
 
 /**
- * Mika 交给内置助手的心愿:自己的进程被杀后要不要把它拉起来([revive]),拉起来之前要不要把 Mika 的无障碍服务写回系统列表([accessibility])。
- * 助手读不到 Mika 的设置,只认 Mika 最后一次经 Binder 交来的这一份(见 [RestoreWishSender])。
+ * MAX The wish given to the built-in assistant: whether to pull up the own process after it is killed ([revive]), and whether to write the accessibility service of MAX back to the system list before pulling it up ([accessibility]).
+ * The assistant cannot read the settings of MAX and only recognizes the one submitted by [Binder last time by [Binder (see [RestoreWishSender]).
  */
 data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
-    /** 经 AIDL 传的整数。 */
+    /** Integer passed via AIDL. */
     val flags: Int get() = (if (revive) REVIVE else 0) or (if (accessibility) ACCESSIBILITY else 0)
 
     companion object {
         const val REVIVE = 1
         const val ACCESSIBILITY = 2
 
-        /** 助手刚起来、Mika 还没交来心愿时:什么都不做。 */
+        /** When the assistant just wakes up and MAX has not handed in the wish: do nothing. */
         val NONE = RestoreWish(revive = false, accessibility = false)
 
         fun fromFlags(flags: Int) = RestoreWish(flags and REVIVE != 0, flags and ACCESSIBILITY != 0)
 
         /**
-         * 异常死亡时恢复用户还在用的能力:胶囊一直显示、任务在跑、或无障碍服务已打开。
-         * 最后一种也把服务授权恢复回来,不能只在常驻胶囊或有任务时才修。
-         * 用户明确退出(包括清掉最近任务)后,[userExited] 让心愿为空,直到下次手动打开 Mika。
-         * 无障碍服务只在用户没在 Mika 里关掉「替我打开无障碍」([accessibilityWanted])、
-         * 而且此刻系统列表里确实有 Mika([accessibilityOn])时才写回:用户趁 Mika 活着在系统设置里关掉的,不替他打开。
+         * Restore the user's still-used abilities when dying abnormally: the capsule is always displayed, tasks are running, or accessibility services are turned on.
+         * The last one also restores the service authorization, which cannot be repaired only when the resident capsule or task is in progress.
+         * After the user explicitly exits (including clearing recent tasks), [userExited] will leave the wish empty until MAX is manually opened next time.
+         * Accessibility services are only available if the user has not turned off "Turn on accessibility for me" in [MAX ([accessibilityWanted]),
+         * And when there is indeed MAX([accessibilityOn]) in the system list, it is written back: The user turned it off in the system settings while MAX was alive and did not open it for him.
          */
         fun of(
             capsuleAlways: Boolean,
@@ -39,8 +39,8 @@ data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
 }
 
 /**
- * Mika 一侧:把心愿交给手里的助手。换了助手(新的 Binder)或心愿变了才交;交失败不记,下次再交。
- * [send] 返回是否交到了。
+ * MAX Side: Give your wish to the assistant in your hand. Submit only after you have changed your assistant (new Binder) or your wish has changed; if you fail to submit, it will not be remembered and you will submit again next time.
+ * [send] Returns whether it was delivered.
  */
 class RestoreWishSender<T : Any>(private val send: (T, RestoreWish) -> Boolean) {
     private var shell: T? = null
@@ -64,14 +64,14 @@ class RestoreWishSender<T : Any>(private val send: (T, RestoreWish) -> Boolean) 
     }
 }
 
-/** 助手在交接时告诉 Mika 的:上次把它拉起来的时间、最近窗口内拉了几次、上次因为拉得太勤而作罢的时间(墙上时钟毫秒,0 表示没有)。 */
+/** What the assistant tells MAX when handing over: the last time it was pulled up, how many times it was pulled up in the recent window, and the last time it was stopped because it was pulled too hard (wall clock milliseconds, 0 means none). */
 data class HelperRestoreReport(val lastRestoredAtMs: Long, val recent: Int, val gaveUpAtMs: Long) {
     val empty: Boolean get() = lastRestoredAtMs == 0L && gaveUpAtMs == 0L
 }
 
 /**
- * 助手一侧:Mika 的进程没了、过了 [GRACE_MS] 还没回来时,决定要不要把它拉起来。
- * 只看 Mika 最后交来的 [RestoreWish] 和系统是否把包标成强停;[windowMs] 里最多拉 [maxAttempts] 次,拉起来又马上死掉就停手,等窗口过去。
+ * Assistant side: When the process of MAX is gone or has not returned after [GRACE_MS], decide whether to pull it up.
+ * Just look at the last [RestoreWish] handed in by MAX and whether the system marks the package as forced stop; [windowMs] can be pulled at most [maxAttempts] times, and if it is pulled up and it dies immediately, stop and wait for the window to pass.
  */
 class HelperRestorePolicy(
     private val maxAttempts: Int = MAX_ATTEMPTS,
@@ -79,13 +79,13 @@ class HelperRestorePolicy(
 ) {
     enum class Decision {
         Restore,
-        /** Mika 没要(用户明确退出了,或没有还在用、需要恢复的能力)。 */
+        /** MAX Not required (the user has explicitly exited, or has no ability that is still in use and needs to be restored). */
         NotWanted,
-        /** 用户在系统里强行停止了 Mika;这次死亡不能像异常死亡一样自动拉回。 */
+        /** The user forcibly stopped MAX in the system; this death cannot be automatically reversed like abnormal death. */
         ForceStopped,
-        /** 等的这一会儿里 Mika 自己回来了(或正在交接)。 */
+        /** While waiting for a while, MAX himself came back (or was handing over). */
         AppBack,
-        /** 最近拉得太勤:Mika 一拉起来就又死,不再拉。 */
+        /** I've been pulling too hard recently: MAX As soon as I pull it, it dies again and I don't pull it anymore. */
         BackedOff,
     }
 
@@ -115,41 +115,41 @@ class HelperRestorePolicy(
     }
 
     private fun prune(now: Long) {
-        // 时钟倒退时也清掉:看不清就不算
+        // It is also cleared when the clock goes backwards: it does not count if it cannot be seen clearly.
         while (attempts.isNotEmpty() && (now - attempts.first() >= windowMs || now < attempts.first())) attempts.removeFirst()
     }
 
     companion object {
-        /** Mika 死后先等这么久:系统或用户可能马上把它重新打开,那就不用助手动手。 */
+        /** MAX Wait this long after death: the system or user may reopen it immediately, so there is no need for the assistant to do it. */
         const val GRACE_MS = 8_000L
         const val MAX_ATTEMPTS = 3
         const val WINDOW_MS = 10 * 60_000L
     }
 }
 
-/** 助手把 Mika 拉起来之前,写回无障碍服务的命令(安卓原版 settings 的写法)。 */
+/** Before the assistant pulls up MAX, write back the accessibility service command (the way the original Android version settings is written). */
 object RestoreCommands {
     const val ENABLE_ACCESSIBILITY = "settings put secure accessibility_enabled 1"
 
-    /** 列表里没有 Mika 就追加(别的服务一个不动),有就只把总开关打开;[current] 是 `settings get` 读到的原样输出。 */
+    /** If there is no MAX in the list, add it (other services will not move), if there is, just turn on the main switch; [current] is the original output read by `settings get`. */
     fun accessibility(current: String?, component: String): List<String> =
         if (AccessibilityList.contains(current, component)) listOf(ENABLE_ACCESSIBILITY)
         else PermissionCommands.writeAccessibility(AccessibilityList.with(current, component))
 }
 
-/** Mika 启动时看到的无障碍服务问题:被从系统列表里拿掉了,或在列表里却一直没绑定。 */
+/** MAX Accessibility service problem seen at startup: It was removed from the system list, or it was in the list but never bound. */
 enum class A11yLoss { Removed, Unbound }
 
-/** 上一次在 Mika 启动时看到的无障碍服务问题和时间(墙上时钟毫秒)。 */
+/** Accessibility service issue and time (wall clock milliseconds) last seen at MAX startup. */
 data class A11yLossRecord(val loss: A11yLoss, val atMs: Long)
 
 object A11yStartCheck {
-    /** 等服务连上的时长:进程刚起来时系统通常几秒内就会绑定。 */
+    /** How long to wait for the service to connect: When the process first starts, the system usually binds within a few seconds. */
     const val CONNECT_WAIT_MS = 5_000L
 
     /**
-     * [initial] 是 Mika 刚起来时的样子,[connectedSoon] 是 [CONNECT_WAIT_MS] 内连上了没有;
-     * [expected] 为 false(服务从没连上过,比如还没设置)时不算问题。
+     * [initial] is MAX as it was when it first got up, [connectedSoon] is [CONNECT_WAIT_MS] is it connected internally?
+     * It is not a problem when [expected] is false (the service has never been connected, for example, it has not been set up).
      */
     fun loss(initial: A11yObservation, connectedSoon: Boolean, expected: Boolean): A11yLoss? = when {
         !expected || initial.connected -> null

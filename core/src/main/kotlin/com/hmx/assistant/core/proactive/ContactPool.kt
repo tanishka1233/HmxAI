@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** 联系人是一个人,还是一个群(群里的成员不单独记)。 */
+/** The contact is a person or a group (members of the group are not recorded separately). */
 @Serializable
 enum class ContactType(val wire: String) {
     @SerialName("person") Person("person"),
@@ -16,11 +16,11 @@ enum class ContactType(val wire: String) {
     }
 }
 
-/** 和用户的关系(固定的几种);群也用这几种(家人群、工作群、同学群)。 */
+/** Relationships with users (fixed types); groups also use these types (family groups, work groups, classmate groups). */
 @Serializable
 enum class ContactRelation(val wire: String) {
     @SerialName("family") Family("family"),
-    /** 伴侣:算敏感类推断,只有「敏感类推断」开着时模型才能给。 */
+    /** Companion: Counting sensitive inference, the model can only provide it when "sensitive inference" is turned on. */
     @SerialName("partner") Partner("partner"),
     @SerialName("friend") Friend("friend"),
     @SerialName("colleague") Colleague("colleague"),
@@ -34,11 +34,11 @@ enum class ContactRelation(val wire: String) {
 }
 
 /**
- * 攒出来的一个联系人(一个人或一个群)。[id] 是 [ContactIdentity] 算的,[name] 是通知标题里最近一个能用的显示名,
- * 都不来自模型;模型只投类型和关系的票。票按天记:[typeVotes]、[relationVotes] 是每种值在哪几天(本地日期的纪元日,升序)投过,
- * 同一天同一种值只算一票(一天里十条消息也是一票)。[days] 是在哪几天出现过。不存消息原文,也不存每天几条。
- * [topics] 是连着的话题 id:是我们按「这个会话的通知被归到了哪个话题」机械地连的,不是模型给的。
- * [userRelation] 是用户自己设的,一直压过票数。
+ * A saved contact (a person or a group). [id] is calculated by [ContactIdentity], [name] is the latest available display name in the notification title,
+ * Neither comes from the model; the model only votes for types and relationships. Votes are recorded by day: [typeVotes], [relationVotes] are the days on which each value was voted (the epoch day of the local date, in ascending order),
+ * The same value on the same day is only counted as one vote (ten messages in a day are also one vote). On which days did [days] appear? The original text of the message is not saved, nor is the number of messages per day saved.
+ * [topics] are connected topics. id: are connected mechanically according to "which topic the notification of this conversation is assigned to", and are not given by the model.
+ * [userRelation] was set by the user himself and has always exceeded the number of votes.
  */
 @Serializable
 data class ObservedContact(
@@ -53,17 +53,17 @@ data class ObservedContact(
     val topics: List<String> = emptyList(),
     val userRelation: ContactRelation? = null,
 ) {
-    /** 敏感:有人投过「伴侣」,或用户自己设成了伴侣。 */
+    /** Sensitive: Someone has voted for "partner", or the user has set himself as a partner. */
     val sensitive: Boolean get() = userRelation == ContactRelation.Partner || ContactRelation.Partner in relationVotes
 
-    /** 类型:票最多的(一样多时取最近投过的);还没有票时当个人。 */
+    /** Type: The one with the most votes (if there are the same number, the most recent vote will be taken); if there are no votes, it will be an individual. */
     val type: ContactType
         get() = typeVotes.entries.maxWithOrNull(compareBy({ it.value.size }, { it.value.lastOrNull() ?: Long.MIN_VALUE }))?.key
             ?: ContactType.Person
 
     /**
-     * 显示的关系:用户设过的就用它;否则票最多的那种,只有它在至少 [LearnTuning.RELATION_MIN_DAYS] 个不同的日子里被投过、
-     * 并且超过全部关系票的一半(「不确定」的票也算在总数里)才显示,不然就是 [ContactRelation.Unknown]。
+     * Displayed relationship: Use the one set by the user; otherwise, the one with the most votes is the only one that has been voted on at least [LearnTuning.RELATION_MIN_DAYS] different days.
+     * And it will only be displayed if it exceeds half of the total relationship votes ("uncertain" votes are also included in the total), otherwise it will be [ContactRelation.Unknown].
      */
     val relation: ContactRelation
         get() {
@@ -73,16 +73,16 @@ data class ObservedContact(
             return if (top.value.size >= LearnTuning.RELATION_MIN_DAYS && top.value.size * 2 > total) top.key else ContactRelation.Unknown
         }
 
-    /** 显示的关系是不是用户设的(不是就是猜的)。 */
+    /** Whether the displayed relationship is set by the user (if not, it is just a guess). */
     val userSet: Boolean get() = userRelation != null
 
-    /** 至少在 [LearnTuning.CONTACT_ESTABLISHED_DAYS] 个不同的日子里出现过才算已确立。 */
+    /** It is established that it has occurred on at least [LearnTuning.CONTACT_ESTABLISHED_DAYS] different days. */
     val established: Boolean get() = days.size >= LearnTuning.CONTACT_ESTABLISHED_DAYS
 
-    /** 强度:出现过的不同日子数。 */
+    /** Intensity: The number of different days it occurs. */
     val strength: Double get() = days.size.toDouble()
 
-    /** 留存:和话题一样,exp(-Δt / S),S = [LearnTuning.STABILITY_DAYS] 天 × (1 + 强度)。 */
+    /** Retention: Same as topic, exp(-Δt / S), S = [LearnTuning.STABILITY_DAYS] days × (1 + intensity). */
     fun retention(nowMs: Long): Double {
         val dtDays = (nowMs - lastSeenMs).coerceAtLeast(0L).toDouble() / LearnTuning.DAY_MS
         return exp(-dtDays / (LearnTuning.STABILITY_DAYS * (1 + strength)))
@@ -91,7 +91,7 @@ data class ObservedContact(
     fun score(nowMs: Long): Double = strength * retention(nowMs)
 }
 
-/** 联系人落盘的样子:别人的显示名、类型和关系的票、日子、连着的话题;[blocked] 是删掉后「不再记录」的身份 id(只有 id)。 */
+/** How the contact is placed: the other person's display name, type and relationship ticket, date, and connected topics; [blocked] is the identity that is "no longer recorded" after deletion id (only id). */
 @Serializable
 data class ContactPoolData(
     val version: Int = 1,
@@ -99,32 +99,32 @@ data class ContactPoolData(
     val blocked: List<String> = emptyList(),
 )
 
-/** 校验过的一条联系人归类:引用这一批里的几条通知([events] 是下标),说它们是谁发的(类型)、和用户什么关系。没有名字。 */
+/** Classification of a verified contact: quote several notifications in this batch ([events] is the subscript), tell who sent them (type), and what relationship they have to the user. No name. */
 data class ContactSignal(val events: List<Int>, val type: ContactType, val relation: ContactRelation)
 
-/** 联系人归类被丢掉的原因(给计数用,不含内容)。 */
+/** The reason why the contact classification was discarded (for counting purposes, without content). */
 enum class ContactDrop {
-    /** 多出 [LearnTuning.CONTACTS_MAX] 的。 */
+    /** There are more [LearnTuning.CONTACTS_MAX]. */
     OverLimit,
-    /** 不是对象,或者 type 写的不认识 / 没有。 */
+    /** It is not an object, or type is written as unknown/unknown. */
     Malformed,
-    /** 引用的通知 id 里有不在这一批里的:整条不要(一条记一次)。 */
+    /** If there are any cited notifications id that are not included in this batch: the entire notification will be ignored (one entry will be recorded once). */
     UnknownId,
-    /** 一个有效的通知 id 都没有。 */
+    /** There is not a valid notification id. */
     NoIds,
-    /** 「归纳联系人与关系」关着(请求时或用上时)。 */
+    /** "Summary Contacts and Relationships" is turned off (when requested or used). */
     Off,
-    /** 引用的通知算不出身份,或第一次见到时标题给不出能用的显示名。 */
+    /** The referenced notification cannot calculate the identity, or the title cannot give a usable display name when seeing it for the first time. */
     NoIdentity,
-    /** 用户删过这个联系人(「不再记录」)。 */
+    /** The user has deleted this contact ("no longer recorded"). */
     Blocked,
 }
 
 /**
- * 联系人池:纯逻辑,不是线程安全的(在 ProactiveRuntime 那条串行协程上用)。
- * 谁是一个联系人由 [ContactIdentity] 定,模型只给类型和关系的票;关系一律当猜测,除非用户自己设了。
- * 类型(人还是群)在通知的写法说得清时([LearnEvent.group],见 [NoticeShapes])按写法算,模型的那一票只在说不清时用。
- * 不定时整理:用上归纳结果、或打开页面时整理一遍([maintain])。
+ * Contact pool: pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine).
+ * Who is a contact is determined by [ContactIdentity]. The model only gives votes for type and relationship; relationships are always guessed unless the user sets them themselves.
+ * The type (person or group) is calculated according to the writing method when the notification is clearly stated ([LearnEvent.group], see [NoticeShapes]. The model vote is only used when it is unclear.
+ * Organize from time to time: use the summary results, or organize it when you open the page ([maintain]).
  */
 class ContactPool(data: ContactPoolData = ContactPoolData()) {
     private val contacts = LinkedHashMap<String, ObservedContact>().apply { data.contacts.forEach { put(it.id, it) } }
@@ -141,12 +141,12 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     data class Applied(val accepted: Int, val dropped: Map<ContactDrop, Int>, val changed: Boolean)
 
     /**
-     * 把一批的联系人归类用到池上。[events] 是这批现在的样子(标题还在);身份按 [strategy] 算。
-     * 一条归类引用的通知落在几个身份上,每个身份都记一票。「敏感类推断」关着([allowSensitive] 为 false)时「伴侣」当不确定。
-     * [topicsByEvent] 是这一批里各条通知被归到的话题:属于某个联系人的通知,它的话题连到这个联系人上(机械的,不是模型给的)。
+     * Classify a batch of contacts and use them in the pool. [events] is what this batch looks like now (the title is still there); the identity is calculated as [strategy].
+     * A notification of classification reference falls on several identities, and each identity counts one vote. When "sensitive inference" is turned off ([allowSensitive] is false), the "partner" is considered uncertain.
+     * [topicsByEvent] is the topic to which each notification in this batch is assigned: a notification belonging to a certain contact, and its topic is connected to this contact (mechanically, not given by the model).
      *
-     * 一次回复对一个联系人最多记一天、每种类型和关系最多投一票:几条归类落在同一个身份上时并在一起,记在它们引用的通知里
-     * 最新那条发出的那天。所以跨了午夜的一批不能凭一次判断就凑够显示关系要的两天。日子取通知发出的那天,不是判断的那天。
+     * A reply is recorded for a maximum of one day for a contact, and a maximum of one vote for each type and relationship: several classifications falling on the same identity are combined together and recorded in the notifications they refer to.
+     * The day the latest one was sent. Therefore, a group that crosses midnight cannot make up the two days needed to show a relationship based on one judgment. The date is the day when the notice is issued, not the day of judgment.
      */
     fun apply(
         events: List<LearnEvent>,
@@ -157,29 +157,29 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         allowSensitive: Boolean = false,
         strategy: ContactIdStrategy = LearnTuning.CONTACT_ID,
     ): Applied {
-        // 标题是发言人、不是会话名的(没有会话名的群聊)认不出是哪个会话:不记
+        // The title is the speaker but not the conversation name (a group chat without a conversation name). I can’t identify which conversation it is: don’t remember it.
         val ids = events.map { if (it.titleIsSpeaker) null else ContactIdentity.of(it.packageName, it.key, it.title, strategy) }
-        // 「不再记录」的名单里可能还是按以前的算法(带着通知键)记的 id:这条通知按以前的算法正好是它,就把现在的 id 也记进去。
-        // 不然换了算法,用户删掉的联系人就悄悄回来了
-        // 名单因此变长也算改动:要存上。不然进程一重启、通知键又换了,以前的 id 对不上,删掉的就回来了
+        // The list of "no longer recorded" may still record id: according to the previous algorithm (with notification button). This notification happens to be it according to the previous algorithm, so the current id will also be recorded.
+        // Otherwise, if the algorithm is changed, the contacts deleted by the user will quietly come back.
+        // The longer the list is considered a change: it needs to be saved. Otherwise, as soon as the process is restarted and the notification key is changed, the previous id will not match, and the deleted one will come back.
         var carried = false
         if (strategy != ContactIdStrategy.KeyAndTitle) events.forEachIndexed { i, e ->
             val now = ids[i]?.id ?: return@forEachIndexed
             if (now in blocked) return@forEachIndexed
-            // 现在的 id 上已经有联系人了(用户留着的那一条换过来的,或换了通知键之后新记的):不带。带了的话它既在名单里
-            // 又在列表里:留在页面上,却再也不会动,也没有任何说明。用户不要它可以再删一次,这回按会话名记,换了键也挡得住
+            // There are already contacts on id now (the one left by the user has been replaced, or the new one has been recorded after changing the notification button): No. If you bring it, it will be on the list
+            // On the list again: left on the page, never to be moved again, without any explanation. If the user doesn't want it, he can delete it again. This time, he presses the session name. Even if he changes the key, he can still delete it.
             if (now in contacts) return@forEachIndexed
             val before = ContactIdentity.of(e.packageName, e.key, e.title, ContactIdStrategy.KeyAndTitle)?.id
-            // 换成现在的 id,不是再添一个:旧的那个以后用不上了(现在的 id 换了通知键也挡得住),两个都留着的话,
-            // 一次删除占名单里两个位置,名单满着时换一个就挤掉一个别的、还没换过来的删除
+            // Replace it with the current id instead of adding another one: the old one will no longer be used (the current id can also block the notification button after changing it). If you keep both,
+            // A deletion occupies two positions in the list. When the list is full, changing one will squeeze out another one. Delete the ones that have not been replaced.
             if (before != null && before in blocked) { blocked.remove(before); block(now); carried = true }
         }
-        // 显示名用这批里这个会话最近一条能给的;没有的话沿用旧的;第一次见就给不出的不记
+        // Use the display name that can be given by the most recent conversation in this batch; if not, use the old one; if it cannot be given for the first time, it will not be remembered.
         fun nameOf(id: String): String? = events.indices.filter { ids[it]?.id == id }.sortedBy { events[it].postedAtMs }
             .mapNotNull { ids[it]?.name }.lastOrNull()
         val dropped = LinkedHashMap<ContactDrop, Int>()
         fun drop(d: ContactDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
-        // 这一次里每个身份被引用到的通知(下标),和被投过的类型、关系
+        // This time, the notification (subscript) to which each identity is referenced, as well as the type and relationship of the submitted
         class Cite {
             val cited = LinkedHashSet<Int>()
             val types = LinkedHashSet<ContactType>()
@@ -197,7 +197,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
                 if (id !in contacts && nameOf(id) == null) { drop(ContactDrop.NoIdentity); continue }
                 val c = cites.getOrPut(id) { Cite() }
                 c.cited += idx
-                // 是群还是人:通知的写法说得清的(引用到的几条都一样)按它算,不听模型的;说不清的才用模型给的
+                // Is it a group or a person: If the way of writing the notice can be explained clearly (several quotes are the same), use it instead of the model; if it is unclear, use the model.
                 c.types += knownType(idx.map { events[it].group }) ?: s.type
                 c.relations += relation
                 used = true
@@ -221,7 +221,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
             )
             changed = true
         }
-        // 话题连到联系人上:这批里属于(现在池里有的)联系人的通知,它被归到的话题
+        // The topic is connected to the contact: the notification in this batch belongs to the contact (currently in the pool), and the topic it is assigned to
         for ((i, topicIds) in topicsByEvent) {
             val id = ids.getOrNull(i)?.id ?: continue
             val c = contacts[id] ?: continue
@@ -232,8 +232,8 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * 整理:去掉指着已不存在的话题的连接([liveTopics] 为 null 时不查:话题池没读出来);留存低于 [LearnTuning.FORGET_BELOW] 的丢掉(用户设过关系的不丢);
-     * 超过 [LearnTuning.CONTACT_CAP] 个时丢强度×留存最低的(同样不丢用户设过关系的)。有改动返回 true。
+     * Organizing: remove links pointing to topics that no longer exist (no checking when [liveTopics] is null: the topic pool is not read out); retain links lower than [LearnTuning.FORGET_BELOW] and discard them (those with relationships set by the user will not be discarded);
+     * When there are more than [LearnTuning.CONTACT_CAP], the one with the lowest strength × retention will be discarded (those with relationships set by the user will also not be discarded). Returns true if changed.
      */
     fun maintain(nowMs: Long, liveTopics: Set<String>?): Boolean {
         var changed = liveTopics != null && forgetTopicsWhere { it !in liveTopics }
@@ -246,7 +246,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** 话题 [from] 被用户并进了 [into]:连着它的改成连着那一个(留在原来的位置;两个都连着的只留一个)。有改动返回 true。 */
+    /** The topic [from] was merged into [into] by the user: the one connected to it is changed to the one connected to it (remaining in the original position; if both are connected, only one is left). Returns true if changed. */
     fun remapTopic(from: String, into: String): Boolean {
         var changed = false
         for (c in contacts.values.toList()) {
@@ -257,7 +257,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** 话题被删了:联系人上不再连着它。有改动返回 true。 */
+    /** The topic was deleted: the contact is no longer connected to it. Returns true if there are changes. */
     fun forgetTopics(ids: Set<String>): Boolean = ids.isNotEmpty() && forgetTopicsWhere { it in ids }
 
     private fun forgetTopicsWhere(gone: (String) -> Boolean): Boolean {
@@ -270,7 +270,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** 用户设关系;null 是交回去按票数猜。 */
+    /** The user sets the relationship; null is returned and guessed based on the number of votes. */
     fun setRelation(id: String, relation: ContactRelation?): Boolean {
         val c = contacts[id] ?: return false
         if (c.userRelation == relation) return false
@@ -279,8 +279,8 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * 用户删一个:同一个会话以后也不再记(只记 id)。删的是按以前的算法存下来的一条时(补做以前没存上的删除),
-     * 它按现在的算法该是哪个 id 也一并记进去——同名的那几条接下来会并成一条([adoptIdentities]),不能让它借着换算法回来。
+     * The user deletes one: the same session will not be remembered again (only id will be remembered). When what is deleted is an item saved according to the previous algorithm (make up for the deletions that were not saved before),
+     * Which one it should be according to the current algorithm id is also recorded - those with the same name will be merged into one ([adoptIdentities]), and it cannot be returned through the conversion method.
      */
     fun delete(id: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         val c = contacts.remove(id) ?: return false
@@ -290,10 +290,10 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * 补做一次记着的删除([id] 是当时删掉的那个联系人):还在就照常删;不在了也把 [id] 记进「不再记录」。
-     * 不在是会有的:把以前的条目换成现在的身份([adoptIdentities])之后没存上,用户又删了换好的那一条、也没存上,
-     * 进程没了——下次读出来的还是换之前的文件,里面没有这个 id。只是跳过的话,接着再换一遍身份,删掉的就回来了。
-     * 有改动返回 true。
+     * To make up for a remembered deletion ([id] is the contact deleted at that time: delete it as usual if it is still there; if it is no longer there, also record [id] in "Never Record".
+     * There is a problem: after changing the previous entry to the current identity ([adoptIdentities]), it is not saved, and the user deletes the changed entry and it is not saved either.
+     * The process is gone - the file read out next time will still be the previous file, which does not have this id. If you just skip it, then change the identity again, and the deleted ones will be back.
+     * Returns true if there are changes.
      */
     fun forget(id: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         if (delete(id, strategy)) return true
@@ -309,11 +309,11 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * 把按以前的算法(带着通知键)存下来的联系人换成现在的身份([strategy],只看会话名):同一个 App 里名字一样的并成一条。
-     * 以前同一个群每换一次通知键就多存一条,这里把它们合回去。算不出现在的身份的(名字是空的)原样留着,等它淡忘。
-     * 并的时候:出现过的日子、类型和关系的票取并集;名字、用户定的关系用最近出现过的那一条的,它没有定过就用另一条的;
-     * 连着的话题都留着(超出上限时留最近的)。现在的身份在「不再记录」里的,不留。
-     * 已经都是现在的身份时什么都不做。有改动返回 true。要在补做完记着的删除之后调(那些删除记的是以前的 id)。
+     * Change the contacts saved according to the previous algorithm (with the notification button) to the current identity ([strategy], only look at the session name): the same names in the same App are merged into one.
+     * In the past, one more notification key was saved for the same group every time, so here they are combined. Those that do not reflect the current identity (the name is empty) are left as they are, waiting for them to be forgotten.
+     * When merging: the union of the dates, types and relationships that have occurred; for names and user-specified relationships, use the one that has recently appeared; if it has not been determined, use the other one;
+     * All consecutive topics are retained (the most recent one is retained when the upper limit is exceeded). If your current identity is listed in "No Record", it will not be retained.
+     * Do nothing when you are already in your current identity. Returns true if there are changes. It must be adjusted after completing the recorded deletions (those deletions are recorded as the previous id).
      */
     fun adoptIdentities(strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         if (strategy != ContactIdStrategy.Title || contacts.keys.none(::fromAnOlderStrategy)) return false
@@ -329,25 +329,25 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return true
     }
 
-    /** 重新允许删掉过的联系人(一次全部)。 */
+    /** Re-allow deleted contacts (all at once). */
     fun allowAgain(): Boolean {
         if (blocked.isEmpty()) return false
         blocked.clear()
         return true
     }
 
-    /** 清空全部:是重来,不记进「不再记录」。 */
+    /** Clear all: It is a restart, and it will not be recorded in "No more records". */
     fun clear(): Boolean {
         if (contacts.isEmpty()) return false
         contacts.clear()
         return true
     }
 
-    /** 清掉某个 App 的:同样不记进「不再记录」。 */
+    /** Clearing a certain App will also not be recorded in "No more records". */
     fun clearApp(packageName: String): Boolean = contacts.values.removeAll { it.packageName == packageName }
 
     /**
-     * 关掉「敏感类推断」并选了删除:去掉「伴侣」的票(用户自己设的不动,那不是推断)。有改动返回 true。
+     * Turn off "Sensitive Class Inference" and select Delete: Remove the "Partner" vote (if the user cannot set it, it is not inference). Returns true if there are changes.
      */
     fun deleteSensitive(): Boolean {
         var changed = false
@@ -360,7 +360,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     companion object {
-        /** 几条通知都说是群(或都说是私聊)时的类型;有说不清的、互相不一致的为 null。 */
+        /** Several notifications are said to be group (or private chat) types; some are unclear and inconsistent with each other as null. */
         private fun knownType(groups: List<Boolean?>): ContactType? = when {
             groups.isEmpty() || groups.any { it == null } -> null
             groups.all { it == true } -> ContactType.Group
@@ -368,14 +368,14 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
             else -> null
         }
 
-        // 以前的算法(键加标题,发出去的版本里只用过这一种)给的 id:它的字母加一段十六进制的哈希。逐个字符比,不用正则
+        // The previous algorithm (key plus title, only this one was used in the released version) gave id: its letters plus a hexadecimal hash. Character by character comparison, no regularization required
         private fun fromAnOlderStrategy(id: String): Boolean {
             val prefix = ContactIdStrategy.KeyAndTitle.prefix
             return id.length == prefix.length + NoticeDedup.ID_HEX && id.startsWith(prefix) &&
                 id.drop(prefix.length).all { it in '0'..'9' || it in 'a'..'f' }
         }
 
-        /** 两条其实是同一个联系人:并成一条(规则见 [adoptIdentities])。id、App 用 [a] 的。 */
+        /** The two are actually the same contact: merged into one (see [adoptIdentities] for rules). id, App use [a]. */
         private fun merge(a: ObservedContact, b: ObservedContact): ObservedContact {
             val (older, newer) = if (b.lastSeenMs >= a.lastSeenMs) a to b else b to a
             fun <K> votes(x: Map<K, List<Long>>, y: Map<K, List<Long>>): Map<K, List<Long>> =
@@ -387,7 +387,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
                 typeVotes = votes(a.typeVotes, b.typeVotes),
                 relationVotes = votes(a.relationVotes, b.relationVotes),
                 days = addDays(a.days, b.days),
-                // 超出上限时留最近的:两边都连着的话题按较新那一条里的位置算(和平时刷新连接的规矩一样)
+                // When the upper limit is exceeded, the most recent one is retained: topics connected to both sides are counted according to the position of the newer one (the same as the usual rules for refreshing connections)
                 topics = (older.topics - newer.topics.toSet() + newer.topics).distinct().takeLast(LearnTuning.CONTACT_TOPICS),
                 userRelation = newer.userRelation ?: older.userRelation,
             )
@@ -396,7 +396,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         private fun addDays(old: List<Long>, days: List<Long>): List<Long> =
             (old + days).toSortedSet().toList().takeLast(LearnTuning.CONTACT_DAYS)
 
-        /** 一天一种值只算一票:票就是投过的日子。 */
+        /** A day with one value only counts as one vote: the vote is the day on which it was cast. */
         private fun <T> vote(votes: Map<T, List<Long>>, value: T, days: List<Long>): Map<T, List<Long>> {
             val out = LinkedHashMap(votes)
             out[value] = addDays(votes[value].orEmpty(), days)

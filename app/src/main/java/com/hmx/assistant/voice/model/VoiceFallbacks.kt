@@ -6,16 +6,16 @@ import com.hmx.assistant.settings.movedFallbacks
 import kotlinx.coroutines.CancellationException
 
 /**
- * 语音的备援链([VoiceSelections.sttFallbacks] / [VoiceSelections.ttsFallbacks])怎么改。纯函数,
- * [VoiceCatalogStore] 和界面都按它算;规则和对话模型的备援链([com.hmx.assistant.settings.setFallback])一样。
+ * How to change the voice backup chain ([VoiceSelections.sttFallbacks] / [VoiceSelections.ttsFallbacks]). pure function,
+ * [VoiceCatalogStore] and the interface are counted according to it; the rules are the same as the backup chain of the dialogue model ([com.hmx.assistant.settings.setFallback]).
  */
 object VoiceFallbacks {
-    /** 一条链最多几个备援。语音是边说边等的,链太长最坏要等很久。 */
+    /** A chain can have up to several backups. The voice is spoken while waiting. If the chain is too long, it will take a long time at worst. */
     const val MAX = 3
 
     /**
-     * 只收整段上传识别的模型:松手后把整段录音交出去转写,失败了同一段录音可以交给下一个。
-     * 边说边出字的流式识别(和系统识别)在说话过程中就连着服务,中途换不了,不进链也不当链头。
+     * Only the entire uploaded and recognized model will be collected: after letting go, hand over the entire recording for transcription. If it fails, the same recording can be handed over to the next one.
+     * The flow recognition (and system recognition) of speaking and speaking is connected to the service during the speaking process. It cannot be changed in the middle, and it is not the link head if it is not entered into the chain.
      */
     val UTTERANCE_STT_PROTOCOLS: Set<SttProtocol> = setOf(
         SttProtocol.AudioTranscriptions,
@@ -26,11 +26,11 @@ object VoiceFallbacks {
         SttProtocol.AzureShortAudio,
         SttProtocol.TencentSentence,
         SttProtocol.XfyunDictation,
-        // 本机语音包也是松手后整段转写:能当链头,也能当云端模型的备援
+        // The native voice package is also transcribed in its entirety after being released: it can be used as a link head or as a backup for cloud models.
         SttProtocol.OnDevice,
     )
 
-    /** [model] 能不能进 [capability] 的备援链(也是这条链能不能挂在它后面)。实时通话没有备援链。 */
+    /** Can [model] enter the backup chain of [capability] (also can this chain hang behind it). There is no fallback chain for live calls. */
     fun eligible(model: VoiceModel, capability: VoiceCapability): Boolean = when (capability) {
         VoiceCapability.STT -> model.stt?.protocol in UTTERANCE_STT_PROTOCOLS
         VoiceCapability.TTS -> model.tts != null
@@ -38,8 +38,8 @@ object VoiceFallbacks {
     }
 
     /**
-     * 改第 [slot] 位:[ref] 为 null 是撤掉这一位(后面的往前补);已在链里的是移到目标位(不重复占位);
-     * 新的在目标位有人时替换、链没满时接在末尾。越界或链满返回 null。
+     * Changing the [slot] bit: [ref] to null is to remove this bit (the following bits are added to the front); the bits already in the chain are moved to the target bit (no repeated occupancy);
+     * The new one is replaced when the target position is occupied, and is connected to the end when the chain is not full. Returns null when out of bounds or when the chain is full.
      */
     fun set(chain: List<VoiceModelRef>, slot: Int, ref: VoiceModelRef?): List<VoiceModelRef>? {
         if (slot < 0 || slot >= MAX) return null
@@ -55,11 +55,11 @@ object VoiceFallbacks {
         }
     }
 
-    /** 第 [from] 位挪到第 [to] 位;和对话备援链同一个算法。越界为 null。 */
+    /** The [from] position is moved to the [to] position; the same algorithm as the dialogue backup chain. Out of bounds is null. */
     fun moved(chain: List<VoiceModelRef>, from: Int, to: Int): List<VoiceModelRef>? = movedFallbacks(chain, from, to)
 
     /**
-     * 存之前收拾一遍:去重,去掉链头 [primary] 自己、能力不对的、[usable] 说已经不在目录里或不能进链的,截到 [MAX]。
+     * Clean it up before saving: remove duplicates, remove the link header [primary] If you are not capable, [usable] say it is no longer in the directory or cannot enter the link, cut it to [MAX].
      */
     fun normalized(
         chain: List<VoiceModelRef>,
@@ -75,10 +75,10 @@ object VoiceFallbacks {
 }
 
 /**
- * 语音这一步失败后要不要换链上的下一个:判断只有这一处。服务商返回的错误([ModelError],可能被语音层包了一层)
- * 交给对话模型链同一个判断 [FailoverPolicy.canFailover](限流、5xx、网络、鉴权、额度、模型不在……换;
- * 内容被拒、请求不对、回复解析不了不换)。语音自己的分类里:超时、网络、限流、鉴权、这个模型没配好
- * (缺凭据、缺地址)、设备上的引擎不在,都是这个模型/账号的事,换;取消、回复解析不了不换。
+ * After the voice step fails, should you change to the next one in the chain? This is the only place to judge. Error returned by the service provider ([ModelError], may be wrapped by the voice layer)
+ * Give the same judgment to the dialogue model chain [FailoverPolicy.canFailover] (current limit, 5xx, network, authentication, quota, model is not... change;
+ * The content is rejected, the request is incorrect, and the reply cannot be parsed and will not be changed). In the voice category: timeout, network, current limiting, authentication, this model is not configured properly.
+ * (Missing credentials, missing address), the engine on the device is not there, it is all a matter of this model/account, change it; if the cancellation or reply cannot be parsed, do not change it.
  */
 object VoiceFailover {
     fun canTryNext(error: Throwable): Boolean {
@@ -100,9 +100,9 @@ object VoiceFailover {
     }
 
     /**
-     * 按 [candidates] 的顺序试:每个先 [resolve](读账号;没配好的备援直接跳过,链头没配好照常抛),再 [attempt]。
-     * 失败了 [canTryNext] 说换、且 [mayContinue] 还允许(比如流式朗读还没交出声音)才试下一个;
-     * 都不行抛最后一次真正发出去的请求的错误,没发出去过才抛配置错误。
+     * Try in the order of [candidates]: first [resolve](读账号;没配好的备援直接跳过,链头没配好照常抛), then [attempt].
+     * If it fails [canTryNext], please change, and [mayContinue] is still allowed (for example, the streaming reading has not handed over the voice) before trying the next one;
+     * It will not throw the error of the last request actually sent, and the configuration error will be thrown if it has not been sent.
      */
     suspend fun <C, M, T> run(
         candidates: List<C>,

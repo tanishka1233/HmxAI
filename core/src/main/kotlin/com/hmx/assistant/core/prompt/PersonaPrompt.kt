@@ -3,37 +3,37 @@ package com.hmx.assistant.core.prompt
 import com.hmx.assistant.core.model.TokenEstimate
 
 /**
- * 人格提示词层:界面选项对应的固定句子([PersonaStyle])加用户写的一段正文,拼在身份、准则、通用规则之后,各能力说明之前。
- * 固定头尾在 `prompts/persona/layer.md`:它说明人格能改什么、不能改什么,并且明确人格不是用户的消息、
- * 不能授权任何动作。正文里的标签样子的文字会被转义,控制字符和 bidi 控制符会被去掉,长度按 token 有上限。
- * 零宽连接符留着(波斯语的写法和组合表情要用),所以认标签时允许字母之间夹着这类看不见的字符。
+ * Personality prompt word layer: a fixed sentence corresponding to the interface option ([PersonaStyle]) plus a text written by the user, after the identity, guidelines, and general rules, and before the description of each ability.
+ * Fixed head and tail at `prompts/persona/layer.md`: It explains what the personality can and cannot be changed, and makes it clear that the personality is not the user’s information.
+ * No actions can be authorized. Tag-like text in the text will be escaped, control characters and bidi control characters will be removed, and the length is limited to token.
+ * The zero-width connector is retained (used for Persian writing and emoticon combinations), so invisible characters are allowed to be sandwiched between letters when recognizing tags.
  *
- * 不选人格、或人格里选项全是默认值且正文为空时 [layer] 返回 null,系统提示词与没有这个功能时逐字节一致。
+ * When the personality is not selected, or the options in the personality are all default values ​​and the text is empty, [layer] returns null, and the system prompt word is the same byte by byte as without this function.
  */
 object PersonaPrompt {
     const val MAX_NAME = 40
-    /** 助理默认的自称。 */
-    const val DEFAULT_NICKNAME = "Mika"
-    /** 称呼最多这么多个字(按码点)。 */
+    /** The assistant calls itself by default. */
+    const val DEFAULT_NICKNAME = "MAX"
+    /** The title can have up to this many characters (according to code points). */
     const val MAX_NICKNAME = 16
     const val MAX_PROMPT_CHARS = 4_000
-    /** 正文拼进提示词的硬上限;存储层按字符再限一次,这里防绕过。 */
+    /** There is a hard upper limit for spelling prompt words into the text; the storage layer is limited again by character to prevent bypassing. */
     const val MAX_PROMPT_TOKENS = 3_000
 
     private val NEWLINES = Regex("[\\r\\n]+")
-    /** `persona` 七个字母,相邻两个之间允许夹格式字符(零宽空格、零宽连接符、软连字符……)。 */
+    /** `persona` Seven letters, formatting characters (zero-width spaces, zero-width connectors, soft hyphens...) are allowed between two adjacent ones. */
     private const val SPLIT_WORD = """p\p{Cf}*e\p{Cf}*r\p{Cf}*s\p{Cf}*o\p{Cf}*n\p{Cf}*a"""
-    /** 标签样子的文字:半角或全角尖括号,斜杠前后可以有空白,单词可以被看不见的字符拆开。 */
+    /** Label-like text: half-width or full-width angle brackets, there can be spaces before and after slashes, and words can be separated by invisible characters. */
     private val TAG_LIKE = Regex("""(?i)[<\uFF1C]\s*/?[\s\p{Cf}]*$SPLIT_WORD(?![\p{L}\p{N}_])[^>\uFF1E]*[>\uFF1E]""")
-    /** 改变显示方向的控制符:ALM、LRM、RLM、嵌入/覆盖(U+202A–202E)、隔离(U+2066–2069)。 */
+    /** Control symbols for changing the display direction: ALM, LRM, RLM, embedded/overwritten (U+202A–202E), isolated (U+2066–2069). */
     private val BIDI = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
 
-    /** 选项的固定句子:键 → 原文(`prompts/persona/style.md`,格式同 feedback 文件)。 */
+    /** Fixed sentence of option: key → original text (`prompts/persona/style.md`, the format is the same as feedback file). */
     private val styleText: Map<String, String> by lazy { Feedback.parse(Prompts.read("persona/style.md")).toMap() }
 
     /**
-     * 拼好的那一层。选项的句子在前(每条一行,前面加「- 」),用户写的正文在后,中间空一行;
-     * 只有正文时和加选项之前逐字节一样。选项全默认且正文为空时没有可拼的,返回 null。
+     * The assembled layer. The sentence of the option comes first (each line is one line, add "-" in front), the text written by the user comes last, and there is a blank line in the middle;
+     * When there is only text, it is the same byte by byte as before adding options. If the options are all defaulted and the text is empty and there is nothing to spell, null will be returned.
      */
     fun layer(
         name: String, body: String, style: PersonaStyle = PersonaStyle.DEFAULT, assistant: String = DEFAULT_NICKNAME,
@@ -45,16 +45,16 @@ object PersonaPrompt {
     }
 
     /**
-     * 人格块里属于这一套人格的那一段:选项的句子加用户写的正文(清洗过),和 [layer] 里放进去的一字不差。
-     * 界面预览时用它把这一段和固定头尾分开上色。两样都没有时是空串。
+     * The paragraph in the personality block that belongs to this set of personalities: the sentence of the option plus the text written by the user (cleaned), and it is exactly the same as what was put in [layer].
+     * Use it to color this section and the fixed head and tail separately during interface preview. If there is neither, it is an empty string.
      */
     fun content(body: String, style: PersonaStyle = PersonaStyle.DEFAULT): String =
         listOf(styleLines(style), cleanBody(body)).filter { it.isNotBlank() }.joinToString("\n\n")
 
     /**
-     * 称呼:助理的自称,进固定的身份句(在人格块的围栏之外),所以只留名字里该有的字符:
-     * 各种文字的字母、数字、组合记号、空格,以及连字符、间隔号和波斯语要用的零宽不连字符;别的一律去掉。
-     * 连续空白并成一个空格,最多 [MAX_NICKNAME] 个字;清洗后是空的就用 [DEFAULT_NICKNAME]。
+     * Title: The assistant’s self-proclaimed name, which enters a fixed identity sentence (outside the fence of the personality block), so only the characters that should be in the name are left:
+     * Letters, numbers, combination marks, spaces, as well as hyphens, spaces and zero-width non-hyphen used in Persian; all other characters are removed.
+     * Continuous blanks are combined into one space, up to [MAX_NICKNAME] words; if it is empty after cleaning, use [DEFAULT_NICKNAME].
      */
     fun nickname(raw: String?): String {
         val kept = StringBuilder()
@@ -75,20 +75,20 @@ object PersonaPrompt {
         return clipped.ifEmpty { DEFAULT_NICKNAME }
     }
 
-    /** 用户输入的称呼能不能原样用:留空可以(就是默认),否则清洗前后必须一样(没有被去掉或截掉的字)。界面据此提示。 */
+    /** Can the title entered by the user be used as it is? You can leave it blank (which is the default), otherwise it must be the same before and after cleaning (no words are removed or truncated). The interface prompts accordingly. */
     fun nicknameAccepted(raw: String): Boolean = raw.isBlank() || nickname(raw) == raw.trim().replace(Regex("\\s+"), " ")
 
     private val NICKNAME_MARKS = setOf('-'.code, '·'.code, '・'.code, 0x200C)
     private val COMBINING = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK)
 
-    /** 选项对应的那几行;全默认时为空串。句子是代码自己的,不经过清洗。 */
+    /** The lines corresponding to the options are all empty strings by default. The sentences are the code's own and have not been cleaned. */
     internal fun styleLines(style: PersonaStyle): String =
         style.keys().joinToString("\n") { key -> "- " + checkNotNull(styleText[key]) { "missing persona style $key" } }
 
-    /** style.md 里的全部键(给测试核对:每个选项取值都有一句,没有多余的)。 */
+    /** All keys in style.md (check for testing: each option value has one sentence, no redundant). */
     internal val styleKeys: Set<String> get() = styleText.keys
 
-    /** 名称进 `name="…"` 属性:先去换行、控制字符和 bidi 控制符,限长,再转义,免得截断的实体留在属性里。 */
+    /** Enter the name into the `name="…"` attribute: first remove line breaks, control characters and bidi control characters, limit the length, and then escape to avoid truncated entities remaining in the attribute. */
     internal fun escapeName(name: String): String = name.trim()
         .replace(NEWLINES, " ")
         .filterNot { it.isISOControl() }
@@ -99,7 +99,7 @@ object PersonaPrompt {
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
 
-    /** 正文:去掉控制字符和 bidi 控制符,转义标签样子的文字,再按 token 安全截断。 */
+    /** Text: Remove the control characters and bidi control characters, escape the label-like text, and then press token for safe truncation. */
     internal fun cleanBody(body: String): String {
         val text = body.trim()
             .filterNot { it.isISOControl() && it != '\n' && it != '\t' }

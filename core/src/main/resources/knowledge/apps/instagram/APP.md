@@ -2,39 +2,39 @@
 name: instagram
 display: Instagram
 packages: ["com.instagram.android"]
-aliases: ["Instagram", "instagram", "IG", "ins", "照片墙"]
+aliases: ["Instagram", "instagram", "IG", "ins", "Photo wall"]
 sites: ["instagram.com"]
 open: Instagram
 pace: careful
-description: 图片与 Reels 短视频社交:信息流、快拍、探索与私信
+description: Pictures and Reels Short video social networking: information flow, stories, exploration and private messages
 ---
-## 是什么
-Instagram 是全球图片与短视频社交平台 App,包名 `com.instagram.android`。网站知识见 `instagram.com`。由于平台有严格的反爬机制,浏览需保持适度节奏(`pace: careful`)。
+## what is
+Instagram is a global picture and short video social platform App, package name `com.instagram.android`. For website knowledge, see `instagram.com`. Since the platform has a strict anti-crawling mechanism, browsing needs to be at a moderate pace (`pace: careful`).
 
-## 界面
-底部导航包含五个标签:「首页 (Feed)」「搜索与探索 (Explore)」「+ (创建)」「Reels 短视频」「个人资料 (Profile)」。
-- **首页 (Feed)**:顶部左侧是 Instagram 标头,右侧是通知心形与私信聊天入口(纸飞机/Messenger 图标)。最上方是横向滚动的「快拍 (Stories)」圆形头像栏;主体为单列图文/视频信息流。
-- **帖子卡片**:上方为发布者头像、用户名、位置和三点更多菜单;中间为单图、多图轮播(底部带小圆点指示器)或视频;下方排列心形点赞、气泡评论、纸飞机分享、书签保存,再下方为点赞人数、正文 Caption 和「查看全部 X 条评论」。
-- **探索页**:网格平铺热门图片与短视频,顶部是全局搜索框。
-- **Reels 界面**:全屏沉浸式纵向视频流,右侧竖排点赞、评论、分享、收藏与音频原声入口。
-- **私信 (Direct Messages)**:从首页右上角纸飞机进入,包含最近会话列表、关注者活跃圆圈和搜索框。
+## interface
+The bottom navigation contains five tabs: "Home (Feed)" "Search and Explore (Explore)" "+ (Create)" "Reels Short Video" "Profile (Profile)".
+- **Homepage (Feed)**: The left side of the top is the Instagram header, and the right side is the notification heart shape and private message chat entrance (paper airplane/Messenger icon). At the top is a horizontally scrolling "Snapshot (Stories)" circular avatar bar; the main body is a single-column image/text/video information stream.
+- **Post card**: The top is the publisher's avatar, username, location and three-point more menu; the middle is single image, multi-image carousel (with a small dot indicator at the bottom) or video; the bottom is arranged with heart-shaped likes, bubble comments, paper airplane sharing, bookmark saving, and below it is the number of likes, text Caption and "View all X comments".
+- **Explore Page**: A grid of popular pictures and short videos, with a global search box at the top.
+- **Reels Interface**: Full-screen immersive vertical video stream, with vertical likes, comments, shares, favorites and audio entry on the right.
+- **Private message (Direct Messages)**: Enter from the paper airplane in the upper right corner of the homepage, including the recent conversation list, follower active circle and search box.
 
-## 功能
-- **防状态残留与层级返回**:
-  - 打开 App 时若停留在全屏 Reels 播放页或深入的私信对话中,底部导航可能隐藏。需点击左上角返回箭头「←」或按系统返回键退出当前模块回到主首页。
-- **浏览快拍 (Stories)**:
-  - 点击头像圆圈进入快拍。快拍每张展示数秒后自动切下一张;点击屏幕右半部分快速跳至下一张,点击左半部分回退上一张;从顶部向下滑动关闭快拍。
-- **多图轮播浏览**:
-  - 遇到带有小圆点指示器的轮播帖子(Carousel),需在图片区域**向左横向滑动**以浏览后续多张图片或附带视频。
-- **互动与评论**:
-  - 双击图片或点击心形图标即可完成点赞;点击气泡图标滑出评论抽屉,在底部输入框撰写回复并点击「发布」。
+## Function
+- **Anti-status residue and level return**:
+  - If you stay in the full-screen Reels play page or in-depth private message conversation when opening App, the bottom navigation may be hidden. You need to click the return arrow "←" in the upper left corner or press the system return key to exit the current module and return to the main homepage.
+- **Browse Stories (Stories)**:
+  - Click on the avatar circle to enter the story. Each story will automatically cut to the next one after being displayed for a few seconds; tap the right half of the screen to quickly jump to the next one, tap the left half to go back to the previous one; swipe down from the top to close the story.
+- **Multiple picture carousel browsing**:
+  - When you encounter a carousel post with a small dot indicator (Carousel), you need to **swipe horizontally to the left** in the image area to browse multiple subsequent images or accompanying videos.
+- **Interaction and Comments**:
+  - Double-click the picture or click the heart icon to complete the like; click the bubble icon to slide out the comment drawer, write a reply in the bottom input box and click "Publish".
 
-## 已知现象
-- **截屏策略与全黑防困惑 (FLAG_SECURE)**:
-  - 大部分常规信息流与公开发帖页面在多数机型上可正常读图,可以照常尝试截图与视觉分析。
-  - 但在私信阅后即焚(Vanish Mode)、单次播放媒体(View Once)或部分机型的严格隐私模式下,系统会启用 `FLAG_SECURE` 防截屏保护,导致画面截图呈现全黑。
-  - **若遇到全黑画面切勿困惑,切勿误判为崩溃或卡死**:此时可无缝切换为读取无障碍节点文字(`interfaces`)识别界面元素与文本内容,或直接按返回键退出受保护界面。私信内单次媒体截屏亦可能提醒对方,非必要不触发。
-- **频控与风控 (Pace Careful)**:连续高速点赞、频繁快速滑动或短时间内大批量发私信会触发「请稍后再试」操作受限拦截,操作之间应留有间隔。
-- **私信入口不在底栏**:Instagram 底栏没有独立的私信标签,私信入口固定在首页右上角。若当前不在首页标签,必须先切到底部第一个「首页」标签才能看到私信入口。
-- **保存登录信息与联系人同步弹窗**:登录或更新后经常弹出「是否保存你的登录信息?」「寻找你的 Facebook 好友」全屏提示,需点击「以后再说 / Not Now」跳过。
-- **全屏发帖模式**:点击中间「+」进入全屏相机或图库选择器,需点击左上角「×」取消并退出。
+## Known phenomenon
+- **Screenshot strategy and all-black anti-confusion (FLAG_SECURE)**:
+  - Most regular information streams and public posting pages can read images normally on most models, and you can try screenshots and visual analysis as usual.
+  - However, when private messages are burned after being read (Vanish Mode), media is played once (View Once), or in the strict privacy mode of some models, the system will enable `FLAG_SECURE` anti-screenshot protection, causing screenshots to appear completely black.
+  - **Don’t be confused if you encounter a completely black screen, and don’t misjudge it as a crash or freeze**: At this time, you can seamlessly switch to reading accessible node text (`interfaces`) to identify interface elements and text content, or directly press the return key to exit the protected interface. A single media screenshot in a private message may also remind the other party. Do not trigger it unless necessary.
+- **Frequency Control and Risk Control (Pace Careful)**: Continuous high-speed likes, frequent fast swipes, or sending a large number of private messages in a short period of time will trigger the "Please try again later" operation to be blocked and blocked, and there should be an interval between operations.
+- **The private message entrance is not in the bottom bar**: Instagram There is no independent private message label in the bottom bar, and the private message entrance is fixed in the upper right corner of the homepage. If you are not currently on the home page tab, you must first switch to the first "Home" tab at the bottom to see the private message entrance.
+- **Save login information and contact synchronization pop-up window**: After logging in or updating, the full-screen prompt "Do you want to save your login information?" or "Find your Facebook friends" often pops up. You need to click "I will talk about it later / Not Now" to skip it.
+- **Full-screen posting mode**: Click the "+" in the middle to enter the full-screen camera or gallery selector. You need to click the "×" in the upper left corner to cancel and exit.

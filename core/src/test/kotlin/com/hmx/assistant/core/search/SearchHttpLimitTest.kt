@@ -77,7 +77,7 @@ class SearchHttpLimitTest {
                 exchange.sendResponseHeaders(200, if (chunked) 0 else body.size.toLong())
                 exchange.responseBody.write(body)
                 exchange.responseBody.flush()
-                // 保持 HTTP 正文未结束，客户端应当在超限时自行返回。
+                // Keep HTTP The text is not ended, the client should return by itself when the limit is exceeded.
                 if (holdOpen) check(release.await(10, TimeUnit.SECONDS))
             } finally {
                 exchange.close()

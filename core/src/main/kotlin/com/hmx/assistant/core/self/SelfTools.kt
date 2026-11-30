@@ -23,11 +23,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * 自身工具:读自身状态、打开自己的页面/文件、发通知、写剪贴板。
+ * Self-tools: read self-status, open own pages/files, send notifications, and write to the clipboard.
  *
- * 这些工具不动屏幕(offScreen),不经过手机/网页那套屏幕关卡;它们的授权是用户设置里的
- * 「允许 Mika 操作自己的界面」,敏感动作还要在 execute 里用 [com.hmx.assistant.core.tool.AskPort] 当次问用户。
- * 手机工具仍然不能碰 Mika 自己的包(见 ConfirmDecision.ownApp),这里不是绕过它,而是另一条正门。
+ * These tools do not touch the screen (offScreen) and do not pass the screen level of the mobile phone/web page; their authorization is set in the user settings.
+ * "Allow MAX to operate its own interface." Sensitive actions must be performed in execute using [com.hmx.assistant.core.tool.AskPort] to ask the user at the same time.
+ * The mobile tool still can't touch MAX its own bag (see ConfirmDecision.ownApp), here is not a way around it, but another front door.
  */
 internal interface SelfTool : AgentTool {
     override val offScreen: Boolean get() = true
@@ -40,12 +40,12 @@ private fun port(ctx: ToolContext): SelfPort =
 private fun operate(ctx: ToolContext): SelfPort =
     ctx.config.selfOperate ?: error("self tools are only offered when the user allows it")
 
-/** 只读:自身状态。 */
-internal object MikaStatus : SelfTool {
+/** Read only: self status. */
+internal object MaxStatus : SelfTool {
     override val verb = Verb.SelfStatus
     override val label = "查看自身状态"
     override val risk = Risk.Read
-    /** 只读、不碰屏幕;走只读调用那条路,不经过写操作入口。 */
+    /** Read-only, do not touch the screen; take the path of read-only calls and do not pass through the write operation entrance. */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("mika_status", Prompts.tool("mika_status"))
@@ -56,16 +56,16 @@ internal object MikaStatus : SelfTool {
     }
 }
 
-/** 打开 Mika 自己的一页;只改用户眼前的页面,不改任何设置。 */
-internal object MikaOpenScreen : SelfTool {
+/** Open MAX's own page; only change the page in front of the user, without changing any settings. */
+internal object MaxOpenScreen : SelfTool {
     override val verb = Verb.SelfOpenScreen
-    override val label = "打开 Mika 的页面"
+    override val label = "打开 MAX 的页面"
     override val risk = Risk.Write
     override val def = ToolDef(
         "mika_open_screen",
         Prompts.tool("mika_open_screen"),
         mapOf(
-            "screen" to str("Which Mika screen to open.", SelfScreen.entries.map { it.wire }),
+            "screen" to str("Which MAX screen to open.", SelfScreen.entries.map { it.wire }),
             "note" to str("Optional short reason shown to the user, in the user's language."),
         ),
         listOf("screen"),
@@ -81,8 +81,8 @@ internal object MikaOpenScreen : SelfTool {
     }
 }
 
-/** 用 App 内查看器打开工作区里的文件。 */
-internal object MikaOpenFile : SelfTool {
+/** Open the file in the workspace using the App internal viewer. */
+internal object MaxOpenFile : SelfTool {
     override val verb = Verb.SelfOpenFile
     override val label = "打开文件"
     override val risk = Risk.Write
@@ -108,8 +108,8 @@ internal object MikaOpenFile : SelfTool {
     }
 }
 
-/** 给用户发一条通知;每任务最多 3 条。 */
-internal object MikaNotify : SelfTool {
+/** Send one notification to the user; maximum 3 per task. */
+internal object MaxNotify : SelfTool {
     override val verb = Verb.SelfNotify
     override val label = "发通知"
     override val risk = Risk.Write
@@ -119,7 +119,7 @@ internal object MikaNotify : SelfTool {
         mapOf(
             "title" to str("Short notification title, in the user's language."),
             "body" to str("What happened, in one or two sentences, in the user's language."),
-            "screen" to str("Optional Mika screen to open from the notification.", SelfScreen.entries.map { it.wire }),
+            "screen" to str("Optional MAX screen to open from the notification.", SelfScreen.entries.map { it.wire }),
         ),
         listOf("title", "body"),
     )
@@ -141,8 +141,8 @@ internal object MikaNotify : SelfTool {
     private const val MAX_NOTIFY = 3
 }
 
-/** 写剪贴板;不读。 */
-internal object MikaCopy : SelfTool {
+/** Write to clipboard; do not read. */
+internal object MaxCopy : SelfTool {
     override val verb = Verb.SelfCopy
     override val label = "复制文字"
     override val risk = Risk.Write
@@ -162,8 +162,8 @@ internal object MikaCopy : SelfTool {
     }
 }
 
-/** 在用户看得见的浏览器里打开一页;用户当次点头才开。 */
-internal object MikaOpenInBrowser : SelfTool {
+/** Open a page in a browser visible to the user; the user nods to open it. */
+internal object MaxOpenInBrowser : SelfTool {
     override val verb = Verb.SelfOpenBrowser
     override val label = "在浏览器里打开"
     override val risk = Risk.External
@@ -202,8 +202,8 @@ internal object MikaOpenInBrowser : SelfTool {
         o.argStr("url")?.let(SelfUrlPolicy::host) ?: o.argStr("url")
 }
 
-/** 用浏览器的默认搜索引擎搜索并打开结果页。 */
-internal object MikaSearchInBrowser : SelfTool {
+/** Search using your browser's default search engine and open the results page. */
+internal object MaxSearchInBrowser : SelfTool {
     override val verb = Verb.SelfSearch
     override val label = "在浏览器里搜索"
     override val risk = Risk.External
@@ -241,12 +241,12 @@ internal object MikaSearchInBrowser : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("query")
 }
 
-/** 站点登记表:哪些已登录、哪些最近被验证码/风控拦过。只读。 */
-internal object MikaSites : SelfTool {
+/** Site registration form: Which ones have been logged in and which ones have recently been blocked by verification codes/risk control. Read only. */
+internal object MaxSites : SelfTool {
     override val verb = Verb.SelfSites
     override val label = "查看网站登录"
     override val risk = Risk.Read
-    /** 走只读调用那条路,不碰屏幕。 */
+    /** Take the read-only call route and don't touch the screen. */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("mika_sites", Prompts.tool("mika_sites"))
@@ -269,8 +269,8 @@ internal object MikaSites : SelfTool {
     }
 }
 
-/** 用户浏览器此刻的页面;只读。 */
-internal object MikaUserPage : SelfTool {
+/** The page in the user's browser at the moment; read-only. */
+internal object MaxUserPage : SelfTool {
     override val verb = Verb.SelfUserPage
     override val label = "查看正在看的网页"
     override val risk = Risk.Read
@@ -293,8 +293,8 @@ internal object MikaUserPage : SelfTool {
     }
 }
 
-/** 打开「给 Mika 登录」页,让用户自己登录。 */
-internal object MikaLoginSite : SelfTool {
+/** Open the "Login for MAX" page and let users log in themselves. */
+internal object MaxLoginSite : SelfTool {
     override val verb = Verb.SelfLogin
     override val label = "请你登录网站"
     override val risk = Risk.External
@@ -327,8 +327,8 @@ internal object MikaLoginSite : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("host")
 }
 
-/** 用户说登录好了:核对一次并记下登录状态。 */
-internal object MikaConfirmLogin : SelfTool {
+/** The user says they are logged in: check it once and write down the login status. */
+internal object MaxConfirmLogin : SelfTool {
     override val verb = Verb.SelfConfirmLogin
     override val label = "核对登录"
     override val risk = Risk.Write
@@ -341,8 +341,8 @@ internal object MikaConfirmLogin : SelfTool {
         ToolExecution(operate(ctx).confirmLogin().toJson())
 }
 
-/** 常用网站:list / add / remove;改动可逆,不要当次同意。 */
-internal object MikaFavorites : SelfTool {
+/** Commonly used websites: list / add / remove; changes are reversible, do not agree at the time. */
+internal object MaxFavorites : SelfTool {
     override val verb = Verb.SelfFavorites
     override val label = "常用网站"
     override val risk = Risk.Write
@@ -386,7 +386,7 @@ private const val MAX_BROWSER = 5
 
 internal object SelfGroup {
     val tools: List<AgentTool> = listOf(
-        MikaStatus, MikaOpenScreen, MikaOpenFile, MikaNotify, MikaCopy,
-        MikaOpenInBrowser, MikaSearchInBrowser, MikaSites, MikaUserPage, MikaLoginSite, MikaConfirmLogin, MikaFavorites,
+        MaxStatus, MaxOpenScreen, MaxOpenFile, MaxNotify, MaxCopy,
+        MaxOpenInBrowser, MaxSearchInBrowser, MaxSites, MaxUserPage, MaxLoginSite, MaxConfirmLogin, MaxFavorites,
     )
 }

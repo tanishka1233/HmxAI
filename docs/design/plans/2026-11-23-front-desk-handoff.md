@@ -1,81 +1,81 @@
-# 前台层实施：交接说明（2026-11-23，第二次交接）
+# Front-end layer implementation: handover instructions (2026-11-23, second handover)
 
-给接手的 agent。按这份说明可以接着做，不需要回看之前的对话。上一版交接（Task 3 半途）已被执行完，本版是当前状态。
+To agent who took over. Follow these instructions to continue without going back to previous conversations. The previous version of handover (Task 3 halfway) has been executed, and this version is the current status.
 
-## 1. 在哪、做到哪了
+## 1. Where is it? Where has it been done?
 
-- **工作目录**：`/Users/bolyn/coding-projects/Mika/.claude/worktrees/front-desk`（git worktree，分支 `front-desk`，从本地 main `2e33e150b` 拉出）。所有活都在这里干。**不要动 main、其他分支和其他 worktree，不要 push、不要 merge**，除非用户亲口要求。
-- **要读的三份文件**（都已提交在这个分支上）：
-  - 设计（最高依据）：`docs/design/specs/2026-11-23-front-desk-design.md`
-  - 实施计划（11 个任务 + 插入的 3b）：`docs/design/plans/2026-11-23-front-desk.md`
-  - 聊天页原型（用户已认可 v2 + 输入框上方在办条变体）：`docs/design/prototypes/2026-11-23-front-desk-chat.html`
-- **进度账本**（最重要，git 忽略、只在磁盘上）：`.superpowers/sdd/2026-11-23-front-desk/progress.md`。里面有预检表、所有裁定（Ruling A–K）、每个任务的提交区间和延后的小问题。**以账本 + `git log` 为准**，不要凭印象重做已完成的任务。
-- **当前状态**（写这份时，HEAD = `c4ac312e2`）：
+- **Working directory**: `/Users/bolyn/coding-projects/MAX/.claude/worktrees/front-desk` (git worktree, branch `front-desk`, pulled from local main `2e33e150b`). All the work is done here. **Do not touch main, other branches and other worktree, do not push, do not merge**, unless the user personally requests it.
+- **Three files to read** (all submitted on this branch):
+  - Design (highest basis): `docs/design/specs/2026-11-23-front-desk-design.md`
+  - Implementation plan (11 tasks + inserted 3b): `docs/design/plans/2026-11-23-front-desk.md`
+  - Chat page prototype (user has approved v2 + variant above the input box): `docs/design/prototypes/2026-11-23-front-desk-chat.html`
+- **Progress Ledger** (most important, ignored by git, only on disk): `.superpowers/sdd/2026-11-23-front-desk/progress.md`. It contains the preflight table, all rulings (Ruling A–K), the submission interval of each task, and delayed minor issues. **Subject to ledger + `git log`**, do not redo completed tasks based on impressions.
+- **Current status** (at the time of writing, HEAD = `c4ac312e2`):
 
-| 任务 | 状态 | 提交 |
+| Task | Status | Submit |
 |---|---|---|
-| 1 对话脑子搬进 core | ✅ 完成，审查通过 | `4e44b27cf` |
-| 2 任务事件归类 + 汇报规则 | ✅ 完成，审查通过 | `6fcb6813b` |
-| 3 调度工具 + 执行器 | ✅ 完成，审查通过 | `ea95da0ef` |
-| 3b 前台只说话+派活（用户改定，去掉查询工具） | ✅ 完成，审查通过 | `455cb0c19`…`677a7ae66` |
-| 4 按会话常驻 FrontDesk | ✅ 完成，审查通过 | `3db7ef9ff` |
-| 5 后台接收前台补充 | ✅ 完成，审查通过 | `1727a6f81` |
-| 6 接线 app 层（1 轮修复后通过） | ✅ 完成，审查通过 | `cef4d456f`…`37fb910c3` |
-| 7 前台提示词 + 模型选择 | ✅ 完成，审查通过 | `c4ac312e2` |
-| 8 语音通话接前台 | ⏸ **实现者已派出，被叫停时还没动工作区** | 起点 `c4ac312e2` |
-| 9 聊天页走前台（原型门已开） | 未开始 | — |
-| 10 AI 电话里的前台 | 未开始 | — |
-| 11 全量回归 + 真机验证 | 未开始 | — |
+| 1 Dialogue brain moved into core | ✅ Completed, reviewed | `4e44b27cf` |
+| 2 Task event classification + reporting rules | ✅ Completed, reviewed | `6fcb6813b` |
+| 3 Scheduling Tools + Executors | ✅ Completed, Review Passed | `ea95da0ef` |
+| 3b The front desk only talks + assigns tasks (user changes the settings and removes the query tool) | ✅ Completed, review passed | `455cb0c19`…`677a7ae66` |
+| 4 Permanent session FrontDesk | ✅ Completed, reviewed | `3db7ef9ff` |
+| 5 The background receives front-end supplements | ✅ Completed, reviewed | `1727a6f81` |
+| 6 wiring app layer (passed after 1 round of repair) | ✅ Completed, review passed | `cef4d456f`…`37fb910c3` |
+| 7 Front desk prompt words + model selection | ✅ Completed, reviewed | `c4ac312e2` |
+| 8 Voice call to the front desk | ⏸ **The implementer has been dispatched and the workspace has not been moved when he was stopped** | Starting point `c4ac312e2` |
+| 9 The chat page goes to the front desk (the prototype door has been opened) | Not started | — |
+| 10 AI Front desk on the phone | Not started | — |
+| 11 Full return + real machine verification | Not yet started | — |
 
-**Task 8 的摊子**：实现者（opus）被派出后不久用户叫停，控制器已直接终止它。**终止时它还在读代码阶段，工作区干净、没有任何半成品**（已验证）。**接手第一件事：重新派一个 Task 8 实现者**（opus，BASE = 当时的 HEAD），按第 2 节的提示词写法，带上第 3 节的裁定（Ruling B/F/G/H/I 必带）。Task 8 的 brief 已生成好：`.superpowers/sdd/2026-11-23-front-desk/task-8-brief.md`，报告写到同目录 `task-8-report.md`。
+**Task 8's stall**: The implementer (opus) was dispatched shortly after the user stopped it, and the controller has directly terminated it. **When terminated, it was still in the code reading stage, and the workspace was clean and free of any semi-finished products** (verified). **The first thing to do is to re-send a Task 8 implementer** (opus, BASE = HEAD at that time), follow the prompt word writing in Section 2, and bring the ruling in Section 3 (Ruling B/F/G/H/I is required). Task 8 brief has been generated: `.superpowers/sdd/2026-11-23-front-desk/task-8-brief.md`, and the report is written to the same directory `task-8-report.md`.
 
-## 2. 执行方式（用户选的：subagent-driven）
+## 2. Execution method (user selected: subagent-driven)
 
-用 superpowers 的 `subagent-driven-development` 技能。每个任务：派一个实现子代理 → 派一个审查子代理 → 有 Critical/Important 就回给原实现者修 → 通过后记账本 → 下一个。不在任务之间停下来问用户。
+Use superpowers's `subagent-driven-development` skill. Each task: send an implementation sub-agent → send a review sub-agent → if there is Critical/Important, return it to the original implementer for repair → pass the post-recording book → next. Don't stop between tasks to ask the user.
 
-**脚本**（技能目录 `/Users/bolyn/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/subagent-driven-development/scripts/`，在 worktree 根目录下跑）：
-- 生成任务说明：`bash <dir>/task-brief $PWD/docs/design/plans/2026-11-23-front-desk.md N` → 写出 `task-N-brief.md`（**8/9/10/11 的 brief 已经生成好**，直接在 `.superpowers/sdd/2026-11-23-front-desk/` 里）
-- 生成审查包：`bash <dir>/review-package $PWD/docs/design/plans/2026-11-23-front-desk.md <BASE> HEAD`。BASE 是派实现者之前记下的 HEAD，**不要用 HEAD~1**
+**Script** (skill directory `/Users/bolyn/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/subagent-driven-development/scripts/`, run in the worktree root directory):
+- Generation task description: `bash <dir>/task-brief $PWD/docs/design/plans/2026-11-23-front-desk.md N` → write `task-N-brief.md` (**8/9/10/11’s brief has been generated**, directly in `.superpowers/sdd/2026-11-23-front-desk/`)
+- Generate review package: `bash <dir>/review-package $PWD/docs/design/plans/2026-11-23-front-desk.md <BASE> HEAD`. BASE is HEAD that the implementer wrote down before sending, **Do not use HEAD~1**
 
-**已经准备好的公共文件**（在 `.superpowers/sdd/2026-11-23-front-desk/`，派活时让子代理读，提示词就能写得很短）：
-- `implementer-rules.md`：实现者守则 + 本项目规则（只在本 worktree 干活、本地化 12 份、测试命令等）
-- `reviewer-rules.md`：审查方法和输出格式
-- `global-constraints.md`：计划里的全局约束
+**Prepared public files** (in `.superpowers/sdd/2026-11-23-front-desk/`, let the sub-agent read it when dispatching, and the prompt word can be written very short):
+- `implementer-rules.md`: Implementer Code + Rules of this project (only work in this worktree, localize 12 copies, test commands, etc.)
+- `reviewer-rules.md`: review method and output format
+- `global-constraints.md`: global constraints in the plan
 
-**模型**：一律用 **`opus`**（Ruling D：`sonnet` 别名在这个账号上 404）。
+**Model**: Always use **`opus`** (Ruling D: `sonnet` alias is on this account 404).
 
-**验证**：纯 core 的任务跑 `./gradlew :core:test`；碰 app 的任务（8/9/10/11 全部）跑 `./gradlew :app:testDebugUnitTest` 全量（约 20 分钟）。**不要跑裸 `:app:test`**（会 OOM）。已知本地负载抖动可忽略：`TerminalHubTest` 15s 超时、`McpServerStoreTest.cancelDuringConnectClosesWhatConnected`（diff 不碰对应区域时）。
+**Verification**: Pure core tasks run `./gradlew :core:test`; tasks with app (all 8/9/10/11) run `./gradlew :app:testDebugUnitTest` in full (about 20 minutes). **Don’t run naked `:app:test`** (will OOM). It is known that local load jitter can be ignored: `TerminalHubTest` 15s timeout, `McpServerStoreTest.cancelDuringConnectClosesWhatConnected` (diff when the corresponding area is not touched).
 
-## 3. 已定的裁定（派后面的任务时要带上）
+## 3. Determined ruling (bring it with you when assigning subsequent tasks)
 
-账本里有原文，这里列后面任务会用的：
-- **Ruling A**：`DeskBrain.seed(prior)` 只在历史为空时生效，每个 Turn 展开成 用户(userText 非空) + 助手(outcome 非空)，不看 status。
-- **Ruling B**：清洗函数在 core `DeskLines.stripDetails`；`VoiceCallRoute` 调它，Task 8 删 `VoiceCallRoute` 时确认没有别的调用方被晾着。结果上限常量 `DESK_RESULT_MAX_CHARS = 1_800`。
-- **Ruling C**：原型已认可（v2 + 输入框上方在办条变体，11-23 18:03），**Task 9 的门已开**，直接按原型做。
-- **Ruling E**：只改 core 的任务不跑 app 全量。
-- **Ruling F**（Task 3 实际接口）：`DeskLedger.add(entry: DeskTaskEntry)`；`DeskToolExecutor` 构造带 `conversationId: String` + `onDispatched: (DeskTaskEntry) -> Unit = {}`；`DISPATCH_DEDUPE_MS = 30_000L`；工具结果形态固定（`started{task_id}` / `queued{task_id, position}` / `failed{reason}` / `ok` / `not_accepted` / `rejected{reason}` / `unknown_task` / `already_dispatched{task_id}` / `unavailable` / `unsupported`）。
-- **Ruling G**：`FrontDesk.track(taskId, title)` 不写账本（执行器写）；app 接线 `onDispatched = { desk.track(it.taskId, it.title) }`。
-- **Ruling H**：interrupted 报告去下一个挂着的 surface，否则立刻进 sink（写进会话，不重念）——`FrontDesk.deliver` 已是这个行为，bridge 的 `deliver` 返回 false 就会触发。
-- **Ruling I（用户 11-23 改定）**：前台只说话+派活。User 工具 = dispatch/add/answer/cancel；Phone 工具 = 只有 ask_owner；查询工具（check_tasks/web_search/recall_memory）已删除，任务板+记忆由代码经 DeskBackground 放进上下文。**任何任务都不得把查询工具接回来。**
-- **Ruling J**：背景块是临时尾随消息（system 保持字节稳定吃缓存）；记忆每句用户话查一次；任务板带进行中/待答任务最近 ≤3 行进展。
-- **Ruling K**：model 适配器有 opt-in 的不缓存消息标记，移动缓存点放在不缓存块之前；默认请求保持字节不变。
-- **Task 6 的 Ruling**：desk 的 steer 走本地 `run.steer`，不是计划原文的 `steerRemote`（那是 MCP 专用）。
-- 派每个任务前看一眼真实代码签名，别照抄计划原文。
+There is the original text in the ledger, which will be used in subsequent tasks:
+- **Ruling A**: `DeskBrain.seed(prior)` only takes effect when the history is empty. Each Turn is expanded into user (userText non-empty) + assistant (outcome non-empty), and does not look at status.
+- **Ruling B**: The cleaning function is called in core `DeskLines.stripDetails`; `VoiceCallRoute` when calling it, Task 8 when deleting `VoiceCallRoute`, make sure that no other callers are idle. Result upper limit constant `DESK_RESULT_MAX_CHARS = 1_800`.
+- **Ruling C**: The prototype has been approved (v2 + a variation is being made above the input box, 11-23 18:03), **Task The door of 9 has been opened**, just follow the prototype.
+- **Ruling E**: Only change core tasks without running app in full.
+- **Ruling F** (Task 3 actual interfaces): `DeskLedger.add(entry: DeskTaskEntry)`; `DeskToolExecutor` Construction zone `conversationId: String` + `onDispatched: (DeskTaskEntry) -> Unit = {}`; `DISPATCH_DEDUPE_MS = 30_000L`; tool result shape is fixed (`started{task_id}` / `queued{task_id, position}` / `failed{reason}` / `ok` / `not_accepted` / `rejected{reason}` / `unknown_task` / `already_dispatched{task_id}` / `unavailable` / `unsupported`).
+- **Ruling G**: `FrontDesk.track(taskId, title)` does not write the ledger (executor writes); app wires `onDispatched = { desk.track(it.taskId, it.title) }`.
+- **Ruling H**: interrupted reports to the next hanging surface, otherwise it will immediately enter sink (written into the session, not repeated) - `FrontDesk.deliver` is already this behavior, bridge's `deliver` return false will be triggered.
+- **Ruling I (modified by user 11-23)**: The front desk only talks + dispatches tasks. User Tools = dispatch/add/answer/cancel; Phone Tools = only ask_owner; Query Tools (check_tasks/web_search/recall_memory) have been removed and taskboard+memories are put into context by code via DeskBackground. **No task is allowed to bring back the query tool. **
+- **Ruling J**: The background block is a temporary trailing message (system keeps bytes stable and cached); the memory is checked once for each user sentence; the task board shows the latest ≤3 lines of progress of ongoing/to-be-answered tasks.
+- **Ruling K**: model The adapter has an uncached message flag of opt-in, moving the cache point before the uncached block; the default request leaves the bytes unchanged.
+- **Task 6's Ruling**: desk's steer takes the local `run.steer`, not the original plan's `steerRemote` (that is exclusive to MCP).
+- Take a look at the actual code signature before sending each task, and don’t copy the original plan.
 - 派发顺序：**`8 → 10 → 9 → 11 → 全分支终审`**。
 
-## 4. 剩下的任务要点
+## 4. Remaining mission points
 
-- **Task 8（语音通话接前台）**：删 `VoiceCallRoute`/`VoiceCallTaskLauncher` 及其测试；新建 `VoiceDeskBridge`；`CallRealtimeSession.sendNotice`；级联 + 实时（Volc）两套；`onBargeIn` 不再取消任务；对话流任务卡改由 `desk.active` 驱动。账本里两条 deferred 要在本任务顺手验证：desk_report 行渲染、sink 通知靠 `ReportPolicy` 节流（不要在 bridge 里造第二个节流）。
-- **Task 9（聊天页走前台）**：按原型做，门已开（Ruling C）。
-- **Task 10（AI 电话前台）**：`PhoneDesk` 只有 `ask_owner`；主人回复走通知 `RemoteInput`（minSdk 29 满足 API 24+）；`OwnerReplyReceiver` 在 Manifest 注册、不导出。
-- **Task 11（真机）**：打 perf 包（`./gradlew :app:assemblePerf`，正式版就是这个变体、debug 签名）、装测试机（安装要在手机上点一下，**用户在手机旁才能做**）、`adb shell cmd package compile -f -m speed com.hmx.assistant` 强制 AOT（注意：`cmd compile` 在这台机上不存在，要用 `cmd package compile`）。测试机是 HONOR ANP-AN00（A94VUT2C28001694，Android 14）。用 `LiveRunTest` 自己跑场景。用户不在就把能自动跑的跑完，真机项写进验收文档标「待真机」。
-- **全分支终审**：所有任务完成后按技能的 `references/final-review.md` 做，用最强模型。账本里所有 `minor (deferred)` 交给终审分拣。
-- 做完以后用 `superpowers:finishing-a-development-branch` 问用户怎么合，**不要自己合到 main**。
+- **Task 8 (voice call connected to the front desk)**: Delete `VoiceCallRoute`/`VoiceCallTaskLauncher` and its test; create new `VoiceDeskBridge`; `CallRealtimeSession.sendNotice`; two sets of cascade + real-time (Volc); `onBargeIn` no longer cancels tasks; the dialogue flow task card is changed to be driven by `desk.active`. There are two deferred in the ledger that need to be verified in this task: desk_report line rendering, sink notification relies on `ReportPolicy` throttling (do not create a second throttling in bridge).
+- **Task 9 (Chat page goes to the front desk)**: Follow the prototype, the door is open (Ruling C).
+- **Task 10 (AI Telephone front desk)**: `PhoneDesk` only `ask_owner`; the owner replies to leave notification `RemoteInput` (minSdk 29 meets API 24+); `OwnerReplyReceiver` registers in Manifest and does not export.
+- **Task 11 (real machine)**: Install the perf package (`./gradlew :app:assemblePerf`, the official version is this variant, debug signature), install the test machine (the installation needs to be clicked on the phone, **the user can do it next to the phone**), `adb shell cmd package compile -f -m speed com.hmx.assistant` force AOT (note: `cmd compile` does not exist on this machine, you need to use `cmd package compile`). The test machine is HONOR ANP-AN00 (A94VUT2C28001694, Android 14). Use `LiveRunTest` to run the scene yourself. When the user is not around, the system that can run automatically will be completed, and the real machine item will be written into the acceptance document and marked "to be real machine".
+- **Final review of all branches**: After all tasks are completed, do it according to the `references/final-review.md` of the skill, and use the strongest model. All `minor (deferred)` in the ledger are submitted to final review and sorting.
+- After completing it, use `superpowers:finishing-a-development-branch` to ask the user how to combine it. **Don't combine it yourself to main**.
 
-## 5. 其他注意
+## 5. Other notes
 
-- 主仓库 `/Users/bolyn/coding-projects/Mika` 里还有这三份文档建 worktree 之前留下的未跟踪旧副本（`docs/superpowers/{specs,plans,prototypes}/2026-11-23-front-desk*`）。正式版本在分支上（已随 main 的目录分层移到 `docs/design/`），旧副本等合并时删掉，现在别动。
-- main 的 perf 包（0.1.51, versionCode 52, `a85b8a7be`）已装到测试机给用户体验，与本分支无关。
-- 项目规矩见仓库根目录的 `CLAUDE.md` 和用户记忆目录 `/Users/bolyn/.claude/projects/-Users-bolyn-coding-projects-Mika/memory/MEMORY.md`（通用安卓、不加小众服务商、按根因修、新界面先原型等）。
-- 每做完一个任务就往账本追加一行 `Task N: complete (commits a..b, review clean)`，小问题记成 `Task N: minor (deferred): …`。
-- 代码和注释用中文，跟随周围风格；提交信息按任务 brief 给的写。
+- There are also old untracked copies (`docs/superpowers/{specs,plans,prototypes}/2026-11-23-front-desk*`) of these three documents left before worktree were created in the main repository `/Users/bolyn/coding-projects/MAX`. The official version is on the branch (it has been moved to `docs/design/` along with the directory hierarchy of main). The old copy will be deleted during the merge. Don’t move it now.
+- main's perf package (0.1.51, versionCode 52, `a85b8a7be`) has been installed on the test machine for user experience and has nothing to do with this branch.
+- For project rules, see `CLAUDE.md` in the warehouse root directory and user memory directory `/Users/bolyn/.claude/projects/-Users-bolyn-coding-projects-MAX/memory/MEMORY.md` (general Android, no niche service providers, root cause repair, new interface prototype, etc.).
+- Every time a task is completed, a line `Task N: complete (commits a..b, review clean)` is added to the ledger, and small problems are recorded as `Task N: minor (deferred): …`.
+- The code and comments are in Chinese, following the surrounding style; the submission information is written according to the task brief.

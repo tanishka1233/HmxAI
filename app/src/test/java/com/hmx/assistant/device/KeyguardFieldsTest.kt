@@ -16,7 +16,7 @@ class KeyguardFieldsTest {
     }
 
     @Test fun editableStockPinEntryIsOnlyAPin() {
-        // 有的系统把原版 PasswordTextView 报成 editable、不报数字输入类型,仍是 PIN 框,不能同时算成密码框(#881)
+        // Some systems report the original PasswordTextView as editable and do not report the numeric input type. It is still a PIN box and cannot be counted as a password box at the same time (#881)
         val id = "com.android.systemui:id/pinEntry"
         val cls = "com.android.keyguard.PasswordTextView"
         assertTrue(KeyguardFields.matches(CredentialKind.Pin, id, cls, true, true, false, digitPad = true))
@@ -64,7 +64,7 @@ class KeyguardFieldsTest {
         assertFalse(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = true))
         assertTrue(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = false))
         assertFalse(KeyguardFields.matches(CredentialKind.Pin, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = false))
-        // 声明了文字输入类型的密码框,旁边有数字也还是密码框
+        // The password box that declares the text input type is still a password box if there are numbers next to it.
         assertTrue(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = false, digitPad = true))
         assertFalse(KeyguardFields.matches(CredentialKind.Pin, id, "android.widget.EditText", true, true, false, untyped = false, digitPad = true))
     }

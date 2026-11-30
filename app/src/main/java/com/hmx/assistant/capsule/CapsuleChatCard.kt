@@ -58,16 +58,16 @@ import com.hmx.assistant.ui.components.ScrollToBottomButton
 import com.hmx.assistant.ui.components.glassSource
 import com.hmx.assistant.ui.components.rememberGlassBackdrop
 import com.hmx.assistant.ui.components.scrollListToBottom
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 对话卡片:那个对话的来回在中间滚;要你回答、同意时按钮固定在来回下面,再下面是输入框和「回到 Mika」。
- * 不带任务时是空闲卡片(标题栏能切新对话)。空闲时「教 Mika」收在输入栏上方的箭头里,默认不展开。
+ * Dialogue card: The back and forth of the dialogue scrolls in the middle; when you are asked to answer or agree, the button is fixed below the back and forth, and below that is the input box and "Return to MAX".
+ * When there is no task, it is an idle card (the title bar can open a new conversation). When idle, "Teach MAX" is stored in the arrow above the input field and is not expanded by default.
  */
 @Composable
 internal fun ChatCard(
@@ -83,21 +83,21 @@ internal fun ChatCard(
             actions, handle,
         )
         Box(Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
-            // 换了对话(空闲卡片切到新对话)时从那个对话的最新一问重新读起
+            // When the conversation is changed (the idle card switches to a new conversation), read again from the latest question of that conversation.
             if (thread != null) key(card.target) { ThreadList(thread, card.conversationId, actions) }
         }
         if (r != null) Pinned(card.content, r.run.key, actions)
         QueuedLine(queuedCount, onQueued)
         if (r == null) TeachShelf(actions::teach, actions::voiceChat)
         input()
-        // 那件在等手机座位时回到占着手机的那个对话
-        FooterLinks(actions, card.target?.let { id -> CardCopy.BACK_TO_MIKA to { actions.openMika(r?.run?.state?.jumpTarget(id) ?: id) } })
+        // That thing that returns to the conversation that occupied the phone while waiting for the phone seat
+        FooterLinks(actions, card.target?.let { id -> CardCopy.BACK_TO_MIKA to { actions.openMax(r?.run?.state?.jumpTarget(id) ?: id) } })
     }
 }
 
 /**
- * 空闲卡片输入栏正上方的「教 Mika」:默认只留一个箭头,点开才出现入口,再点收起。
- * 收起时箭头朝上,展开时朝下。学习中的浮层不走这里。
+ * "Teach MAX" directly above the free card input field: By default, only one arrow is left. Click to open the entry to appear, and then click to close.
+ * The arrow points upward when folded and downward when unfolded. The floating layer in learning does not go here.
  */
 @Composable
 private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
@@ -112,7 +112,7 @@ private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
             TextLink(tr(R.string.voicecall_menu), onClick = onVoiceChat)
         }
         Box(
-            Modifier.testTag("capsule-teach-shelf").widthIn(min = 48.dp).height(28.dp).clip(MikaShapes.Pill)
+            Modifier.testTag("capsule-teach-shelf").widthIn(min = 48.dp).height(28.dp).clip(MaxShapes.Pill)
                 .clickable(role = Role.Button, onClickLabel = action) { open = !open }
                 .semantics {
                     contentDescription = name
@@ -122,17 +122,17 @@ private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                MikaIcons.Chevron, null,
+                MaxIcons.Chevron, null,
                 Modifier.size(16.dp).graphicsLayer { rotationZ = if (open) 90f else -90f },
-                tint = MikaTheme.colors.ink3,
+                tint = MaxTheme.colors.ink3,
             )
         }
     }
 }
 
 /**
- * 卡片最底下一行:[primary](「查看过程」「回到 Mika」;空闲卡片还没有对话时没有)和灰色的「关闭悬浮胶囊」。
- * 右上角的 × 只是收起;想让胶囊不再出现的人在这里关,不用去找设置。
+ * The bottom line of the card: [primary](「查看过程」「回到 MAX」;空闲卡片还没有对话时没有) and the gray "Close Suspension Capsule".
+ * The × in the upper right corner is just for hiding; those who want the capsule to stop appearing can close it here without having to go to the settings.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -144,25 +144,25 @@ internal fun FooterLinks(actions: CardActions, primary: Pair<String, () -> Unit>
         primary?.let { (text, onClick) ->
             Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
                 TextLink(text, onClick = onClick)
-                Text("·", style = Sub, color = MikaTheme.colors.ink3)
+                Text("·", style = Sub, color = MaxTheme.colors.ink3)
             }
         }
         Box(Modifier.align(Alignment.CenterVertically)) {
-            TextLink(CardCopy.HIDE_CAPSULE, MikaTheme.colors.ink3, actions::hideCapsule)
+            TextLink(CardCopy.HIDE_CAPSULE, MaxTheme.colors.ink3, actions::hideCapsule)
         }
     }
 }
 
 /**
- * 对话的来回(旧的在上):打开时最新那句你说的话停在顶上;滚到顶往前多加载几轮,列表按每条的 key 停在原处;
- * 往下长的字只在你本来就在底部时跟着往下(同对话页);来了新的一问时滚到它。[footer] 排在最后一条后面。
+ * The back and forth of the conversation (oldest one on top): When opening, the latest sentence you said will stop at the top; scroll to the top and load a few more rounds, and the list will stop at the same place according to key of each item;
+ * The words that go down will only follow when you are at the bottom (same as the conversation page); scroll to it when a new question comes. [footer] comes after the last one.
  */
 @Composable
 internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: CardActions, footer: (@Composable () -> Unit)? = null) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val backdrop = rememberGlassBackdrop()
     val density = LocalDensity.current
-    val reduceMotion = MikaTheme.reduceMotion
+    val reduceMotion = MaxTheme.reduceMotion
     val scope = rememberCoroutineScope()
     val state = rememberLazyListState(initialFirstVisibleItemIndex = thread.anchor)
     var following by remember { mutableStateOf(false) }
@@ -190,7 +190,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         state.scrollToItem(thread.anchor)
         following = !state.canScrollForward
     }
-    // 回答按 Markdown 排版(流式时在后台解析),排好了高度才变:按条数和最后一条排出来的高度跟,不按字数
+    // Answers are formatted according to Markdown (parsed in the background during streaming), and the height changes only after they are arranged: according to the number of items and the height of the last item, not according to the number of words.
     LaunchedEffect(state) {
         snapshotFlow {
             val info = state.layoutInfo
@@ -207,7 +207,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         LazyColumn(Modifier.testTag("capsule-thread").fillMaxSize().glassSource(backdrop), state = state) {
             items(thread.items, key = { it.key }) { item ->
                 when (item) {
-                    // 带着屏幕的那句:缩略图和「你此刻的屏幕 · App · 时刻」,附言另起一个气泡
+                    // The sentence with the screen: thumbnail and "Your screen at the moment · App · moment", add another bubble with the postscript
                     is ThreadItem.User -> BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), contentAlignment = Alignment.CenterEnd) {
                         val maxWidth = maxWidth
                         Column(horizontalAlignment = Alignment.End) {
@@ -218,7 +218,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                                     style = Body, color = c.onAccent,
                                 )
                             }
-                            // 插的话的去向(已收到、已加入、下一件事)
+                            // The destination of the inserted words (received, added, next thing)
                             item.note?.let { Text(it, Modifier.padding(top = 2.dp, end = 4.dp), style = Sub, color = c.ink3) }
                         }
                     }
@@ -226,17 +226,17 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                         item.text, Modifier.padding(bottom = 4.dp), style = Sub,
                         color = if (item.kind.needsYou) c.warn else c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    // 表格、代码块在自己那块里左右滑,不撑宽卡片;链接另开任务打开,浮层里也能点
+                    // Tables and code blocks can slide left and right in their own section without stretching the card; links can be opened in separate tasks and can also be clicked in the floating layer.
                     is ThreadItem.Answer -> if (!item.cut) {
                         MarkdownText(item.text, Body.copy(color = c.ink), Modifier.fillMaxWidth().padding(bottom = 8.dp), streaming = item.streaming)
                     } else Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        // 被插话打断的那段:淡色,下面一行小字(和对话页同一句话)
+                        // The paragraph interrupted by the interruption: light color, a line of small words below (the same sentence as the conversation page)
                         MarkdownText(item.text, Body.copy(color = c.ink2), Modifier.fillMaxWidth(), streaming = false)
                         Text(tr(R.string.steer_interrupted_reply), Modifier.padding(top = 2.dp), style = Sub, color = c.ink3)
                     }
                 }
             }
-            // 接在来回后面的一段(浏览器页面板里此刻的步骤):紧跟着最后一条,跟到底部时一起往下
+            // The paragraph following the round trip (the current steps in the browser page panel): follow the last one, and go down together when you reach the bottom.
             footer?.let { f -> item(FOOTER_KEY) { f() } }
         }
         ScrollToBottomButton(
@@ -266,8 +266,8 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
 
 private const val FOOTER_KEY = "thread-footer"
 
-/** 卡片来回里截图缩略图的宽。 */
+/** The width of the screenshot thumbnail in the card. */
 private val ThreadThumbWidth = 78.dp
 
-/** 跟到底部时滚到最后一条再往下这么多像素,由列表夹到真正的底。 */
+/** When you reach the bottom, scroll to the last item and then go down so many pixels to get to the real bottom from the list. */
 private const val END_OFFSET = 1_000_000

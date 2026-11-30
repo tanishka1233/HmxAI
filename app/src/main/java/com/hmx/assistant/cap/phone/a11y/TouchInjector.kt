@@ -10,12 +10,12 @@ import com.hmx.assistant.core.cap.phone.GesturePacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-// 底层触摸:无障碍点击、手势,不行时由内置助手注入触摸。都是 [AndroidScreen] 上的扩展,和它同包。
+// Underlying touch: barrier-free clicks and gestures, and when this fails, the built-in assistant injects touch. They are all extensions on [AndroidScreen] and are included in the same package.
 
 internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
 
-/** 坐标点击无反应时,反查该点处最小的可点控件改走无障碍点击;命中对外/不可逆按钮或大容器时不补点。 */
+/** When there is no response when clicking on the coordinates, the smallest clickable control at the point is checked and the click is redirected; when the external/irreversible button or large container is hit, the point is not filled. */
 internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boolean {
     if (!hasDisplay || handedOver() || textInput.imeBounds()?.contains(x, y) == true) return false
     val window = ScreenReader.contentWindows(windows()).firstOrNull {
@@ -50,7 +50,7 @@ internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boole
     return picked.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 }
 
-/** 优先对节点(或最近的可点祖先)发点击;不行再在其中心做手势,最后注入触摸。 */
+/** Click on the node (or nearest pointable ancestor) first; if not, gesture at its center, and finally inject touch. */
 internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(node) { isClickableTarget(it) }
     if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
@@ -60,7 +60,7 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 
-/** 在这一点上点一下:先停一会儿再落指,按住随机的一小会儿。无障碍手势不行时由内置助手注入触摸。 */
+/** Click at this point: pause for a moment, then lower your finger and hold for a random moment. Built-in Assistant injects touch when accessibility gestures fail. */
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
     val (x, y) = at
     delay(pacing.approach())
@@ -71,8 +71,8 @@ internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
 }
 
 /**
- * 一根手指沿 [points] 滑动。有节奏时按 [GesturePacing.stroke] 排好每个点的时刻,由内置助手逐点注入(App 看到先快后慢的真实速度);
- * 助手注不了时退回无障碍手势沿同一条弧线走(系统按路径匀速走,只少了快慢)。不加节奏时和以前一样:无障碍手势按给定时长匀速走折线。
+ * Slide a finger along [points]. When you have a rhythm, press [GesturePacing.stroke] to arrange the time of each point, and the built-in assistant will inject it point by point (App to see the real speed of first fast and then slow);
+ * When the assistant cannot pay attention, return to the barrier-free gesture and walk along the same arc (the system walks at a constant speed according to the path, only the speed is missing). Without rhythm, it is the same as before: the barrier-free gesture moves at a constant speed for a given duration.
  */
 internal suspend fun AndroidScreen.drag(points: List<Pair<Int, Int>>, durationMs: Long, bow: Boolean): Boolean {
     if (!pacing.paced) return a11y.gesture(displayId, pathOf(points), durationMs)

@@ -15,37 +15,37 @@ import com.hmx.assistant.core.tool.ToolIndex
 import com.hmx.assistant.core.tool.Verb
 
 /**
- * 压缩时裁掉过时的内容:旧的界面早已不是现状,旧的大结果可以按位置重读,留着只会撑大上下文。
- * 只在 [ContextCompressor] 压缩的那一次调用(平常发过的消息原样再发);只返回副本,调用方保存的完整历史不变;
- * 调用与结果的 id 配对、其他消息都原样保留。
+ * Cut out outdated content when compressing: the old interface is no longer the status quo, and the old large results can be reread by position, leaving them will only expand the context.
+ * Only called when [ContextCompressor] is compressed (normally sent messages are sent as they are); only a copy is returned, and the complete history saved by the caller remains unchanged;
+ * The id pairing of the call and result, and other messages, are left intact.
  *
- * 按一条裁剪线([Cut]):线之后的往返原样,线之前的按结果里读到的观察是什么样的东西([ObsForm],见 [BY_FORM])缩短:
- * 界面状态(读界面、动作带回的界面、回看的元素文字)一律换成 [OMITTED];页面内容、命令输出、文件、回复只在结果很大
- * (超过 [BIG_RESULT_TOKENS] 个 token)时把长字段换成 [OMITTED_READ];用户说的(记忆)和参考资料不裁。没有观察的结果按动作认。
- * 缩短后的结果留着结局(ok、错误与原因)和指回证据账本的观察编号([OBS_IDS])。线之前最近的一次全量界面不裁:之后的动作、差异要靠它才看得懂。
- * 线之前的图换成占位(界面画面是可回看的 [olderImage],读到的图片文件是 [OMITTED_IMAGE]);用户的话连同照片不裁。
+ * Press a cutting line ([Cut]): the round trip after the line is as it is, and the round trip before the line is what the observation is as read in the result ([ObsForm], see [BY_FORM]) shortened:
+ * The interface status (read interface, interface brought back by actions, and element text for review) will all be changed to [OMITTED]; page content, command output, files, and replies will only be changed when the results are large.
+ * (When there are more than [BIG_RESULT_TOKENS] token), replace the long field with [OMITTED_READ]; the user's (memory) and reference materials are not cut. The results without observation are recognized by actions.
+ * The shortened result retains the ending (ok, error and reason) and the observation number pointing back to the evidence ledger ([OBS_IDS]). The most recent full interface before the line is not cut: subsequent actions and differences must be understood through it.
+ * The image before the line is replaced with a placeholder (the interface screen is reviewable [olderImage], and the image file read is [OMITTED_IMAGE]); the user's words and photos are not cropped.
  *
- * 服务商有明确的图片上限时([limitImages]),超出才从最早的助手图片开始换占位。
+ * The service provider has a clear upper limit for pictures ([limitImages]). If it exceeds the limit, the placeholder will be replaced from the earliest assistant picture.
  */
 object HistoryPruner {
     const val OMITTED = "(screen read earlier, omitted; read it again if needed)"
     const val OMITTED_IMAGE = "(old image omitted)"
 
-    /** 更早的界面画面的占位。 */
+    /** A placeholder for an earlier interface screen. */
     fun olderImage(imageId: Int) = "(earlier screen image omitted; to see it again use view_past_screens with ids [$imageId])"
     const val OMITTED_READ = "(content read earlier, omitted; read it again with nextOffset, path and so on if needed)"
-    /** 缩短后的结果里指回证据账本的观察编号。 */
+    /** The shortened result refers back to the observation number of the evidence ledger. */
     const val OBS_IDS = "obsIds"
     /**
-     * 超过这么多 token 的工具结果算「大结果」。工具结果多是英文和 JSON(约 4 个字符一个 token),
-     * 取原来 4000 字符那条线对应的 token 数,英文结果的裁法不变;中文结果按真实占用算,比原来更早算大。
+     * Tool results exceeding this number token are considered "big results". The tool results are mostly in English and JSON (about 4 characters per token),
+     * Take the token number corresponding to the original 4000-character line, and the English result will be cut unchanged; the Chinese result will be calculated according to the actual occupation, and it will be calculated earlier than the original one.
      */
     const val BIG_RESULT_TOKENS = 1_000
 
-    /** 线之前各种观察怎么缩短。 */
+    /** Various observations before the line how to shorten. */
     private enum class Shrink { Interface, IfBig, Never }
 
-    /** 按观察的形态定缩短方式:界面状态一律缩短,页面、命令输出、文件、回复、事实只在大时缩短,用户说的不缩。 */
+    /** The shortening method is determined according to the observed form: the interface status is all shortened, and the page, command output, file, reply, and fact are only shortened when they are large, and will not be shortened according to the user's instructions. */
     private val BY_FORM = mapOf(
         ObsForm.Interface to Shrink.Interface,
         ObsForm.Page to Shrink.IfBig, ObsForm.Command to Shrink.IfBig, ObsForm.File to Shrink.IfBig,
@@ -53,29 +53,29 @@ object HistoryPruner {
         ObsForm.UserSaid to Shrink.Never,
     )
 
-    /** 模型照着做的参考资料:不按大小裁。 */
+    /** The model is made according to the reference: not cut to size. */
     private val REFERENCE_VERBS = setOf(Verb.KnowledgeSearch, Verb.KnowledgeRead, Verb.SkillSearch, Verb.SkillRead, Verb.MemorySearch)
-    /** 没带观察的结果:读界面的动作照样按界面状态缩短。 */
+    /** There is no observation result: the action of reading the interface is still shortened according to the interface status. */
     private val INTERFACE_VERBS = setOf(Verb.Observe, Verb.ListElements, Verb.Diagnose)
     private const val LONG_TEXT = 300
-    /** 全量的界面读取(回看结果里的元素文字同样会过时;回看本身不算一次读取)。 */
+    /** Full interface reading (the element text in the review results will also be out of date; the review itself is not counted as a read). */
     private val FULL_VERBS = setOf(Verb.Observe, Verb.ListElements)
     private const val SCREEN = "screen"
-    /** 缩短时一定留着的结局字段。 */
+    /** An ending field that must be retained when shortening. */
     private val OUTCOME = setOf("ok", "error", "message", "recoverable", "exitCode")
 
-    /** 裁剪线:最近 [window] 次工具往返原样,之前的缩短。 */
+    /** Trim line: As is the last [window] tool round trip, the previous shortening. */
     data class Cut(val window: Int) {
         init { require(window >= 1) { "need window >= 1" } }
 
-        /** 共 [rounds] 次往返时线之前有几次。 */
+        /** There are [rounds] round trips in total. */
         fun before(rounds: Int): Int = (rounds - window).coerceAtLeast(0)
     }
 
-    /** 压缩后仍超:只留最近一次往返原样。 */
+    /** Still excessive after compression: only the most recent round trip remains intact. */
     val LAST = Cut(1)
 
-    /** [tools]:按调用的工具名查它做的动作。 */
+    /** [tools]: Check the action performed by the called tool name. */
     fun prune(input: List<Message>, tools: ToolIndex, cut: Cut): List<Message> {
         val starts = input.indices.filter { i -> input[i].role == Role.Assistant && input[i].parts.any { it is Part.ToolCall } }
         val k = cut.before(starts.size)
@@ -83,17 +83,17 @@ object HistoryPruner {
         val line = starts[k]
         val names = callVerbs(input, tools)
         val screens = screenResults(input)
-        // 线之前最近的全量界面
+        // The most recent full interface before the line
         val anchor = (0 until line).lastOrNull { i ->
             input[i].parts.any { it is Part.ToolResult && (names[it.callId] in FULL_VERBS || screens[it.callId] == true) }
         }
-        // 用户的话(连同照片)不裁
+        // User words (along with photos) are not cropped
         return input.mapIndexed { i, m -> if (i >= line || i == anchor || m.author == Author.User) m else shrinkMessage(m, names, screens) }
     }
 
     /**
-     * 压到最重仍放不下时的兜底:从最新的开始,把超过 [BIG_RESULT_TOKENS] 个 token 的工具结果(不论哪种)的长字段换成 [OMITTED_READ],
-     * 结局字段和观察编号留着,直到 [fits]。用户的话不动。
+     * The solution when you can’t let it go after the heaviest pressure: Starting from the latest, replace the long fields of the tool results (regardless of which type) with more than [BIG_RESULT_TOKENS] to [OMITTED_READ],
+     * Ending fields and observation numbers remain until [fits]. The user's words don't move.
      */
     fun shrinkOversized(messages: List<Message>, fits: (List<Message>) -> Boolean): List<Message> {
         val out = messages.toMutableList()
@@ -108,7 +108,7 @@ object HistoryPruner {
         return out
     }
 
-    /** [maxImages]:服务商确知的一次请求图片上限;超出时从最早的助手画面开始换占位,用户原话与附件保持原样。 */
+    /** [maxImages]: The upper limit of an image request confirmed by the service provider; when it is exceeded, the placeholder will be replaced from the earliest assistant screen, and the user's original words and attachments will remain intact. */
     fun limitImages(messages: List<Message>, maxImages: Int): List<Message> {
         require(maxImages >= 0)
         var excess = messages.sumOf { m -> m.parts.count { it is Part.Image } } - maxImages
@@ -150,7 +150,7 @@ object HistoryPruner {
         return if (content == p.content) p else withObsIds(p, content)
     }
 
-    /** 缩短的结果指回证据账本里那几条观察。 */
+    /** The shortened results refer back to the few observations in the evidence ledger. */
     private fun withObsIds(p: Part.ToolResult, content: String): Part.ToolResult {
         val ids = p.reads.map { it.obsId }.distinct()
         val withIds = if (ids.isEmpty()) content else parse(content)?.let { o ->
@@ -159,7 +159,7 @@ object HistoryPruner {
         return p.copy(content = withIds)
     }
 
-    /** 长字段(长字符串、大数组/对象)换成 [OMITTED_READ],结局字段留着;不是 JSON 的整段换掉。 */
+    /** Long fields (long strings, large arrays/objects) are replaced with [OMITTED_READ], and the ending fields are retained; the entire section that is not JSON is replaced. */
     private fun shrinkRead(content: String): String {
         val obj = parse(content) ?: return OMITTED_READ
         return JsonObject(obj.mapValues { (k, v) ->
@@ -174,7 +174,7 @@ object HistoryPruner {
         return verbs
     }
 
-    /** 带 screen 对象的工具结果:callId → screen 是不是全量。 */
+    /** Tool results with screen objects: callId → screen is not the full amount. */
     private fun screenResults(messages: List<Message>): Map<String, Boolean> {
         val out = HashMap<String, Boolean>()
         messages.forEach { m ->
@@ -206,7 +206,7 @@ object HistoryPruner {
         null
     }
 
-    /** 界面状态:元素表、窗口树和长字段换成 [OMITTED],结局字段留着。 */
+    /** Interface status: The element table, window tree and long fields are replaced with [OMITTED], and the ending field is retained. */
     private fun shrinkInterface(content: String): String {
         val obj = parse(content) ?: return content
         val small = obj.mapValues { (k, v) ->

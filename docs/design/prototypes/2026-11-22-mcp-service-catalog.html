@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mika MCP 接入原型</title>
+  <title>MAX MCP 接入原型</title>
   <style>
-    /* Layout: Mika settings surfaces, centered app canvas, prototype controls kept outside it. */
+    /* Layout: MAX settings surfaces, centered app canvas, prototype controls kept outside it. */
     :root {
       --bg: #f7f7f8;
       --surface: #ffffff;
@@ -262,7 +262,7 @@
   <main class="demo">
     <div class="demo-top">
       <div class="demo-title">
-        <strong>Mika · MCP 接入原型</strong>
+        <strong>MAX · MCP 接入原型</strong>
         <span class="demo-note">仅本地演示，所有服务与数据均为虚构</span>
       </div>
       <div class="demo-controls" aria-label="原型显示设置">
@@ -281,7 +281,7 @@
       <div class="canvas">
         <label class="sr-only" for="page-picker">选择原型页面</label>
         <select class="page-picker" id="page-picker"></select>
-        <section class="app-frame" id="app-frame" aria-label="Mika 应用界面预览">
+        <section class="app-frame" id="app-frame" aria-label="MAX 应用界面预览">
           <div id="app"></div>
         </section>
         <div class="demo-flow" id="demo-flow" aria-label="原型状态快捷入口"></div>
@@ -299,10 +299,10 @@
       info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>'
     };
     const pages = [
-      ['catalog', '服务目录'], ['home-empty', '空首页'], ['home', '已添加首页'],
-      ['oauth', 'OAuth 授权'], ['fields', '多字段密钥'], ['open', '免认证连接'],
-      ['package', 'stdio 包确认'], ['connecting', '连接中'], ['success', '连接成功'],
-      ['failure', '可恢复失败'], ['manage', '服务管理'], ['custom', '自定义服务器']
+      ['catalog', 'Service Directory'], ['home-empty', 'Empty Home Page'], ['home', 'Added Home Page'],
+      ['oauth', 'OAuth Authorization'], ['fields', 'Multi-field key'], ['open', 'Authentication-free connection'],
+      ['package', 'stdio Packet confirmation'], ['connecting', 'Connecting'], ['success', 'Connection successful'],
+      ['failure', 'Recoverable failure'], ['manage', 'Service management'], ['custom', 'Custom server']
     ];
     const services = [
       { id: 'oauth', name: '云帆文档', mark: '云', category: '效率', auth: '账号授权', summary: '查找文档、读取内容并整理团队资料。', page: 'oauth' },
@@ -314,7 +314,7 @@
       { id: 'long', name: '远山知识库', mark: '远', category: '数据', auth: '账号授权', summary: '跨空间检索团队知识，在保留来源的同时汇总较长资料，并帮助定位需要进一步确认的段落。', page: 'oauth' }
     ];
     const state = {
-      page: 'catalog', category: '全部', query: '', theme: 'light', width: 'phone',
+      page: 'catalog', category: 'All', query: '', theme: 'light', width: 'phone',
       origin: 'oauth', enabled: true, deleteConfirm: false, advanced: false,
       customTransport: 'http', values: { workspace: 'demo-workspace', region: '亚太' }
     };
@@ -343,7 +343,7 @@
     }
     function filteredServices() {
       const q = state.query.trim().toLowerCase();
-      return services.filter(s => (state.category === '全部' || s.category === state.category) &&
+      return services.filter(s => (state.category === 'All' || s.category === state.category) &&
         (!q || `${s.name} ${s.summary} ${s.category}`.toLowerCase().includes(q)));
     }
     function catalogResults() {
@@ -352,7 +352,7 @@
         `<div class="card card-pad stack-sm"><strong>没有找到匹配的服务</strong><p class="caption">换个关键词或分类试试，也可以使用自定义接入。</p><button class="button secondary full" type="button" data-go="custom">自定义 MCP 服务器</button></div>`;
     }
     function catalogPage() {
-      const cats = ['全部', '效率', '数据', '搜索', '沟通', '本机'];
+      const cats = ['All', 'Efficiency', 'Data', 'Search', 'Communication', 'Native'];
       return `${header('添加 MCP 服务', 'home')}<div class="app-content stack">
         <div class="search-wrap">${icons.search}<label class="sr-only" for="catalog-search">搜索服务</label><input class="search" id="catalog-search" type="search" placeholder="搜索服务或能力" value="${esc(state.query)}" autocomplete="off"></div>
         <div class="chips" aria-label="服务分类">${cats.map(c => `<button class="chip" type="button" data-category="${c}" aria-pressed="${state.category === c}">${c}</button>`).join('')}</div>
@@ -365,7 +365,7 @@
       return `${header('MCP 服务', 'catalog')}<div class="app-content stack">
         <div class="card hero-empty">
           <span class="empty-mark">${icons.link}</span>
-          <h2>让 Mika 使用更多工具</h2>
+          <h2>让 MAX 使用更多工具</h2>
           <p class="muted">从目录选择服务，授权或填写 Key 即可连接。无需了解地址和连接协议。</p>
         </div>
         <button class="button full" type="button" data-go="catalog">浏览服务目录</button>
@@ -388,15 +388,15 @@
       return `<dl class="info-list">
         <div class="info-item"><dt>认证方式</dt><dd>${auth}</dd></div>
         <div class="info-item"><dt>账号与费用</dt><dd>${account}</dd></div>
-        <div class="info-item"><dt>数据说明</dt><dd>执行任务时，相关内容会发送给这个服务。Mika 仍会把返回内容视为不可信数据。</dd></div>
+        <div class="info-item"><dt>数据说明</dt><dd>执行任务时，相关内容会发送给这个服务。MAX 仍会把返回内容视为不可信数据。</dd></div>
       </dl>`;
     }
     function oauthPage() {
       return `${header('云帆文档')}<div class="app-content stack">
         <div class="detail-head"><span class="service-icon large">云</span><div><h2>云帆文档</h2><p class="muted">文档与团队资料</p></div></div>
-        <p>让 Mika 查找文档、读取内容，并在你确认后创建或更新文档。</p>
+        <p>让 MAX 查找文档、读取内容，并在你确认后创建或更新文档。</p>
         <div class="card card-pad">${detailInfo('通过云帆账号授权', '需要云帆账号；可使用免费套餐')}</div>
-        <div class="notice">${icons.info}<span>将打开系统浏览器完成授权。回到 Mika 后会自动验证连接并读取工具。</span></div>
+        <div class="notice">${icons.info}<span>将打开系统浏览器完成授权。回到 MAX 后会自动验证连接并读取工具。</span></div>
         <button class="button full" type="button" data-connect="oauth">授权登录</button>
         ${customFooter()}
       </div>`;
@@ -446,7 +446,7 @@
       </div>`;
     }
     function connectingPage() {
-      const packageStep = state.origin === 'package' ? '正在安装已确认的包，然后验证服务…' : state.origin === 'oauth' ? '正在完成授权并验证服务…' : '正在验证连接并读取可用工具…';
+      const packageStep = state.origin === 'package' ? 'Installing confirmed packages and then verifying services...' : state.origin === 'oauth' ? 'Completing authorization and verifying services...' : 'Verifying connections and reading available tools...';
       return `${header('正在连接', null)}<div class="app-content">
         <div class="state-hero"><span class="spinner" aria-hidden="true"></span><h2>${state.origin === 'package' ? '文件管家' : state.origin === 'fields' ? '北辰数据' : state.origin === 'open' ? '星图搜索' : '云帆文档'}</h2><p class="muted" role="status">${packageStep}</p></div>
         <div class="stack"><div class="progress" aria-hidden="true"></div><p class="caption">只有连接和工具读取都成功后，服务才会启用。</p><button class="button secondary full" type="button" data-action="cancel-connect">取消</button></div>
@@ -455,7 +455,7 @@
     function successPage() {
       return `${header('连接成功', null)}<div class="app-content stack">
         <div class="state-hero"><span class="state-icon">${icons.check}</span><h2>云帆文档已连接</h2><p class="muted">已读取 <strong>12 个工具</strong>，服务已启用。</p></div>
-        <div class="card card-pad stack-sm"><h3>接下来</h3><p class="caption">Mika 会在适合的任务中使用这些工具。你可以随时停用服务或更换授权。</p></div>
+        <div class="card card-pad stack-sm"><h3>接下来</h3><p class="caption">MAX 会在适合的任务中使用这些工具。你可以随时停用服务或更换授权。</p></div>
         <div class="button-row"><button class="button secondary" type="button" data-action="show-tools">查看工具</button><button class="button" type="button" data-go="home">完成</button></div>
         <div class="tool-list" id="success-tools" hidden><div class="tool"><code>search_documents</code><p class="caption">按关键词查找文档</p></div><div class="tool"><code>read_document</code><p class="caption">读取指定文档内容</p></div><div class="tool"><code>list_spaces</code><p class="caption">列出可访问的空间</p></div></div>
         ${customFooter()}
@@ -466,7 +466,7 @@
         <div class="state-hero"><span class="state-icon bad">${icons.alert}</span><h2>密钥未通过验证</h2><p class="muted">北辰数据拒绝了访问密钥。请检查密钥是否完整、是否已过期。</p></div>
         <div class="notice bad">${icons.alert}<span>配置已保存为停用状态，未启用服务。非秘密字段仍保留。</span></div>
         <div class="button-row"><button class="button secondary" type="button" data-connect="fields">重试</button><button class="button" type="button" data-go="fields">修改密钥</button></div>
-        <details><summary>查看技术详情</summary><div><p class="caption">服务返回认证失败（401）。Mika 没有保存或显示密钥内容。</p><p class="package">MCP_AUTHENTICATION_FAILED</p></div></details>
+        <details><summary>查看技术详情</summary><div><p class="caption">服务返回认证失败（401）。MAX 没有保存或显示密钥内容。</p><p class="package">MCP_AUTHENTICATION_FAILED</p></div></details>
         ${customFooter()}
       </div>`;
     }
@@ -482,9 +482,9 @@
         <div class="stack-sm"><h3>可用工具</h3><div class="tool"><code>search_documents</code><p class="caption">按关键词查找文档</p></div><div class="tool"><code>read_document</code><p class="caption">读取指定文档内容</p></div><div class="tool"><code>create_document</code><p class="caption">创建新文档；执行前遵循任务确认规则</p></div><button class="text-button" type="button" data-action="show-tools">查看全部 12 个工具</button></div>
         <div class="notice" id="manage-notice" hidden>${icons.info}<span>演示操作已完成，没有发起真实网络请求。</span></div>
         <div class="divider"></div>
-        <button class="button danger full" type="button" data-action="delete">从 Mika 删除</button>
-        <p class="caption">只会移除 Mika 中的配置，不会撤销云帆账号授权。</p>
-        <div class="card card-pad stack-sm" id="delete-confirm" ${state.deleteConfirm ? '' : 'hidden'}><strong>删除这个服务？</strong><p class="caption">已保存的配置和授权信息会从 Mika 移除。</p><div class="button-row"><button class="button secondary" type="button" data-action="cancel-delete">取消</button><button class="button danger" type="button" data-go="home-empty">确认删除</button></div></div>
+        <button class="button danger full" type="button" data-action="delete">从 MAX 删除</button>
+        <p class="caption">只会移除 MAX 中的配置，不会撤销云帆账号授权。</p>
+        <div class="card card-pad stack-sm" id="delete-confirm" ${state.deleteConfirm ? '' : 'hidden'}><strong>删除这个服务？</strong><p class="caption">已保存的配置和授权信息会从 MAX 移除。</p><div class="button-row"><button class="button secondary" type="button" data-action="cancel-delete">取消</button><button class="button danger" type="button" data-go="home-empty">确认删除</button></div></div>
       </div>`;
     }
     function customPage() {
@@ -529,9 +529,9 @@
       }
     }
     function flowShortcuts() {
-      if (state.page === 'connecting') return '<span>原型控制：</span><button type="button" data-go="success">演示成功</button><button type="button" data-go="failure">演示失败</button>';
-      if (state.page === 'failure') return '<span>可检查输入保留、重试与技术详情。</span>';
-      return '<span>使用左侧页面清单检查所有状态；点击卡片可继续完整流程。</span>';
+      if (state.page === 'connecting') return '<span>Prototype control: </span><button type="button" data-go="success"> Demonstration successful </button><button type="button" data-go="failure"> Demonstration failed </button>';
+      if (state.page === 'failure') return '<span> Checks input retention, retries and technical details. </span>';
+      return '<span>Use the page checklist on the left to check all statuses; click on a card to continue the full process. </span>';
     }
     function render() {
       clearTimeout(connectTimer);
@@ -540,7 +540,7 @@
       document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === state.width)));
       document.getElementById('app-frame').classList.toggle('wide', state.width === 'wide');
       document.getElementById('app').innerHTML = pageHtml();
-      document.getElementById('page-nav').innerHTML = '<div class="page-nav-label">原型页面</div>' + pages.map(([id, label]) => `<button type="button" data-go="${id}" ${state.page === id ? 'aria-current="page"' : ''}>${label}</button>`).join('');
+      document.getElementById('page-nav').innerHTML = '<div class="page-nav-label">Prototype page</div>' + pages.map(([id, label]) => `<button type="button" data-go="${id}" ${state.page === id ? 'aria-current="page"' : ''}>${label}</button>`).join('');
       const picker = document.getElementById('page-picker');
       picker.innerHTML = pages.map(([id, label]) => `<option value="${id}"${state.page === id ? ' selected' : ''}>${label}</option>`).join('');
       document.getElementById('demo-flow').innerHTML = flowShortcuts();

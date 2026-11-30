@@ -6,9 +6,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 「本对话主模型」面板(`chat_model_*`)、「模型组」页面(`models_group*`)和备援模型(`main_fallback_*`)的文案,
- * 在每种非英语语言里都要有译文:条目数和占位符都对得上、内容却是英文原文的时候,[StringResourcesTest] 查不出来,
- * 土耳其语和波斯语目录曾整块留着英文。本来就与英文拼写相同的条目列在 [sameSpelling] 里。
+ * The copy of the "Main Model of this Dialogue" panel (`chat_model_*`), "Model Group" page (`models_group*`) and backup model (`main_fallback_*`),
+ * There must be a translation in every non-English language: when the number of entries and placeholders are correct, but the content is the original English text, [StringResourcesTest] cannot be found,
+ * The Turkish and Persian catalogs were once entirely in English. Entries that have the same English spelling are listed in [sameSpelling].
  */
 class ModelPickerTranslationTest {
     private val prefixes = listOf("chat_model_", "models_group", "main_fallback_")
@@ -24,12 +24,12 @@ class ModelPickerTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder follows Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
 
-    /** 语言文件夹/条目名:这种语言里的拼写本来就和英文相同。 */
+    /** Language folder/entry name: The spelling in this language is inherently the same as in English. */
     private val sameSpelling = setOf(
         "values-tr/chat_model_chip_model",
         "values-in/chat_model_chip_model",

@@ -13,17 +13,17 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 阿里云百炼实时语音识别的 WebSocket 协议(fun-asr-realtime、paraformer-realtime-v2 等用同一套 run-task 指令):
- * 连上后发 `run-task`,等 `task-started` 再送 16 kHz 单声道 PCM16 二进制帧;
- * `result-generated` 里的 `sentence` 按 `sentence_id` 是同一句的整份替换,`sentence_end` 为真时这句定下;
- * 送完音频发 `finish-task`,等 `task-finished` 才算结束(不等就会丢掉最后一句);`task-failed` 是出错,连接随之关闭。
+ * Alibaba Cloud Bailian real-time speech recognition WebSocket protocol (fun-asr-realtime, paraformer-realtime-v2, etc. use the same set of run-task instructions):
+ * After connecting, send `run-task`, wait for `task-started` and then send 16 kHz mono PCM16 binary frames;
+ * `sentence` in `result-generated` press `sentence_id` to completely replace the same sentence. When `sentence_end` is true, the sentence is determined;
+ * After sending the audio, send `finish-task` and wait for `task-finished` to complete (the last sentence will be lost if you don't wait); `task-failed` is an error and the connection will be closed.
  */
 internal class BailianProtocol(private val model: String, private val language: AsrLanguage = AsrLanguage.Auto) : LiveAsrProtocol {
     private val taskId = UUID.randomUUID().toString().replace("-", "")
     private val sentences = sortedMapOf<Int, String>()
     private val ended = mutableSetOf<Int>()
 
-    // 官方示例 100 ms 一包、100 ms 一发;连上前攒下的音频按两倍速追上
+    // Official example: 100 ms for one pack, 100 ms for one shot; catch up with the audio saved at twice the speed
     override val packetGapMs = 50L
 
     override fun opening() = listOf(buildJsonObject {
@@ -34,11 +34,11 @@ internal class BailianProtocol(private val model: String, private val language: 
             put("task_group", "audio"); put("task", "asr"); put("function", "recognition"); put("model", model)
             putJsonObject("parameters") {
                 put("format", "pcm"); put("sample_rate", 16000)
-                // 指定语言时只给一个(fun-asr-realtime 只认第一个)
+                // Only give one when specifying the language (fun-asr-realtime only recognizes the first one)
                 if (language != AsrLanguage.Auto) put("language_hints", kotlinx.serialization.json.buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive(language.code)) })
-                // 通义听写消息版默认不给中间结果,打开才能边说边出字
+                // The Tongyi dictation message version does not provide intermediate results by default. Only when you open it can you produce words while speaking.
                 if (model.startsWith("qwen-audio")) put("intermediate_result_enabled", true)
-                // 按住说话不封顶,中间停下想一想时静音较久:开心跳,服务端不因长时间静音断开(心跳结果在 read 里跳过)
+                // Press and hold to speak without capping, and when you pause to think about it, the silence will be longer: happy, the server will not be disconnected due to long silence (the heartbeat result will be skipped in read)
                 else put("heartbeat", true)
             }
             putJsonObject("input") {}
@@ -60,7 +60,7 @@ internal class BailianProtocol(private val model: String, private val language: 
             "task-finished" -> LiveAsrUpdate.Ended(joinAsr(sentences.values.toList()))
             "task-failed" -> {
                 val code = header["error_code"]?.jsonPrimitive?.contentOrNull ?: "unknown"
-                // 只留错误码:服务端原话可能带着说的话
+                // Only the error code is left: the original words of the server may contain the words spoken
                 throw LiveAsrError(code, auth = AUTH_CODES.any { code.contains(it, ignoreCase = true) })
             }
             "result-generated" -> sentence(root)
@@ -72,7 +72,7 @@ internal class BailianProtocol(private val model: String, private val language: 
         val s = root["payload"]?.jsonObject?.get("output")?.jsonObject?.get("sentence") as? JsonObject ?: return LiveAsrUpdate.None
         if (s["heartbeat"]?.jsonPrimitive?.booleanOrNull == true) return LiveAsrUpdate.None
         val text = s["text"]?.jsonPrimitive?.contentOrNull?.trim() ?: return LiveAsrUpdate.None
-        // 没给编号的接在最后一句上
+        // Those that are not numbered are connected to the last sentence.
         val id = s["sentence_id"]?.jsonPrimitive?.intOrNull ?: (sentences.keys.lastOrNull() ?: 1)
         if (id in ended && s["sentence_end"]?.jsonPrimitive?.booleanOrNull != true) return LiveAsrUpdate.None
         sentences[id] = text
@@ -87,14 +87,14 @@ internal class BailianProtocol(private val model: String, private val language: 
     companion object {
         const val DEFAULT_MODEL = "fun-asr-realtime"
 
-        /** 设置页里列出的几个;也可以手填别的同协议模型。 */
+        /** Several are listed on the settings page; you can also manually fill in other models with the same protocol. */
         val MODELS = listOf("fun-asr-realtime", "paraformer-realtime-v2", "qwen-audio-3.1-asr-flash-message")
 
         private val AUTH_CODES = listOf("ApiKey", "Access", "Arrearage", "Unauthorized", "Forbidden", "Permission")
 
         /**
-         * 业务空间 ID 规范成主机名里的那一段:去掉两头空白、转小写,没带 `llm-` 前缀时补上(控制台里的空间 ID 以它开头,
-         * 只抄了后半段也能用);空串表示不用业务空间。只能是字母、数字和连字符,否则返回 null。
+         * The business space ID is standardized as the segment in the host name: remove the white space at both ends, convert it to lowercase, and add it if there is no `llm-` prefix (the space ID in the console starts with it,
+         * It can be used even if you copy only the second half); an empty string means no business space is used. Can only be letters, numbers and hyphens, otherwise null is returned.
          */
         fun workspace(input: String): String? {
             val raw = input.trim().lowercase()
@@ -104,22 +104,22 @@ internal class BailianProtocol(private val model: String, private val language: 
             return id.takeIf { it.length <= 63 && it != "llm-" }
         }
 
-        /** 模型名拼进 JSON,只收常见字符。 */
+        /** The model name is spelled into JSON, only common characters are accepted. */
         fun validModel(model: String): Boolean = model.trim().matches(Regex("[A-Za-z0-9._-]{1,80}"))
     }
 }
 
 /**
- * 百炼的地域:北京、新加坡的 API Key 不通用,要和接入点同一地域。存的是名字,只能往后加。
- * [endpoint] 是通用接入点(没填业务空间 ID 时用);[maas] 是业务空间专属接入点里的地域段。
+ * Bailian's regions: API Key in Beijing and Singapore are not universal and must be in the same region as the access point. What is saved is the name and can only be added later.
+ * [endpoint] is a universal access point (used when the service space ID is not filled in); [maas] is a regional segment in the service space exclusive access point.
  */
 enum class BailianRegion(val endpoint: String, val maas: String) {
     Beijing("wss://dashscope.aliyuncs.com/api-ws/v1/inference", "cn-beijing"),
     Singapore("wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference", "ap-southeast-1");
 
     /**
-     * 这次连哪里:填了业务空间 ID 用它的专属接入点 `wss://<空间>.<地域>.maas.aliyuncs.com/api-ws/v1/inference`(文档推荐),
-     * 没填用通用接入点(仍可用)。[workspace] 先经 [BailianProtocol.workspace] 规范。
+     * Where to connect this time: Fill in the business space ID and use its dedicated access point `wss://<空间>.<地域>.maas.aliyuncs.com/api-ws/v1/inference` (recommended by the document),
+     * Universal access point is not filled in (still available). [workspace] is first regulated by [BailianProtocol.workspace].
      */
     fun endpoint(workspace: String): String =
         if (workspace.isEmpty()) endpoint else "wss://$workspace.$maas.maas.aliyuncs.com/api-ws/v1/inference"

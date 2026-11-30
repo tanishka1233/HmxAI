@@ -20,10 +20,10 @@ import java.net.URI
 import javax.net.SocketFactory
 
 /**
- * 应用内更新下载,用于绑定 Wi-Fi 的自动下载以及使用应用代理的手动下载。
- * 是 [VerifiedDownload] 上固定一个任务 key 的薄包装:先写到 `<目标>.part`,下完整了再改名成目标文件,
- * 所以「目标文件在」就是下好了。进程里只有一份(同一时间只下一个,`start` 会取消上一个);
- * 进程被杀后没下完的算失败,用户重试即可。语音包等别的下载用别的 key,和它互不取消。
+ * In-app update downloads, automatic downloads for binding Wi-Fi and manual downloads using the app proxy.
+ * It is a thin wrapper that fixes a task key on [VerifiedDownload]: first write to `<目标>.part`, then complete it and then rename it into the target file.
+ * So "the target file is here" means downloading it. There is only one copy in the process (only the next one at the same time, `start` will cancel the previous one);
+ * If the download is not completed after the process is killed, it will be considered a failure, and the user can try again. Voice packs and other other downloads use other key, and they will not cancel each other.
  */
 class ProxiedApkDownload(
     private val http: OkHttpClient,
@@ -33,8 +33,8 @@ class ProxiedApkDownload(
     @Volatile private var target: File? = null
 
     /**
-     * 按 [sources] 的顺序下载,前一个失败就换下一个;每个来源下完都先过 [verify](大小、摘要),
-     * 不通过也当这个来源失败。全部失败时进程里不留目标文件,状态回到 Failed,用户可重试。
+     * Download in the order of [sources], if the previous one fails, change to the next one; after downloading from each source, go through [verify](大小、摘要) first,
+     * Failure to pass also considers this source to have failed. When all fails, no target file will be left in the process, and the status will return to Failed. The user can try again.
      */
     @Synchronized
     fun start(
@@ -46,18 +46,18 @@ class ProxiedApkDownload(
         require(sources.isNotEmpty()) { "no download source" }
         cancel()
         target = file
-        // 使用 Wi-Fi 自己的 DNS 和 socket，断开后连接失败，不会切到移动数据继续下载。
+        // Using Wi-Fi own DNS and socket, the connection fails after disconnection and the mobile data will not be switched to continue downloading.
         val client = wifi?.let { network ->
             wifiBoundClient(http, network.socketFactory, object : Dns {
                 override fun lookup(hostname: String): List<InetAddress> = network.getAllByName(hostname).toList()
             })
         }
-        // 更新包总是重下:原来的做法是覆盖或删掉同名文件,不像语音包那样跳过已校验过的。
+        // Update packages are always downloaded again: the original method is to overwrite or delete files with the same name, unlike voice packages that skip the verified ones.
         file.delete()
         downloads.start(KEY, listOf(DownloadFile(file, sources, verify)), client)
     }
 
-    /** [file] 这一份的状态:正在下、下好了,或失败(没在下、也没有完整的文件)。 */
+    /** [file] The status of this copy: is being downloaded, has been downloaded, or failed (not downloaded, and does not have a complete file). */
     @Synchronized
     fun state(file: File): ApkDownloadState {
         val progress = downloads.progress(KEY).value
@@ -71,7 +71,7 @@ class ProxiedApkDownload(
 
     @Synchronized
     fun cancel() {
-        // 连带掐断连接,不等读完这一块
+        // Cut off the connection together and wait until you finish reading this section.
         downloads.cancel(KEY)
         target?.let { File(it.path + PART).delete() }
     }
@@ -80,7 +80,7 @@ class ProxiedApkDownload(
         private const val PART = ".part"
         private const val KEY = "app-update"
 
-        /** 每次路由（包括重定向）都按目标选代理，禁止绕过 Wi-Fi socket factory 的 SOCKS。 */
+        /** Each route (including redirection) selects a proxy based on the target, and it is prohibited to bypass Wi-Fi socket factory SOCKS. */
         internal fun wifiBoundClient(http: OkHttpClient, sockets: SocketFactory, dns: Dns): OkHttpClient {
             val delegate = http.proxySelector
             val selector = object : ProxySelector() {
@@ -101,7 +101,7 @@ class ProxiedApkDownload(
                 .connectionPool(ConnectionPool()).build()
         }
 
-        /** 把 [url] 下到 [file]:边下边报进度(已下、总共,不知道总共为 -1);不是 2xx、或没下完整就抛错,不留目标文件。 */
+        /** Download [url] to [file]: report the progress while downloading (downloaded, total, not sure the total is -1); if it is not 2xx, or the download is not complete, an error will be thrown, and the target file will not be left. */
         suspend fun fetch(http: OkHttpClient, url: String, file: File, onCall: (Call) -> Unit = {}, progress: (Long, Long) -> Unit) =
             VerifiedDownload.fetch(http, url, file, onCall, progress)
     }

@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.calls.*
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.voice.model.VoiceCapability
 import com.hmx.assistant.voice.model.VoiceCatalogSnapshot
 import com.hmx.assistant.voice.model.VoiceModelRef
@@ -59,16 +59,16 @@ internal fun CallVoiceProfilesScreen(runtime: CallRuntime, onBack: () -> Unit) {
         profiles.forEach { profile ->
             val selected = profile.id == config.activeVoiceProfileId
             val audioVerified = runtime.voiceProfiles.isAudioVerified(profile.id, config.audioMode)
-            MikaCard(Modifier.fillMaxWidth().testTag("call-voice-profile-${profile.id}")) {
+            MaxCard(Modifier.fillMaxWidth().testTag("call-voice-profile-${profile.id}")) {
                 ListRow(
-                    MikaIcons.Mic,
+                    MaxIcons.Mic,
                     profile.name,
                     stringResource(R.string.calls_voice_profile_subtitle, profile.model,
                         if (audioVerified) stringResource(R.string.calls_voice_audio_verified) else stringResource(R.string.calls_voice_audio_unverified)),
                     first = true,
                     onClick = { editing = profile },
                 ) {
-                    if (selected) Icon(MikaIcons.Check, stringResource(R.string.calls_voice_selected), tint = MikaTheme.colors.accent)
+                    if (selected) Icon(MaxIcons.Check, stringResource(R.string.calls_voice_selected), tint = MaxTheme.colors.accent)
                     else RowChevron()
                 }
                 Text(
@@ -79,7 +79,7 @@ internal fun CallVoiceProfilesScreen(runtime: CallRuntime, onBack: () -> Unit) {
                     }),
                     Modifier.padding(horizontal = 16.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (profile.connectionTested) MikaTheme.colors.ok else MikaTheme.colors.ink3,
+                    color = if (profile.connectionTested) MaxTheme.colors.ok else MaxTheme.colors.ink3,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (!selected) TextButton(onClick = { perform { runtime.selectVoiceProfile(profile.id) } }, enabled = !busy,
@@ -179,14 +179,14 @@ private fun CallVoiceProfileDialog(
                             }, label = { Text(label) })
                     }
                 }
-                Text(stringResource(R.string.calls_voice_protocol), style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink3)
-                MikaTextField(name, { name = it.take(CallVoiceProfile.MAX_NAME) }, Modifier.fillMaxWidth().testTag("call-voice-name"),
+                Text(stringResource(R.string.calls_voice_protocol), style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink3)
+                MaxTextField(name, { name = it.take(CallVoiceProfile.MAX_NAME) }, Modifier.fillMaxWidth().testTag("call-voice-name"),
                     label = { Text(stringResource(R.string.calls_voice_name)) }, singleLine = true, enabled = !externalBusy)
-                MikaTextField(endpoint, { endpoint = it.take(CallVoiceProfile.MAX_ENDPOINT) }, Modifier.fillMaxWidth().testTag("call-voice-endpoint"),
+                MaxTextField(endpoint, { endpoint = it.take(CallVoiceProfile.MAX_ENDPOINT) }, Modifier.fillMaxWidth().testTag("call-voice-endpoint"),
                     label = { Text(stringResource(R.string.calls_voice_endpoint)) }, singleLine = true, enabled = !externalBusy && !openAi)
-                MikaTextField(model, { model = it.take(CallVoiceProfile.MAX_MODEL) }, Modifier.fillMaxWidth().testTag("call-voice-model"),
+                MaxTextField(model, { model = it.take(CallVoiceProfile.MAX_MODEL) }, Modifier.fillMaxWidth().testTag("call-voice-model"),
                     label = { Text(stringResource(R.string.calls_voice_model)) }, singleLine = true, enabled = !externalBusy)
-                MikaTextField(speaker, { speaker = it.take(CallPolicy.MAX_SPEAKER_CHARS) }, Modifier.fillMaxWidth(),
+                MaxTextField(speaker, { speaker = it.take(CallPolicy.MAX_SPEAKER_CHARS) }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.calls_speaker)) }, singleLine = true, enabled = !externalBusy,
                     supportingText = { if (!openAi) Text(stringResource(R.string.calls_speaker_edit_note)) })
                 HorizontalDivider()
@@ -194,9 +194,9 @@ private fun CallVoiceProfileDialog(
                     Checkbox(legacy, { legacy = it }, enabled = !externalBusy)
                     Text(stringResource(R.string.calls_legacy_credentials), style = MaterialTheme.typography.bodySmall)
                 }
-                if (legacy) MikaTextField(appId, { appId = it }, Modifier.fillMaxWidth(), label = { Text("App ID") },
+                if (legacy) MaxTextField(appId, { appId = it }, Modifier.fillMaxWidth(), label = { Text("App ID") },
                     singleLine = true, enabled = !externalBusy)
-                MikaTextField(
+                MaxTextField(
                     if (legacy) accessKey else apiKey,
                     { if (legacy) accessKey = it else apiKey = it },
                     Modifier.fillMaxWidth().testTag("call-voice-credential"),

@@ -4,7 +4,7 @@ import androidx.annotation.Keep
 import com.hmx.assistant.cap.phone.shell.ScreenInspect
 
 /**
- * 只读读屏的入口:电脑端 CLI(`mika screen`)的命令里写的是这个全名,不随内部重构改名;实现在手机能力里。
+ * The entrance to the read-only screen: the full name is written in the command CLI(`mika screen`) on the computer side and will not be renamed with internal reconstruction; it is implemented in the mobile phone capability.
  * `CLASSPATH=<base.apk> app_process /system/bin com.hmx.assistant.shell.ScreenInspectMain`
  */
 @Keep

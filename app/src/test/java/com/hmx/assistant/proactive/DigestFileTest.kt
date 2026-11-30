@@ -29,7 +29,7 @@ class DigestFileTest {
         }
     }
 
-    // 解不开或坏了的文件直接删掉(不改名另存);之后照常存取;整份删掉在什么都没有时也不出错
+    // Files that cannot be opened or are damaged can be deleted directly (saved without renaming); they can be accessed as usual after that; deleting the entire file will not cause an error even if there is nothing left.
     @Test fun brokenFileIsDeletedAndWipeIsSafe() {
         file().wipe()
         file().save(data)

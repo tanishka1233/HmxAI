@@ -60,136 +60,136 @@ import java.io.File
 private val helperFileTools = DeviceFilesGroup.withSearchAndCopy(searchAndCopyTools(DEVICE_FILES))
 
 /**
- * 一个任务的工具:装上手机、网页、沙箱三种能力和核心工具。这是唯一同时认识几种能力的地方。
- * 没给端口的能力照样装上(工具都不提供),按名字查声明时它们的工具也查得到。root 命令例外:没给端口就整个不装。
+ * A tool for one task: equipped with three capabilities and core tools: mobile phone, web page, and sandbox. This is the only place where several abilities are recognized simultaneously.
+ * Capabilities that are not provided with ports are still installed (no tools are provided), and their tools can also be found when searching for declarations by name. root Command exception: If no port is given, it will not be installed at all.
  */
 fun toolDispatcher(
     screen: ScreenPort,
     visionEnabled: Boolean = false,
-    /** 只读的知识与技能目录;为空时不提供 knowledge_search / knowledge_read / skill_search / skill_read。 */
+    /** Read-only knowledge and skills directory; not provided when empty knowledge_search / knowledge_read / skill_search / skill_read. */
     skills: GuideCatalog? = null,
-    /** 读屏时另截一张画面给运行记录(看不了图的模型也留画面)。 */
+    /** When reading the screen, take another screenshot for the running record (the model that cannot see the picture also keeps the screenshot). */
     recordFrames: Boolean = false,
-    /** 看图模型;为空(设置里没有能看图的模型)时不提供视觉类工具。 */
+    /** Picture viewing model; when it is empty (there is no model that can view pictures in the settings), no visual tools are provided. */
     vision: VisionService? = null,
-    /** 内置浏览器;为空时不提供任何网页工具,只有手机界面。 */
+    /** Built-in browser; when empty, no web tools are provided, only the mobile interface. */
     web: WebPort? = null,
-    /** 网页上传的工作区路径检查(规范化、符号链接解析由 app 侧做)。 */
+    /** Workspace path checking for web page uploads (normalization, symbolic link resolution is done by app side). */
     workspacePath: ((String) -> WorkspacePathCheck)? = null,
-    /** 网页一页一页看的节奏(换页前补足停留,见 [PagePacing]);默认不等。 */
+    /** The rhythm of reading web pages page by page (complementary pause before page change, see [PagePacing]); the default is not equal. */
     webPacing: () -> PagePacing = { PagePacing.Off },
-    /** 网站对浏览快慢的要求(按主机名);默认按 [skills] 里站点知识的 pace。 */
+    /** The website's browsing speed requirements (by host name); the default is pace in the site knowledge [skills]. */
     webPlacePace: (String) -> PlacePace = { host -> PlacePace.of(skills?.sitePace(host)) },
-    /** 网页停留时轻轻滚几下页面(见 [IdleScroll]);默认不滚。 */
+    /** When the web page stays, gently scroll the page a few times (see [IdleScroll]); do not scroll by default. */
     webIdleScroll: () -> IdleScroll? = { null },
-    /** 在 App 里一步一步操作的节奏(改动屏幕的动作之前补足停留,见 [AppPacing]);默认不等。 */
+    /** The rhythm of step-by-step operations in App (complement the pause before changing the action on the screen, see [AppPacing]); the default is not equal. */
     appPacing: () -> AppPacing = { AppPacing.Off },
-    /** App 的实际操作节奏(按包名,见 [AppTempo]);默认按 [skills] 里 App 知识的 pace。 */
+    /** The actual operation rhythm of App (by package name, see [AppTempo]); the default is [skills] in App knowledge pace. */
     appTempo: (String) -> AppTempo = { pkg -> AppTempo.of(skills?.appPace(pkg)) },
-    /** 哪些 App 限制浏览快慢(按包名,计屏数、受上限);默认同 [appTempo] 取 App 知识里标 careful 的。 */
+    /** Which App limits browsing speed (by package name, screen count, upper limit); the default is the same as [appTempo] and App knowledge mark careful. */
     appCapped: (String) -> Boolean = { pkg -> PlacePace.of(skills?.appPace(pkg)) == PlacePace.CAREFUL },
-    /** App 里新的一屏上的停留时轻轻滚几下(见 [IdleScroll]);默认不滚。 */
+    /** App Scroll gently a few times when staying on a new screen (see [IdleScroll]); do not scroll by default. */
     appIdleScroll: () -> IdleScroll? = { null },
-    /** 跨读屏的稳定编号:读屏给模型编号和 s<N>,动作前翻译回端口编号。 */
+    /** Stable numbering across reading screens: Screen reading gives the model number and s<N>, which is translated back to the port number before action. */
     stableRefs: Boolean = false,
-    /** 写操作成功后等界面稳定再读一屏,把与上一屏的差异放进结果的 screen 字段;隐含 [stableRefs]。 */
+    /** After the write operation is successful, wait for the interface to stabilize before reading another screen, and put the difference with the previous screen into the screen field of the result; implicit [stableRefs]. */
     inlineScreen: Boolean = false,
-    /** 先给模型元素表；只在元素信息明显不足时自动附图。动作仍带回元素变化。 */
+    /** A table of model elements is given first; drawings are automatically attached only when the element information is obviously insufficient. Action still brings back elemental changes. */
     adaptiveVision: Boolean = false,
-    /** 提速开关 deepLinks:提供打开链接的工具。 */
+    /** The speed-up switch deepLinks: provides tools for opening links. */
     deepLinks: Boolean = false,
-    /** 记忆;和 [utterances] 都给了才提供 memory_search / memory_save / memory_edit。 */
+    /** Memory; and [utterances] are both given before providing memory_search / memory_save / memory_edit. */
     memory: MemoryStore? = null,
     profile: ProfileStore? = null,
-    /** 用户本次说过的话,memory_save / memory_edit 的引文据此校验;AgentLoop 往里加。 */
+    /** What the user said this time, the citations of memory_save / memory_edit are checked accordingly; AgentLoop is added. */
     utterances: UserUtterances? = null,
-    /** 本次任务所在的对话;记进记忆的出处。 */
+    /** The conversation in which this mission is located; the source of recording it into memory. */
     conversationId: String? = null,
-    /** Linux 沙箱;设备支持时提供沙箱工具(没准备好时工具调用会等它)。 */
+    /** Linux Sandbox; sandbox tool is provided when the device supports it (the tool call will wait for it when it is not ready). */
     sandbox: SandboxPort? = null,
-    /** 本次任务的工作区(对话 ID)。 */
+    /** The workspace of this task (dialog ID). */
     workspace: () -> String = { "default" },
-    /** 沙箱开始跑一条命令或脚本时(任务卡片显示「沙箱:…」)。 */
+    /** When the sandbox starts running a command or script (the task card displays "Sandbox:..."). */
     onSandboxCommand: (String) -> Unit = {},
-    /** 沙箱里 `mika progress` 报的进度。 */
+    /** The progress reported by `mika progress` in the sandbox. */
     onSandboxProgress: (String) -> Unit = {},
-    /** 沙箱工具在等运行环境准备好(任务卡片显示「正在准备」)。 */
+    /** The sandbox tool is waiting for the running environment to be ready (the task card shows "Preparing"). */
     onSandboxPreparing: () -> Unit = {},
-    /** 开始跑技能脚本时;不给就按 [onSandboxCommand] 报。 */
+    /** When starting to run the skill script; if not, press [onSandboxCommand] to report. */
     onSandboxScript: ((String) -> Unit)? = null,
-    /** 这个任务里沙箱命令累计最多跑多久(设置 › 干活时的档位);默认 [SANDBOX_BUDGET_MS]。 */
+    /** How long the sandbox command in this task can run in total (Settings › Gear when working); default [SANDBOX_BUDGET_MS]. */
     sandboxBudgetMs: Long = SANDBOX_BUDGET_MS,
-    /** 发给主模型的图统一编码用;为空时原样发。 */
+    /** The pictures sent to the main model are uniformly encoded; when empty, they are sent as they are. */
     imageOps: ImageOps? = vision?.ops,
-    /** 开局约束允许的能力；旧调用方不传时仍得到今天的工具。 */
+    /** Deployment constraints allow capabilities; old callers do not still get today's tools when passed. */
     runSpec: RunSpec = RunSpec(RunId("legacy"), "legacy", "legacy"),
-    /** 这次任务接上的所有外部 MCP 端点(不分来源,调用方在一处拼好);每个成为一个能力,按 serverId 区分。 */
+    /** All external MCP endpoints connected to this task (regardless of source, the caller puts them together in one place); each becomes a capability, distinguished by serverId. */
     mcpServers: List<McpConnection> = emptyList(),
-    /** 存下一个定时任务,并说明能不能准时(见 [Scheduled])。 */
+    /** Save a scheduled task and indicate whether it can be on time (see [Scheduled]). */
     scheduleTrigger: ((TriggerDefinition) -> Scheduled)? = null,
     scheduleAdmin: ScheduleAdmin? = null,
     childHost: ChildRunHost? = null,
-    /** 这个对话里用户发来的屏幕;给了而这次的话或之前几轮里带着屏幕时提供 view_user_screen。 */
+    /** The screen sent by the user in this conversation; view_user_screen was given this time or when the screen was brought in during previous rounds. */
     userScreens: UserScreenSource? = null,
-    /** 用户的个人技能;和 [skills]、[utterances] 都给了才提供 skill_save(用户要求时写下或改一份个人技能)。 */
+    /** The user's personal skills; and [skills], [utterances] will be provided before skill_save (the user writes down or changes a personal skill when requested). */
     personalSkills: PersonalSkills? = null,
-    /** 改 Mika 自己设置的白名单入口;为空时不提供 settings_list、settings_set(见 [SelfConfig])。 */
+    /** Change MAX to the whitelist entry set by yourself; when it is empty, settings_list and settings_set will not be provided (see [SelfConfig]). */
     selfConfig: com.hmx.assistant.core.self.SelfConfig? = null,
-    /** 存下的运行记录;给了、而这个对话之前有记过运行的轮次时提供 history_read(查之前几轮读到的东西)。 */
+    /** Saved running records; provided history_read (check what was read in previous rounds) if this conversation has previously been run in rounds. */
     runRecords: RunRecords? = null,
-    /** 声音生成/保存;为空时不装音频能力(没配置声音模型或用户没打开)。 */
+    /** Sound generation/save; when empty, the audio capability is not installed (the sound model is not configured or the user does not open it). */
     audio: com.hmx.assistant.core.cap.audio.AudioPort? = null,
-    /** 用户允许把音频存进音乐库;默认关。 */
+    /** Users are allowed to save audio to the music library; default is off. */
     audioSaveEnabled: Boolean = false,
-    /** 每次保存前是否问用户;默认问。 */
+    /** Whether to ask the user before each save; asked by default. */
     audioAskBeforeSave: Boolean = true,
-    /** 用户允许模型主动说话;默认关。 */
+    /** User allows model to actively speak; default is off. */
     audioSpeakTool: Boolean = false,
-    /** 视频看/存;为空时不装视频能力。 */
+    /** Video viewing/save; when empty, the video capability will not be installed. */
     video: com.hmx.assistant.core.cap.video.VideoPort? = null,
-    /** 视频生成;为空时不提供 video_generate。 */
+    /** Video generation; video_generate is not provided when empty. */
     videoGeneration: com.hmx.assistant.core.cap.video.VideoGenerationPort? = null,
-    /** 每任务最多生成几个视频。 */
+    /** A maximum of several videos are generated per task. */
     videoMaxPerTask: Int = 1,
-    /** 视频生成没指定时的默认时长/画幅/清晰度(来自用户设置)。 */
+    /** Default duration/frame/definition when video generation is not specified (from user settings). */
     videoDurationSec: Int = 5,
     videoAspect: String = "16:9",
     videoResolution: String = "720p",
-    /** 固定音频转写端口;为空且未给 [transcribeProvider] 时不装转写能力。 */
+    /** Fixed audio transcoding port; no transcoding capability is installed when it is empty and [transcribeProvider] is not given. */
     transcribe: com.hmx.assistant.core.cap.transcribe.TranscribePort? = null,
-    /** 随当前 STT 选择动态解析转写端口;目录和执行都重新检查,不重建任务内其他状态。 */
+    /** With the current STT selection, dynamically parse and transcribe the port; both directory and execution are rechecked, and other states within the task are not reconstructed. */
     transcribeProvider: (() -> com.hmx.assistant.core.cap.transcribe.TranscribePort?)? = null,
-    /** 图片生成/改图/存相册;为空时不装图片能力(没配置图片模型或用户没打开)。 */
+    /** Picture generation/modification/save in album; when empty, the picture ability is not installed (the picture model is not configured or the user does not open it). */
     image: com.hmx.assistant.core.cap.image.ImagePort? = null,
-    /** 用户允许保存图片到相册;默认关。 */
+    /** Users are allowed to save pictures to photo albums; default is off. */
     imageSaveEnabled: Boolean = false,
-    /** 每次保存前是否问用户;默认问。 */
+    /** Whether to ask the user before each save; asked by default. */
     imageAskBeforeSave: Boolean = true,
-    /** 每个任务最多生成几张;超过后工具拒绝,不去花服务商的钱。 */
+    /** Each task can generate a maximum number of pictures; after exceeding the number, the tool will reject it without spending the service provider’s money. */
     imageMaxPerTask: Int = 8,
-    /** 以 root 跑命令(已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才给);为空时 root 工具不登记。 */
+    /** Run the command as root (only if the user has turned on "Allow MAX to execute root commands" on the root phone); when it is empty, the root tool will not be registered. */
     root: RootPort? = null,
-    /** 用户配置并启用的通用网页搜索;为空时保持原有浏览器搜索路径。 */
+    /** Universal web search configured and enabled by the user; when empty, the original browser search path is maintained. */
     webSearch: com.hmx.assistant.core.search.WebSearch? = null,
-    /** 读 Mika 自己的状态;只对手机上、有用户的 UI 主任务给。 */
+    /** Read MAX own status; only for mobile phones with user UI main tasks. */
     self: com.hmx.assistant.core.self.SelfPort? = null,
-    /** 操作 Mika 自己的界面/文件/通知/剪贴板;用户打开「允许 Mika 操作自己的界面」时才给。 */
+    /** Operate MAX own interface/files/notifications/clipboard; only given when the user turns on "Allow MAX to operate own interface". */
     selfOperate: com.hmx.assistant.core.self.SelfPort? = null,
     phoneCalls: com.hmx.assistant.core.calls.PhoneCallPort? = null,
     smsLogin: com.hmx.assistant.core.cap.phone.sms.SmsLoginPort? = null,
-    /** 跨会话任务摘要;给了才提供 task_memory_search / task_memory_timeline / task_memory_step。 */
+    /** Cross-session task summary; provided only if given task_memory_search / task_memory_timeline / task_memory_step. */
     taskMemory: com.hmx.assistant.core.learn.memory.TaskMemoryStore? = null,
-    /** 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的、够格带进任务的);给了才提供 notices_read。 */
+    /** The original text of these two days' notifications and the saved summary of each day, week, and month (those that have been saved by active ability and qualified to be brought into the task) will be provided notices_read after being given. */
     notices: com.hmx.assistant.core.proactive.NoticeSource? = null,
-    /** 用户在 UI 发起任务时可访问的设备文件。 */
+    /** Device file accessible when user initiates task at UI. */
     deviceFiles: com.hmx.assistant.core.cap.devicefiles.DeviceFilesPort? = null,
-    /** 把任务结果投递到机主绑定微信的出口;为空(任务没明确要发微信)时不提供 wechat_send_owner。没绑定时出口照样在,发送照实回报不可用。 */
+    /** Deliver the task results to the WeChat exit bound by the machine owner; if it is empty (the task does not explicitly want to be sent to WeChat), wechat_send_owner will not be provided. When it is not bound, the exit is still there, and sending true reports is unavailable. */
     wechatOwner: com.hmx.assistant.core.cap.wechat.WechatOwnerPort? = null,
-    /** 启用的插件工具(名字已拼成 plugin_<id>_<name>);给了 [pluginScriptRunner] 才放进任务。 */
+    /** The enabled plug-in tool (the name is spelled plugin_<id>_<name>); [pluginScriptRunner] is given before being put into the task. */
     pluginTools: List<PluginToolSpec> = emptyList(),
-    /** 在 App 进程内跑插件脚本的入口;为空时插件工具不登记。 */
+    /** The entry point for running plug-in scripts in the App process; when empty, the plug-in tool will not be registered. */
     pluginScriptRunner: ScriptRunner? = null,
-    /** 插件脚本参数临时文件放哪;App 用 cacheDir,JVM 测试用 java.io.tmpdir。 */
+    /** Where to put the temporary file of plug-in script parameters; App uses cacheDir, JVM uses java.io.tmpdir for testing. */
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "mika-plugin-args"),
     /** Streams a document from a system-granted folder to this task's workspace. */
     folderFileImporter: FolderFileImporter? = null,
@@ -223,7 +223,7 @@ fun toolDispatcher(
                 folderTools = if (helper == null) searchAndCopyTools(SANDBOX) else emptyList(),
                 budgetMs = sandboxBudgetMs)
         },
-        // 端口为空时整个能力不进装配(任务没明确要发微信)
+        // When the port is empty, the entire capability will not be assembled (the task is not clearly sent to WeChat)
         object : CapabilityProvider {
             override val id = com.hmx.assistant.core.cap.wechat.WechatOwnerCapability.WECHAT_OWNER
             override fun open(spec: RunSpec) =
@@ -275,21 +275,21 @@ fun toolDispatcher(
     return RunAssembler(providers).assemble(runSpec, config, stableRefs, FORMER_PREFIX, RENAMED, RETIRED, MOVED)
 }
 
-/** 改名前各能力工具名的前缀:手机的没有前缀,网页的是 browser_。 */
+/** The prefix of each ability tool name before the name change: there is no prefix for the mobile phone, and browser_ for the web page. */
 private val FORMER_PREFIX = mapOf(PHONE to "", WEB to "browser_")
-/** 屏幕工具第二次改名时动词部分的变化(以前 → 现在),手机、网页两套一样。 */
+/** When the screen tool is renamed for the second time, the change in the verb part (previous → now) is the same for mobile phones and web pages. */
 private val SCREEN_VERBS_MOVED = mapOf(
     "dump_elements" to "list_elements", "locate_on_screen" to "find_visually",
     "screen_description" to "describe", "check_screen" to "diagnose",
 )
 
-/** 除了前缀,其余部分也改过的(现在的名字 → 最早的名字;第二次改名的屏幕工具最早是几块屏共用的那个名字)。 */
+/** Except for the prefix, the rest has also been changed (current name → earliest name; the screen tool that was renamed for the second time was the earliest name shared by several screens). */
 private val RENAMED = mapOf("web_wait_for" to "browser_wait") +
     SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$now" to old } }
 
 /**
- * 整个换了名字的(以前的名字 → 现在的名字)。一个拆成知识、技能两个的列两个:模型调旧名时按参数挑(见 [LegacyNames.replacements]),
- * 文字里的旧名两个都写上。
+ * The entire name has been changed (previous name → current name). One is divided into two columns: knowledge and skills: when renaming the model, select according to parameters (see [LegacyNames.replacements]),
+ * Write both the old names in the text.
  */
 private val MOVED: Map<String, List<String>> = mapOf(
     "find_skills" to listOf("knowledge_search", "skill_search"),
@@ -302,25 +302,25 @@ private val MOVED: Map<String, List<String>> = mapOf(
     "recall_screenshot" to listOf("view_past_screens"),
 ) + SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$old" to listOf("${it}_$now") } }
 
-/** 去掉了、没有替代工具的(以前的名字 → 现在怎么做):以前用工具交结果,现在不带调用的回复就是回答。 */
+/** Removed and no replacement tool (previous name → how to do it now): In the past, the tool was used to deliver the results, but now the reply without the call is the answer. */
 private val RETIRED = mapOf(
     "finish" to "reply to the user with your answer as text, without calling any tool",
     "phone_ask_app_ai" to "read the app's own screens yourself (asking an app's built-in AI assistant is no longer available)",
 )
 
-/** 改名前的工具名 → 现在的名字(读旧的路线、运行记录、个人技能时用)。 */
+/** The tool name before the name change → the current name (used when reading old routes, running records, and personal skills). */
 fun legacyNames(): LegacyNames =
     LegacyNames(knownTools(), FORMER_PREFIX, RENAMED, retired = RETIRED, moved = MOVED)
 
-/** 读运行记录用的工具声明:改名前记下的旧名也认成现在的工具(动作、能力相同),旧的记录和新的评分一样。 */
+/** Statement of the tool used to read the running records: the old name written down before the name change is also recognized as the current tool (the actions and abilities are the same), and the old records and new ratings are the same. */
 fun recordedTools(): ToolIndex = legacyNames().let { legacy -> ToolIndex(allTools()) { legacy.resolve(it) } }
 
-/** Mika 所有可能提供的工具,按发给模型的顺序。 */
+/** MAX All possible tools provided, in the order in which they are issued to the model. */
 internal fun allTools(): List<AgentTool> =
     GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.hmx.assistant.core.cap.audio.AudioGroup.tools + com.hmx.assistant.core.cap.transcribe.TranscribeGroup.tools + com.hmx.assistant.core.cap.image.ImageGroup.tools + com.hmx.assistant.core.cap.video.VideoGroup.tools + RootGroup.tools + com.hmx.assistant.core.calls.callAgentTools + helperFileTools + com.hmx.assistant.core.cap.wechat.wechatOwnerAgentTools
 
-/** Mika 所有可能提供的工具的声明。 */
+/** MAX A declaration of all possible provided tools. */
 fun knownTools(): ToolIndex = ToolIndex(allTools())
 
-/** Mika 所有可能提供的工具名(技能文档里提到的工具名据此校验)。 */
+/** MAX All possible tool names provided (the tool names mentioned in the skill document are checked against this). */
 fun knownToolNames(): Set<String> = knownTools().names + DO_STEPS_TOOL

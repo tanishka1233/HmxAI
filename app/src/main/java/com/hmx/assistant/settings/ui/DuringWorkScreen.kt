@@ -9,13 +9,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.hmx.assistant.settings.DeviceAccessSettings
 import com.hmx.assistant.settings.FeatureFlags
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,18 +34,18 @@ import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.focusHighlightTarget
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.core.cap.phone.OperatingPace
 import com.hmx.assistant.core.model.usage.TokenBudgetLimits
 import com.hmx.assistant.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 是同时操作手机的任务数(手机座位)。
- * 下面一组是操作节奏:快 / 标准(默认) / 像人,选了下一个任务起生效。
- * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
+ * Settings › Task running: The autonomous mode is off by default; the screen is always on and the App mute is on by default and can be turned off; [parallel] is the number of tasks that operate the phone at the same time (phone seat).
+ * The following group is the operating rhythm: fast / standard (default) / human-like, which will take effect after selecting the next task.
+ * [deviceAccess] When not empty, hang up the "Run local task when the screen is locked" group: it has no influence on the remote switch of "Connect to computer" and is shared with the credential editing area.
+ * [scrollState] It comes in from the page cutting side and stops at the original position after returning from the "operation rhythm".
  */
 @Composable
 fun DuringWorkScreen(
@@ -85,43 +85,43 @@ fun DuringWorkScreen(
                 onClick = { onAutonomous(!autonomous) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.AUTONOMOUS),
             ) {
-                MikaSwitch(autonomous, onAutonomous, Modifier.testTag("work-autonomous"))
+                MaxSwitch(autonomous, onAutonomous, Modifier.testTag("work-autonomous"))
             }
         }
         GroupCard {
             ListRow(
-                MikaIcons.Sun, stringResource(R.string.settings_keep_on), first = true,
+                MaxIcons.Sun, stringResource(R.string.settings_keep_on), first = true,
                 onClick = { onKeepScreenOn(!keepScreenOn) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.KEEP_SCREEN_ON),
             ) {
-                MikaSwitch(keepScreenOn, onKeepScreenOn, Modifier.testTag("work-keep-screen-on"))
+                MaxSwitch(keepScreenOn, onKeepScreenOn, Modifier.testTag("work-keep-screen-on"))
             }
             val pocketAvailable = remember { com.hmx.assistant.pocket.PocketGuardManager.sensorsAvailable(context) }
             ListRow(
-                MikaIcons.Shield, stringResource(R.string.pocket_guard_title),
+                MaxIcons.Shield, stringResource(R.string.pocket_guard_title),
                 note = stringResource(if (pocketAvailable) R.string.pocket_guard_summary else R.string.pocket_guard_unavailable),
                 onClick = { if (pocketAvailable || pocketGuard) onPocketGuard(!pocketGuard) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_GUARD),
             ) {
-                MikaSwitch(pocketGuard, onPocketGuard, Modifier.testTag("work-pocket-guard"), enabled = pocketAvailable || pocketGuard)
+                MaxSwitch(pocketGuard, onPocketGuard, Modifier.testTag("work-pocket-guard"), enabled = pocketAvailable || pocketGuard)
             }
             ListRow(
-                MikaIcons.Lock, stringResource(R.string.pocket_completion_lock_title),
+                MaxIcons.Lock, stringResource(R.string.pocket_completion_lock_title),
                 note = stringResource(if (pocketAvailable) R.string.pocket_completion_lock_summary else R.string.pocket_guard_unavailable),
                 onClick = { if (pocketAvailable || pocketCompletionLock) onPocketCompletionLock(!pocketCompletionLock) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.POCKET_COMPLETION_LOCK),
             ) {
-                MikaSwitch(pocketCompletionLock, onPocketCompletionLock, Modifier.testTag("work-pocket-completion-lock"), enabled = pocketAvailable || pocketCompletionLock)
+                MaxSwitch(pocketCompletionLock, onPocketCompletionLock, Modifier.testTag("work-pocket-completion-lock"), enabled = pocketAvailable || pocketCompletionLock)
             }
             ListRow(
-                MikaIcons.Mute, stringResource(R.string.settings_mute),
+                MaxIcons.Mute, stringResource(R.string.settings_mute),
                 onClick = { onMuteTarget(!muteTarget) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.MUTE_TARGET),
             ) {
-                MikaSwitch(muteTarget, onMuteTarget, Modifier.testTag("work-mute-target"))
+                MaxSwitch(muteTarget, onMuteTarget, Modifier.testTag("work-mute-target"))
             }
             ListRow(
-                MikaIcons.Clock, stringResource(R.string.settings_step_limit),
+                MaxIcons.Clock, stringResource(R.string.settings_step_limit),
                 onClick = { customLimit = stepLimit?.takeIf { it !in STEP_LIMIT_PRESETS }?.toString().orEmpty(); editingLimit = true },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.STEP_LIMIT),
             ) {
@@ -129,7 +129,7 @@ fun DuringWorkScreen(
                 RowChevron()
             }
             ListRow(
-                MikaIcons.Clock, stringResource(R.string.settings_trigger_run_limit),
+                MaxIcons.Clock, stringResource(R.string.settings_trigger_run_limit),
                 onClick = { editingTriggerLimit = true },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.TRIGGER_RUN_LIMIT),
             ) {
@@ -146,7 +146,7 @@ fun DuringWorkScreen(
                 R.plurals.settings_workspace_size_limit_gb_n, workspaceMaxGb, onWorkspaceMaxGb,
                 Modifier.focusHighlightTarget(SettingsFocusKey.WORKSPACE_LIMIT))
             ListRow(
-                MikaIcons.Clock, stringResource(R.string.settings_task_token_budget),
+                MaxIcons.Clock, stringResource(R.string.settings_task_token_budget),
                 onClick = {
                     customTokenBudget = tokenBudget?.takeIf { it !in TokenBudgetLimits.PRESETS }?.toString().orEmpty()
                     editingTokenBudget = true
@@ -161,11 +161,11 @@ fun DuringWorkScreen(
                 onClick = { onShowTaskCost(!showTaskCost) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SHOW_TASK_COST),
             ) {
-                MikaSwitch(showTaskCost, onShowTaskCost, Modifier.testTag("work-show-task-cost"))
+                MaxSwitch(showTaskCost, onShowTaskCost, Modifier.testTag("work-show-task-cost"))
             }
             ParallelRow(parallel, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS))
         }
-        // 锁屏时运行本机任务:独立开关 + 共用的锁屏凭据编辑区(组名/脚注说清与远程开关互不影响)
+        // Run local tasks when the screen is locked: independent switch + shared lock screen credentials editing area (the group name/footnote clearly does not affect each other and the remote switch)
         deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
         if (editingLimit) StepLimitDialog(
             current = stepLimit,
@@ -188,51 +188,51 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // 允许 Mika 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
+        // Allow MAX to change your own settings: off by default. Only after turning it on will settings_list and settings_set appear in the task.
         GroupCard {
             ListRow(
-                MikaIcons.Spark, stringResource(R.string.settings_self_config),
+                MaxIcons.Spark, stringResource(R.string.settings_self_config),
                 note = stringResource(R.string.settings_self_config_sub),
                 first = true,
                 onClick = { onSelfConfig(!selfConfig) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SELF_CONFIG),
             ) {
-                MikaSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
+                MaxSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // 允许 Mika 操作自己的界面:默认关;打开后任务里才有 mika_open_screen/open_file/notify/copy
+        // Allow MAX to operate its own interface: off by default; only mika_open_screen/open_file/notify/copy will be available in the task after turning it on.
         GroupCard {
             ListRow(
-                MikaIcons.Screens, stringResource(R.string.settings_self_operate),
+                MaxIcons.Screens, stringResource(R.string.settings_self_operate),
                 note = stringResource(R.string.settings_self_operate_sub),
                 first = true,
                 onClick = { onSelfOperate(!selfOperate) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SELF_OPERATE),
             ) {
-                MikaSwitch(selfOperate, onSelfOperate, Modifier.testTag("work-self-operate"))
+                MaxSwitch(selfOperate, onSelfOperate, Modifier.testTag("work-self-operate"))
             }
         }
-        // 允许你在对话里的小窗直接操作虚拟屏(点/滑/返回);默认关,开着时展开小窗就能直接点
+        // Allows you to directly operate the virtual screen (click/swipe/return) in the small window in the conversation; it is off by default. When it is open, expand the small window and you can click directly.
         GroupCard {
             ListRow(
-                MikaIcons.Back, stringResource(R.string.settings_pip_operate),
+                MaxIcons.Back, stringResource(R.string.settings_pip_operate),
                 first = true,
                 onClick = { onPipOperate(!pipOperate) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.PIP_OPERATE),
             ) {
-                MikaSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
+                MaxSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
+        // Allows external scripts to create scheduled tasks through broadcasting; it is off by default. When it is on, it is still subject to per-minute traffic limits and the source is marked.
         GroupCard {
             ListRow(
-                MikaIcons.Code, stringResource(R.string.settings_external_schedule),
+                MaxIcons.Code, stringResource(R.string.settings_external_schedule),
                 note = stringResource(R.string.settings_external_schedule_sub),
                 first = true,
                 onClick = { onExternalSchedule(!externalSchedule) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.EXTERNAL_SCHEDULE),
             ) {
-                MikaSwitch(externalSchedule, onExternalSchedule, Modifier.testTag("work-external-schedule"))
+                MaxSwitch(externalSchedule, onExternalSchedule, Modifier.testTag("work-external-schedule"))
             }
         }
         GroupLabel(stringResource(R.string.settings_pace))
@@ -242,7 +242,7 @@ fun DuringWorkScreen(
                     RadioRow(paceLabel(p), selected = p == operatingPace, onClick = { onOperatingPace(p) }, note = paceDetail(p), first = i == 0)
                 }
             }
-            // 按应用覆盖:单个 App 单独设快慢,没设的跟着上面选的全局档
+            // Override by application: single App to set the speed individually, if not set, follow the global file selected above
             ListRow(
                 null, stringResource(R.string.settings_pace_per_app), note = stringResource(R.string.settings_pace_per_app_sub),
                 onClick = onOpenAppPace,
@@ -252,13 +252,13 @@ fun DuringWorkScreen(
     }
 }
 
-/** 步数上限的几个现成选项;别的数在输入框里填。 */
+/** There are several ready-made options for the upper limit of the number of steps; other numbers are filled in the input box. */
 private val STEP_LIMIT_PRESETS = listOf(30, 60, 120, 240)
 
-/** 定时任务最长运行时间:不限制或几档分钟数,选了就生效。 */
+/** Maximum running time of scheduled tasks: no limit or number of minutes, it will take effect if selected. */
 @Composable
 private fun TriggerRunLimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_trigger_run_limit)) },
         text = {
@@ -284,7 +284,7 @@ private fun StepLimitDialog(
     onDismiss: () -> Unit,
 ) {
     val customValue = custom.toIntOrNull()?.takeIf { it in 1..FeatureFlags.MAX_TASK_STEP_LIMIT }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_step_limit)) },
         text = {
@@ -294,7 +294,7 @@ private fun StepLimitDialog(
                 STEP_LIMIT_PRESETS.forEach { n ->
                     RadioRow(trPlural(R.plurals.chat_steps_n, n), selected = current == n, onClick = { onPick(n) })
                 }
-                MikaTextField(
+                MaxTextField(
                     value = custom, onValueChange = onCustom, singleLine = true,
                     label = { Text(stringResource(R.string.settings_step_limit_custom)) },
                     isError = custom.isNotEmpty() && customValue == null,
@@ -332,14 +332,14 @@ private fun paceDetail(p: OperatingPace): String = stringResource(
     },
 )
 
-/** 同时进行几个任务:设备不支持时灰掉、写明原因,上限固定为 1。 */
+/** Perform several tasks at the same time: if the device does not support it, it will be grayed out and the reason will be written. The upper limit is fixed at 1. */
 @Composable
 private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modifier = Modifier) {
     val supported = p.limit.reason == null
     ListRow(
-        MikaIcons.Phone, stringResource(R.string.settings_parallel),
+        MaxIcons.Phone, stringResource(R.string.settings_parallel),
         note = p.limit.reason ?: stringResource(R.string.settings_parallel_sub),
-        titleColor = if (supported) MikaTheme.colors.ink else MikaTheme.colors.ink3,
+        titleColor = if (supported) MaxTheme.colors.ink else MaxTheme.colors.ink3,
         modifier = modifier,
     ) {
         if (!supported) {
@@ -348,14 +348,14 @@ private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modi
         }
         Text(
             "−", Modifier.clickable(enabled = p.max > 1) { onMax(p.max - 1) }.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MikaType.Title, color = if (p.max > 1) MikaTheme.colors.accent else MikaTheme.colors.ink3,
+            style = MaxType.Title, color = if (p.max > 1) MaxTheme.colors.accent else MaxTheme.colors.ink3,
         )
         RowValue(trPlural(R.plurals.settings_count_tasks, p.max))
         Text(
             "+", Modifier.clickable(enabled = p.max < 3) { onMax(p.max + 1) }.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MikaType.Title, color = if (p.max < 3) MikaTheme.colors.accent else MikaTheme.colors.ink3,
+            style = MaxType.Title, color = if (p.max < 3) MaxTheme.colors.accent else MaxTheme.colors.ink3,
         )
     }
 }
 
-// ---------- 悬浮胶囊 ----------
+// ---------- Suspension Capsule ----------

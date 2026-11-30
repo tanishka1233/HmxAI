@@ -19,16 +19,16 @@ import com.hmx.assistant.cap.phone.shell.ShellService.Companion.READ_CLIPBOARD_I
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.EXTRA_IS_SENSITIVE
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.EXTRA_SUPPRESS_CLIPBOARD_OVERLAY
 
-// 助手服务:剪贴板读写保护与设备文件策略
-/** [ShellService.setClipText] 的实现。 */
+// Assistant service: Clipboard read and write protection and device file policy
+/** Implementation of [ShellService.setClipText]. */
 internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock) {
     try {
-        // 上次还原因读不到而没完成时,先再还原一次;仍读不到就不能覆盖此刻可能属于用户的新内容。
+        // When it was not completed last time because it could not be read, restore it again; if it still cannot be read, you cannot overwrite the new content that may belong to the user at this moment.
         if (clipSaved && !restoreSavedClip()) return CLIP_UNREADABLE
         if (!clipSaved) {
             if (!canReadClipboard()) return CLIP_UNREADABLE
             val prior = clipboard.primaryClip
-            // 读到空不一定是空:系统可能悄悄拦下了读取,这时有无、描述还会说有内容
+            // Reading empty does not necessarily mean empty: the system may quietly block the reading. At this time, the description will also say that there is content.
             when (ShellClip.read(prior != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
                 ShellClip.Read.Unreadable -> {
                     Log.i(TAG, "setClipText: clip present but unreadable, not replacing")
@@ -53,7 +53,7 @@ internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock
     }
 }
 
-/** [ShellService.restoreClip] 的实现:还原完([applyRestore] 为真)才清掉留底,否则下次接着试。 */
+/** Implementation of [ShellService.restoreClip]: Clear the remaining bottom only after restoration ([applyRestore] is true), otherwise try again next time. */
 internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     if (!clipSaved) return true
     val prior = savedClip
@@ -66,21 +66,21 @@ internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     finished
 }
 
-/** [ShellService.savedClipText] 的实现:留底的文字;没有待还原的为 null,原来是空的或读不出文字为空串。 */
+/** The implementation of [ShellService.savedClipText]: leave the text at the bottom; there is nothing to be restored to null, the original is empty or the text cannot be read, it is an empty string. */
 internal fun ShellService.savedClipTextNow(): String? = synchronized(clipLock) {
     if (!clipSaved) return null
     runCatching { savedClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
 }
 
-/** [ShellService.restoreClipText] 的实现:还原成调用方记下的 [original](空串表示原来是空的)。 */
+/** Implementation of [ShellService.restoreClipText]: Restore to [original](空串表示原来是空的) written down by the caller. */
 internal fun ShellService.restoreClipTextTo(original: String, ours: String): Boolean = synchronized(clipLock) {
     applyRestore("restoreClipText", ours, original.takeIf { it.isNotEmpty() }?.let { { ClipData.newPlainText("", it) } })
 }
 
 /**
- * 还原一次剪贴板:按此刻是不是 Mika 的 [ours] 和原来有没有内容([putBack] 为 null 表示原来是空的)定下放回 / 清空 / 不动([ShellClip.restore])。
- * 写入也可能被系统悄悄拒绝:做完再读一次,仍是 Mika 的或此刻读不到都算没完成,调用方下次继续尝试;
- * 用户已经复制了别的内容时保留用户的新内容,算完成。[what] 只用于日志。调用方持有 clipLock。
+ * Restore the clipboard: Click on whether MAX is [ours] at the moment and whether there is original content ([putBack] is null, which means it was originally empty) and set it to put back / clear / do not move ([ShellClip.restore]).
+ * Writing may also be quietly rejected by the system: read it again after finishing it, and if it is still MAX or it cannot be read at this time, it is not completed, and the caller will continue to try next time;
+ * Keeping the user's new content when the user has copied other content is considered complete. [what] For logging only. The caller holds clipLock.
  */
 internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (() -> ClipData)?): Boolean = runCatching {
     val now = nowState(ours)
@@ -95,7 +95,7 @@ internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (()
     after != ShellClip.Now.Ours && after != ShellClip.Now.Unreadable
 }.onFailure { Log.w(TAG, "$what failed", it) }.getOrDefault(false)
 
-/** 剪贴板此刻是不是 Mika 放进去的 [ours];读不到(有内容但取不到)时不当成空的。 */
+/** Is MAX placed in the clipboard at the moment? [ours]; it should not be empty when it cannot be read (it has content but cannot be retrieved). */
 internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     val now = clipboard.primaryClip
     return when (ShellClip.read(now != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
@@ -109,7 +109,7 @@ internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     }
 }
 
-/** shell 要有后台读剪贴板的权限、且读剪贴板的权限操作没被关掉,才算读得到。 */
+/** shell You must have the permission to read the clipboard in the background and the permission operation to read the clipboard has not been turned off in order to be able to read. */
 internal fun ShellService.canReadClipboard(): Boolean = runCatching {
     val granted = context.checkPermission(READ_CLIPBOARD_IN_BACKGROUND, Process.myPid(), Process.myUid()) ==
         PackageManager.PERMISSION_GRANTED
@@ -126,8 +126,8 @@ internal fun ShellService.suppressOverlay(clip: ClipData): ClipData {
 }
 
 /**
- * Mika 粘贴的内容(可能是地址、手机号等)标成敏感:系统和输入法的剪贴板预览、历史不显示原文。
- * 只标 Mika 自己放进去的,还原用户的剪贴板时保持原样。
+ * MAX The pasted content (may be address, mobile phone number, etc.) is marked as sensitive: the clipboard preview and history of the system and input method do not display the original text.
+ * Only mark MAX that you put in, and keep it as it is when restoring the user's clipboard.
  */
 internal fun ShellService.markSensitive(clip: ClipData): ClipData {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return clip

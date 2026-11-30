@@ -68,22 +68,22 @@ import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.SelectChip
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.SubPage
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.launch
 import com.hmx.assistant.settings.ui.models.edit
 
 /**
- * 设置 › 模型 › 语音模型:统一管理语音转文字、文字转语音和实时通话的模型。
- * 服务商、账号、每个能力各自的协议与接口在此声明;语音输入、朗读和通话设置页只负责选择与使用偏好。
+ * Settings › Models › Speech Model: Unified management of speech-to-text, text-to-speech and real-time call models.
+ * The service providers, accounts, and respective protocols and interfaces of each capability are stated here; the voice input, reading aloud, and call settings pages are only responsible for selection and usage preferences.
  */
 
 /** Resource id for a built-in system model's localized name, or null for user-defined models. */
@@ -131,7 +131,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
             Spacer(Modifier.height(12.dp))
             StatusPill(stringResource(R.string.voice_catalog_read_failed), PillTone.Warn, Modifier.testTag("voice-catalog-read-failed"))
             Spacer(Modifier.height(12.dp))
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.voice_catalog_repair),
                 onClick = { confirmingRepair = true },
                 modifier = Modifier.fillMaxWidth().testTag("voice-catalog-repair"),
@@ -140,7 +140,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
         }
 
         Spacer(Modifier.height(8.dp))
-        MikaButton(
+        MaxButton(
             stringResource(R.string.voice_catalog_add),
             onClick = {
                 editing = null
@@ -149,7 +149,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
             modifier = Modifier.fillMaxWidth().testTag("voice-catalog-add"),
         )
 
-        // 本机语音包由「离线语音包」页管(下载、删除),不在这里当普通服务编辑
+        // The local voice package is managed (downloaded and deleted) by the "Offline Voice Package" page and is not edited here as a normal service.
         val services = snapshot.services.filter { it.id != OnDeviceCatalog.SERVICE_ID }
         val groups = snapshot.models.groupBy { it.serviceId }
         if (services.isEmpty() && snapshot.models.none { it.serviceId != OnDeviceCatalog.SERVICE_ID }) {
@@ -186,7 +186,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
     }
 
     deleting?.let { model ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.voice_catalog_delete_model_title)) },
             text = { Text(model.displayName) },
@@ -204,7 +204,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
     }
 
     if (confirmingRepair) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmingRepair = false },
             title = { Text(stringResource(R.string.voice_catalog_repair_title)) },
             text = { Text(stringResource(R.string.voice_catalog_repair_body)) },
@@ -250,11 +250,11 @@ private fun ServiceGroup(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(service.name, Modifier.weight(1f), style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.ink)
+            Text(service.name, Modifier.weight(1f), style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = MaxTheme.colors.ink)
             Text(
                 accountLabel(service.account),
-                style = MikaType.Hint,
-                color = MikaTheme.colors.ink3,
+                style = MaxType.Hint,
+                color = MaxTheme.colors.ink3,
                 modifier = Modifier.testTag("voice-service-account-${service.id}"),
             )
         }
@@ -288,7 +288,7 @@ private fun ModelRow(
     probeState: (VoiceModelRef) -> VoiceProbeUi,
     probeTranscript: (VoiceModelRef) -> String,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val ttsSampleText = stringResource(R.string.voice_catalog_tts_sample)
     Column(
         Modifier
@@ -299,8 +299,8 @@ private fun ModelRow(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(voiceModelDisplayName(model), style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-                    Text(model.id, style = MikaType.Hint, color = c.ink3)
+                    Text(voiceModelDisplayName(model), style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                    Text(model.id, style = MaxType.Hint, color = c.ink3)
                 }
                 if (!system) {
                     TextButton(onClick = onEdit, modifier = Modifier.testTag("voice-model-edit-${model.id}")) {
@@ -379,7 +379,7 @@ private fun CapabilityRow(
     onFinish: () -> Unit,
     onStop: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(Modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -388,11 +388,11 @@ private fun CapabilityRow(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(label, style = MikaType.Caption.copy(fontWeight = FontWeight.Medium), color = c.ink2)
-                    Text("·", style = MikaType.Hint, color = c.ink3)
+                    Text(label, style = MaxType.Caption.copy(fontWeight = FontWeight.Medium), color = c.ink2)
+                    Text("·", style = MaxType.Hint, color = c.ink3)
                     Text(
                         protocol,
-                        style = MikaType.Hint,
+                        style = MaxType.Hint,
                         color = c.ink3,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -408,13 +408,13 @@ private fun CapabilityRow(
                         StatusPill(stringResource(R.string.voice_catalog_testing), PillTone.Warn)
                     }
                     VoiceProbeUi.Playing -> StatusPill(stringResource(R.string.voice_playing), PillTone.Ok)
-                    is VoiceProbeUi.Failed -> Text(voiceErrorText(ui.error), style = MikaType.Hint, color = c.bad)
+                    is VoiceProbeUi.Failed -> Text(voiceErrorText(ui.error), style = MaxType.Hint, color = c.bad)
                     VoiceProbeUi.Verified -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         StatusPill(stringResource(R.string.voice_catalog_verified), PillTone.Ok)
                         if (transcript.isNotBlank()) {
                             Text(
                                 "“$transcript”",
-                                style = MikaType.Hint,
+                                style = MaxType.Hint,
                                 color = c.ink2,
                                 maxLines = 2,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -423,7 +423,7 @@ private fun CapabilityRow(
                     }
                 }
             }
-            MikaButton(
+            MaxButton(
                 text = if (ui.isActive) stringResource(R.string.chat_audio_stop) else testLabel,
                 onClick = if (ui.isActive) onStop else onTest,
                 kind = if (ui.isActive) ButtonKind.Secondary else ButtonKind.Tonal,
@@ -434,21 +434,21 @@ private fun CapabilityRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(c.fill, MikaShapes.Button)
+                    .background(c.fill, MaxShapes.Button)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    VoiceWave(ui.level, flat = false, reduceMotion = MikaTheme.reduceMotion, color = c.accent)
+                    VoiceWave(ui.level, flat = false, reduceMotion = MaxTheme.reduceMotion, color = c.accent)
                     Text(
                         ui.transcript.ifBlank { stringResource(R.string.voice_catalog_listening) },
-                        style = MikaType.Hint,
+                        style = MaxType.Hint,
                         color = c.ink2,
                     )
                 }
                 if (ui.canFinish) {
-                    MikaButton(
+                    MaxButton(
                         text = stringResource(R.string.voice_result_done),
                         onClick = onFinish,
                         kind = ButtonKind.Primary,
@@ -534,7 +534,7 @@ private fun VoiceCatalogSheet(
             }
         }
     }
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val ttsSampleText = stringResource(R.string.voice_catalog_tts_sample)
 
     ModalBottomSheet(
@@ -549,7 +549,7 @@ private fun VoiceCatalogSheet(
         ) {
             Text(
                 stringResource(if (editing == null) R.string.voice_catalog_add else R.string.voice_catalog_edit),
-                style = MikaType.Title, color = c.ink,
+                style = MaxType.Title, color = c.ink,
             )
 
             if (editing == null) {
@@ -579,7 +579,7 @@ private fun VoiceCatalogSheet(
                     AccountSource.None -> SheetField(stringResource(R.string.voice_catalog_service_name), form.serviceName, { form.serviceName = it }, tag = "voice-catalog-service-name")
                 }
             } else {
-                Text(existingService?.name.orEmpty(), style = MikaType.Body, color = c.ink2)
+                Text(existingService?.name.orEmpty(), style = MaxType.Body, color = c.ink2)
             }
 
             if (editing == null) {
@@ -589,13 +589,13 @@ private fun VoiceCatalogSheet(
 
             GroupLabel(stringResource(R.string.voice_catalog_capabilities))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaSwitch(form.sttOn, { form.sttOn = it }, Modifier.testTag("voice-catalog-cap-stt"))
-                Text(stringResource(R.string.voice_catalog_cap_stt), style = MikaType.Body, color = c.ink)
+                MaxSwitch(form.sttOn, { form.sttOn = it }, Modifier.testTag("voice-catalog-cap-stt"))
+                Text(stringResource(R.string.voice_catalog_cap_stt), style = MaxType.Body, color = c.ink)
             }
             if (form.sttOn) {
                 ProtocolBlock(
                     stringResource(R.string.voice_catalog_stt_protocol),
-                    // 本机离线识别只由「离线语音包」页登记,不能手填成自建服务的协议
+                    // The offline recognition of this machine can only be registered on the "Offline Voice Package" page, and the agreement for self-built services cannot be filled in by hand.
                     SttProtocol.entries.filter { it != SttProtocol.OnDevice }.map { it to sttProtocolLabel(it) },
                     form.sttProtocol.name,
                     { name -> form.sttProtocol = SttProtocol.valueOf(name) },
@@ -607,8 +607,8 @@ private fun VoiceCatalogSheet(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaSwitch(form.ttsOn, { form.ttsOn = it }, Modifier.testTag("voice-catalog-cap-tts"))
-                Text(stringResource(R.string.voice_catalog_cap_tts), style = MikaType.Body, color = c.ink)
+                MaxSwitch(form.ttsOn, { form.ttsOn = it }, Modifier.testTag("voice-catalog-cap-tts"))
+                Text(stringResource(R.string.voice_catalog_cap_tts), style = MaxType.Body, color = c.ink)
             }
             if (form.ttsOn) {
                 ProtocolBlock(
@@ -624,8 +624,8 @@ private fun VoiceCatalogSheet(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaSwitch(form.realtimeOn, { form.realtimeOn = it }, Modifier.testTag("voice-catalog-cap-rt"))
-                Text(stringResource(R.string.voice_catalog_cap_realtime), style = MikaType.Body, color = c.ink)
+                MaxSwitch(form.realtimeOn, { form.realtimeOn = it }, Modifier.testTag("voice-catalog-cap-rt"))
+                Text(stringResource(R.string.voice_catalog_cap_realtime), style = MaxType.Body, color = c.ink)
             }
             if (form.realtimeOn) {
                 ProtocolBlock(
@@ -642,24 +642,24 @@ private fun VoiceCatalogSheet(
             if (form.error) {
                 Text(
                     stringResource(R.string.voice_catalog_incomplete),
-                    style = MikaType.Hint, color = c.bad,
+                    style = MaxType.Hint, color = c.bad,
                     modifier = Modifier.testTag("voice-catalog-incomplete"),
                 )
                 Spacer(Modifier.height(8.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MikaButton(
+                MaxButton(
                     stringResource(R.string.cancel), onDismiss, Modifier.weight(1f),
                     kind = ButtonKind.Secondary, size = com.hmx.assistant.ui.components.ButtonSize.Large,
                 )
-                MikaButton(
+                MaxButton(
                     stringResource(R.string.voice_catalog_save_unverified),
                     { if (save(form, editing, existingService, viewModel, test = false, sampleText = ttsSampleText)) onDismiss() },
                     Modifier.weight(1f).testTag("voice-catalog-save-unverified"),
                 )
             }
             Spacer(Modifier.height(8.dp))
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.voice_catalog_save_test),
                 { if (save(form, editing, existingService, viewModel, test = true, sampleText = ttsSampleText)) onDismiss() },
                 Modifier.fillMaxWidth().testTag("voice-catalog-save-test"),
@@ -693,8 +693,8 @@ private fun ProtocolBlock(
 }
 
 /*
- * 表单只露出协议和接口地址。编辑时协议没换,就在原绑定上只改地址,表单之外的参数
- * (计费方案、地域、工作空间、识别语言、音色)原样保留;换了协议,旧协议的参数不再适用,从头建。
+ * The form only exposes the protocol and interface addresses. The protocol was not changed during editing. Only the address and parameters outside the form were changed on the original binding.
+ * (Billing plan, region, workspace, recognition language, timbre) remain as they are; if the protocol is changed, the parameters of the old protocol are no longer applicable and must be rebuilt from scratch.
  */
 internal fun editedSttBinding(saved: SttBinding?, protocol: SttProtocol, endpoint: String): SttBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else SttBinding(protocol, endpoint = endpoint)
@@ -773,19 +773,19 @@ private fun SheetField(
     tag: String,
     secret: Boolean = false,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Text(label, style = MikaType.Hint, color = c.ink3)
+        Text(label, style = MaxType.Hint, color = c.ink3)
         BasicTextField(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag(tag),
             singleLine = true,
-            textStyle = MikaType.Body.copy(color = c.ink),
+            textStyle = MaxType.Body.copy(color = c.ink),
             cursorBrush = SolidColor(c.accent),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             decorationBox = { inner ->
-                if (value.isEmpty()) Text(stringResource(R.string.voice_catalog_model_id_hint), style = MikaType.Body, color = c.ink3)
+                if (value.isEmpty()) Text(stringResource(R.string.voice_catalog_model_id_hint), style = MaxType.Body, color = c.ink3)
                 inner()
             },
         )

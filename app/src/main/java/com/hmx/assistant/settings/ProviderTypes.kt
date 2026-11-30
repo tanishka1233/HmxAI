@@ -13,8 +13,8 @@ import com.hmx.assistant.core.model.OpenAiServiceTier
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * 一个模型接入:属于哪个服务商([providerId])、模型名、能力。接口类型、地址和名字照抄所属服务商(建模型时用);
- * Key 存在服务商上。这是存储内部的一层:用户选「哪个用途用哪个模型」或把模型加进组,配置随选择建;没人用、也不在任何组里就删。
+ * A model access: which service provider it belongs to ([providerId]), model name, and capabilities. The interface type, address and name are copied from the service provider (used when building the model);
+ * Key exists on the service provider. This is a layer inside the storage: the user selects "which model to use for which purpose" or adds the model to a group, and the configuration is created as he chooses; it is deleted when no one uses it or it is not in any group.
  */
 data class ProviderConfig(
     val id: String,
@@ -22,23 +22,23 @@ data class ProviderConfig(
     val baseUrl: String,
     val model: String,
     val capabilities: Capabilities,
-    /** 界面上显示的名字。 */
+    /** The name displayed on the interface. */
     val name: String = "",
-    /** 所属 [Provider] 的 id;为空时由 [ProviderStore.save] 按接口类型、地址和名字归到对应服务商。 */
+    /** If the id belonging to [Provider] is empty, [ProviderStore.save] will assign it to the corresponding service provider according to the interface type, address and name. */
     val providerId: String = "",
 ) {
     /**
-     * 接口类型。[OpenAiResponses] 用在模型列表给某个模型写明 Responses 协议时、预设「OpenAI」,以及添加自定义服务商时选了它;
-     * [ChatGpt] 是用 ChatGPT 账号登录、用套餐额度调用的那一家:凭据是登录(见 [ChatGptSession]),不是 API Key。
-     * [Xai] 同样是账号登录(设备码),凭据是登录不是 API Key,调用 xAI 自己的 Responses 接口。
+     * Interface type. [OpenAiResponses] is used when specifying the Responses protocol for a model in the model list, defaulting to "OpenAI", and selecting it when adding a custom service provider;
+     * [ChatGpt] is the one who logs in with the ChatGPT account and uses the package quota: the credential is login (see [ChatGptSession]), not API Key.
+     * [Xai] It is also an account login (device code). The credentials are login and not API Key, calling xAI its own Responses interface.
      */
     enum class Kind {
         OpenAiCompat, Anthropic, Gemini, OpenAiResponses, ChatGpt, Xai;
 
         /**
-         * 这个接口类型发请求走哪种协议。用它筛掉接口写明了不支持的模型,见 [com.hmx.assistant.settings.ui.models.ModelSetupViewModel]
-         * 的试调用。账号登录的两家(ChatGpt、Xai)都走 Responses;这两家不走那张表单的试调用(登录时已经核对过),
-         * 所以这里只求写对,不影响筛谁。
+         * Which protocol does this interface type use to send requests? Use it to filter out interfaces that indicate unsupported models, see [com.hmx.assistant.settings.ui.models.ModelSetupViewModel]
+         * Trial call. The two accounts that log in (ChatGpt, Xai) both use Responses; these two do not use the trial call of that form (it has been checked when logging in).
+         * So here I just want to write it correctly and it will not affect who is screened.
          */
         val protocol: ModelProtocol
             get() = when (this) {
@@ -49,7 +49,7 @@ data class ProviderConfig(
             }
 
         companion object {
-            /** 模型单独指定的协议用哪种接口类型的适配器。 */
+            /** The model individually specifies which interface type adapter to use for the protocol. */
             fun of(protocol: ModelProtocol): Kind = when (protocol) {
                 ModelProtocol.ChatCompletions -> OpenAiCompat
                 ModelProtocol.Messages -> Anthropic
@@ -57,23 +57,23 @@ data class ProviderConfig(
                 ModelProtocol.Responses -> OpenAiResponses
             }
 
-            /** 添加自定义服务商时可选的接口类型(填地址和 API Key 的)。Responses 排最后,和 README 里的次序一致。 */
+            /** Optional interface type when adding a custom service provider (fill in the address and API Key). Responses comes last, in the same order as README. */
             val withApiKey: List<Kind> = listOf(OpenAiCompat, Anthropic, Gemini, OpenAiResponses)
         }
     }
 }
 
 /**
- * 一个已连接的服务商:名字、接口类型、地址;Key 单独加密保存。
- * [models] 是最近一次列出的模型(「测试并保存」或刷新时记下,和配置存在同一个文件里);
- * 为 null 表示还没列过,空列表表示列过但服务不提供列表(或一个也没有)。
- * [sessionHeader] 是它要求放对话会话号的请求头名(来自预设,见 [ProviderPreset.sessionHeader]);不要的为 null。
- * [verifiedModels] 是在这家试调用(见 [ProviderStore.probe])得到过回复的模型名:不提供列表的服务商,模型名是手填的,
- * 没在这里的就没核实过(旧版本存下的都没有,那时不提供列表的服务商不试调用)。
- * [typedModels] 是用户手填、试调用通过后加进来的模型名(列表里没有、或这家列不出模型):刷新列表不丢,选模型时标「手填」。
- * [savedUntested] 是用户跳过测试直接存下的一家(见 [ProviderStore.connect]):既没列过模型、也没试调用过,
- * 所以 [models] 是空列表、[verifiedModels] 是空的,但那些「这家不提供列表」的说法对它不成立。
- * 之后成功列过一次模型或试通过一次就清掉(见 [ProviderStore.rememberModels]、[ProviderStore.markVerified])。
+ * A connected service provider: name, interface type, address; Key separately encrypted and saved.
+ * [models] is the most recently listed model (recorded in "Test and Save" or refresh, and stored in the same file as the configuration);
+ * null means it has not been listed yet, and an empty list means it has been listed but the service does not provide a list (or none).
+ * [sessionHeader] is the request header in which it requires the session number (from the default, see [ProviderPreset.sessionHeader]); the one that is not required is null.
+ * [verifiedModels] is the model name that has been responded to during this trial call (see [ProviderStore.probe]): a service provider that does not provide a list, and the model name is filled in by hand.
+ * Those that are not here have not been verified (nothing is saved from the old version, and service providers that did not provide a list at that time did not try to call).
+ * [typedModels] is the model name that was manually filled in by the user and added after passing the trial call (it is not in the list, or the model cannot be listed here): Refresh the list and mark "Hand-filled" when selecting the model.
+ * [savedUntested] is a company where users skip testing and save directly (see [ProviderStore.connect]): the model has neither been listed nor tried to be called.
+ * So [models] is an empty list and [verifiedModels] is empty, but the statement "this company does not provide a list" does not hold true for it.
+ * After successfully listing the model once or passing it once, it will be cleared (see [ProviderStore.rememberModels], [ProviderStore.markVerified]).
  */
 data class Provider(
     val id: String,
@@ -85,34 +85,34 @@ data class Provider(
     val verifiedModels: Set<String> = emptySet(),
     val typedModels: Set<String> = emptySet(),
     /**
-     * Key 是怎么来的:用账号授权换来的(目前只有 [ProviderStore.OPENROUTER_SIGN_IN])为那一家的标记,用户自己填的为 null。
-     * 标了的服务商详情里是账号登录的样子(退出登录、到对方页面删 Key),不是「更换 Key」。
+     * How Key came about: It is obtained by account authorization (currently only [ProviderStore.OPENROUTER_SIGN_IN]) as the mark of that company, and the user fills in null.
+     * The marked service provider details show the account login (log out, go to the other party's page to delete Key), not "replace Key".
      */
     val signIn: String? = null,
     val savedUntested: Boolean = false,
-    /** 按模型名保留，用途切换后也能找回。 */
+    /** It is retained according to the model name and can be retrieved after the use is switched. */
     val contextSettings: Map<String, ModelContextSettings> = emptyMap(),
-    /** 用户说的某个模型能不能看图(按模型名):比列表和预设初值都算数,见 [ModelOptions.seesImages]。 */
+    /** Whether a certain model mentioned by the user can be viewed in pictures (according to the model name): both the ratio list and the preset initial value count, see [ModelOptions.seesImages]. */
     val visionOverrides: Map<String, Boolean> = emptyMap(),
-    /** 这家每天所有模型、用途合计的已报告 Token 预算；null 不限制。 */
+    /** This company has a reported daily budget of Token for all models and uses combined; null without limit. */
     val dailyTokenBudget: Long? = null,
-    /** OpenAI 直连和 ChatGPT 登录的速度档位，按模型名保存。 */
+    /** OpenAI direct connection and ChatGPT registered speed gear, saved by model name. */
     val serviceTiers: Map<String, OpenAiServiceTier> = emptyMap(),
-    /** 用户标为 TTS 的模型名，独立于对话用途和服务商模型列表。 */
+    /** The name of the model marked by the user as TTS, independent of the conversation purpose and provider model list. */
     val ttsModels: Set<String> = emptySet(),
     /**
-     * 用户给这个账号起的备注(如「工作」「个人」),只用来显示,界面上写成「名字(备注)」(见 ModelsCopy.providerName)。
-     * 不进 [key]、不进 id,也不参与找同一家服务商:改备注不会新建服务商,也碰不到 Key。没起为 null;存之前经 [cleanNickname]。
+     * The comments (such as "work" and "personal") given by the user to this account are only for display, and are written as "name (remarks)" on the interface (see ModelsCopy.providerName).
+     * Do not enter [key], do not enter id, and do not participate in finding the same service provider: changing the remark will not create a new service provider, and you will not encounter Key. It did not start as null; it was saved as [cleanNickname] before it was saved.
      */
     val nickname: String? = null,
 ) {
     val key: String get() = ProviderConnection.keyOf(kind, baseUrl, name)
 
     companion object {
-        /** 备注最多几个字(按码点算)。 */
+        /** The remark can be up to a few words (calculated according to code points). */
         const val MAX_NICKNAME = 32
 
-        /** 备注统一这样整理:去掉控制字符和首尾空白,截到 [MAX_NICKNAME] 个字;空的算没起(null)。 */
+        /** Remarks are organized as follows: remove control characters and leading and trailing blanks, and cut off to [MAX_NICKNAME] characters; empty spaces are not counted (null). */
         fun cleanNickname(raw: String?): String? {
             val text = raw?.filterNot { it.isISOControl() }?.trim()?.ifEmpty { null } ?: return null
             val n = text.codePointCount(0, text.length)
@@ -131,27 +131,27 @@ data class Provider(
         serviceTiers[model]?.takeIf { supportsServiceTier(model, endpoint) }
 
     /**
-     * [model] 在这家还没测试通过:这家没有可用的列表(不提供,或跳过测试存下时没列过),模型名是手填的,又没在
-     * [verifiedModels] 里。账号登录的那几家模型名是固定的,不算。服务商页对这样在用的模型给「重新测试」。
+     * [model] The test has not passed in this company: There is no available list in this company (it is not provided, or it is not listed when the test is saved), the model name is filled in by hand, and it is not in the list.
+     * [verifiedModels] inside. The model names logged into the account are fixed and do not count. The service provider page "retests" such models in use.
      */
     fun untested(model: String): Boolean =
         kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && models?.isEmpty() == true && model !in verifiedModels
 }
 
-/** OkHttp 把超时换算为 Int 毫秒，秒数必须在换算后仍能存下。 */
+/** OkHttp Converts timeout to Int milliseconds. Seconds must still be saved after conversion. */
 internal val MODEL_READ_TIMEOUT_SECONDS = 1..(Int.MAX_VALUE / 1_000)
 
-/** 各用途备援链最长几位。支持多达 8 层瀑布级联（Waterfall Cascade）。 */
+/** The longest number of backup chains for each purpose. Supports up to 8 levels of waterfall cascading (Waterfall Cascade). */
 internal const val MAX_MAIN_FALLBACKS = 8
 internal const val MAX_FALLBACKS = 8
 
 /**
- * 临时:真机验证「折叠后任务还能干完」之前,给所有模型每 16 轮折一次历史(超出 keepRecent 后);
- * 验证通过后改为设置项或按模型调,再删掉这个常量。
+ * Temporary: Before the real machine verifies "the task can still be completed after folding", the history of all models will be folded every 16 rounds (after exceeding keepRecent);
+ * After passing the verification, change it to a setting item or adjust it according to the model, and then delete this constant.
  */
 internal const val TEMP_COMPACTION_EVERY_ROUNDS = 16
 
-/** 留空的窗口沿用所选模型配置，留空的触发点交给核心自动计算，留空的读超时用全局默认(120 秒)。 */
+/** The window left blank will inherit the selected model configuration, the trigger point left blank will be automatically calculated by the core, and the read timeout left blank will use the global default (120 seconds). */
 data class ModelContextSettings(val windowTokens: Int? = null, val triggerTokens: Int? = null, val readTimeoutSeconds: Int? = null) {
     fun limits(modelWindow: Int): ContextLimits = ContextLimits.of(windowTokens ?: modelWindow, triggerTokens)
 
@@ -160,93 +160,93 @@ data class ModelContextSettings(val windowTokens: Int? = null, val triggerTokens
         (readTimeoutSeconds == null || readTimeoutSeconds in MODEL_READ_TIMEOUT_SECONDS)
 }
 
-/** 对话里对主模型的覆盖：一个具体模型或一个模型组；null 表示跟随全局。 */
+/** Coverage of the main model in the dialogue: a specific model or a model group; null means following the global situation. */
 sealed interface ModelChoice {
     data class Model(val configId: String) : ModelChoice
     data class Group(val groupId: String) : ModelChoice
 }
 
-/** 一个用途选了什么:一个具体模型、一个模型组、用主模型,或不用(只有看图可以不用)。 */
+/** What to choose for a purpose: a specific model, a model group, use the main model, or not (you can only use it if you look at the picture). */
 sealed interface RoleChoice {
-    /** 用 [configId] 这条模型配置。 */
+    /** Use [configId] to configure this model. */
     data class Model(val configId: String) : RoleChoice
-    /** 用 [groupId] 这个模型组(按组成员和策略路由)。 */
+    /** Use [groupId] to model groups (by group membership and policy routing). */
     data class Group(val groupId: String) : RoleChoice
     data object SameAsMain : RoleChoice
     data object Off : RoleChoice
 }
 
 /**
- * 三个用途各选了什么,都是用户明说的,没有按能力推断的默认分配。
- * [main] 是主模型的配置 id,[mainGroup] 是主模型组的 id,最多一个非空;都为 null 表示还没选。
- * 看图默认不用,轻量默认用主模型。所有角色 (Main, Vision, Light) 都有独立的备援链 (Waterfall Chain)。
+ * What is selected for each of the three uses is clearly stated by the user, and there is no default allocation based on capabilities.
+ * [main] is the configuration of the main model id, [mainGroup] is the id of the main model group, at most one is non-empty; both are null which means it has not been selected yet.
+ * It is not used by default for viewing pictures, and the main model is used by default for lightweight. All characters (Main, Vision, Light) have independent backup chains (Waterfall Chain).
  */
 data class RoleChoices(
     val main: String? = null,
     val mainGroup: String? = null,
     val vision: RoleChoice = RoleChoice.Off,
     val light: RoleChoice = RoleChoice.SameAsMain,
-    /** 主模型的备援配置 id(项目 3),按接手顺序;主模型失败时换不换由 Failover 的决策表定。 */
+    /** The backup configuration of the main model id (project 3), in order of takeover; whether to replace the main model when it fails is determined by the decision table of Failover. */
     val mainFallbacks: List<String> = emptyList(),
-    /** 视觉模型的备援配置 id，按接手顺序。 */
+    /** The backup configuration of the visual model id, in order of takeover. */
     val visionFallbacks: List<String> = emptyList(),
-    /** 轻量模型的备援配置 id，按接手顺序。 */
+    /** Redundant configuration of lightweight model id, in order of takeover. */
     val lightFallbacks: List<String> = emptyList(),
-    /** 按用途保存,同一个模型可在不同用途选不同档位;「用主模型」连同它的档位一起跟随。 */
+    /** Save according to usage, the same model can be used in different gears for different purposes; "Use the main model" will follow along with its gears. */
     val reasoningEfforts: Map<ModelRole, String> = emptyMap(),
 ) {
-    /** 获取指定角色的备援配置列表 */
+    /** Get the backup configuration list of the specified role */
     fun fallbacks(role: ModelRole): List<String> = when (role) {
         ModelRole.Main -> mainFallbacks
         ModelRole.Vision -> visionFallbacks
         ModelRole.Light -> lightFallbacks
     }
 
-    /** 更新指定角色的备援配置列表 */
+    /** Update the backup configuration list of the specified role */
     fun withFallbacks(role: ModelRole, list: List<String>): RoleChoices = when (role) {
         ModelRole.Main -> copy(mainFallbacks = list)
         ModelRole.Vision -> copy(visionFallbacks = list)
         ModelRole.Light -> copy(lightFallbacks = list)
     }
 
-    /** 主模型选了没有:具体模型或模型组都算。 */
+    /** Whether the main model is selected: specific models or model groups are counted. */
     val hasMain: Boolean get() = main != null || mainGroup != null
 
-    /** 这个用途的选择;主模型没选时为 null。 */
+    /** The selection for this purpose; when the main model is not selected, it is null. */
     operator fun get(role: ModelRole): RoleChoice? = when (role) {
         ModelRole.Main -> mainGroup?.let(RoleChoice::Group) ?: main?.let(RoleChoice::Model)
         ModelRole.Vision -> vision
         ModelRole.Light -> light
     }
 
-    /** 这个用途实际用的配置 id:「用主模型」取主模型的;组、不用、或主模型还没选时为 null。 */
+    /** The configuration actually used for this purpose id: "Use main model" takes the main model; when the group, not used, or the main model has not been selected, it is null. */
     fun resolveConfig(role: ModelRole): String? = when (val c = get(role)) {
         is RoleChoice.Model -> c.configId
         RoleChoice.SameAsMain -> resolveConfig(ModelRole.Main)
         is RoleChoice.Group, RoleChoice.Off, null -> null
     }
 
-    /** 两个用途是否解析到同一条配置或同一个模型组;任一用途没配时不算相同。 */
+    /** Whether the two purposes resolve to the same configuration or the same model group; if either purpose is not configured, they are not considered the same. */
     fun sameModel(first: ModelRole, second: ModelRole): Boolean {
         resolveConfig(first)?.let { return it == resolveConfig(second) }
         val g = resolveGroup(first) ?: return false
         return g == resolveGroup(second)
     }
 
-    /** 这个用途实际用的组 id:「用主模型」取主模型的;具体模型、不用、或主模型还没选时为 null。 */
+    /** The group actually used for this purpose id: "Use main model" takes the main model; when the specific model, not used, or the main model has not been selected, it is null. */
     fun resolveGroup(role: ModelRole): String? = when (val c = get(role)) {
         is RoleChoice.Group -> c.groupId
         RoleChoice.SameAsMain -> resolveGroup(ModelRole.Main)
         is RoleChoice.Model, RoleChoice.Off, null -> null
     }
 
-    /** 有用途在用的配置 id;其余的配置没人用,会被删掉。 */
+    /** Configurations that are in use id; the remaining configurations are not in use and will be deleted. */
     val referenced: Set<String> get() = ModelRole.entries.mapNotNull(::resolve).toSet() + mainFallbacks + visionFallbacks + lightFallbacks
 
-    /** 兼容旧调用方:这个用途实际用的配置 id。 */
+    /** Compatible with older callers: The actual configuration used for this purpose is id. */
     fun resolve(role: ModelRole): String? = resolveConfig(role)
 
-    /** 改一个用途;这个用途不接受的选择(主模型只能是具体模型或组,轻量不能不用)返回 null。 */
+    /** Change a purpose; this purpose does not accept selections (the main model can only be a specific model or group, lightweight cannot be used) and returns null. */
     fun with(role: ModelRole, choice: RoleChoice): RoleChoices? = (when (role) {
         ModelRole.Main -> when (choice) {
             is RoleChoice.Model -> copy(main = choice.configId, mainGroup = null)
@@ -266,8 +266,8 @@ data class RoleChoices(
     }
 
     /**
-     * 指向 [validConfigs] / [validGroups] 之外的选择退回默认:主模型变成没选,看图不用,轻量用主模型。
-     * 组为空、或组里没有可用成员时由调用方把它从 [validGroups] 里拿掉。
+     * Selections other than [validConfigs] / [validGroups] return to the default: the main model becomes unselected, and is not used for viewing pictures. Use the main model lightly.
+     * When the group is empty or there are no available members in the group, the caller removes it from [validGroups].
      */
     fun keepOnly(validConfigs: Set<String>, validGroups: Set<String> = emptySet()): RoleChoices {
         fun RoleChoice.gone() = when (this) {
@@ -297,10 +297,10 @@ data class RoleChoices(
 }
 
 /**
- * 建一个模型客户端时额外给的:[headers] 每个请求都带(客户端标识、会话号,见 [ClientHeaders]);
- * [maxOutputTokens] 限制回复长度(连接测试用),null 按适配器默认;[reasoningEffort] 是这个用途选的思考强度;
- * [thinkingTypes] 是模型列表写明这个模型接受的思考方式(见 [ListedModel.thinkingTypes]),没说为 null;
- * [readTimeoutSeconds] 是这条配置单独的读超时,慢速本地推理(#295)可调大,null 用全局默认(120 秒)。
+ * When building a model client, additionally provide: [headers] Each request will bring (client ID, session number, see [ClientHeaders]);
+ * [maxOutputTokens] Limit the reply length (for connection testing), null is the default by the adapter; [reasoningEffort] is the thinking intensity selected for this purpose;
+ * [thinkingTypes] is a model list indicating the way of thinking accepted by this model (see [ListedModel.thinkingTypes]), not null;
+ * [readTimeoutSeconds] is a separate read timeout for this configuration. Slow local inference (#295) can be adjusted to a larger value. null uses the global default (120 seconds).
  */
 data class ClientSetup(
     val headers: Map<String, String> = emptyMap(),
@@ -311,12 +311,12 @@ data class ClientSetup(
     val serviceTier: OpenAiServiceTier? = null,
 )
 
-/** 「测试并保存」试调用(见 [ProviderStore.probe])的结果。 */
+/** The results of the "Test and Save" test call (see [ProviderStore.probe]). */
 sealed interface ProbeResult {
-    /** 模型调用了试用的工具:接口通,也会调用工具。 */
+    /** The model calls the trial tools: if the interface is passed, the tools will also be called. */
     data object ToolCalled : ProbeResult
-    /** 接口通,模型只回了话、没调用工具:Mika 干活靠工具,这个模型当不了主模型。 */
+    /** The interface works, but the model only replies and does not call the tool: MAX Work depends on tools, and this model cannot be used as the main model. */
     data object NoToolCall : ProbeResult
-    /** 请求失败;[error] 带着服务端的报错。 */
+    /** The request failed; [error] with an error from the server. */
     data class Failed(val error: ModelError) : ProbeResult
 }

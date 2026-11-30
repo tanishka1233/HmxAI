@@ -27,20 +27,20 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 读屏时经 DevTools 会话给页面脚本的元素表补无障碍信息,再交给 [ElementFusion] 合并。
+ * When reading the screen, the element table of the page script is filled with accessibility information through the DevTools session, and then handed over to [ElementFusion] for merging.
  *
- * 换节点号的做法:页面脚本本来就按编号表留着元素引用,让它把这张表原样交出(一次 Runtime.evaluate 拿到数组对象,
- * 一次 Runtime.getProperties 拆出每个元素的对象引用),再并发 DOM.describeNode 换成 backendNodeId。
- * 不往页面写标记(不触发页面和我们自己的变化计数),不取整棵 DOM.getDocument(大页面上几 MB),
- * 也不靠坐标命中(命中的常是按钮里的文字子元素,要再往上找)。N 个 describeNode 同时发出,往返只算一轮。
+ * How to change the node number: The page script originally keeps the element references according to the number table, and let it hand over the table as it is (one time Runtime.evaluate to get the array object,
+ * Once Runtime.getProperties removes the object reference of each element), and then concurrently DOM.describeNode is replaced with backendNodeId.
+ * Do not write tags to the page (do not trigger the page and our own change count), do not take the whole tree DOM.getDocument (a few MB on a large page),
+ * It does not rely on coordinates to hit (the hit is often the text sub-element in the button, you have to look up further). N describeNode are sent out at the same time, and the round trip only counts as one round.
  *
- * 之后:Page.getFrameTree → 每帧 Accessibility.getFullAXTree(frameId)(跨源框架和主文档在同一目标里,按帧取);
- * 只有无障碍树有的候选:DOM.getBoxModel 取框、DOM.getNodeForLocation 确认在最上面;
- * 不可点的文字、图片:DOMDebugger.getEventListeners 看有没有点击类监听器。
- * 整个过程限时 [timeoutMs];超时、出错都返回 [Outcome.Skipped],调用方照用页面脚本的结果。
+ * After: Page.getFrameTree → each frame Accessibility.getFullAXTree(frameId) (the cross-source frame and the main document are in the same target, taken frame by frame);
+ * Only the candidates in the accessibility tree are: DOM.getBoxModel to take the frame, DOM.getNodeForLocation to confirm at the top;
+ * Unclickable text and pictures: DOMDebugger.getEventListeners Check to see if there is a click listener.
+ * The entire process is time-limited [timeoutMs]; timeout and error will return [Outcome.Skipped], and the caller will use the result of the page script.
  */
 class ElementProbe(private val session: CdpSession, private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
-    // 单个调用的上限放宽些:总时限先到,整次放弃,而不是某一步超时后带着残缺的数据往下走
+    // The upper limit of a single call is relaxed: the total time limit is reached first, and the whole call is given up, instead of going down with incomplete data after a certain step times out.
     private val callTimeoutMs = timeoutMs + 1_000
     sealed interface Outcome {
         class Fused(val result: ElementFusion.Result, val anchors: Map<String, Anchor>, val stats: String) : Outcome
@@ -48,14 +48,14 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }
 
     /**
-     * 只有无障碍树有的元素,点之前重新找它用:[hits] 是它自己和子孙的节点号(命中这些都算点到它),
-     * [ownerId] 是所在框架元素的节点号(框若按框架内坐标给出,用它换算)。
+     * There are only elements in the accessibility tree. To find it again before clicking, use: [hits] is the node number of itself and its descendants (hitting these will count as clicking it),
+     * [ownerId] is the node number of the frame element (if the frame is given by coordinates within the frame, use it for conversion).
      */
     data class Anchor(val backendId: Int, val hits: Set<Int>, val ownerId: Int?)
 
     /**
-     * 找到的位置(顶层视口 CSS 像素):[box] 整个框,([x],[y]) 是框在可见范围里那部分的中心(点它就点这里);
-     * [onTop] 命中检测结果,检测不了为 null。
+     * The found position (top viewport CSS pixels): [box] The entire box, ([x], [y]) is the center of the part of the box within the visible range (click it here);
+     * [onTop] Hit detection result, undetectable is null.
      */
     data class Placed(val box: ElementFusion.Box, val onTop: Boolean?, val x: Double = box.cx, val y: Double = box.cy)
 
@@ -63,7 +63,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
 
     private class Skip(message: String) : Exception(message)
 
-    /** [refNodes] 是在页面主环境里求值、返回本次编号表元素数组的表达式;[scale] 是 CSS 像素 → 视图像素。 */
+    /** [refNodes] is an expression that is evaluated in the main environment of the page and returns an array of elements in this number table; [scale] is CSS pixel → view pixel. */
     suspend fun enrich(page: ScreenSnapshot, refNodes: String, scale: Double): Outcome {
         val started = System.nanoTime()
         return try {
@@ -91,7 +91,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         val frameList = frames.await()
         val owners = HashMap<Int, String>()
         refs.forEach { r -> if (r.backendId != null && r.frameId != null) owners[r.backendId] = r.frameId }
-        // describeNode 没给出框架号的,反过来按帧问它的框架元素
+        // describeNode If the frame number is not given, instead ask its frame element by frame.
         val known = owners.values.toSet()
         frameList.drop(1).filter { it.id !in known }.take(MAX_FRAMES).map { f ->
             async { frameOwner(f.id)?.let { it to f.id } }
@@ -129,7 +129,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         Outcome.Fused(result, refAnchors, stats)
     }
 
-    /** 主文档、跨源占位里的框架优先,至多 [MAX_FRAMES] 个(不含主文档)。 */
+    /** The frames in the main document and cross-source placeholders are given priority, up to [MAX_FRAMES] (excluding the main document). */
     private fun framesToRead(input: ElementFusion.Input, frames: List<ElementFusion.Frame>): List<String> {
         val behind = HashSet<String>()
         input.pageIds.forEachIndexed { i, id -> if (id != null && input.page[i].role == "frame") input.owners[id]?.let(behind::add) }
@@ -203,8 +203,8 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }.getOrElse { if (it is CancellationException) throw it else false }
 
     /**
-     * 取框并做命中检测(点取框在 [clip] 里可见部分的中心)。坐标按顶层视口理解没命中、而它在框架里时,
-     * 再按「框架内坐标 + 框架内容区左上角」试一次:不同版本的内核对框架里节点给的坐标系可能不同。
+     * Select the frame and perform hit detection (click the center of the visible part of the frame in [clip]. When the coordinates are not hit according to the top-level viewport and it is in the frame,
+     * Press "Coordinates within the frame + upper left corner of the frame content area" to try again: Different versions of the kernel may give different coordinate systems to nodes in the frame.
      */
     suspend fun place(anchor: Anchor, clip: ElementFusion.Box? = null): Placed? {
         val box = boxOf(anchor.backendId) ?: return null
@@ -223,8 +223,8 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }
 
     /**
-     * 点之前重新找只有无障碍树有的元素:先滚进视口(DOM 命令,不是滚轮),再取框;
-     * 在框架里的,点取框在框架内容区里可见部分的中心。元素已不在为 null。
+     * Before clicking, re-find the elements that are only available in the accessibility tree: first scroll into the viewport (DOM command, not the scroll wheel), and then remove the frame;
+     * In a frame, click the frame in the center of the visible portion of the frame's content area. The element is no longer null.
      */
     suspend fun locate(anchor: Anchor): Placed? = withTimeoutOrNull(LOCATE_TIMEOUT_MS) {
         runCatching { session.send("DOM.scrollIntoViewIfNeeded", buildJsonObject { put("backendNodeId", anchor.backendId) }, timeoutMs = LOCATE_TIMEOUT_MS) }
@@ -263,12 +263,12 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         const val DEFAULT_TIMEOUT_MS = 1_500L
         const val LOCATE_TIMEOUT_MS = 1_000L
         private const val RELEASE_TIMEOUT_MS = 300L
-        /** 除主文档外最多读这么多个框架的无障碍树。 */
+        /** The accessibility tree can read up to this many frames in addition to the main document. */
         const val MAX_FRAMES = 12
         private const val GROUP = "mika-elements"
         private val POINTER_EVENTS = setOf("click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend")
 
-        /** `Page.getFrameTree` 的 frameTree → 先序的帧列表,主文档在最前。 */
+        /** `Page.getFrameTree` of frameTree → Pre-ordered frame list, main document first. */
         fun parseFrameTree(tree: JsonObject): List<ElementFusion.Frame> {
             val out = ArrayList<ElementFusion.Frame>()
             fun walk(t: JsonObject, parent: String?, depth: Int) {
@@ -282,7 +282,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             return out
         }
 
-        /** `Accessibility.getFullAXTree` 的 nodes → [ElementFusion.AxNode],order 按 childIds 深度优先重排(不依赖返回顺序)。 */
+        /** `Accessibility.getFullAXTree` of nodes → [ElementFusion.AxNode],order by childIds depth-first reordering (does not rely on return order). */
         fun parseAxTree(nodes: List<JsonObject>, frameId: String): List<ElementFusion.AxNode> {
             val byId = LinkedHashMap<String, JsonObject>()
             for (n in nodes) n.str("nodeId")?.let { byId[it] = n }
@@ -319,7 +319,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             }
         }
 
-        // 布尔为真、三态为 true/mixed、记号不是 false 的属性名
+        // Boolean is true, the tristate is true/mixed, and the token is not an attribute name false
         private fun states(props: JsonArray?): Set<String> {
             val out = HashSet<String>()
             for (p in props.orEmpty()) {
@@ -332,7 +332,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             return out
         }
 
-        /** 四个顶点(x1,y1,…,x4,y4)→ 外接矩形。 */
+        /** Four vertices (x1,y1,…,x4,y4)→ enclosing rectangle. */
         fun quadBox(q: JsonArray?): ElementFusion.Box? {
             val v = q?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull } ?: return null
             if (v.size < 8) return null

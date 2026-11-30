@@ -38,7 +38,7 @@ internal class CallPcmBridge(
         commitFarewell: () -> Boolean = { false },
         sendDtmf: suspend (String) -> CallDtmfResult = { CallDtmfResult.rejected("unavailable", it.length) },
         onStage: (CallVoiceStage) -> Unit = {},
-        /** 拨号键以外的工具交给电话前台([PhoneDesk.execute]);没有前台时一律 unsupported。 */
+        /** Tools other than dialing keys are handed over to the telephone front desk ([PhoneDesk.execute]); when there is no front desk, they are unsupported. */
         desk: (suspend (String, JsonObject) -> JsonObject)? = null,
     ): Unit = coroutineScope {
         var stage = CallVoiceStage.Listening
@@ -172,7 +172,7 @@ internal class CallPcmBridge(
                                 cancelFarewellWaiter()
                                 farewell.cancelCandidate()
                                 if (callToolRoute(event.name) == CallToolRoute.Desk) {
-                                    // 前台工具立刻返回(请示主人不等回复),也放在旁边跑,不挡音频
+                                    // The front desk tool returns immediately (please ask the owner for instructions and does not wait for a reply), and also puts it aside and runs without blocking the audio.
                                     launch {
                                         val result = try {
                                             desk?.invoke(event.name, event.arguments) ?: buildJsonObject { put("status", "unsupported") }
@@ -238,7 +238,7 @@ internal class CallPcmBridge(
     }
 }
 
-/** 通话里模型调的工具交给谁:拨号键由桥自己按,其余(请示主人、编造或不属于电话的名字)都交给电话前台。 */
+/** Who gives the tool of model adjustment during the call: the dial button is pressed by the bridge itself, and the rest (asking the owner, making up or names that do not belong to the phone) are handed over to the telephone receptionist. */
 internal enum class CallToolRoute { Dtmf, Desk }
 
 internal fun callToolRoute(name: String): CallToolRoute =
@@ -323,9 +323,9 @@ internal class CallPlaybackQueue(capacityBytes: Int = MAX_PENDING_BYTES) {
     companion object {
         private const val BYTES_PER_SECOND = VolcRealtimeClient.OUTPUT_SAMPLE_RATE * 2
         const val WRITE_BYTES = BYTES_PER_SECOND / 50
-        // 云端按 24kHz 实时生成，播放必须跟上。个别手机(见 #695)的电话 AudioTrack 会反复死/重建、
-        // 播放线程欠载，消费阶段性落后于生成；8 秒太小，会把这可恢复的设备抖动升级成「积压超限」。
-        // 放宽到 20 秒吸收累计缺口，同时保留硬上限：真卡死仍会交还系统，不会让音频无限延迟。
+        // The cloud is generated in real time at 24kHz, and playback must keep up. The phone number AudioTrack of some mobile phones (see #695) will die/rebuild repeatedly,
+        // The playback thread is underloaded, and the consumption phase lags behind the generation; 8 seconds is too small, and the recoverable device jitter will be upgraded to "backlog overrun".
+        // Relax to 20 seconds to absorb the cumulative gap, while retaining a hard cap: real lags will still be handed back to the system, and the audio will not be delayed indefinitely.
         const val MAX_PENDING_BYTES = BYTES_PER_SECOND * 20
     }
 }

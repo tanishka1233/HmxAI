@@ -28,7 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** 计量必须跟着适配器真实发出的请求走,不能只数最外层 complete 被调了几次。 */
+/** The measurement must follow the actual request issued by the adapter, and cannot just count how many times the outermost complete is called. */
 class MeteredHttpTest {
     private lateinit var server: MockWebServer
     private val caps = Capabilities(toolCalls = true, vision = false, contextTokens = 32_000, reasoning = true)
@@ -144,11 +144,11 @@ class MeteredHttpTest {
         val base = server.url("/").toString().trimEnd('/')
         val endpoint = "$base/v1/messages"
         val history = listOf(
-            Message(Role.User, listOf(Part.Text("go")), Author.Mika),
+            Message(Role.User, listOf(Part.Text("go")), Author.MAX),
             Message(Role.Assistant, listOf(
                 Part.Thinking("想", SignedThinking.signed(endpoint, "sig")), Part.ToolCall("t1", "phone_tap", "{}"),
-            ), Author.Mika),
-            Message(Role.Tool, listOf(Part.ToolResult("t1", "done", false)), Author.Mika),
+            ), Author.MAX),
+            Message(Role.Tool, listOf(Part.ToolResult("t1", "done", false)), Author.MAX),
         )
         server.enqueue(MockResponse().setResponseCode(400).setBody("bound to a different conversation"))
         server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(

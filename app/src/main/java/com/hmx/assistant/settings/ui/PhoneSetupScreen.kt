@@ -32,7 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,17 +72,17 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.TopBar
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.cardSurface
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.ProgressDots
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxRadius
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -92,16 +92,16 @@ import com.hmx.assistant.setup.ui.Onboarding
 import com.hmx.assistant.setup.ui.OnboardingStep
 import com.hmx.assistant.ui.DiagnosticsSheet
 
-/** 用户确认做好的几步,转屏、进后台后还在。 */
+/** The user confirms the completed steps and is still there after turning the screen and entering the background. */
 private val StepSetSaver = Saver<Set<SetupStep>, String>(
     save = { set -> set.joinToString(",") { it.name } },
     restore = { s -> s.split(',').mapNotNull { n -> SetupStep.entries.firstOrNull { it.name == n } }.toSet() },
 )
 
 /**
- * 「设置手机操作」引导页:接上实时状态。每一步按系统开关自动打勾,读不到或读不准时用户点「我已经打开了,下一步」;
- * 点清单里前面的某一步可以回去重做。停在配对一步时开始找配对窗口:无障碍开着就由 Mika 自己读配对码,否则发带输入框的通知。
- * [repair] 是从设置页「重新配对」进来的。
+ * "Set up mobile phone operations" guide page: Connect to real-time status. Pressing the system switch at each step will automatically check the box. If it cannot be read or cannot be read on time, the user clicks "I have opened it, next step";
+ * Click on a previous step in the list to go back and redo it. When you stop at the pairing step, start looking for the pairing window: if accessibility is turned on, MAX will read the pairing code yourself, otherwise a notification with an input box will be sent.
+ * [repair] is entered from the "Re-pairing" of the settings page.
  */
 @Composable
 fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
@@ -125,7 +125,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
 
     val inputs = status.setupInputs(discovery, repairing, accessibilitySkipped, confirmed, revisit, stalledMs, usbAsked)
     val view = PhoneSetupFlow.view(inputs)
-    // 停在同一处没有进展时计时,换了地方从头算;到了时限就不用再数
+    // If you stop at the same place and there is no progress, count the time. If you change the place, count from the beginning; when the time limit is reached, there is no need to count again.
     val stallPoint = PhoneSetupFlow.stallPoint(view)
     LaunchedEffect(stallPoint) {
         stalledMs = 0L
@@ -136,29 +136,29 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
             stalledMs = SystemClock.elapsedRealtime() - start
         }
     }
-    // 「改用电脑启动」出现过就留着,不因为又开始连接而收回
+    // If "Start using computer instead" appears, keep it and do not take it back because the connection starts again.
     LaunchedEffect(view.usbFallback) { if (view.usbFallback) usbAsked = true }
-    // 回去重做的那一步:读到它从关着变成开着,就自动回到原来的步骤,不用再点
+    // Go back and redo the step: when you read that it changes from closed to open, you will automatically return to the original step without clicking again.
     val revisitDetected = revisit?.let { PhoneSetupFlow.detected(it, inputs) }
     var revisitSawOff by rememberSaveable(revisit) { mutableStateOf(false) }
     LaunchedEffect(revisit, revisitDetected) {
         if (revisitDetected == false) revisitSawOff = true
         else if (revisitDetected == true && revisitSawOff) revisit = null
     }
-    // 开始连接或已经成功:以助手为准,不再停在回头的那一步
+    // The connection is started or has been successful: follow the assistant and no longer stop at the step of looking back.
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Working || view.phase == SetupPhase.Success) revisit = null }
-    // 到了配对一步:开始找配对窗口;通知没允许就在这时请求(配对码要填在通知里)。
-    // 「配对」通知被关掉要去系统设置里开,不自动跳过去,页面上给按钮
+    // When it comes to pairing, start looking for the pairing window; if the notification does not allow it, then request it at this time (the pairing code must be filled in the notification).
+    // If the "Pairing" notification is turned off, you need to turn it on in the system settings. If it does not automatically jump to it, there is a button on the page.
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 停在配对一步时离开引导页,多半是自己切去系统设置打开配对窗口(不一定点「去无线调试」):从这时起再看 10 分钟,
-    // 免得引导页放久了,读配对码、弹填码通知都已经停了
+    // When you stop at the pairing step and leave the boot page, you'll probably go to the system settings and open the pairing window (you don't have to click "Go to Wireless Debugging"): From this point on, watch for another 10 minutes.
+    // In order to prevent the guide page from being left open for a long time, the notifications for reading the matching code and filling in the code have stopped.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 走到配对一步后无障碍被系统断开:不退回无障碍一步,
-    // 和跳过一样留在配对一步、改说在通知里填;又连上了照样自己读
+    // Accessibility was disconnected by the system after taking one step to pairing: Do not go back to Accessibility step,
+    // Just like skipping, stay in the pairing step and fill it out in the notification instead; read it yourself again after connecting.
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) accessibilitySkipped = true
     }
@@ -170,7 +170,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         }
     }
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Success) phone.setupPrompt.clear() }
-    // 打开引导页时把「用电脑启动」的脚本备好(助手不在时带新口令)
+    // Prepare the "Start with Computer" script when opening the boot page (bring a new password when the assistant is not available)
     LaunchedEffect(Unit) { phone.shellManager.usbScript.refresh() }
     val usbCommand = remember { phone.shellManager.usbScript.command() }
 
@@ -178,8 +178,8 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(PhoneSetupCopy.USB_TITLE, usbCommand))
         Toast.makeText(context, PhoneSetupCopy.USB_COPIED, Toast.LENGTH_SHORT).show()
     }
-    // 没配好就不设置了:撤掉配对通知、不再找配对窗口(填码通知一到配对一步就放进通知栏,不撤会挂着;end 也结束重新配对)。
-    // 正在配对、连接时让它做完,配好了留着「配对成功」
+    // If it is not paired, it will not be set: cancel the pairing notification and no longer look for the pairing window (the code-filling notification will be put into the notification bar as soon as the pairing step is reached, and it will hang if it is not withdrawn; end will also end the re-pairing).
+    // When pairing and connecting, let it finish, and leave "Pairing successful" after it is paired.
     val close = {
         if (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed) pairing.end() else pairing.cancelRepair()
         onClose()
@@ -229,23 +229,23 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         onAskUsb = { usbAsked = true },
         onCopyUsbCommand = copyUsbCommand,
     )
-    // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
+    // Diagnostic information can be sent to the author at any step: the input on the guide page is used, and the steps confirmed by the user are also included.
     if (diagnosticsOpen) {
         DiagnosticsSheet(load = { Diagnostics.render(DiagnosticsCollector.collect(context, status, inputs)) }, onDismiss = { diagnosticsOpen = false })
     }
 }
 
 /**
- * 不带状态的引导页,便于测试。步骤是一张编号清单:做完的打勾,当前一步亮起并带按钮,后面的变灰。
- * 读开关的几步都有 [onConfirmStep](「我已经打开了,下一步」);做完的步骤可以点,[onRevisit] 回去重做,传 null 是回到原来的步骤。
- * [onboarding] 为真时是首次上手的最后一步,底部多一排分页点。[onSubmit] 收到的码已经校验过是 6 位数字。
- * 配对一步通知发不出来时([SetupView.needsNotifications]),先修通知是主按钮:[onAllowNotifications] 或 [onOpenPairingChannel]。
- * [onDiagnostics] 不为空时底部总有「复制诊断信息」,失败时出错的那一步里也有一个。
- * 除了成功,哪个阶段底部都有「稍后再说」,返回也总能离开:不把用户困在这一页。
- * [scanning] 为真时连接一步说明正在本机找端口;连不上时 [onConnectPort] 收用户填的无线调试端口(已校验 1–65535)。
- * [usbCommand] 不为空时才有「改用电脑启动」:平时不出现,只在无线调试一步有一行「找不到无线调试?」([onAskUsb]);
- * [SetupView.usbFallback] 为真时,在当前这一步里给一张卡片,是一句说明、命令和复制按钮([onCopyUsbCommand])。
- * [SetupPhase.Unavailable] 时这个环境设置不了手机操作:只有一张说明卡片和「知道了」,不列步骤。
+ * A stateless boot page for easy testing. The steps are a numbered list: those that are completed are ticked, the current step lights up with a button, and those that follow are grayed out.
+ * Several steps of reading the switch have [onConfirmStep](「我已经打开了,下一步」); after completing the step, you can click [onRevisit] to go back and redo it, and pass null to return to the original step.
+ * When [onboarding] is true, it is the last step of getting started for the first time, and there will be an extra row of pagination points at the bottom. [onSubmit] The received code has been verified to be a 6-digit number.
+ * When the pairing step notification cannot be sent ([SetupView.needsNotifications]), the first notification is the main button: [onAllowNotifications] or [onOpenPairingChannel].
+ * [onDiagnostics] There is always "Copy Diagnostic Information" at the bottom when it is not empty, and there is also one in the error step when it fails.
+ * In addition to success, there is "I'll talk about it later" at the bottom of every stage, and you can always leave when you return: the user is not trapped on this page.
+ * When [scanning] is true, the connection step indicates that the machine is looking for a port; when it cannot be connected, [onConnectPort] receives the wireless debugging port filled in by the user (verified 1–65535).
+ * [usbCommand] only has "Start using computer instead" when it is not empty: it does not usually appear, only in the wireless debugging step there is a line "Cannot find wireless debugging?" ([onAskUsb]);
+ * When [SetupView.usbFallback] is true, a card is given in the current step, which is a description, command and copy button ([onCopyUsbCommand]).
+ * [SetupPhase.Unavailable] This environment cannot be set up for mobile operation: there is only an instruction card and "Got it", and no steps are listed.
  */
 @Composable
 fun PhoneSetupContent(
@@ -273,19 +273,19 @@ fun PhoneSetupContent(
     val canRevisit = view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
         view.marks.getValue(step) in setOf(StepMark.Done, StepMark.Skipped, StepMark.Failed)
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
-            TopBar(PhoneSetupCopy.BAR_TITLE, MikaIcons.Back, onClose, stringResource(R.string.back))
+            TopBar(PhoneSetupCopy.BAR_TITLE, MaxIcons.Back, onClose, stringResource(R.string.back))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 if (view.phase == SetupPhase.Unavailable) {
-                    // 这个环境没有能起助手的路:只说明,不列走不通的步骤
+                    // There is no way to become an assistant in this environment: only explanations, not steps that lead to failure.
                     GroupCard {
                         Column(Modifier.padding(16.dp).testTag("setup-unavailable")) {
-                            Text(PhoneSetupCopy.UNAVAILABLE, style = MikaType.Body, fontWeight = FontWeight.SemiBold, color = c.ink)
+                            Text(PhoneSetupCopy.UNAVAILABLE, style = MaxType.Body, fontWeight = FontWeight.SemiBold, color = c.ink)
                             Text(
                                 PhoneSetupCopy.UNAVAILABLE_REASON, Modifier.padding(top = 8.dp),
-                                style = MikaType.Body, color = c.ink2,
+                                style = MaxType.Body, color = c.ink2,
                             )
                         }
                     }
@@ -293,12 +293,12 @@ fun PhoneSetupContent(
                     if (view.phase == SetupPhase.Success) {
                         Text(
                             PhoneSetupCopy.SUCCESS_LINE, Modifier.padding(top = 4.dp, bottom = 16.dp).testTag("setup-success"),
-                            style = MikaType.Body, fontWeight = FontWeight.SemiBold, color = c.ok,
+                            style = MaxType.Body, fontWeight = FontWeight.SemiBold, color = c.ok,
                         )
                     } else {
                         Text(
                             PhoneSetupCopy.INTRO, Modifier.padding(top = 4.dp, bottom = 16.dp),
-                            style = MikaType.Body, color = c.ink2,
+                            style = MaxType.Body, color = c.ink2,
                         )
                     }
                     GroupCard {
@@ -328,24 +328,24 @@ fun PhoneSetupContent(
                 if (view.phase == SetupPhase.Success) {
                     Text(
                         PhoneSetupCopy.successNote(view.restart), Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        style = MikaType.Caption, color = c.ink3, textAlign = TextAlign.Center,
+                        style = MaxType.Caption, color = c.ink3, textAlign = TextAlign.Center,
                     )
                 }
                 if (onboarding) ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Phone), Modifier.padding(bottom = 8.dp))
                 when (view.phase) {
-                    SetupPhase.Success -> MikaButton(
+                    SetupPhase.Success -> MaxButton(
                         if (onboarding) PhoneSetupCopy.START_USING else PhoneSetupCopy.SUCCESS_DONE, onClose,
                         Modifier.fillMaxWidth().testTag("setup-done"),
                     )
-                    SetupPhase.Unavailable -> MikaButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
-                    // 正在连接、连不上时也能先离开,之后在设置里接着弄
-                    SetupPhase.Guide, SetupPhase.Working, SetupPhase.Failed -> MikaButton(
+                    SetupPhase.Unavailable -> MaxButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
+                    // When connecting or unable to connect, you can leave first and then continue in the settings.
+                    SetupPhase.Guide, SetupPhase.Working, SetupPhase.Failed -> MaxButton(
                         PhoneSetupCopy.LATER, onClose, Modifier.fillMaxWidth().testTag("setup-later"),
                         kind = ButtonKind.Text, size = ButtonSize.Medium,
                     )
                 }
                 onDiagnostics?.let {
-                    MikaButton(
+                    MaxButton(
                         PhoneSetupCopy.DIAGNOSTICS, it, Modifier.fillMaxWidth().testTag("setup-diagnostics"),
                         kind = ButtonKind.Text, size = ButtonSize.Small,
                     )
@@ -356,19 +356,19 @@ fun PhoneSetupContent(
 }
 
 /**
- * 另一条路:用电脑经 USB 数据线起助手。放在当前这一步里,和这一步的其他提示一样是一块浅色底:标题、一句说明、命令和复制按钮。
- * 助手本来就是这样起的([HelperRestart.UsbCommand])时,标题说「再运行一次」。
+ * Another way: Use the computer to start the assistant via the USB data cable. Placed in the current step, it has the same light-colored background as the other prompts in this step: the title, a description, the command and the copy button.
+ * When the assistant is originally started like this ([HelperRestart.UsbCommand]), the title says "Run it again".
  */
 @Composable
 private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val (title, body) = PhoneSetupCopy.usbCard(restart)
-    Column(Modifier.padding(top = 10.dp).fillMaxWidth().background(c.accentSoft, MikaShapes.Chip).padding(12.dp).testTag("setup-usb")) {
-        Text(title, style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-        Text(body, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink2)
+    Column(Modifier.padding(top = 10.dp).fillMaxWidth().background(c.accentSoft, MaxShapes.Chip).padding(12.dp).testTag("setup-usb")) {
+        Text(title, style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+        Text(body, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = c.ink2)
         Text(
-            command, Modifier.padding(top = 8.dp).fillMaxWidth().background(c.fill, MikaShapes.Tile).padding(10.dp).testTag("setup-usb-command"),
-            fontFamily = FontFamily.Monospace, style = MikaType.Hint, color = c.ink,
+            command, Modifier.padding(top = 8.dp).fillMaxWidth().background(c.fill, MaxShapes.Tile).padding(10.dp).testTag("setup-usb-command"),
+            fontFamily = FontFamily.Monospace, style = MaxType.Hint, color = c.ink,
         )
         PillButton(PhoneSetupCopy.USB_COPY, primary = false, tag = "setup-usb-copy", onClick = onCopy)
     }
@@ -377,7 +377,7 @@ private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> 
 @Composable
 private fun StepRow(step: SetupStep, mark: StepMark, current: Boolean, first: Boolean, onClick: (() -> Unit)?, body: @Composable () -> Unit) {
     val copy = PhoneSetupCopy.step(step)
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).testTag("setup-step-${step.name}")) {
         if (!first) Box(Modifier.padding(start = 58.dp).fillMaxWidth().height(0.5.dp).background(c.hair))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -385,14 +385,14 @@ private fun StepRow(step: SetupStep, mark: StepMark, current: Boolean, first: Bo
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        copy.title, Modifier.weight(1f), style = MikaType.Body,
+                        copy.title, Modifier.weight(1f), style = MaxType.Body,
                         fontWeight = if (mark == StepMark.Current || mark == StepMark.Failed) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (mark == StepMark.Todo || mark == StepMark.Skipped) c.ink3 else c.ink,
                     )
                     if (mark == StepMark.Done) RowValue(copy.done, ValueTone.Ok)
                     if (mark == StepMark.Skipped) RowValue(PhoneSetupCopy.ACCESSIBILITY_SKIPPED)
                 }
-                if (!current) Text(copy.brief, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = if (mark == StepMark.Todo) c.ink3 else c.ink2)
+                if (!current) Text(copy.brief, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = if (mark == StepMark.Todo) c.ink3 else c.ink2)
                 body()
             }
         }
@@ -401,7 +401,7 @@ private fun StepRow(step: SetupStep, mark: StepMark, current: Boolean, first: Bo
 
 @Composable
 private fun StepBadge(n: Int, mark: StepMark) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val bg = when (mark) {
         StepMark.Done -> c.ok
         StepMark.Current -> c.accent
@@ -410,9 +410,9 @@ private fun StepBadge(n: Int, mark: StepMark) {
     }
     Box(Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
         when (mark) {
-            StepMark.Done -> Icon(MikaIcons.Check, null, Modifier.size(15.dp), tint = c.onAccent)
-            StepMark.Failed -> Icon(MikaIcons.Exclaim, null, Modifier.size(15.dp), tint = c.onAccent)
-            else -> Text("$n", style = MikaType.Caption.copy(fontWeight = FontWeight.Bold), color = if (mark == StepMark.Todo || mark == StepMark.Skipped) c.ink3 else c.onAccent)
+            StepMark.Done -> Icon(MaxIcons.Check, null, Modifier.size(15.dp), tint = c.onAccent)
+            StepMark.Failed -> Icon(MaxIcons.Exclaim, null, Modifier.size(15.dp), tint = c.onAccent)
+            else -> Text("$n", style = MaxType.Caption.copy(fontWeight = FontWeight.Bold), color = if (mark == StepMark.Todo || mark == StepMark.Skipped) c.ink3 else c.onAccent)
         }
     }
 }
@@ -436,52 +436,52 @@ private fun CurrentStepBody(
     onConnectPort: ((Int) -> Unit)?,
 ) {
     val copy = PhoneSetupCopy.step(step)
-    Text(copy.body, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+    Text(copy.body, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = MaxTheme.colors.ink2)
     view.failure?.let { f ->
         val fc = PhoneSetupCopy.failure(f.reason)
         Column(
-            Modifier.padding(top = 10.dp).fillMaxWidth().background(MikaTheme.colors.badSoft, MikaShapes.Chip).padding(12.dp),
+            Modifier.padding(top = 10.dp).fillMaxWidth().background(MaxTheme.colors.badSoft, MaxShapes.Chip).padding(12.dp),
         ) {
-            Text(fc.title, style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.bad)
-            Text(fc.body, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+            Text(fc.title, style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = MaxTheme.colors.bad)
+            Text(fc.body, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = MaxTheme.colors.ink2)
         }
-        // 要再运行 USB 命令时,下面的卡片里就有命令和复制按钮,不再重复一个
+        // When you want to run the USB command again, there are commands and copy buttons in the card below, so you don’t need to repeat one.
         if (f.fix != BuiltinShellFix.RunUsbCommand || !view.usbFallback) {
             PillButton(PhoneSetupCopy.fixLabel(f.fix), primary = true, tag = "setup-fix") { onFailureFix(f.fix) }
         }
-        // 自动找不到端口:让用户照着「无线调试」页面填
+        // Port not found automatically: Ask the user to fill in the information according to the "Wireless Debugging" page
         if (step == SetupStep.Connect && f.reason == BuiltinShellFailure.ConnectFailed) onConnectPort?.let { ConnectPort(it) }
         if (view.phase == SetupPhase.Failed) onDiagnostics?.let { LinkText(PhoneSetupCopy.DIAGNOSTICS, "setup-diagnostics-failed", it) }
     }
-    // 没成功时最可能的原因在前面哪一步:说清楚,给回去的按钮
+    // Which step is the most likely reason for failure: Make it clear and give the go back button
     view.suspect?.let { s ->
         Text(
             PhoneSetupCopy.suspect(s),
-            Modifier.padding(top = 10.dp).fillMaxWidth().background(MikaTheme.colors.warnSoft, MikaShapes.Chip).padding(12.dp)
+            Modifier.padding(top = 10.dp).fillMaxWidth().background(MaxTheme.colors.warnSoft, MaxShapes.Chip).padding(12.dp)
                 .testTag("setup-suspect"),
-            style = MikaType.Caption, color = MikaTheme.colors.ink,
+            style = MaxType.Caption, color = MaxTheme.colors.ink,
         )
         PillButton(PhoneSetupCopy.goBackTo(s.step), primary = view.failure == null, tag = "setup-suspect-back") { onRevisit(s.step) }
     }
-    // 没有无障碍时配对码只能填在通知里:通知发不出来就先修它,这是这一步的主按钮
+    // When there is no accessibility, the pairing code can only be filled in the notification: if the notification cannot be sent, fix it first. This is the main button for this step.
     val fixNotificationsFirst = step == SetupStep.PairingCode && view.needsNotifications && !view.autoRead
     if (step == SetupStep.PairingCode) {
         when (view.notifyIssue) {
             PairingNotifyIssue.NotificationsOff -> {
-                Text(PhoneSetupCopy.NEED_NOTIFICATIONS, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.warn)
+                Text(PhoneSetupCopy.NEED_NOTIFICATIONS, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = MaxTheme.colors.warn)
                 PillButton(PhoneSetupCopy.ALLOW_NOTIFICATIONS, primary = fixNotificationsFirst, tag = "setup-notify-fix") { onAllowNotifications() }
             }
             PairingNotifyIssue.ChannelOff -> {
-                Text(PhoneSetupCopy.PAIRING_CHANNEL_OFF, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.warn)
+                Text(PhoneSetupCopy.PAIRING_CHANNEL_OFF, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = MaxTheme.colors.warn)
                 PillButton(PhoneSetupCopy.OPEN_PAIRING_CHANNEL, primary = fixNotificationsFirst, tag = "setup-notify-fix") { onOpenPairingChannel() }
             }
-            // 不弹出也能下拉去填:只提醒,不抢主按钮;无障碍开着时用不上通知,不提
+            // You can also pull down to fill in the text without popping up: only reminding, not grabbing the main button; when accessibility is on, notifications are not needed and no mention is made.
             PairingNotifyIssue.NotHeadsUp -> if (!view.autoRead) {
                 Text(
                     PhoneSetupCopy.PAIRING_LOWERED,
-                    Modifier.padding(top = 10.dp).fillMaxWidth().background(MikaTheme.colors.warnSoft, MikaShapes.Chip).padding(12.dp)
+                    Modifier.padding(top = 10.dp).fillMaxWidth().background(MaxTheme.colors.warnSoft, MaxShapes.Chip).padding(12.dp)
                         .testTag("setup-pairing-lowered"),
-                    style = MikaType.Caption, color = MikaTheme.colors.ink,
+                    style = MaxType.Caption, color = MaxTheme.colors.ink,
                 )
                 PillButton(PhoneSetupCopy.OPEN_HEADS_UP, primary = false, tag = "setup-pairing-lowered-open") { onOpenPairingChannel() }
             }
@@ -489,24 +489,24 @@ private fun CurrentStepBody(
         }
         if (headsUpLowered && !view.needsNotifications) {
             Column(
-                Modifier.padding(top = 10.dp).fillMaxWidth().background(MikaTheme.colors.warnSoft, MikaShapes.Chip).padding(12.dp)
+                Modifier.padding(top = 10.dp).fillMaxWidth().background(MaxTheme.colors.warnSoft, MaxShapes.Chip).padding(12.dp)
                     .testTag("setup-heads-up"),
             ) {
-                Text(PhoneSetupCopy.HEADS_UP_LOWERED, style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.warn)
+                Text(PhoneSetupCopy.HEADS_UP_LOWERED, style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = MaxTheme.colors.warn)
             }
             PillButton(PhoneSetupCopy.OPEN_HEADS_UP, primary = false, tag = "setup-heads-up-open") { onOpenHeadsUp() }
         }
         if (view.autoRead) AutoReadHint() else NotifyGuide()
-        if (view.portFound && !view.autoRead) Text(PhoneSetupCopy.PORT_FOUND, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.ok)
+        if (view.portFound && !view.autoRead) Text(PhoneSetupCopy.PORT_FOUND, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = MaxTheme.colors.ok)
     }
-    // 无障碍一步推荐跳过:配对后 Mika 自己打开,也不会被「受限制的设置」拦住
+    // One step for accessibility is recommended to skip: After pairing, MAX open it by yourself and will not be blocked by "restricted settings"
     val a11y = step == SetupStep.Accessibility
     if (a11y) PillButton(PhoneSetupCopy.ACCESSIBILITY_SKIP, primary = true, tag = "setup-skip-a11y", onClick = onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
         PillButton(copy.action, primary = !a11y && !fixNotificationsFirst, tag = "setup-action") { onStepAction(step) }
     }
     if (a11y && view.showAppInfo) PillButton(PhoneSetupCopy.APP_INFO, primary = false, tag = "setup-app-info", onClick = onAppInfo)
-    // 读到的开关只是参考:用户说打开了就往下走,哪一步都不会卡死
+    // The switch I read is just for reference: the user said that once it is turned on, it will go down and it will not get stuck at any step.
     if (step in PhoneSetupFlow.CONFIRMABLE) PillButton(PhoneSetupCopy.TURNED_ON_NEXT, primary = false, tag = "setup-confirm") { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) ManualCode(askPort = !view.portFound, onSubmit = onSubmit)
     if (view.revisiting) LinkText(PhoneSetupCopy.REVISIT_BACK, "setup-revisit-back") { onRevisit(null) }
@@ -516,51 +516,51 @@ private fun CurrentStepBody(
 private fun LinkText(text: String, tag: String?, onClick: () -> Unit) {
     Text(
         text, Modifier.padding(top = 6.dp).clickable(onClick = onClick).padding(vertical = 4.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        style = MikaType.Caption, color = MikaTheme.colors.accent,
+        style = MaxType.Caption, color = MaxTheme.colors.accent,
     )
 }
 
-/** 无障碍开着:去系统设置前说一句,Mika 会自己读配对码。 */
+/** Turn on accessibility: Before going to system settings, please say that MAX will read the pairing code by itself. */
 @Composable
 private fun AutoReadHint() {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
-        Modifier.padding(top = 10.dp).fillMaxWidth().background(c.okSoft, MikaShapes.Chip)
+        Modifier.padding(top = 10.dp).fillMaxWidth().background(c.okSoft, MaxShapes.Chip)
             .padding(12.dp).testTag("setup-pairing-hint"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(MikaIcons.Check, null, Modifier.size(20.dp), tint = c.ok)
+        Icon(MaxIcons.Check, null, Modifier.size(20.dp), tint = c.ok)
         Column {
-            Text(PhoneSetupCopy.AUTO_READ_HINT, style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-            // 有的系统一进设置就停掉 Mika 的无障碍、冻结后台:读不到时填码通知已经在通知栏里了
-            Text(PhoneSetupCopy.AUTO_READ_FALLBACK, Modifier.padding(top = 4.dp), style = MikaType.Caption, color = c.ink2)
+            Text(PhoneSetupCopy.AUTO_READ_HINT, style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+            // Some systems stop accessibility and freeze the background of MAX as soon as they enter the settings: the code filling notification is already in the notification bar when it cannot be read.
+            Text(PhoneSetupCopy.AUTO_READ_FALLBACK, Modifier.padding(top = 4.dp), style = MaxType.Caption, color = c.ink2)
         }
     }
 }
 
-/** 无障碍没开:用三行编号小图示说清楚配对码怎么填进通知,不用离开配对窗口。 */
+/** Accessibility is not turned on: Use a small three-line numbered icon to explain how to fill in the pairing code in the notification without leaving the pairing window. */
 @Composable
 private fun NotifyGuide() {
-    val c = MikaTheme.colors
-    val icons = listOf(MikaIcons.Phone, MikaIcons.Bell, MikaIcons.Key)
+    val c = MaxTheme.colors
+    val icons = listOf(MaxIcons.Phone, MaxIcons.Bell, MaxIcons.Key)
     Column(
-        Modifier.padding(top = 10.dp).fillMaxWidth().background(c.accentSoft, MikaShapes.Chip)
+        Modifier.padding(top = 10.dp).fillMaxWidth().background(c.accentSoft, MaxShapes.Chip)
             .padding(12.dp).testTag("setup-pairing-guide"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PhoneSetupCopy.NOTIFY_GUIDE.forEachIndexed { i, line ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(22.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", style = MikaType.Hint.copy(fontWeight = FontWeight.Bold), color = c.onAccent)
+                    Text("${i + 1}", style = MaxType.Hint.copy(fontWeight = FontWeight.Bold), color = c.onAccent)
                 }
                 Icon(icons[i], null, Modifier.size(18.dp), tint = c.accent)
-                Text(line, Modifier.weight(1f), style = MikaType.Body.copy(fontWeight = FontWeight.Medium), color = c.ink)
+                Text(line, Modifier.weight(1f), style = MaxType.Body.copy(fontWeight = FontWeight.Medium), color = c.ink)
             }
         }
     }
 }
 
-/** 通知没弹出来时的兜底:在 App 里直接填码(找不到配对窗口时连带填端口)。 */
+/** What to do when the notification does not pop up: directly fill in the code in App (also fill in the port when the pairing window cannot be found). */
 @Composable
 private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -569,23 +569,23 @@ private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     Text(
         PhoneSetupCopy.MANUAL_TOGGLE, Modifier.padding(top = 8.dp).clickable { open = !open }.padding(vertical = 4.dp).testTag("setup-manual"),
-        style = MikaType.Caption, color = MikaTheme.colors.accent,
+        style = MaxType.Caption, color = MaxTheme.colors.accent,
     )
     if (!open) return
-    Text(PhoneSetupCopy.MANUAL_HINT, style = MikaType.Hint, color = MikaTheme.colors.ink3)
-    MikaTextField(
+    Text(PhoneSetupCopy.MANUAL_HINT, style = MaxType.Hint, color = MaxTheme.colors.ink3)
+    MaxTextField(
         code, { code = it; error = null }, Modifier.fillMaxWidth().padding(top = 6.dp).keepsKeyboard().testTag("setup-code"),
         label = { Text(PhoneSetupCopy.CODE_LABEL) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
     if (askPort) {
-        MikaTextField(
+        MaxTextField(
             port, { port = it; error = null }, Modifier.fillMaxWidth().padding(top = 6.dp).keepsKeyboard().testTag("setup-port"),
             label = { Text(PhoneSetupCopy.PORT_LABEL) }, supportingText = { Text(PhoneSetupCopy.PORT_HINT) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
     }
-    error?.let { Text(it, Modifier.padding(top = 4.dp), style = MikaType.Hint, color = MikaTheme.colors.bad) }
+    error?.let { Text(it, Modifier.padding(top = 4.dp), style = MaxType.Hint, color = MaxTheme.colors.bad) }
     PillButton(PhoneSetupCopy.SUBMIT, primary = true, tag = "setup-submit") {
         val c = PairingCode.normalize(code)
         val p = if (askPort && port.isNotBlank()) PairingCode.port(port) else null
@@ -598,7 +598,7 @@ private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     }
 }
 
-/** 用户填的无线调试端口:可能整段粘了「IP 地址和端口」(取最后一个冒号后面)、带空格或全角数字;不在 1–65535 为 null。 */
+/** The wireless debugging port filled in by the user: may have the entire "IP address and port" (taken after the last colon), with spaces or full-width numbers; instead of 1–65535, it is null. */
 internal object ConnectPortInput {
     fun parse(text: String): Int? {
         val tail = text.substringAfterLast(':').substringAfterLast('：')
@@ -607,15 +607,15 @@ internal object ConnectPortInput {
     }
 }
 
-/** 连不上时的兜底:填「无线调试」页面上的端口,点「连接」。 */
+/** What to do when you can't connect: Fill in the port on the "Wireless Debugging" page and click "Connect". */
 @Composable
 private fun ConnectPort(onConnect: (Int) -> Unit) {
     var port by rememberSaveable { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
-    MikaTextField(
+    MaxTextField(
         port, { port = it; invalid = false }, Modifier.fillMaxWidth().padding(top = 10.dp).keepsKeyboard().testTag("setup-connect-port"),
         label = { Text(PhoneSetupCopy.CONNECT_PORT_LABEL) },
-        supportingText = { Text(if (invalid) PhoneSetupCopy.PORT_INVALID else PhoneSetupCopy.CONNECT_PORT_HINT, color = if (invalid) MikaTheme.colors.bad else MikaTheme.colors.ink3) },
+        supportingText = { Text(if (invalid) PhoneSetupCopy.PORT_INVALID else PhoneSetupCopy.CONNECT_PORT_HINT, color = if (invalid) MaxTheme.colors.bad else MaxTheme.colors.ink3) },
         singleLine = true, isError = invalid,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
@@ -629,39 +629,39 @@ private fun ConnectPort(onConnect: (Int) -> Unit) {
 @Composable
 private fun WorkingLine(scanning: Boolean) {
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CircularProgressIndicator(Modifier.size(16.dp), color = MikaTheme.colors.accent, strokeWidth = 2.dp)
+        CircularProgressIndicator(Modifier.size(16.dp), color = MaxTheme.colors.accent, strokeWidth = 2.dp)
         Text(
             if (scanning) PhoneSetupCopy.SCANNING_PORTS else PhoneSetupCopy.WORKING, Modifier.testTag("setup-working"),
-            style = MikaType.Caption, color = MikaTheme.colors.ink2,
+            style = MaxType.Caption, color = MaxTheme.colors.ink2,
         )
     }
 }
 
 @Composable
 private fun PillButton(text: String, primary: Boolean, tag: String? = null, onClick: () -> Unit) {
-    MikaButton(
+    MaxButton(
         text, onClick, Modifier.padding(top = 10.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
         kind = if (primary) ButtonKind.Primary else ButtonKind.Tonal, size = ButtonSize.Small,
     )
 }
 
-// ---------- 设置页「高级」 ----------
+// ---------- Setting page "Advanced" ----------
 
-// ---------- 对话页 ----------
+// ---------- Conversation page ----------
 
-/** 任务要用手机而手机操作没准备好时,任务卡片下面的一行。 */
+/** When the task requires the use of a mobile phone and the mobile phone operation is not ready, the line below the task card. */
 @Composable
 fun PhoneSetupLine(onOpen: () -> Unit) {
-    val shape = MikaShapes.Card
+    val shape = MaxShapes.Card
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).cardSurface(MikaTheme.colors, shape)
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).cardSurface(MaxTheme.colors, shape)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(PhoneSetupCopy.DEGRADED_LINE, Modifier.weight(1f), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        Text(PhoneSetupCopy.DEGRADED_LINE, Modifier.weight(1f), style = MaxType.Caption, color = MaxTheme.colors.ink2)
         Text(
             PhoneSetupCopy.DEGRADED_ACTION, Modifier.clickable(onClick = onOpen).padding(4.dp).testTag("phone-setup-open"),
-            style = MikaType.Body.copy(fontWeight = FontWeight.SemiBold), color = MikaTheme.colors.accent,
+            style = MaxType.Body.copy(fontWeight = FontWeight.SemiBold), color = MaxTheme.colors.accent,
         )
     }
 }

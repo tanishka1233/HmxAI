@@ -61,16 +61,16 @@ interface SttAdapter {
     fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks = SttHooks()): SpeechSession
 
     /**
-     * 整段上传识别的协议给出「一段 WAV 进、文字出」的转写(失败抛 [com.hmx.assistant.core.model.ModelError]);
-     * 备援链和密钥池轮换按它把同一段录音交给下一个模型/下一把密钥。流式和系统识别为 null。
+     * The protocol for whole segment upload recognition gives the transcription of "a segment WAV in, text out" (failure throws [com.hmx.assistant.core.model.ModelError]);
+     * The backup chain and key pool rotation pass the same recording to the next model/next key. Streaming and system identification as null.
      */
     fun utterance(context: Context, model: ResolvedVoiceModel, language: String?): UtteranceTranscribe? = null
 
-    /** 按下说话时提前准备(本机识别在后台加载模型);备援链开会话不经 [start],由它补上。默认不做事。 */
+    /** Prepare when you press speak (local recognition loads the model in the background); the backup chain opens the session without going through [start], it will be filled in by it. Do nothing by default. */
     fun prewarm(model: ResolvedVoiceModel) {}
 }
 
-/** 一段 WAV 进、文字出。 */
+/** A paragraph WAV goes in and text comes out. */
 typealias UtteranceTranscribe = suspend (wav: ByteArray) -> String
 
 private class CategorizedSpeechSession(
@@ -295,7 +295,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
 internal fun languageTag(context: Context, language: String?): String =
     language ?: SystemSpeech.speechTag(AppLanguage.current(context))
 
-/** 流式识别要告诉服务的语言;[tag] 为空(这个服务设的是「自动」)时不指定。 */
+/** The language to be told to the service for streaming recognition; not specified when [tag] is empty (this service is set to "automatic"). */
 internal fun asrLanguage(tag: String): AsrLanguage = AsrLanguage.of(SystemSpeech.isoCode(tag))
 
 private fun bailianRegion(binding: SttBinding): BailianRegion =

@@ -1,22 +1,22 @@
 package com.hmx.assistant.chat.ui
 
-/** 聊天页里一个可定位的消息位置。轮次从 0 开始;steerIndex 是这一轮插话的序号。 */
+/** A targetable message location within the chat page. Rounds start from 0; steerIndex is the serial number of this round of interruptions. */
 sealed interface ChatTarget {
-    /** 用户气泡;steerIndex 为 null 表示这一轮的第一条用户消息。 */
+    /** User bubble;steerIndex is null indicating the first user message of this round. */
     data class Message(val turnIndex: Int, val steerIndex: Int?) : ChatTarget
 
-    /** 插话之后完成或被打断的回答。 */
+    /** A completed or interrupted answer after an interjection. */
     data class Reply(val turnIndex: Int, val steerIndex: Int, val interrupted: Boolean) : ChatTarget
 
-    /** 这一轮的文件卡片。 */
+    /** File cards for this round. */
     data class Files(val turnIndex: Int) : ChatTarget
 
-    /** 这一轮的结果卡片。 */
+    /** Results card for this round. */
     data class Status(val turnIndex: Int) : ChatTarget
 
-    /** 一通语音通话开头那行(从通话页的「通话记录」跳过来)。 */
+    /** The line at the beginning of a voice call (skip from "Call History" on the call page). */
     data class Call(val callId: String) : ChatTarget
 }
 
-/** 一次性的跳转请求。serial 让连续两次跳到同一处也算新请求。 */
+/** A one-time redirect request. serial Let jumping to the same place twice in a row count as a new request. */
 data class ChatJump(val conversationId: String, val target: ChatTarget, val serial: Long)

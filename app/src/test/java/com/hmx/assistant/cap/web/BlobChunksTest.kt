@@ -8,7 +8,7 @@ import java.util.Base64
 
 class BlobChunksTest {
     @Test fun declaredLengthCheckedBeforeAnyAllocation() {
-        // 20 MB 上限:报 Int.MAX_VALUE 的长度直接拒,不按它分配
+        // 20 MB Upper limit: The length of Int.MAX_VALUE is directly rejected and is not allocated according to it.
         assertEquals("too_large", BlobChunks(Int.MAX_VALUE, 20L shl 20).refusal())
         assertEquals("unreadable", BlobChunks(-1, 20L shl 20).refusal())
         assertNull(BlobChunks((BlobChunks.maxBase64(20L shl 20)).toInt(), 20L shl 20).refusal())

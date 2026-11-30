@@ -1,23 +1,23 @@
 <!-- translated-from: README.md @ 96cbdcf672d1 -->
 <div align="center">
 
-<img src="../media/logo.png" alt="Mika" width="88" />
+<img src="../media/logo.png" alt="MAX" width="88" />
 
-# Mika
+# MAX
 
 **Trợ lý AI trên điện thoại của bạn: cứ nói điều bạn cần, nó sẽ thao tác các ứng dụng và web cho đến khi xong việc.**
 
 Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điện thoại như bình thường.
 
-<a href="https://github.com/wangzan101/Mika"><img src="../media/star-banner-v2.png" alt="Thích Mika? Hãy cho một sao — bấm Star ở góc trên bên phải" width="620" /></a>
+<a href="https://github.com/tanishka1233/HmxAI"><img src="../media/star-banner-v2.png" alt="Thích MAX? Hãy cho một sao — bấm Star ở góc trên bên phải" width="620" /></a>
 
 <br/>
 
-<a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2011%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Tải APK" /></a> <a href="https://github.com/wangzan101/Mika"><img src="https://img.shields.io/github/stars/wangzan101/Mika?style=for-the-badge&logo=github&label=Star&color=FFD700&logoColor=white" alt="Cho repo này một sao" /></a>
+<a href="https://github.com/tanishka1233/HmxAI/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%2011%2B-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Tải APK" /></a> <a href="https://github.com/tanishka1233/HmxAI"><img src="https://img.shields.io/github/stars/tanishka1233/HmxAI?style=for-the-badge&logo=github&label=Star&color=FFD700&logoColor=white" alt="Cho repo này một sao" /></a>
 
 <br/>
 
-<a href="https://github.com/wangzan101/Mika/releases"><img src="https://img.shields.io/github/downloads/wangzan101/Mika/total?label=downloads&color=2ea043" alt="lượt tải" /></a> <a href="https://github.com/wangzan101/Mika/releases/latest"><img src="https://img.shields.io/github/v/release/wangzan101/Mika?include_prereleases&label=version" alt="phiên bản" /></a> <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="giấy phép" /></a>
+<a href="https://github.com/tanishka1233/HmxAI/releases"><img src="https://img.shields.io/github/downloads/tanishka1233/HmxAI/total?label=downloads&color=2ea043" alt="lượt tải" /></a> <a href="https://github.com/tanishka1233/HmxAI/releases/latest"><img src="https://img.shields.io/github/v/release/tanishka1233/HmxAI?include_prereleases&label=version" alt="phiên bản" /></a> <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="giấy phép" /></a>
 
 <br/>
 
@@ -33,9 +33,9 @@ Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điệ
 
 <br/>
 
-<img src="../media/wechat-send-side.gif" alt="Chỉ với một câu nói, Mika mở WeChat trên màn hình nền của nó, tìm liên hệ và gửi tin nhắn" width="640" />
+<img src="../media/wechat-send-side.gif" alt="Chỉ với một câu nói, MAX mở WeChat trên màn hình nền của nó, tìm liên hệ và gửi tin nhắn" width="640" />
 
-<sub>"Gửi một tin nhắn đến File Transfer": bên trái là cuộc trò chuyện với Mika, bên phải là từng bước trên màn hình nền của nó (tốc độ 4×; danh sách trò chuyện đã làm mờ)</sub>
+<sub>"Gửi một tin nhắn đến File Transfer": bên trái là cuộc trò chuyện với MAX, bên phải là từng bước trên màn hình nền của nó (tốc độ 4×; danh sách trò chuyện đã làm mờ)</sub>
 
 </div>
 
@@ -67,9 +67,9 @@ Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điệ
 
 </details>
 
-<sub>Một số bản demo dùng các ứng dụng phổ biến ở Trung Quốc: WeChat là ứng dụng nhắn tin chính ở đó, và Xiaohongshu (RED) là nền tảng phong cách sống và mạng xã hội. Mika không gắn với chúng; nó hoạt động với mọi ứng dụng hoặc trang web trên điện thoại của bạn.</sub>
+<sub>Một số bản demo dùng các ứng dụng phổ biến ở Trung Quốc: WeChat là ứng dụng nhắn tin chính ở đó, và Xiaohongshu (RED) là nền tảng phong cách sống và mạng xã hội. MAX không gắn với chúng; nó hoạt động với mọi ứng dụng hoặc trang web trên điện thoại của bạn.</sub>
 
-## Vì sao chọn Mika
+## Vì sao chọn MAX
 
 | | |
 |---|---|
@@ -77,21 +77,21 @@ Nó làm việc trên một màn hình nền ẩn, nên bạn vẫn dùng điệ
 | 🧩 **Hoạt động với mọi ứng dụng** | Nhìn vào màn hình và tìm nút bấm như một con người: không cần API của ứng dụng, không cần tích hợp riêng cho từng ứng dụng |
 | 🌐 **Gọi nó từ bất kỳ trang web nào** | Trong trình duyệt tích hợp, hãy nói điều bạn muốn ngay trên trang bạn đang đọc và nó sẽ làm việc ngay tại đó; chạm vào trang là nó dừng lại |
 | 🧠 **Càng dùng càng giỏi** | Ghi nhớ các sở thích bạn cho nó biết, và biến những việc đã hoàn thành thành kỹ năng để lần sau nhanh và ổn định hơn |
-| 🔒 **Dữ liệu của bạn ở lại trên điện thoại** | Không có máy chủ Mika nào cả; dùng khóa API mô hình của riêng bạn, hoặc đăng nhập bằng tài khoản ChatGPT, xAI hoặc OpenRouter |
+| 🔒 **Dữ liệu của bạn ở lại trên điện thoại** | Không có máy chủ MAX nào cả; dùng khóa API mô hình của riêng bạn, hoặc đăng nhập bằng tài khoản ChatGPT, xAI hoặc OpenRouter |
 | 🆓 **Mã nguồn mở và miễn phí** | Apache-2.0, toàn bộ mã đều công khai |
 
 ## Bắt đầu trong ba bước
 
-1. **Cài đặt**: tải APK từ [Releases](https://github.com/wangzan101/Mika/releases/latest).
+1. **Cài đặt**: tải APK từ [Releases](https://github.com/tanishka1233/HmxAI/releases/latest).
 2. **Kết nối mô hình**: trong Settings › Model (Cài đặt › Mô hình), chọn một nhà cung cấp và nhập khóa API, hoặc chỉ cần đăng nhập bằng tài khoản ([mô hình và đăng nhập](../models.en.md)).
 3. **Để điều khiển ứng dụng trên điện thoại**: làm theo trình hướng dẫn "Set up phone control" (Thiết lập điều khiển điện thoại) trong Cài đặt và ghép nối gỡ lỗi không dây trên điện thoại một lần ([hướng dẫn thiết lập](../setup-guide.en.md)). Bỏ qua bước này nếu bạn chỉ muốn trò chuyện, web và tệp.
 
 Sau đó thử nói: "Đặt báo thức lúc 9:40 và 10:00 sáng mai" hoặc "Kiểm tra thời tiết lúc 8 giờ mỗi sáng và chỉ báo cho tôi nếu trời sẽ mưa".
 
 > 💡 Có máy tính bên cạnh? Gửi câu này cho AI agent trên máy tính của bạn và nó sẽ cài đặt mọi thứ giúp bạn:<br/>
-> `Làm theo https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.en.md để cài Mika lên điện thoại Android đang kết nối qua USB.`
+> `Làm theo https://github.com/tanishka1233/HmxAI/blob/main/docs/install-with-agent.en.md để cài MAX lên điện thoại Android đang kết nối qua USB.`
 
-## Mika làm được gì
+## MAX làm được gì
 
 | | |
 |---|---|
@@ -99,12 +99,12 @@ Sau đó thử nói: "Đặt báo thức lúc 9:40 và 10:00 sáng mai" hoặc "
 | **Duyệt web** | Một trình duyệt tích hợp đẳng cấp máy tính để bàn, giữ bạn luôn đăng nhập, đọc trang, tải xuống và tải lên; tự điều chỉnh nhịp khi lật trang và chuyển các trang bị chặn lại cho bạn |
 | **Màn hình bạn đang xem** | Chạm hai lần vào viên nang nổi để gửi màn hình bạn đang nhìn: "nên trả lời thế nào?", "ghi lại cái này giúp tôi" |
 | **Lịch hẹn và điều kiện** | "Nhắc tôi lúc 9 giờ ngày mai", "làm việc này mỗi thứ Sáu"; chạy đúng giờ trong cuộc trò chuyện gốc |
-| **Can thiệp hoặc dừng bất cứ lúc nào** | Tiếp tục nói trong khi một tác vụ đang chạy để bổ sung hoặc sửa chữa (nhấn giữ để rút lại hoặc sửa một tin nhắn Mika chưa xử lý); sau khi dừng, nó báo đã làm đến đâu, và "tiếp tục" sẽ làm tiếp từ đó |
+| **Can thiệp hoặc dừng bất cứ lúc nào** | Tiếp tục nói trong khi một tác vụ đang chạy để bổ sung hoặc sửa chữa (nhấn giữ để rút lại hoặc sửa một tin nhắn MAX chưa xử lý); sau khi dừng, nó báo đã làm đến đâu, và "tiếp tục" sẽ làm tiếp từ đó |
 | **Nhấn giữ để nói** | Nhấn giữ ô nhập trò chuyện để nói và sửa chữ trước khi gửi; nhấn giữ viên nang nổi để nói và thả ra là gửi. Dùng nhận dạng giọng nói tích hợp của điện thoại, hoặc mô hình giọng nói của một nhà cung cấp nếu điện thoại không có |
 | **Tệp và tính toán** | Một sandbox Linux cho mỗi cuộc trò chuyện, chạy Python, Node và shell trên các tệp bạn gửi (arm64) |
-| **Từ máy tính của bạn** | Các công cụ AI trên máy tính của bạn có thể giao việc cho Mika qua CLI + Skill hoặc MCP ([dùng Mika từ máy tính](../computer.en.md)) |
+| **Từ máy tính của bạn** | Các công cụ AI trên máy tính của bạn có thể giao việc cho MAX qua CLI + Skill hoặc MCP ([dùng MAX từ máy tính](../computer.en.md)) |
 
-Mặc định Mika chạy ở **chế độ Ask (Hỏi)**: nó chỉ hỏi bạn trước khi tiêu tiền (đặt hàng, thanh toán) và tự làm mọi việc còn lại. Bạn cũng có thể chuyển sang **chế độ Autonomous (Tự chủ)**. Xem [Ask và Autonomous](../modes.en.md).
+Mặc định MAX chạy ở **chế độ Ask (Hỏi)**: nó chỉ hỏi bạn trước khi tiêu tiền (đặt hàng, thanh toán) và tự làm mọi việc còn lại. Bạn cũng có thể chuyển sang **chế độ Autonomous (Tự chủ)**. Xem [Ask và Autonomous](../modes.en.md).
 
 Để biết mỗi tính năng hoạt động thế nào và các chi tiết sâu hơn, xem [tính năng chi tiết](../features.en.md).
 
@@ -132,28 +132,28 @@ Bạn cũng có thể bỏ qua khóa và đăng nhập bằng tài khoản ChatG
 | Điều khiển ứng dụng trên điện thoại | Android 12 trở lên; **khuyến nghị Android 14+** (màn hình nền có tiêu điểm riêng, nên không cản trở việc bạn gõ phím trên màn hình chính) |
 | Sandbox Linux | Thiết bị arm64 |
 
-Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Recovery & repair › **Compatibility self-check** (Cài đặt › Khôi phục & sửa chữa › **Tự kiểm tra tương thích**): 12 bước kiểm tra trong khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml) chỉ với một chạm.
+Không chắc điện thoại của bạn có đáp ứng được không? Chạy Settings › Recovery & repair › **Compatibility self-check** (Cài đặt › Khôi phục & sửa chữa › **Tự kiểm tra tương thích**): 12 bước kiểm tra trong khoảng một phút, và bạn có thể [gửi kết quả cho chúng tôi](https://github.com/tanishka1233/HmxAI/issues/new?template=device-report.yml) chỉ với một chạm.
 
 ## Quyền riêng tư & an toàn
 
-- **Không có máy chủ Mika**: những gì bạn nói và những gì trên màn hình của bạn chỉ được gửi đến nhà cung cấp mô hình bạn đã thiết lập.
+- **Không có máy chủ MAX**: những gì bạn nói và những gì trên màn hình của bạn chỉ được gửi đến nhà cung cấp mô hình bạn đã thiết lập.
 - Khóa API và ký ức được lưu mã hóa trên điện thoại; các cuộc trò chuyện và bản ghi chạy tác vụ ở lại trên thiết bị; việc kiểm tra cập nhật chỉ liên hệ GitHub.
 - Tự động điều khiển ứng dụng và trang web của bên thứ ba có thể vi phạm điều khoản dịch vụ của họ, vì vậy hãy tự cân nhắc. Với việc quan trọng, hãy dùng chế độ Ask và kiểm tra kết quả. Xem [tuyên bố miễn trừ](../disclaimer.en.md).
 
 <details>
 <summary><b>Câu hỏi thường gặp</b></summary>
 
-**Gỡ lỗi không dây tự tắt?** Android tắt nó khi bạn đổi Wi-Fi hoặc khởi động lại. Nếu bạn cho phép, Mika sẽ tự bật lại; nếu vẫn không kết nối được, hãy quay lại "Set up phone control" và ghép nối lại.
+**Gỡ lỗi không dây tự tắt?** Android tắt nó khi bạn đổi Wi-Fi hoặc khởi động lại. Nếu bạn cho phép, MAX sẽ tự bật lại; nếu vẫn không kết nối được, hãy quay lại "Set up phone control" và ghép nối lại.
 
 **Không tìm thấy gỡ lỗi không dây trên điện thoại?** Một số hệ điều hành điện thoại không có tính năng này. Bạn có thể khởi động trợ lý điện thoại từ máy tính qua USB thay thế; xem [hướng dẫn thiết lập](../setup-guide.en.md).
 
-**Một số màn hình không đọc hoặc chụp được?** Các trang như thanh toán và nhập mật khẩu chặn chụp màn hình, vì vậy Mika sẽ nhờ bạn tiếp quản ở đó.
+**Một số màn hình không đọc hoặc chụp được?** Các trang như thanh toán và nhập mật khẩu chặn chụp màn hình, vì vậy MAX sẽ nhờ bạn tiếp quản ở đó.
 
 **Tôi có thể dùng mô hình chạy trên máy tính của mình không?** Có: chọn "Custom" làm nhà cung cấp và nhập địa chỉ của nó trong mạng nội bộ của bạn.
 
-**Ứng dụng có tiếng Việt không?** Có. Giao diện ứng dụng có tiếng Việt, tiếng Anh, tiếng Ả Rập, tiếng Ba Tư, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Bồ Đào Nha, tiếng Nga và tiếng Indonesia, đi theo ngôn ngữ hệ thống và đổi được trong Settings › Language (Cài đặt › Ngôn ngữ). Kiến thức tích hợp về ứng dụng và trang web được viết bằng tiếng Trung, nhưng điều đó không giới hạn bạn: mô hình đọc hiểu tốt, và bạn có thể nói chuyện với Mika bằng tiếng Việt.
+**Ứng dụng có tiếng Việt không?** Có. Giao diện ứng dụng có tiếng Việt, tiếng Anh, tiếng Ả Rập, tiếng Ba Tư, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Bồ Đào Nha, tiếng Nga và tiếng Indonesia, đi theo ngôn ngữ hệ thống và đổi được trong Settings › Language (Cài đặt › Ngôn ngữ). Kiến thức tích hợp về ứng dụng và trang web được viết bằng tiếng Trung, nhưng điều đó không giới hạn bạn: mô hình đọc hiểu tốt, và bạn có thể nói chuyện với MAX bằng tiếng Việt.
 
-**Cập nhật đến từ đâu?** Chỉ từ [Releases](https://github.com/wangzan101/Mika/releases) của repo này; bạn cũng có thể nâng cấp trong ứng dụng từ About › Check for updates (Giới thiệu › Kiểm tra cập nhật).
+**Cập nhật đến từ đâu?** Chỉ từ [Releases](https://github.com/tanishka1233/HmxAI/releases) của repo này; bạn cũng có thể nâng cấp trong ứng dụng từ About › Check for updates (Giới thiệu › Kiểm tra cập nhật).
 
 Thêm câu trả lời trong [FAQ](../faq.en.md).
 
@@ -162,28 +162,28 @@ Thêm câu trả lời trong [FAQ](../faq.en.md).
 ## Cộng đồng & đóng góp
 
 - **Tài liệu**: toàn bộ tài liệu và thứ tự đọc gợi ý nằm trong [mục lục tài liệu](../README.en.md)
-- **Cộng đồng**: tham gia [nhóm trò chuyện trên X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); để liên hệ tác giả qua WeChat, quét mã QR trong ứng dụng tại About › Contact the author (Giới thiệu › Liên hệ tác giả) (nhắc đến Mika trong lời nhắn)
+- **Cộng đồng**: tham gia [nhóm trò chuyện trên X](https://x.com/i/chat/group_join/g2116926829198246025/48B52j5svL); để liên hệ tác giả qua WeChat, quét mã QR trong ứng dụng tại About › Contact the author (Giới thiệu › Liên hệ tác giả) (nhắc đến MAX trong lời nhắn)
 - **Theo dõi tác giả**: X [@wangzan101](https://x.com/wangzan101)
-- **Báo lỗi**: [mở một issue](https://github.com/wangzan101/Mika/issues/new/choose); trong ứng dụng, About › Send feedback (Giới thiệu › Gửi phản hồi) có thể đính kèm thông tin chẩn đoán
+- **Báo lỗi**: [mở một issue](https://github.com/tanishka1233/HmxAI/issues/new/choose); trong ứng dụng, About › Send feedback (Giới thiệu › Gửi phản hồi) có thể đính kèm thông tin chẩn đoán
 - **Đóng góp**: thêm kiến thức sử dụng cho một ứng dụng hoặc trang web (văn bản thuần, không cần code), hoặc đóng góp mã; xem [hướng dẫn đóng góp](../../.github/CONTRIBUTING.md)
 
-<p align="center">⭐ Nếu Mika giúp bạn tiết kiệm thời gian, hãy cho nó một sao — để nhiều người biết đến nó hơn.</p>
+<p align="center">⭐ Nếu MAX giúp bạn tiết kiệm thời gian, hãy cho nó một sao — để nhiều người biết đến nó hơn.</p>
 
 ## Star History
 
-<a href="https://star-history.com/#wangzan101/Mika&Date">
+<a href="https://star-history.com/#tanishka1233/HmxAI&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=wangzan101/Mika&type=Date&theme=dark&v=20261125-2135" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=wangzan101/Mika&type=Date&v=20261125-2135" width="600" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tanishka1233/HmxAI&type=Date&theme=dark&v=20261125-2135" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=tanishka1233/HmxAI&type=Date&v=20261125-2135" width="600" />
   </picture>
 </a>
 
 ## Những người đóng góp
 
-Cảm ơn tất cả những người đã góp phần xây dựng Mika:
+Cảm ơn tất cả những người đã góp phần xây dựng MAX:
 
-<a href="https://github.com/wangzan101/Mika/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=wangzan101/Mika&max=100&columns=12" alt="Contributors" />
+<a href="https://github.com/tanishka1233/HmxAI/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=tanishka1233/HmxAI&max=100&columns=12" alt="Contributors" />
 </a>
 
 ## Giấy phép

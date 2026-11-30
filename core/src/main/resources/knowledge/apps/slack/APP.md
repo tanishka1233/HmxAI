@@ -4,29 +4,29 @@ display: Slack
 packages: ["com.Slack"]
 aliases: ["Slack", "slack"]
 open: Slack
-description: 工作区沟通与协作:工作区、频道、私信与线程回复
+description: Workspace communication and collaboration: workspace, channel, private message and thread reply
 ---
-## 是什么
-Slack 是企业与团队工作区沟通协作 App,包名 `com.Slack`。内容按工作区(Workspace)隔离,内部按公共/私密频道、私信(DM)和话题线程(Thread)组织。
+## what is
+Slack is the communication and collaboration between enterprise and team workspace App, the package name is `com.Slack`. Content is segregated by workspace (Workspace) and internally organized by public/private channels, private messages (DM) and topic threads (Thread).
 
-## 界面
-底部导航通常为四个标签:「主页 (Home)」「私信 (DMs)」「动态/提及 (Activity)」「你 (You)」(部分版本包含 Catch Up 待办)。
-- **主页与频道抽屉**:顶部左侧是当前工作区头像与名称(点击或左滑可唤出工作区切换面板与设置);中间或右侧为搜索栏或放大镜;下方分类陈列:未读消息、话题讨论(Threads)、公共频道(前缀 `#`)、私密频道(前缀小锁 🔒)、外部共享频道与画布(Canvases)。
-- **频道聊天页**:顶部显示频道名称、成员数、搜索与耳机图标(Huddle 随选随聊);中间为消息时间线;底部为消息输入框,支持快捷输入、`@` 成员、表情反应与附加文件「+」。
-- **线程回复页(Thread)**:在频道中点击消息下方的「X 条回复」进入。顶部标有「Thread」及所属频道名,右侧有关注铃铛;底部输入框带有「同时发送到 #频道」复选框。
+## interface
+The bottom navigation usually has four tabs: "Home (Home)" "Private messages (DMs)" "Updates/Mentions (Activity)" "You (You)" (some versions include Catch Up To-do.
+- **Homepage and Channel Drawer**: The top left side is the avatar and name of the current workspace (click or swipe left to bring up the workspace switching panel and settings); the middle or right side is the search bar or magnifying glass; the lower category display: unread messages, topic discussions (Threads), public channels (prefix `#`), private channels (prefix little lock 🔒), external shared channels and canvas (Canvases).
+- **Channel chat page**: The top shows the channel name, number of members, search and headphone icons (Huddle chat on demand); the middle is the message timeline; the bottom is the message input box, which supports quick input, `@` members, emoticon reactions and attached files "+".
+- **Thread reply page (Thread)**: Click "X replies" below the message in the channel to enter. The top is marked with "Thread" and the name of the channel it belongs to, and there is a follow bell on the right; the bottom input box has a "Also send to # channel" checkbox.
 
-## 功能
-- **确认当前工作区与频道**:
-  - 用户可能同时加入多个企业或社群工作区。打开 App 时务必先核对左上角工作区头像与当前频道标题。若目标频道在另一工作区,点击左上角头像呼出侧边栏切换目标工作区。
-- **线程回复(Thread)**:
-  - 团队沟通强调在话题线程内回复。长按消息或点击消息卡片下方的回复计数进入 Thread。在输入框键入内容并发送;如无必要,**切勿勾选「同时发送到 #频道 (Also send to #channel)」**,避免在公共频道刷屏。
-- **发送消息与富文本**:
-  - 输入框支持粗体、斜体、删除线、代码块及项目列表格式。通过 `@` 提及特定成员或 `@here`/`@channel` 提示全员。
-- **搜索定位历史**:
+## Function
+- **Confirm current workspace and channel**:
+  - Users may be involved in multiple enterprise or community workspaces at the same time. When opening App, be sure to check the workspace avatar in the upper left corner with the current channel title. If the target channel is in another workspace, click the avatar in the upper left corner to bring up the sidebar to switch to the target workspace.
+- **Thread reply(Thread)**:
+  - Team communication emphasizes replying within topic threads. Long press the message or click the reply count below the message card to enter Thread. Type the content in the input box and send it; if necessary, do not check "Also send to # channel (Also send to #channel)" to avoid swiping the screen in public channels.
+- **Send messages with rich text**:
+  - The input box supports bold, italics, strikethrough, code block and project list formats. Mention a specific member with `@` or all members with `@here`/`@channel`.
+- **Search positioning history**:
   - 点击全局搜索支持利用语法筛选:`in:#频道名` 限制频道、`from:@成员` 指定发言人、`has:link` 查找链接。
 
-## 已知现象
-- **状态残留与深入线程**:退出重开经常直接停留在某个深层 Thread 或私信聊天中,导致看不到主页频道列表。需点击左上角「←」逐步返回上级。
-- **误触随选随聊 (Huddle)**:频道右上角的耳机开关属于即时语音房间,点击会立即启动麦克风并广播进入提示音,切勿随意开启。
-- **权限与归档限制**:被管理员归档(Archived)的频道底部会显示「该频道已被归档,处于只读状态」,无法输入任何新内容。
-- **双重身份验证与 SSO 拦截**:首次使用或令牌过期时可能唤起浏览器或身份验证器进行 SSO 登录认证。
+## Known phenomenon
+- **Status residue and deep thread**: Exiting and reopening often directly stays in a deep Thread or private message chat, resulting in the home page channel list not being visible. You need to click the "←" in the upper left corner to return to the previous level step by step.
+- **Accidental touch on demand chat (Huddle)**: The headphone switch in the upper right corner of the channel belongs to the real-time voice room. Clicking it will immediately activate the microphone and broadcast the entry prompt. Do not turn it on at will.
+- **Permissions and Archive Restrictions**: The bottom of the channel archived by the administrator (Archived) will display "This channel has been archived and is in a read-only state", and no new content can be entered.
+- **Two-factor authentication and SSO interception**: The browser or authenticator may be invoked for SSO login authentication when used for the first time or when the token expires.

@@ -15,7 +15,7 @@ import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.core.remote.RelayState
 import com.hmx.assistant.settings.RelayConfig
 import com.hmx.assistant.ui.components.PageScaffold
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +32,7 @@ class RelaySectionTest {
     private var copied = 0
 
     private fun page() {
-        compose.setContent { MikaTheme {
+        compose.setContent { MaxTheme {
             PageScaffold("远程", {}) {
                 RelayControls(config.value, state.value, false, false,
                     { url, code -> paired = url to code }, changes::add, { unpaired++ }, { copied++ }, { copied++ },

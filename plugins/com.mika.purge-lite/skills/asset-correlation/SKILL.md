@@ -1,47 +1,47 @@
 ---
 name: asset-correlation
-display: 线索关联台账
-description: 把已经收集到的公开线索整理成关系表：同一个域名/公司/产品/人之间的对应关系、时间线、互相矛盾的记录。不发任何请求，只做整理与判断。
+display: Lead related ledger
+description: Organize the collected public clues into a relationship table: corresponding relationships, timelines, and conflicting records between the same domain name/company/product/person. No requests are made, only organization and judgment are made.
 ---
 
-# 线索关联台账
+# Lead related ledger
 
-调查到十几条线索之后，真正难的不是继续搜，而是**知道哪条和哪条是同一件事**。
-这套流程只做整理：把台账里的条目连起来，标出证据强度，指出矛盾。
+After investigating more than a dozen clues, the real difficulty is not to continue searching, but to know which one is the same thing as which one.
+This process only involves sorting: connecting entries in the ledger, marking the strength of the evidence, and pointing out contradictions.
 
-## 入口
+## entrance
 
-- 台账里已经有十来条以上，用户问「这些是什么关系」「整体看是什么情况」。
-- 同一个主体有多个名字、多个域名、多个产品线，看着像又不是。
-- 两条来源说法冲突，需要判断哪条更可信。
+- There are already more than ten entries in the ledger, and users ask "What is the relationship between these" and "What is the overall situation?"
+- The same entity has multiple names, multiple domain names, and multiple product lines, which look alike but are not.
+- The two sources conflict with each other, and it is necessary to determine which one is more credible.
 
-## 步骤
+## steps
 
-1. **先抽实体**：把台账里出现的公司、产品、域名、人、时间点抽出来，各建一行。
-2. **只连有证据的线**：连接的依据必须来自台账里的一条记录（有链接）。凭「名字像」连起来的，标成**推测**，不融进事实。
-3. **标时间线**：同一实体的事件按时间排；时间不明就写「时间不明」，不要排在中间充数。
-4. **标矛盾**：两个来源说的不一样，两条都留着，写清各自来源和差异点，不要替它们和解。
+1. **Extract entities first**: Extract the companies, products, domain names, people, and time points that appear in the ledger, and create a row for each.
+2. **Only connect lines with evidence**: The basis for connection must come from a record (with a link) in the ledger. Those connected by "names and images" are marked as **speculation** and do not incorporate facts.
+3. **Mark Timeline**: Events of the same entity are arranged according to time; if the time is unknown, write "unknown time" and do not place it in the middle to fill up the number.
+4. **Conflict marked**: The two sources say different things. Keep both. Write down their respective sources and differences. Do not reconcile them.
 5. **分级**：`已证实`（两个独立来源）/ `单一来源` / `推测`（有间接证据）/ `存疑`（有反证）。
-6. **收口成表**：实体一行、关系一行，每条关系后面带来源。用 `ledger` 补记新增的结论性条目。
+6. **Closed into a table**: one row for entities, one row for relationships, and each relationship is followed by a source. Use `ledger` to add new concluding entries.
 
-## 容易出错的地方
+## What's easy to make mistakes
 
-- **把共现当因果**：同一个 IP 上挂着两个域名，只能说明「同一台服务器」，不能说明「同一家公司」。
-- **用推测填补空档**：链条中间缺一环就写缺，不要顺手补一个「应该是」。
-- **忽略时间**：同一实体改过名、换过主体，不同时期的记录不能合并成一条。
-- **过度合并**：名字相似就并成一个，会让整张表从根上错。
-- **只留结论不留反证**：反证往往比正证更有信息量。
+- **Treat co-occurrence as cause and effect**: Two domain names hanging on the same IP can only mean "the same server", not "the same company".
+- **Fill the gaps with speculation**: If there is a missing link in the chain, write it down. Don’t just fill in the “should be”.
+- **Ignore time**: The same entity has changed its name and changed its subject, and records from different periods cannot be merged into one.
+- **Excessive merging**: If the names are similar, they will be merged into one, which will make the entire table fundamentally wrong.
+- **Leave only the conclusion without leaving counter-evidence**: Counter-evidence is often more informative than positive evidence.
 
-## 怎样算办成
+## How to do it
 
-- 每条关系都能顺着台账回溯到来源。
-- 推测和事实在表里分得开，一眼看得出哪几条还需要补证。
-- 矛盾没有被抹平，而是被写出来。
-- 用户看完能说出「哪几条最值得继续查」。
+- Every relationship can be traced back to the source along the ledger.
+- Speculations and facts can be separated from the inside and outside, and you can see at a glance which ones need to be supplemented.
+- Contradictions are not smoothed over, but written out.
+- After reading it, users can tell "which items are most worth checking."
 
-## 什么时候停下交给用户
+## When to stop and hand it over to the user
 
-- 关键节点上只剩推测，继续连就是在编故事。
-- 需要内部资料才能判断（股权、合同、人事）——公开渠道到不了这里。
-- 用户想要的是「怎么利用这个关系」而不是「这个关系是什么」——超出整理的范围，直说。
-- 涉及个人身份信息，只能停在公开职务与公开身份。
+- There are only speculations at key nodes, and continuing to connect is just making up stories.
+- Internal information is needed to judge (equity, contracts, personnel) - public channels cannot reach here.
+- What users want is "how to use this relationship" rather than "what is this relationship" - beyond the scope of sorting, just say it.
+- When it comes to personally identifiable information, it can only stop at public positions and public identities.

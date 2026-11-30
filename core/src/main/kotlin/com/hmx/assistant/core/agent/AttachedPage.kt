@@ -1,46 +1,46 @@
 package com.hmx.assistant.core.agent
 
 /**
- * 用户在 Mika 的浏览器里、对着正看的那一页问 Mika 时,这句话怎么写:最前面一段说明是哪一页(固定的英文,模型一看就懂;
- * 对话页、卡片认这一段),空一行后是用户这次说的话(原样)。例如
+ * When a user asks MAX in the browser of MAX to the page he is looking at, how to write this sentence: The first paragraph explains which page it is (fixed English, the model can be understood at a glance;
+ * Conversation pages and cards recognize this paragraph), and after a blank line is what the user said this time (as is). For example
  * ```
- * [Web page I'm viewing in Mika's browser. It is attached to this task as your current web tab.]
- * Title: 降噪耳机 - 搜索结果
+ * [Web page I'm viewing in MAX's browser. It is attached to this task as your current web tab.]
+ * Title: Noise Canceling Headphones - Search Results
  * URL: https://shop.example.com/s?k=降噪耳机
  * Selected text:
- * | 入耳式降噪耳机 B2 Pro
+ * | In-ear noise-canceling headphones B2 Pro
  * [End of page]
  *
- * 这页里 700 以内的挑一个
+ * Choose one within 700 on this page
  * ```
- * 这句话原样存进对话、交给任务,模型看到的就是这样;从浏览器页开始的任务带它,插话里带着新选中的字时也带。
- * 语言提示、回答的语言检查和记忆引文只认说明后面用户打的字([words])。
- * 选中的字每行以「| 」开头,和说明的其余几行分得开;页面标题、选中的字都会截短。
+ * This sentence is saved as it is in the conversation and handed over to the task. This is what the model sees; it is carried when the task starts from the browser page, and when the newly selected word is included in the interjection.
+ * Language prompts, language checks for answers, and memory quotes only recognize the words typed by the user after the description ([words]).
+ * Each line of the selected words starts with "|" and is separated from the remaining lines of the description; the page title and the selected words will be truncated.
  */
 object AttachedPage {
-    const val HEADER = "[Web page I'm viewing in Mika's browser. It is attached to this task as your current web tab.]"
+    const val HEADER = "[Web page I'm viewing in MAX's browser. It is attached to this task as your current web tab.]"
     const val END = "[End of page]"
     private const val TITLE = "Title: "
     private const val URL = "URL: "
     private const val SELECTED = "Selected text:"
     private const val SELECTED_LINE = "| "
 
-    /** 页面标题最多这么多字。 */
+    /** The page title can only have this many words at most. */
     const val MAX_TITLE = 200
 
-    /** 选中的字最多交给模型这么多字,多的截掉、末尾加「…」。 */
+    /** The selected words can be given to the model at most this many words, and any more words will be cut off and "..." added at the end. */
     const val MAX_SELECTION = 2000
 
-    /** 网址最多这么长(极长的跟踪参数不全带)。 */
+    /** The URL can be at most this long (extremely long tracking parameters are not included). */
     const val MAX_URL = 1000
 
-    /** 正看的那一页:[selection] 是用户选中的字,没选为 null。 */
+    /** The page you are looking at: [selection] is the word selected by the user, not null. */
     data class Page(val url: String, val title: String, val selection: String? = null)
 
-    /** 拆开的一句话:[page] 是那一页(没带为 null),[words] 是用户这次说的话(没带时是原话)。 */
+    /** The split sentence: [page] is that page (if not included, it is null), [words] is what the user said this time (if not included, it is the original words). */
     data class Parsed(val page: Page?, val words: String)
 
-    /** 说明在前,话在后;话为空时只有说明。 */
+    /** The explanation comes first and the words follow; when the words are empty, there is only explanation. */
     fun compose(page: Page, words: String): String {
         val lines = mutableListOf(HEADER)
         oneLine(page.title).take(MAX_TITLE).takeIf(String::isNotEmpty)?.let { lines += TITLE + it }
@@ -76,13 +76,13 @@ object AttachedPage {
         return Parsed(Page(url.trim(), title.trim(), selection), lines.drop(end + 1).joinToString("\n").trim())
     }
 
-    /** 去掉页面说明后的话;没带的原样返回。 */
+    /** After removing the page description; return it as it is without it. */
     fun words(text: String): String = parse(text).words
 
-    /** 这句话带着页面说明。 */
+    /** This sentence carries a page description. */
     fun has(text: String): Boolean = text.lineSequence().firstOrNull()?.trim() == HEADER
 
-    /** 选中的字:去掉首尾空白,每行去掉行尾空白,超过 [MAX_SELECTION] 截断加「…」;空的为 null。说明的结束行不会出现在里面。 */
+    /** Selected words: Remove leading and trailing blanks, remove trailing blanks from each line, truncate and add "..." if it exceeds [MAX_SELECTION]; empty words are null. The end line of the description will not appear inside. */
     fun clip(selection: String?): String? {
         val t = selection?.lines()?.joinToString("\n") { it.trimEnd() }?.trim()?.takeIf(String::isNotEmpty) ?: return null
         val cut = if (t.length <= MAX_SELECTION) t else t.take(MAX_SELECTION).trimEnd() + "…"

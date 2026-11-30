@@ -31,15 +31,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 读屏 / 截图 / 界面事件:把 Agent 虚拟屏读成快照与文字,截帧,监视界面事件。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * Screen reading/screenshot/interface events: read the Agent virtual screen into snapshots and text, capture frames, and monitor interface events.
+ * Fields and methods sharing [AndroidScreen] are accessed via [screen] backreferences.
  */
 internal class ScreenCapture(private val screen: AndroidScreen) {
 
     internal fun windows() = screen.a11y.windowsOn(screen.displayId)
     /**
-     * 应用访问的窗口探针:屏上各 App 窗口的归属,只读根节点的包名、不读内容。读不到根节点的那一项为 null(归属未知);
-     * 没有 App 窗口时是最上面任务的 App,也没有就是空屏(空列表)。规则和读屏结果里的窗口归属一致。
+     * Window probe accessed by the application: the ownership of each App window on the screen, the package name of the root node is read-only, and the content is not readable. The item whose root node cannot be read is null (unknown ownership);
+     * If there is no App window, it will be App of the top task, and if there is no window, it will be an empty screen (empty list). The rules are consistent with the window ownership in the screen reading results.
      */
     suspend fun accessPackages(): List<String?> = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext emptyList()
@@ -51,14 +51,14 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     internal fun read() = ScreenReader.read(windows(), screen.screenWidth, screen.screenHeight)
     internal fun treeHash() = ScreenReader.hash(windows())
 
-    /** 显式使用系统命令或事件工具时按需建屏;普通任务等到第一次打开 App 才建。 */
+    /** Screens are built on demand when explicitly using system commands or event tools; normal tasks wait until App is opened for the first time. */
     suspend fun ensureDisplay() { screen.display.get() }
 
-    // ---------- 读屏 ----------
+    // ---------- Screen Reading ----------
 
     suspend fun snapshot(): ScreenSnapshot = capture(register = true)
 
-    // 不进编号登记表:模型手里最新的 ref 仍然有效
+    // Not entering the number registration list: the latest ref in the hands of the model is still valid
     suspend fun peek(): ScreenSnapshot = capture(register = false)
 
     /** Device-local SMS verification needs the exact IDs, including IDs on labelled buttons. */
@@ -67,7 +67,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
 
     internal suspend fun capture(register: Boolean, fullResourceIds: Boolean = false): ScreenSnapshot = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext ScreenSnapshot(snapshotId(), null, emptyList(), screen.screenWidth, screen.screenHeight, hasWindow = false)
-        // 上一个动作过了一会儿才开到用户主屏上的:先挪回来再读(只在模型要读的这一屏上做,不在判效果的那一眼里做)
+        // The previous action took a while to open on the user's home screen: move it back first and then read it (only do it on the screen where the model is to be read, not on the one where the effect is judged)
         val late = if (register) screen.spill.lateSpill() else null
         val r = read()
         val after = treeHash()
@@ -86,17 +86,17 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
             hasWindow = r.anyAppWindow,
             unreadableApp = foreground,
             windows = r.windows,
-            // 还在等用户在主屏上选:照样说一声
+            // Still waiting for the user to make a selection on the home screen: Just say it anyway
             opened = late?.opened ?: screen.spill._userPick.value?.let { OpenedElsewhere(it.packageName, it.app, pulledBack = false, picker = true) },
-            // 黑帧只说明画面不可用,不能据此声称窗口防截屏;读屏元素仍可作为降级路径。
+            // Black frames only indicate that the screen is unavailable, and cannot be used to claim that the window is anti-screenshot; screen reading elements can still be used as a downgrade path.
             captureError = if ((r.anyAppWindow || foreground != null) && frameServable() && screen.frameBlack() == true)
                 ScreenDiagnosis.DISPLAY_CAPTURE_UNAVAILABLE else null,
         )
     }
 
     /**
-     * 窗口内容读不到时(安全窗口、启动画面、显示在别处),按 Agent 屏上最上面的任务认前台是哪个 App;
-     * 屏还没建、没有任务或问不到为 null。
+     * When the window content cannot be read (safe window, startup screen, displayed elsewhere), press Agent to identify which task is in the foreground App;
+     * The screen has not been built yet, there are no tasks, or the question cannot be asked is null.
      */
     internal fun foregroundTaskPackage(): String? {
         if (!screen.hasDisplay) return null
@@ -106,8 +106,8 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }
 
     /**
-     * Mika 屏上最上面的那个 App(包名、任务、所属用户),每换一个给一次:订阅时先给一次,之后窗口一变(开了新页面、
-     * 从别的 App 里点开了另一个 App、另一份顶上来)就重读。屏还没建、没有任务时不给。在调用方的线程上问内置助手。
+     * MAX The top one App on the screen (package name, task, user), give it once every time you change it: give it once when subscribing, and then the window changes (a new page opens,
+     * Click on another App from other App, put another one on top) and reread it. It will not be given if the screen has not been built yet and there are no tasks. Ask the built-in helper on the caller's thread.
      */
     fun foregroundApps(): Flow<AndroidScreen.TargetApp> = flow {
         emit(Unit)
@@ -121,11 +121,11 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }.distinctUntilChanged { a, b -> a.packageName == b.packageName && a.userId == b.userId }
 
     suspend fun screenshotPng(): ByteArray? = withContext(Dispatchers.IO) {
-        // 黑图没有可用画面信息,也不能凭它区分安全窗口和合成失败;不要交给模型或 OCR。
+        // Black images have no frame information available and cannot be relied upon to distinguish safe windows from compositing failures; do not hand them over to models or OCR.
         if (!frameServable() || screen.frameBlack() == true) return@withContext null
         screen.display.current?.latestFramePng()
     }
-    /** 此刻能不能把 Agent 屏的最新帧交给模型:启动后还没收到新帧时不给,直到新帧到达才解除。 */
+    /** Can you give the latest frame of the Agent screen to the model at this moment: it will not be given until the new frame has not been received after startup, and it will not be released until the new frame arrives. */
     internal fun frameServable(): Boolean = when (FrameFreshness.serve({ screen.display.current?.lastFrameAt() }, screen.frameGuardSince)) {
         FrameFreshness.Serve.Guarded -> false
         FrameFreshness.Serve.Fresh -> {
@@ -134,7 +134,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         }
     }
 
-    /** 等这次画面变化之后的首帧;等不到也继续保持保护,不能把旧帧放行。 */
+    /** Wait for the first frame after this picture change; continue to maintain protection until it waits, and the old frame cannot be released. */
     internal suspend fun awaitFrameAfter(startedAt: Long) {
         screen.frameGuardSince = startedAt
         if (FrameFreshness.awaitNewFrame(
@@ -147,8 +147,8 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }
 
     /**
-     * 认屏上文字。自绘界面几乎没有无障碍事件,事件安静了画面可能还在过渡:先等画面停稳再认;认的过程中换了整页就按新的一页再认
-     * (规则见 [StillFrameRead])。局部在动(动图头像、光标)不影响字的位置,照用,不再整个丢掉。
+     * Recognize the text on the screen. There are almost no accessibility issues in the self-drawing interface. When the incident is quiet, the screen may still be transitioning: wait for the screen to stop before recognizing it; if the whole page is changed during the recognition process, press the new page and then recognize it again.
+     * (See [StillFrameRead] for rules. Partially moving parts (animated avatars, cursors) will not affect the position of the words, so you can use them as they are and no longer throw them away entirely.
      */
     suspend fun readVisibleText(): List<VisibleTextLine>? = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || !frameServable() || screen.frameBlack() == true) return@withContext null
@@ -167,9 +167,9 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext ScreenDiagnosis.classify(
             ScreenFacts(currentApp = null, hasWindow = false, readableElements = 0, changing = false, blackFrames = emptyList(), texts = emptyList(), passwordField = false),
         )
-        // 先看界面会不会安静下来:一直有变化就是还在加载
+        // First check whether the interface will become quieter: there are always changes but it is still loading.
         val quiet = screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.QUIET_MS, AndroidScreen.CHECK_CAP_MS) }
-        // 安静时看两次;持续全黑只报画面不可用,不把黑像素当成防截屏的证据
+        // Watch it twice when it is quiet; if it remains completely black, it will only report that the picture is unavailable, and the black pixels will not be regarded as evidence to prevent screenshots.
         val black = mutableListOf<Boolean>()
         screen.frameBlack()?.let(black::add)
         if (quiet) {
@@ -197,7 +197,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.QUIET_MS, timeoutMs) }
     }
 
-    /** 这块虚拟屏的下一条界面事件(悬停一类不算);屏还没开时等满时限。 */
+    /** The next interface event of this virtual screen (hovering does not count); wait for the time limit to expire before the screen is opened. */
     suspend fun awaitChange(timeoutMs: Long): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) { delay(timeoutMs.coerceAtLeast(0)); return@withContext false }
         withTimeoutOrNull(timeoutMs.coerceAtLeast(0)) { screen.a11y.eventsFor(screen.displayId).first { it.eventType and AndroidScreen.IGNORED_EVENTS == 0 } } != null

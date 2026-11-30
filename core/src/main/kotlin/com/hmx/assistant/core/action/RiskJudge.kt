@@ -11,19 +11,19 @@ import kotlinx.serialization.json.contentOrNull
 import com.hmx.assistant.core.tool.Verb
 
 /**
- * 一个动作的风险。[hit] 是不可逆判定的结果(不用判或没命中为 null);[screen] 是判定所依据的那一屏,用到时才读。
- * 工具自己声明风险之后换掉实现即可,判定和审批不用改。
+ * The risk of an action. [hit] is the result of the irreversible judgment (no judgment or no hit is null); [screen] is the screen on which the judgment is based, which should be read only when used.
+ * The tool itself can declare the risk and replace the implementation, and the judgment and approval do not need to be changed.
  */
 fun interface RiskJudge {
     fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk
 }
 
-/** 按现有的不可逆判定和读屏信号分级;花不花钱按动作类别和屏上的金额认,不按 App。 */
+/** According to the existing irreversible judgment and screen reading signal classification; whether to spend money is judged according to the action category and the amount on the screen, not according to App. */
 object ClassifiedRisk : RiskJudge {
-    /** 改界面上东西的动作;其余写操作(返回、滑动、打开 App、打开网址)只是在界面间移动。 */
+    /** Change the actions of things on the interface; other writing operations (return, slide, open App, open URL) are just moving between interfaces. */
     private val CHANGE_VERBS = setOf(Verb.Tap, Verb.TypeText, Verb.ClearText, Verb.PressKey, Verb.Upload, Verb.Interact)
 
-    /** 这个动作会改界面上的东西(不只是在界面间移动);不可逆、对外的动作也都是这几种动作做出来的。 */
+    /** This action will change things on the interface (not just moving between interfaces); irreversible and external actions are also made by these actions. */
     fun changesState(verb: Verb?): Boolean = verb in CHANGE_VERBS
 
     override fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk {
@@ -34,7 +34,7 @@ object ClassifiedRisk : RiskJudge {
             IrrevAction.other -> ActionRisk.Unknown
         }
         if (hit == null) return Risk(level)
-        // 金额是页面内容,不等于这一步要花钱。明确付款/下单始终拦;其余动作要有合计或付款面板等应付上下文。
+        // The amount is the content of the page and does not mean that this step costs money. It is clear that payment/order placement is always blocked; other actions must have a payable context such as totaling or payment panel.
         val payment = when (hit.action) {
             IrrevAction.pay, IrrevAction.order -> true
             IrrevAction.send, IrrevAction.submit -> false
@@ -43,7 +43,7 @@ object ClassifiedRisk : RiskJudge {
         return Risk(level, payment)
     }
 
-    /** 动作落在哪个元素上:带编号的按编号找,打字落在有焦点的输入框,坐标点击取包含该点的最小元素。 */
+    /** Which element the action falls on: Find the numbered element by number, type in the focused input box, and click on the coordinates to get the smallest element containing the point. */
     fun target(verb: Verb?, args: JsonObject, s: ScreenSnapshot): UiElement? {
         fun str(k: String) = (args[k] as? JsonPrimitive)?.contentOrNull
         str("ref")?.let { ref -> return s.elements.firstOrNull { it.ref == ref } }

@@ -35,7 +35,7 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
@@ -44,10 +44,10 @@ import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.SheetTrailing
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.TagTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.voice.VoicePlayer
 import com.hmx.assistant.voice.model.ProviderVoiceOffers
 import com.hmx.assistant.voice.model.adapters.SttHooks
@@ -108,15 +108,15 @@ internal fun rememberVoiceCatalogViewModel(voiceModels: VoiceModelEnvironment): 
 }
 
 /**
- * 换一个朗读模型。音色跟着回到新模型自己的默认:上一个模型的音色名对新模型多半不存在,带过去只会合成失败。
- * 电话里选朗读模型也是这样(见 [com.hmx.assistant.voice.model.VoiceCatalogStore.setPhoneVoice] 的调用处)。
- * 先写模型、写成了才清音色(和换系统朗读引擎的 [chooseSystemTtsEngine] 同一个顺序)。
- * 重选当前这个模型不动音色。旧设置还没迁进目录时(迁移没成功)也不动:那时朗读用的还是旧选择里记的音色,
- * 这里的选择对它不起作用。
+ * Change the reading model. The timbre will then return to the new model's own default: the timbre name of the previous model will probably not exist in the new model, and bringing it over will only cause the synthesis to fail.
+ * The same is true for selecting the reading model on the phone (see the calling place of [com.hmx.assistant.voice.model.VoiceCatalogStore.setPhoneVoice].
+ * Write the model first, and then clear the timbre after writing it (the same order as [chooseSystemTtsEngine] when changing the system reading engine.
+ * Reselect the current model without changing the sound. Even when the old settings have not been migrated into the directory (the migration was unsuccessful), they will not change: the timbres recorded in the old selection were still used for reading at that time.
+ * The selection here has no effect on it.
  */
 internal fun selectReadAloud(voiceModels: VoiceModelEnvironment, settings: VoiceSettings, ref: VoiceModelRef) {
     val switching = voiceModels.tts.migrated && voiceModels.tts.current() != ref
-    // 先换模型,写成了才清音色:目录写失败(抛出)时模型和音色都保持原样
+    // Change the model first, then clear the timbre after writing it: when the directory writing fails (throws out), the model and timbre remain the same.
     voiceModels.tts.select(ref)
     if (switching) settings.setVoice("")
 }
@@ -174,12 +174,12 @@ internal fun VoiceOptionList(
     onTest: (VoiceOption) -> Unit,
     pickable: (VoiceOption) -> Boolean = { true },
     extraTop: (@Composable () -> Unit)? = null,
-    /** 名字下面额外的一个提醒标签(比如本机语音包的「需要下载」);null 是没有。 */
+    /** There is an additional reminder label under the name (such as "need to download" for the local voice package); null is not available. */
     badge: (VoiceOption) -> String? = { null },
 ) {
     val probes by viewModel.probes.collectAsState()
     val transcripts by viewModel.transcripts.collectAsState()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     GroupCard {
         extraTop?.invoke()
         choices.forEachIndexed { index, choice ->
@@ -207,25 +207,25 @@ internal fun VoiceOptionList(
                             }
                         }
                         when (probe) {
-                            VoiceProbeUi.Idle -> if (choice.verified) Text(stringResource(R.string.voice_catalog_verified), Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.ok)
-                            VoiceProbeUi.Running -> Text(stringResource(R.string.voice_catalog_testing), Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.ink3)
+                            VoiceProbeUi.Idle -> if (choice.verified) Text(stringResource(R.string.voice_catalog_verified), Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.ok)
+                            VoiceProbeUi.Running -> Text(stringResource(R.string.voice_catalog_testing), Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.ink3)
                             is VoiceProbeUi.Listening -> if (probe.converting) {
-                                Text(stringResource(R.string.voice_catalog_testing), Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.ink3)
+                                Text(stringResource(R.string.voice_catalog_testing), Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.ink3)
                             } else {
                                 Row(
                                     Modifier
                                         .padding(top = 6.dp)
-                                        .background(c.fill, MikaShapes.Button)
+                                        .background(c.fill, MaxShapes.Button)
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        VoiceWave(probe.level, flat = false, reduceMotion = MikaTheme.reduceMotion, color = c.accent)
-                                        Text(probe.transcript.ifBlank { stringResource(R.string.voice_catalog_listening) }, style = MikaType.Hint, color = c.ink2)
+                                        VoiceWave(probe.level, flat = false, reduceMotion = MaxTheme.reduceMotion, color = c.accent)
+                                        Text(probe.transcript.ifBlank { stringResource(R.string.voice_catalog_listening) }, style = MaxType.Hint, color = c.ink2)
                                     }
                                     if (probe.canFinish) {
-                                        MikaButton(
+                                        MaxButton(
                                             stringResource(R.string.voice_result_done),
                                             onClick = { viewModel.finishStt(choice.ref) },
                                             kind = ButtonKind.Primary,
@@ -234,18 +234,18 @@ internal fun VoiceOptionList(
                                     }
                                 }
                             }
-                            VoiceProbeUi.Playing -> Text(stringResource(R.string.voice_playing), Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.ink2)
-                            is VoiceProbeUi.Failed -> Text(voiceErrorText(probe.error), Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.bad)
+                            VoiceProbeUi.Playing -> Text(stringResource(R.string.voice_playing), Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.ink2)
+                            is VoiceProbeUi.Failed -> Text(voiceErrorText(probe.error), Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.bad)
                             VoiceProbeUi.Verified -> {
                                 val label = if (transcript.isNotBlank()) "${stringResource(R.string.voice_catalog_verified)} · “$transcript”"
                                 else stringResource(R.string.voice_catalog_verified)
-                                Text(label, Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.ok)
+                                Text(label, Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.ok)
                             }
                         }
                     }
                 },
                 trailing = {
-                    MikaButton(
+                    MaxButton(
                         if (probe.isActive) stringResource(R.string.chat_audio_stop) else testLabel,
                         onClick = { if (probe.isActive) viewModel.stopProbe(choice.ref) else onTest(choice) },
                         kind = if (probe.isActive) ButtonKind.Secondary else ButtonKind.Tonal,
@@ -289,7 +289,7 @@ internal fun VoicePickerSheet(
                 label,
                 trailing = onAudition?.let { play ->
                     SheetTrailing(
-                        if (playing) MikaIcons.Stop else MikaIcons.Sound,
+                        if (playing) MaxIcons.Stop else MaxIcons.Sound,
                         if (playing) stringResource(R.string.chat_audio_stop) else stringResource(R.string.voice_audition, label),
                     ) { play(voice) }
                 },
@@ -297,14 +297,14 @@ internal fun VoicePickerSheet(
                 onPick(voice)
             }
         } +
-        SheetAction(stringResource(R.string.voice_enter_voice_id), MikaIcons.Edit, searchable = false) { typing = true }
-    // 选「手动输入」时面板会顺手关掉,这里拦下,让输入框接着出来
+        SheetAction(stringResource(R.string.voice_enter_voice_id), MaxIcons.Edit, searchable = false) { typing = true }
+    // When "Manual Input" is selected, the panel will be closed smoothly. Stop it here and let the input box continue to appear.
     ActionSheet(stringResource(R.string.voice_voice), actions, searchHint = stringResource(R.string.search)) { if (!typing) onDismiss() }
 }
 
 /**
- * 试转失败时给用户看的一句:本机语音包的失败换成该怎么办(没装是「需要下载」,文件坏了是「已损坏,请重新下载」,其余是「请重试」),
- * 不露英文的原因;别的照旧是服务商的原话。
+ * When the trial transfer fails, the user is shown a sentence: What to do if the local voice package fails (if it is not installed, it means "need to download", if the file is damaged, it means "corrupted, please download again", and the rest means "please try again"),
+ * The reason for not showing English; otherwise, it is the original words of the service provider.
  */
 @Composable
 internal fun voiceErrorText(error: VoiceModelError): String = when (error) {
@@ -319,7 +319,7 @@ internal fun voiceErrorText(error: VoiceModelError): String = when (error) {
 internal fun VoiceMoreServices(onOpenServices: () -> Unit) {
     GroupLabel(stringResource(R.string.voice_more_label))
     GroupCard {
-        ListRow(MikaIcons.Plus, stringResource(R.string.voice_more_services), first = true, onClick = onOpenServices) { RowChevron() }
+        ListRow(MaxIcons.Plus, stringResource(R.string.voice_more_services), first = true, onClick = onOpenServices) { RowChevron() }
     }
 }
 
@@ -342,7 +342,7 @@ internal fun voiceServiceCount(snapshot: VoiceCatalogSnapshot, providers: List<P
 }
 
 /**
- * The single 「语音」 group on the models page: three uses, each saying who does it now, plus the accounts row.
+ * The single "Voice" group on the models page: three uses, each saying who does it now, plus the accounts row.
  * A use that cannot work yet says so and leads to its page instead of being greyed out.
  */
 @Composable
@@ -365,9 +365,9 @@ internal fun VoiceHubSection(
     val realtimeName = snapshot.nameOf(selections.realtime)
     GroupLabel(stringResource(R.string.voice_hub_group))
     GroupCard(Modifier.testTag("voice-hub")) {
-        ListRow(MikaIcons.Mic, stringResource(R.string.voice_hub_stt), sttLine, first = true, onClick = onStt,
+        ListRow(MaxIcons.Mic, stringResource(R.string.voice_hub_stt), sttLine, first = true, onClick = onStt,
             modifier = Modifier.testTag("voice-hub-stt")) { RowChevron() }
-        ListRow(MikaIcons.Sound, stringResource(R.string.voice_hub_tts),
+        ListRow(MaxIcons.Sound, stringResource(R.string.voice_hub_tts),
             if (readAloudOn) ttsName ?: stringResource(R.string.voice_hub_none) else stringResource(R.string.voice_hub_off),
             onClick = onTts, modifier = Modifier.testTag("voice-hub-tts")) { RowChevron() }
         val engine = selections.resolvedEngine
@@ -375,14 +375,14 @@ internal fun VoiceHubSection(
             CallEngine.Standard -> selections.listenUnusableForCalls() || selections.tts == null
             CallEngine.Realtime -> realtimeName == null
         }
-        ListRow(MikaIcons.Handset, stringResource(R.string.voice_hub_call_mode), callModeLine(snapshot, engine),
+        ListRow(MaxIcons.Handset, stringResource(R.string.voice_hub_call_mode), callModeLine(snapshot, engine),
             onClick = onCallMode, modifier = Modifier.testTag("voice-hub-call-mode")) {
             if (needsSetup) StatusPill(stringResource(R.string.voice_hub_setup), PillTone.Warn)
             RowChevron()
         }
     }
     GroupCard(Modifier.padding(top = 8.dp)) {
-        ListRow(MikaIcons.Key, stringResource(R.string.voice_hub_services),
+        ListRow(MaxIcons.Key, stringResource(R.string.voice_hub_services),
             stringResource(R.string.voice_hub_services_sub, voiceServiceCount(snapshot, providers)),
             first = true, onClick = onServices, modifier = Modifier.testTag("voice-hub-services")) { RowChevron() }
     }
@@ -390,7 +390,7 @@ internal fun VoiceHubSection(
 }
 
 /**
- * 「语音通话」: the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
+ * "Voice call": the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
  * The voice comes from the model's own list.
  */
 @Composable
@@ -404,9 +404,9 @@ fun RealtimeVoiceScreen(store: ProviderStore, onBack: () -> Unit, onOpenCalls: (
     val selected = snapshot.selections.realtime
     val selectedModel = snapshot.modelOf(selected)
     var voicesOpen by rememberSaveable { mutableStateOf(false) }
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Page(stringResource(R.string.voice_hub_realtime), onBack) {
-        Text(stringResource(R.string.realtime_lead), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2)
+        Text(stringResource(R.string.realtime_lead), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaxType.Body, color = c.ink2)
         if (selected == null) {
             GroupCard {
                 ListRow(null, stringResource(R.string.realtime_empty), subtitle = stringResource(R.string.realtime_empty_note), first = true)
@@ -420,7 +420,7 @@ fun RealtimeVoiceScreen(store: ProviderStore, onBack: () -> Unit, onOpenCalls: (
                 choices, selected, stringResource(R.string.voice_try_realtime), viewModel,
                 onPick = { choice -> voiceModels.realtime.select(viewModel.ensureInCatalog(choice)) },
                 onTest = { choice -> viewModel.tryChoice(choice, "") },
-                // 应用内语音通话只接得住可打断的双向协议;只能打电话的模型留在列表里说明,选它去 AI 接打电话那页
+                // In-app voice calls can only be received with interruptible two-way protocols; models that can only make phone calls are left in the list for description, select it and go to the AI page for making and receiving calls.
                 pickable = { VoiceTrait.PhoneOnly !in it.traits },
             )
         }
@@ -447,7 +447,7 @@ fun RealtimeVoiceScreen(store: ProviderStore, onBack: () -> Unit, onOpenCalls: (
         GroupCard {
             val own = snapshot.selections.callRealtime
             ListRow(
-                MikaIcons.Phone, stringResource(R.string.calls_title),
+                MaxIcons.Phone, stringResource(R.string.calls_title),
                 if (own == null) stringResource(R.string.realtime_calls_follow)
                 else stringResource(R.string.realtime_calls_own, snapshot.nameOf(own) ?: own.modelId),
                 first = true, onClick = onOpenCalls,

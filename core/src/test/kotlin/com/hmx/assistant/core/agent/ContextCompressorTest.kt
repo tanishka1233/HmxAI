@@ -22,15 +22,15 @@ class ContextCompressorTest {
     private var seq = 0
     private val pad = "x".repeat(400)
     private val head = listOf(
-        Message(Role.User, listOf(Part.Text("帮我查天气")), Author.Mika),
-        Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Memory, "记忆", "1. 喜欢摄氏度"))), Author.Mika),
+        Message(Role.User, listOf(Part.Text("帮我查天气")), Author.MAX),
+        Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Memory, "记忆", "1. 喜欢摄氏度"))), Author.MAX),
     )
 
     private fun round(name: String, args: String = "{}", result: String = """{"ok":true,"changed":true,"pad":"$pad"}"""): List<Message> {
         val id = "c${++seq}"
         return listOf(
-            Message(Role.Assistant, listOf(Part.ToolCall(id, name, args)), Author.Mika),
-            Message(Role.Tool, listOf(Part.ToolResult(id, result, isError = false)), Author.Mika),
+            Message(Role.Assistant, listOf(Part.ToolCall(id, name, args)), Author.MAX),
+            Message(Role.Tool, listOf(Part.ToolResult(id, result, isError = false)), Author.MAX),
         )
     }
 
@@ -54,7 +54,7 @@ class ContextCompressorTest {
     }
 
     @Test fun overflowUsesTheTargetForTheSameModelOverride() {
-        // 32K 窗口，自动目标 12K；手填 16K 触发时目标为 10K。
+        // 32K window, automatic target 12K; manual 16K target 10K when triggered.
         val user = Message(Role.User, listOf(Part.Text("x".repeat(26_000))), Author.User)
         val history = listOf(user) + (1..20).flatMap {
             round("phone_tap", """{"target":"ok","note":"${"x".repeat(1_600)}"}""", "{}")
@@ -75,12 +75,12 @@ class ContextCompressorTest {
     @Test fun underBudgetUntouched() {
         val h = head + taps(20)
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = 128_000)
-        // 没越过触发点:原样发,一条不裁
+        // The trigger point has not been crossed: Send as is, without cutting one line.
         assertEquals(h, c.messages)
         assertEquals(0, c.foldedSteps)
     }
 
-    /** 轮数触发:大小远没到触发点(1M 窗口),但 40 轮 > keepRecent(12)+foldEvery(16)=28,照样折到最近 12 轮。 */
+    /** Round number trigger: The size is far from the trigger point (1M window), but 40 rounds > keepRecent(12)+foldEvery(16)=28, still folding to the latest 12 rounds. */
     @Test fun foldsByRoundCountEvenWhenSizeIsSmall() {
         val h = head + taps(40)
         val c = ContextCompressor(TOOLS, foldEvery = 16).compress(h, contextTokens = 1_000_000)
@@ -90,7 +90,7 @@ class ContextCompressorTest {
         assertTrue(summary(c.messages)!!.contains("Step 28 phone_tap(按钮28) → applied"))
     }
 
-    /** 轮数触发也是锯齿式的:两次折叠之间只追加,不每步都压;折叠数远少于步数。 */
+    /** The number of rounds is also triggered in a zigzag manner: only additions are made between two folds, not pressing at every step; the number of folds is much less than the number of steps. */
     @Test fun roundCountFoldsInBatchesNotEveryStep() {
         val all = head + taps(120)
         fun h(n: Int) = all.take(head.size + 2 * n)
@@ -103,7 +103,7 @@ class ContextCompressorTest {
         rewrites.zipWithNext().forEach { (a, b) -> assertTrue("$rewrites", b - a > 1) }
     }
 
-    /** 默认不按轮数触发(只按大小),40 轮在 1M 窗口里原样发。 */
+    /** By default, it is not triggered by the number of rounds (only by size), and 40 rounds are sent as is in the 1M window. */
     @Test fun withoutFoldEveryRoundCountDoesNotTrigger() {
         val h = head + taps(40)
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = 1_000_000)
@@ -111,7 +111,7 @@ class ContextCompressorTest {
         assertEquals(0, c.foldedSteps)
     }
 
-    /** 触发点刚好低于整份请求的窗口:压一次就能回到目标以下,用最轻的一级(留最近 12 次往返)。 */
+    /** The trigger point is just below the entire request window: one press will bring you back below the target, using the lightest level (retaining the last 12 round trips). */
     private fun justOver(h: List<Message>) = windowFor(uncalibrated(h)) - 1
 
     @Test fun foldsOldestKeepsRecent12() {
@@ -119,7 +119,7 @@ class ContextCompressorTest {
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = justOver(h))
         assertEquals(28, c.foldedSteps)
         assertEquals(12, toolRounds(c.messages))
-        // 任务原话与成功标准原样在最前,其后是摘要,再后是最近 12 次往返原样
+        // The original words of the mission and the success criteria appear first, followed by the summary, and then the original text of the last 12 round trips.
         assertEquals(head, c.messages.take(2))
         assertTrue(summary(c.messages) == c.messages[2].plainText())
         assertEquals(ContextKind.Notice, ContextBuilder.kindOf(c.messages[2]))
@@ -136,11 +136,11 @@ class ContextCompressorTest {
             Message(Role.Assistant, listOf(
                 Part.ToolCall("p1", "task_progress", """{"updates":[]}"""),
                 Part.ToolCall("a1", "ask_user", """{"question":"Continue?"}"""),
-            ), Author.Mika),
+            ), Author.MAX),
             Message(Role.Tool, listOf(
                 Part.ToolResult("p1", """{"ok":true}""", isError = false),
                 Part.ToolResult("a1", """{"answer":"yes"}""", isError = false),
-            ), Author.Mika),
+            ), Author.MAX),
         )
         val h = head + taps(30) + ask + taps(20)
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = justOver(h))
@@ -162,11 +162,11 @@ class ContextCompressorTest {
         val outs = (1..120).map { c.compress(h(it), contextTokens = ctx) }
         val rewrites = outs.zipWithNext().withIndex().filter { (_, p) -> p.first.messages != p.second.messages.take(p.first.messages.size) }.map { it.index + 2 }
         val folds = outs.zipWithNext().withIndex().filter { (_, p) -> p.first.foldedSteps != p.second.foldedSteps }.map { it.index + 2 }
-        // 每次改写都是一次压缩(折叠数变了),两次压缩之间只追加;压缩次数远少于步数
+        // Each rewrite is a compression (the number of folds changes), and only appends are made between two compressions; the number of compressions is much less than the number of steps.
         assertEquals(folds, rewrites)
         assertTrue("$rewrites", rewrites.isNotEmpty() && rewrites.size <= 10)
         rewrites.zipWithNext().forEach { (a, b) -> assertTrue("$rewrites", b - a > 1) }
-        // 发出的整份请求始终在可用窗口(扣掉输出预留)以内
+        // The entire request issued is always within the available window (minus the output reservation)
         outs.forEach { assertTrue(uncalibrated(it.messages) <= ContextLimits.of(ctx).usable) }
     }
 
@@ -192,10 +192,10 @@ class ContextCompressorTest {
         val transport = FakeModel(first, answerReply("done"), contextTokens = 32_768)
         val caller = ModelCaller(transport, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF, RetryPolicy.NONE, {}, { 0 })
         caller.reset("")
-        // 字符数不是 token 数:这份开局原文约 8K 字符;假服务端报 972 输入 token,旧逻辑会把增量估算压到下限 0.5。
+        // The number of characters is not token: the original text of this opening is about 8K characters; if the fake server reports 972 and enters token, the old logic will push the incremental estimate to the lower limit of 0.5.
         val opening = listOf(Message(Role.User, listOf(Part.Text("x".repeat(8_000))), Author.User))
         caller.ask(opening, emptyList(), step = 1)
-        val reply = Message(Role.Assistant, first.parts, Author.Mika)
+        val reply = Message(Role.Assistant, first.parts, Author.MAX)
         caller.noteReply(reply, transport, first.usage)
 
         val elements = (1..400).joinToString(",") { i ->
@@ -210,7 +210,7 @@ class ContextCompressorTest {
             "test fixture must reproduce the old trigger bypass",
             972 + 20 + UsageMeter.estimate(TokenEstimate.of(screen), 0.5) < ContextLimits.of(32_768).trigger,
         )
-        val history = opening + reply + Message(Role.Tool, listOf(Part.ToolResult("open_settings", screen, false)), Author.Mika)
+        val history = opening + reply + Message(Role.Tool, listOf(Part.ToolResult("open_settings", screen, false)), Author.MAX)
         caller.ask(history, emptyList(), step = 2)
 
         val sent = transport.requests[1]
@@ -225,7 +225,7 @@ class ContextCompressorTest {
         val ctx = 4000
         val overhead = 1800
         val c = ContextCompressor(TOOLS)
-        // 固定开销几乎占满触发点:每次压缩后有回差,不会每步都压;发出的整份请求始终放得下
+        // The fixed overhead almost occupies the trigger point: there is a hysteresis after each compression, and it will not be compressed at every step; the entire request sent can always be accommodated
         var rewrites = 0
         for (n in 1..40) {
             val out = c.compress(all.take(head.size + 2 * n), contextTokens = ctx, fixedOverhead = overhead)
@@ -244,10 +244,10 @@ class ContextCompressorTest {
     }
 
     @Test fun pinnedMessagesKept() {
-        val knowledge = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.AppKnowledge, "天气 App", "…"))), Author.Mika)
+        val knowledge = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.AppKnowledge, "天气 App", "…"))), Author.MAX)
         val inputRound = round("ask_user", """{"prompt":"哪个城市?"}""", """{"ok":true}""") +
-            Message(Role.User, listOf(Part.Text("北京")), Author.Mika)
-        // 追问的回答也可能直接作为工具结果
+            Message(Role.User, listOf(Part.Text("北京")), Author.MAX)
+        // The answers to the follow-up questions may also be directly used as tool results.
         val inputAsResult = round("ask_user", """{"prompt":"哪天?"}""", """{"ok":true,"answer":"明天"}""")
         val confirmRound = round("request_confirmation", """{"action":"send"}""", """{"ok":true,"approved":true}""")
         val takeoverRound = round("hand_to_user", """{"reason":"login","message":"请登录"}""", """{"outcome":"complete","ok":true}""")
@@ -257,7 +257,7 @@ class ContextCompressorTest {
         assertTrue(c.foldedSteps > 0)
         val summaries = c.messages.mapNotNull { m -> m.plainText().takeIf { it.startsWith(ContextCompressor.HEADER) } }
         assertTrue(summaries.flatMap { it.lines() }.none { "request_" in it || "hand_to_user" in it })
-        // 保留下来的顺序不变
+        // The order of preservation remains unchanged
         val kept = c.messages.filter { it in h }
         assertEquals(h.filter { it in kept }, kept)
     }
@@ -265,7 +265,7 @@ class ContextCompressorTest {
     @Test fun domainKnowledgeAfterWebRoundStaysPinned() {
         val nav = round("web_navigate", """{"url":"https://shop.example.com/"}""",
             """{"ok":true,"surface":"web","tabId":"t1","url":"https://shop.example.com/","pad":"$pad"}""")
-        val siteKnowledge = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.SiteKnowledge, "好店", "网页做法…"))), Author.Mika)
+        val siteKnowledge = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.SiteKnowledge, "好店", "网页做法…"))), Author.MAX)
         val h = head + taps(2) + nav + siteKnowledge + taps(20)
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = 1000)
         assertTrue(c.foldedSteps > 0)
@@ -276,14 +276,14 @@ class ContextCompressorTest {
     @Test fun pairingIntactAfterFold() {
         val skipped = Part.ToolCall("p2", "phone_tap", "{}")
         val parallel = listOf(
-            Message(Role.Assistant, listOf(Part.ToolCall("p1", "phone_observe", "{}"), skipped), Author.Mika),
+            Message(Role.Assistant, listOf(Part.ToolCall("p1", "phone_observe", "{}"), skipped), Author.MAX),
             Message(Role.Tool, listOf(Part.ToolResult("p1", """{"ok":true,"elements":[]}""", false),
-                Part.ToolResult("p2", """{"ok":false,"error":"parallel_tool_call_skipped"}""", true)), Author.Mika),
-            Message(Role.User, listOf(Part.Text("Current phone screenshot"), Part.Image("aaa")), Author.Mika),
+                Part.ToolResult("p2", """{"ok":false,"error":"parallel_tool_call_skipped"}""", true)), Author.MAX),
+            Message(Role.User, listOf(Part.Text("Current phone screenshot"), Part.Image("aaa")), Author.MAX),
         )
         val h = head + taps(3) + parallel + taps(3) + parallel.map { m ->
             Message(m.role, m.parts.map { p -> when (p) {
-                is Part.ToolCall -> p.copy(id = p.id + "b"); is Part.ToolResult -> p.copy(callId = p.callId + "b"); else -> p } }, Author.Mika)
+                is Part.ToolCall -> p.copy(id = p.id + "b"); is Part.ToolResult -> p.copy(callId = p.callId + "b"); else -> p } }, Author.MAX)
         } + taps(12)
         for (aggressive in listOf(false, true)) {
             val out = ContextCompressor(TOOLS).compress(h, contextTokens = 1000, aggressive = aggressive).messages
@@ -301,9 +301,9 @@ class ContextCompressorTest {
 
     @Test fun aggressiveKeeps6() {
         val h = head + taps(20)
-        // 模型已说超长:不论估算多少都压
+        // The model has been said to be too long: no matter how much the estimate is, it will be suppressed
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = 1_000_000, aggressive = true)
-        // 折 14 次,留最近 6 次
+        // Discount 14 times, keep the most recent 6 times
         assertEquals(14, c.foldedSteps)
         assertEquals(6, toolRounds(c.messages))
         assertEquals(h.takeLast(12), c.messages.takeLast(12))
@@ -316,7 +316,7 @@ class ContextCompressorTest {
             round("phone_launch_app", """{"package":"com.x"}""", """{"ok":false,"error":"app_not_found","message":"…"}""") +
             round("phone_back") +
             round("phone_type_text", """{"text":"${"天气".repeat(30)}"}""", """{"ok":true}""") +
-            listOf(Message(Role.Assistant, listOf(Part.Text("我想想")), Author.Mika), Message(Role.User, listOf(Part.Text("nudge")), Author.Mika)) +
+            listOf(Message(Role.Assistant, listOf(Part.Text("我想想")), Author.MAX), Message(Role.User, listOf(Part.Text("nudge")), Author.MAX)) +
             round("phone_observe", "{}", """{"ok":true,"elements":[]}""") +
             taps(12)
         val s = ContextCompressor(TOOLS).compress(h, contextTokens = 100).let { summary(it.messages)!! }
@@ -338,10 +338,10 @@ class ContextCompressorTest {
     @Test fun oneSummaryPerContiguousRun() {
         val takeover = round("hand_to_user", """{"reason":"login"}""", """{"outcome":"complete","ok":true}""")
         val h = head + taps(3) + takeover + taps(2) + taps(12)
-        // 模型报过超长:留最近 6 次往返
+        // Model report is too long: keep the last 6 round trips
         val out = ContextCompressor(TOOLS).compress(h, contextTokens = 1_000_000, aggressive = true).messages
         val texts = out.map { it.plainText() }
-        // 开头 2 条,第一段摘要,保留的接管往返,第二段摘要,最近 6 次往返
+        // First 2 items, first paragraph summary, retained takeover round-trips, second paragraph summary, last 6 round-trips
         assertTrue(texts[2]!!.startsWith(ContextCompressor.HEADER) && "Step 3" in texts[2]!! && "Step 5" !in texts[2]!!)
         assertEquals(takeover, out.subList(3, 5))
         assertTrue(texts[5]!!.startsWith(ContextCompressor.HEADER))
@@ -354,8 +354,8 @@ class ContextCompressorTest {
     @Test fun resultOutcomes() {
         fun one(result: Part.ToolResult?): String {
             val id = "r${++seq}"
-            val r = listOf(Message(Role.Assistant, listOf(Part.ToolCall(id, "phone_tap", "{}")), Author.Mika)) +
-                listOfNotNull(result?.let { Message(Role.Tool, listOf(it.copy(callId = id)), Author.Mika) })
+            val r = listOf(Message(Role.Assistant, listOf(Part.ToolCall(id, "phone_tap", "{}")), Author.MAX)) +
+                listOfNotNull(result?.let { Message(Role.Tool, listOf(it.copy(callId = id)), Author.MAX) })
             val h = head + r + taps(12)
             return summary(ContextCompressor(TOOLS).compress(h, contextTokens = 100).messages)!!.lines()[2].substringAfter(" → ")
         }
@@ -381,21 +381,21 @@ class ContextCompressorTest {
         val out = ContextCompressor(TOOLS,diffScreens = true).compress(h, contextTokens = 1000).messages
         val kept = out.flatMap { it.parts }.filterIsInstance<Part.ToolResult>().map { it.content }
         assertTrue(kept.any { "\"s1\"" in it })
-        // 之前的普通往返照常折叠
+        // The previous ordinary round trip will be folded as usual.
         assertTrue(summary(out)!!.contains("tap(按钮1)"))
-        // 狠压缩时不保留
+        // Not retained when compressed hard
         val hard = ContextCompressor(TOOLS,diffScreens = true).compress(h, contextTokens = 1000, aggressive = true).messages
         assertTrue(hard.flatMap { it.parts }.filterIsInstance<Part.ToolResult>().none { "\"s1\"" in it.content })
     }
 
-    // #263:只折到留 12 轮那一档时,留下的往返里的屏幕自己看得懂(第一份是全量 s9),边界前那份全量 s1 照常折叠;
-    // s9 是接在 s3 后面的差异时 s1 照旧留着(沿用原来的做法;s3 已换成占位,s1 并不足以看懂 s9)
+    // #263: When only folding to the 12th round, the screen left in the round trip can be read by yourself (the first part is the full amount s9), and the full amount s1 before the border is folded as usual;
+    // When s9 is the difference after s3, s1 is still retained (follow the original method; s3 has been replaced by a placeholder, s1 is not enough to understand s9)
     @Test fun dropsEarlierFullReadWhenKeptScreensAreSelfContained() {
         val (folded, kept) = compressWithLatest("""{"snapshotId":"s9","full":true,"elements":[{"ref":"@e1"}]}""")
         assertTrue(kept.any { "\"s9\"" in it } && kept.none { "\"s1\"" in it })
         val (foldedWithBase, keptWithBase) = compressWithLatest("""{"snapshotId":"s9","base":"s3","full":false,"added":[]}""")
         assertTrue(keptWithBase.any { "\"s9\"" in it } && keptWithBase.any { "\"s1\"" in it })
-        // 两次都停在留 12 轮那一档:前 30 次点按、两次差异和(第一次)s1 折掉
+        // Stopped at 12 rounds both times: first 30 clicks, two diffs, and (first) s1 fold off
         assertEquals(listOf(38, 37), listOf(folded, foldedWithBase))
     }
 
@@ -405,7 +405,7 @@ class ContextCompressorTest {
         assertTrue(kept.any { "elementTables" in it && "\"s1\"" in it })
     }
 
-    // 手机和网页各有各的差异链:留下的往返里先有网页的全量,手机的差异仍接在边界前手机那份全量后面,它不能折
+    // The mobile phone and the web page each have their own difference chain: the remaining round trip contains the full amount of the web page first, and the difference between the mobile phone and the mobile phone is still connected to the full amount of the mobile phone in front of the boundary, which cannot be folded.
     @Test fun keepsPhoneBaseWhenKeptRoundsStartWithAWebFullScreen() {
         val web = round("web_interact", "{}", """{"ok":true,"screen":{"snapshotId":"w1","full":true,"elements":[{"ref":"@w1"}]},"pad":"$pad"}""")
         val (folded, kept) = compressWithLatest("""{"snapshotId":"p2","base":"s3","full":false,"added":[]}""", before = web)
@@ -413,7 +413,7 @@ class ContextCompressorTest {
         assertEquals(37, folded)
     }
 
-    /** 边界前:30 次点按、全量 s1、两次差异、5 次点按;留下的 12 次:[before]、带 [screen] 的一次返回、其余点按。返回折了几步和留下的工具结果。 */
+    /** Before boundary: 30 clicks, full s1, two differences, 5 clicks; 12 left: [before], one return with [screen], remaining clicks. Go back and fold a few steps and leave the tool as a result. */
     private fun compressWithLatest(screen: String, before: List<Message> = emptyList(), rows: String = """"elements":[{"ref":"@e1"}]"""): Pair<Int, List<String>> {
         val full = round("phone_observe", "{}", """{"ok":true,"snapshotId":"s1",$rows,"pad":"$pad"}""")
         val diffs = (2..3).flatMap { round("phone_back", "{}", """{"ok":true,"screen":{"snapshotId":"s$it","base":"s${it - 1}","full":false,"added":[]},"pad":"$pad"}""") }

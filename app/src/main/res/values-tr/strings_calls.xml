@@ -64,7 +64,7 @@
     <string name="calls_only_list">Yalnızca listedeki numaralar</string>
     <string name="calls_original_transcript">Arama deşifresi</string>
     <string name="calls_rules">Yanıtlama kuralları</string>
-    <string name="calls_setup_shell">Önce yerleşik Mika asistanını bağlayın.</string>
+    <string name="calls_setup_shell">Önce yerleşik MAX asistanını bağlayın.</string>
     <string name="calls_sim_preferred">Tercih edilen SIM: %1$s</string>
     <string name="calls_sim_unavailable">Tercih edilen SIM kullanılamıyor. Başka bir SIM seçin.</string>
     <string name="calls_system_active">Sistem araması sürüyor</string>
@@ -113,7 +113,7 @@
     <string name="calls_notification_connected">Yapay zeka bağlandı. İstediğiniz an devralabilirsiniz.</string>
     <string name="calls_only_types">Yalnızca seçili arama türleri</string>
     <string name="calls_pick_types">En az bir arama türü seçin</string>
-    <string name="calls_type_note">Mika, telefon uygulamasındaki etiket ve numarayı gelen aramayla eşleştirmek için erişilebilirliği kullanır. Eşleşme doğrulanamazsa aramayı kendiniz yanıtlayabilirsiniz.</string>
+    <string name="calls_type_note">MAX, telefon uygulamasındaki etiket ve numarayı gelen aramayla eşleştirmek için erişilebilirliği kullanır. Eşleşme doğrulanamazsa aramayı kendiniz yanıtlayabilirsiniz.</string>
     <string name="calls_type_accessibility">Erişilebilirlik ayarlarını aç</string>
     <string name="calls_type_takeout">Yemek teslimatı</string>
     <string name="calls_type_parcel">Kargo</string>
@@ -127,14 +127,14 @@
     <string name="calls_type_business">Şirketler ve müşteri hizmetleri</string>
     <string name="calls_type_transport">Taksi ve araç çağırma</string>
     <string name="calls_only_strangers">Yalnızca rehberde olmayan numaralar</string>
-    <string name="calls_strangers_note">Mika uygulamasına kişileri okuma izni verin. Yapay zekâ yalnızca numaranın kayıtlı olmadığını doğrularsa yanıtlar. Gizli numaraları ve sorgulanamayan aramaları siz yanıtlarsınız.</string>
+    <string name="calls_strangers_note">MAX uygulamasına kişileri okuma izni verin. Yapay zekâ yalnızca numaranın kayıtlı olmadığını doğrularsa yanıtlar. Gizli numaraları ve sorgulanamayan aramaları siz yanıtlarsınız.</string>
     <string name="calls_show_dialpad">Tuş takımını göster</string>
     <string name="calls_hide_dialpad">Tuş takımını gizle</string>
     <string name="calls_delete_digit">Sil</string>
     <string name="calls_clear_draft">Taslağı temizle</string>
     <string name="calls_reset_history_filters">Filtreleri sıfırla</string>
-    <string name="calls_default_greeting">Merhaba, ben yapay zeka telefon asistanı Mika. İletmemi istediğiniz bir şey var mı?</string>
-    <string name="calls_task_greeting">Merhaba, ben yapay zeka telefon asistanı Mika. Şimdi konuşmak için uygun bir zaman mı?</string>
+    <string name="calls_default_greeting">Merhaba, ben yapay zeka telefon asistanı MAX. İletmemi istediğiniz bir şey var mı?</string>
+    <string name="calls_task_greeting">Merhaba, ben yapay zeka telefon asistanı MAX. Şimdi konuşmak için uygun bir zaman mı?</string>
     <string name="calls_closing_line">Süremiz neredeyse doldu, burada bitirelim. Hoşça kalın.</string>
     <string name="calls_audio_probe_ready">Ses yolu hazır ancak çift yönlü ses için yine de canlı bir test araması gerekiyor</string>
     <string name="calls_audio_probe_unavailable">Yerleşik yardımcı arama sesini algılayamadı</string>

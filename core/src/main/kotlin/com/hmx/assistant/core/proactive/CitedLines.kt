@@ -6,22 +6,22 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 当日消息归纳各级共用的读法:模型的回复是一串句子,每句必须指向它依据的输入条目(这一次请求里的 id),指不上的不要;
- * 引用的 id 里有一个不是这次请求里的,也整句不要。
- * 只认回复结尾的那个 JSON 值([ReplyJson]):`{"<key>":[…]}` 或直接一个数组;别的写法、超长的读不出来。
- * 每句的文字按通知文字的办法清洗,网址和长串数字遮掉([LearnText.maskLinksAndLongNumbers]),截到 [maxLen];
- * 过不了敏感信息这一关([LearnText.sensitive]:密码、验证码、卡号之类,加上登录码这些别的叫法)的整句不要。
+ * The reading method common to all levels of the day's message summary: the model's reply is a series of sentences, each sentence must point to the input item it is based on (id in this request), do not point if it cannot be pointed;
+ * One of the quoted id is not included in this request, so the entire sentence is not required.
+ * Only the JSON value at the end of the reply ([ReplyJson]): `{"<key>":[…]}` or a direct array is recognized; other writing methods and extremely long ones cannot be read.
+ * The text of each sentence is cleaned according to the method of notification text. The URL and long string of numbers are blocked out ([LearnText.maskLinksAndLongNumbers]) and cut off to [maxLen];
+ * Don’t use the entire sentence that cannot pass the level of sensitive information ([LearnText.sensitive]: password, verification code, card number, etc., plus other names such as login code).
  */
 internal object CitedLines {
     /**
-     * [brief]:回复里和句子并排给的一句概述(只有 `{"<key>":[…],"brief":"…"}` 这种写法才有;当日、周、月归纳用)。
-     * 它不指向任何输入,所以只在它说的就是收下的这些句子时才留:一句都没收下、或有句子因为说不出依据、过不了敏感信息那一关
-     * 之类被丢掉了([NoteDrop.OverLimit] 不算——那只是写多了),概述里可能还带着被丢掉的内容,不要。没有、不合格为 null。
+     * [brief]: A summary given side by side with the sentence in the reply (only `{"<key>":[…],"brief":"…"}` is available; used to summarize the day, week, and month).
+     * It does not point to any input, so it is only left in when it says the sentences it has accepted: none of them have been accepted, or there are sentences that cannot pass the sensitive information level because the basis cannot be explained.
+     * Things like [NoteDrop.OverLimit] are discarded ([NoteDrop.OverLimit] does not count - it is just written too much). There may still be discarded content in the summary, but don't. None or unqualified is null.
      */
     class Parsed(val lines: List<NoteSignal>, val dropped: Map<NoteDrop, Int>, val brief: String? = null)
 
     /**
-     * [idPrefix] 加序号是输入条目的 id(`e1`…、`s1`…),一共 [count] 个;一次最多认 [maxItems] 句。读不出来为 null。
+     * [idPrefix] Add the serial number to the input entry id(`e1`…, `s1`…), a total of [count]; a maximum of [maxItems] sentences can be recognized at a time. It cannot be read as null.
      */
     fun parse(raw: String, key: String, idPrefix: String, count: Int, maxItems: Int, maxLen: Int): Parsed? {
         if (raw.length > ReplyJson.MAX_CHARS) return null
@@ -37,8 +37,8 @@ internal object CitedLines {
             }
             else -> return null
         }
-        // 给了东西、却没有一条是对象(比如 [1,2,3]):回复的结构就不对,读不出来——不能当成「一句都没写」收下
-        // (分段归纳那边,一句都没写的一批会把原文标成做过了)
+        // I gave you things, but none of them are objects (such as [1,2,3]): the structure of the reply is wrong and cannot be read - it cannot be accepted as "not a word is written"
+        // (When summarized in paragraphs, those who haven’t written a single sentence will mark the original text as done)
         if (items.isNotEmpty() && items.none { it is JsonObject }) return null
         val dropped = LinkedHashMap<NoteDrop, Int>()
         fun drop(d: NoteDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
@@ -48,7 +48,7 @@ internal object CitedLines {
             val o = e as? JsonObject ?: return@forEachIndexed drop(NoteDrop.Malformed)
             val ids = (o.field("ids") as? JsonArray).orEmpty()
                 .map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.let { id -> index(id, idPrefix, count) } }
-            // 引用了这次请求里没有的 id:这句有一部分说不出依据,整句不要(不是只把那个 id 划掉)
+            // Part of the sentence that quoted id: that is not in this request cannot be explained, so the whole sentence is not needed (not just cross out the id
             if (ids.any { it == null }) return@forEachIndexed drop(NoteDrop.UnknownId)
             val valid = ids.filterNotNull().distinct()
             if (valid.isEmpty()) return@forEachIndexed drop(NoteDrop.NoIds)

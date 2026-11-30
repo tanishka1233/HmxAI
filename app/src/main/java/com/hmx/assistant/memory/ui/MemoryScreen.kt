@@ -12,9 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaNoticeDialog
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxNoticeDialog
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +44,8 @@ import com.hmx.assistant.ui.components.EmptyNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.RowActions
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
@@ -54,9 +54,9 @@ import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.SubPage
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,13 +72,13 @@ import com.hmx.assistant.ui.Route
 
 private val SEGMENT_TAGS = Segment.entries.map { "segment-${it.name}" }
 
-/** 记忆按类别分组的顺序和小标题。 */
+/** Memorize the order and subheadings of groupings into categories. */
 private val KIND_GROUPS get() = listOf(MemoryKind.fact to tr(R.string.memory_about_you), MemoryKind.preference to tr(R.string.memory_preferences), MemoryKind.procedure to tr(R.string.memory_procedures))
 private val KIND_NAMES get() = listOf(tr(R.string.memory_fact), tr(R.string.memory_preferences), tr(R.string.memory_procedures))
 
 private enum class MemoryDataPage { Home, WebSites, Routes }
 
-/** 记忆和个人技能的首次加载会读盘解密。 */
+/** The first load of memory and personal skills will read the disk and decrypt it. */
 @Composable
 internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewModel?> {
     val scope = rememberCoroutineScope()
@@ -98,7 +98,7 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
     }
 }
 
-/** 记忆与数据:保留原来的记忆 / 技能 / 待确认主页,网站登录和操作路线从这里各进一层。 */
+/** Memory and data: Keep the original memory/skills/pending confirmation homepage, website login and operation route from here to each level. */
 @Composable
 fun MemoryDataScreen(
     vm: MemoryViewModel,
@@ -121,7 +121,7 @@ fun MemoryDataScreen(
     }
 }
 
-/** 设置 →「记忆与数据」:看得见、改得了、删得掉。分三段:记忆、技能(内容在 [SkillsSection])、待确认。 */
+/** Settings → "Memory and Data": Can be seen, changed, and deleted. Divided into three sections: memory, skills (content in [SkillsSection]), and to be confirmed. */
 @Composable
 fun MemoryScreen(
     vm: MemoryViewModel,
@@ -144,11 +144,11 @@ fun MemoryScreen(
     SubPage(
         stringResource(R.string.settings_memory_data), onBack,
         right = if (searchable) ({
-            BarIconButton(MikaIcons.Search, stringResource(R.string.search), { searching = !searching; if (!searching) vm.search("") })
+            BarIconButton(MaxIcons.Search, stringResource(R.string.search), { searching = !searching; if (!searching) vm.search("") })
         }) else null,
     ) {
         ui.brokenNotice?.let {
-            GroupCard { Text(stringResource(R.string.memory_unreadable), Modifier.padding(16.dp), style = MikaType.Caption, color = MikaTheme.colors.warn) }
+            GroupCard { Text(stringResource(R.string.memory_unreadable), Modifier.padding(16.dp), style = MaxType.Caption, color = MaxTheme.colors.warn) }
         }
 
         val pendingLabel = if (ui.pendingCount > 0) stringResource(R.string.memory_pending_n, ui.pendingCount) else stringResource(R.string.memory_pending)
@@ -175,8 +175,8 @@ fun MemoryScreen(
                             Column {
                                 MemoryRow(r, first = i == 0, onClick = null)
                                 RowActions {
-                                    MikaButton(stringResource(R.string.ok_yes), { vm.approve(r.id) }, size = ButtonSize.Small)
-                                    MikaButton(stringResource(R.string.no_thanks), { vm.reject(r.id) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
+                                    MaxButton(stringResource(R.string.ok_yes), { vm.approve(r.id) }, size = ButtonSize.Small)
+                                    MaxButton(stringResource(R.string.no_thanks), { vm.reject(r.id) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
                                 }
                             }
                         }
@@ -201,13 +201,13 @@ fun MemoryScreen(
                 var first = true
                 fun take(): Boolean = first.also { first = false }
                 webSitesCount?.let {
-                    ListRow(MikaIcons.Globe, stringResource(R.string.settings_web_logins), first = take(), onClick = onOpenWebSites) {
+                    ListRow(MaxIcons.Globe, stringResource(R.string.settings_web_logins), first = take(), onClick = onOpenWebSites) {
                         RowValue(trPlural(R.plurals.settings_count_sites, it))
                         RowChevron()
                     }
                 }
                 routes?.let {
-                    ListRow(MikaIcons.Route, stringResource(R.string.settings_routes), first = take(), onClick = onOpenRoutes) {
+                    ListRow(MaxIcons.Route, stringResource(R.string.settings_routes), first = take(), onClick = onOpenRoutes) {
                         RowValue(trPlural(R.plurals.settings_count_routes, it))
                         RowChevron()
                     }
@@ -215,13 +215,13 @@ fun MemoryScreen(
             }
         }
         GroupCard {
-            ListRow(MikaIcons.Close, stringResource(R.string.routes_clear_all), first = true, titleColor = MikaTheme.colors.bad, tone = TileTone.Bad, onClick = vm::requestClear)
+            ListRow(MaxIcons.Close, stringResource(R.string.routes_clear_all), first = true, titleColor = MaxTheme.colors.bad, tone = TileTone.Bad, onClick = vm::requestClear)
         }
     }
 
     MemoryMessage(vm, ui.message)
     if (ui.clearStage > 0) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = vm::cancelClear,
             title = { Text(if (ui.clearStage == 1) stringResource(R.string.memory_clear_q) else stringResource(R.string.memory_clear_sure)) },
             text = { Text(if (ui.clearStage == 1) stringResource(R.string.memory_clear_body) else stringResource(R.string.memory_clear_final)) },
@@ -231,7 +231,7 @@ fun MemoryScreen(
     }
 }
 
-/** 跨会话任务摘要(任务结束自动记的):看得见、删得掉。没有就不占地方。 */
+/** Cross-session task summary (automatically remembered after task completion): visible and deletable. If not, it takes up space. */
 @Composable
 private fun TaskMemoriesSection(vm: MemoryViewModel) {
     val tasks by vm.tasks.collectAsState()
@@ -280,7 +280,7 @@ internal fun MemoryEntries(vm: MemoryViewModel, ui: MemoryUi, allowAdd: Boolean 
     if (allowAdd) {
         GroupLabel("")
         GroupCard {
-            ListRow(MikaIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = MikaTheme.colors.accent, tone = TileTone.Accent, onClick = { adding = true })
+            ListRow(MaxIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = MaxTheme.colors.accent, tone = TileTone.Accent, onClick = { adding = true })
         }
     }
 
@@ -306,13 +306,13 @@ internal fun MemoryEntries(vm: MemoryViewModel, ui: MemoryUi, allowAdd: Boolean 
 @Composable
 internal fun MemoryMessage(vm: MemoryViewModel, message: String?) {
     message?.let { m ->
-        MikaNoticeDialog(m, onDismiss = vm::dismissMessage)
+        MaxNoticeDialog(m, onDismiss = vm::dismissMessage)
     }
 }
 
 @Composable
 private fun SwitchRow(title: String, subtitle: String, on: Boolean, first: Boolean = false, onChange: (Boolean) -> Unit) {
-    ListRow(null, title, subtitle, first = first) { MikaSwitch(on, onChange) }
+    ListRow(null, title, subtitle, first = first) { MaxSwitch(on, onChange) }
 }
 
 @Composable
@@ -328,7 +328,7 @@ private fun MemoryRow(r: Row, first: Boolean, onClick: (() -> Unit)?) {
 
 @Composable
 internal fun Link(text: String, onClick: () -> Unit) {
-    Text(text, Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp), style = MikaType.Hint, fontWeight = FontWeight.Medium, color = MikaTheme.colors.accent)
+    Text(text, Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp), style = MaxType.Hint, fontWeight = FontWeight.Medium, color = MaxTheme.colors.accent)
 }
 
 @Composable
@@ -339,14 +339,14 @@ private fun EditDialog(
     var kind by remember { mutableIntStateOf(0) }
     var text by remember { mutableStateOf(content) }
     var words by remember { mutableStateOf(keywords.joinToString(" ")) }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             KeyboardDismissArea { Column {
                 if (withKind) SegmentedControl(KIND_NAMES, kind, { kind = it }, Modifier.padding(bottom = 8.dp), tags = listOf("memory-kind-fact", "memory-kind-preference", "memory-kind-procedure"))
-                MikaTextField(text, { text = it }, Modifier.fillMaxWidth().keepsKeyboard().testTag("memory-content"), label = { Text(stringResource(R.string.memory_content)) })
-                MikaTextField(words, { words = it }, Modifier.fillMaxWidth().padding(top = 8.dp).keepsKeyboard().testTag("memory-keywords"), label = { Text(stringResource(R.string.memory_keywords)) })
+                MaxTextField(text, { text = it }, Modifier.fillMaxWidth().keepsKeyboard().testTag("memory-content"), label = { Text(stringResource(R.string.memory_content)) })
+                MaxTextField(words, { words = it }, Modifier.fillMaxWidth().padding(top = 8.dp).keepsKeyboard().testTag("memory-keywords"), label = { Text(stringResource(R.string.memory_keywords)) })
             } }
         },
         confirmButton = { TextButton({ onSave(text, words.split(Regex("\\s+")).filter { it.isNotBlank() }, KIND_GROUPS[kind].first) }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) } },

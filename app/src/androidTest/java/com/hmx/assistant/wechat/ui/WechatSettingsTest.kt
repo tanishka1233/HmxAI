@@ -14,7 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.core.cap.wechat.WechatAccount
 import com.hmx.assistant.settings.KeyCipher
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.wechat.WechatRuntime
 import com.hmx.assistant.wechat.WechatStore
 import org.junit.After
@@ -46,7 +46,7 @@ class WechatSettingsTest {
 
     private fun page() {
         val value = WechatRuntime(context, store).also { runtime = it }
-        compose.setContent { MikaTheme(dark = false, reduceMotion = true) {
+        compose.setContent { MaxTheme(dark = false, reduceMotion = true) {
             WechatSettingsScreen(value, {})
         } }
     }
@@ -60,7 +60,7 @@ class WechatSettingsTest {
         assertFalse(store.enabled())
         assertTrue(WechatStore(dir, cipher).unlockAllowed())
 
-        // 重绑并不一定改变连接状态；已打开的页面仍必须观察到授权被清除。
+        // Rebinding does not necessarily change the connection state; open pages must still observe authorization being cleared.
         compose.runOnIdle { store.saveAccount(account.copy(token = "new-test-token")) }
         compose.onNodeWithTag("wechat-allow-unlock").assertIsOff()
     }
@@ -81,7 +81,7 @@ class WechatSettingsTest {
     @Test fun failedSaveShowsAnErrorWithoutGrantingUnlock() {
         store.saveAccount(account)
         page()
-        // 模拟授权文件写入失败，核对页面没有显示尚未保存的授权。
+        // The simulation authorization file failed to be written, and the verification page did not display the unsaved authorization.
         assertTrue(File(dir, "unlock.json.tmp").mkdir())
         compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().performClick()
         compose.waitUntil(5_000) {

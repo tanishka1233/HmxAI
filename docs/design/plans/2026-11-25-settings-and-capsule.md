@@ -14,7 +14,7 @@
 
 - Commit order is #827 → #830 → #854 → #859; do not combine their resources or tests. In the cross-plan sequence, execute this plan after conversation/model Task 3 and before voice, lockscreen and conversation/model Task 4 (Spec §3).
 - Standard public Android APIs only; no device-brand branches or private platform behavior.
-- Existing `MikaButton` defaults, `PageScrolls`, navigation routes and component package names remain compatible.
+- Existing `MaxButton` defaults, `PageScrolls`, navigation routes and component package names remain compatible.
 - Add strings to the default resources and every existing localized directory, explicitly including Vietnamese.
 - Device tests use selected serials, test data and nested `finally` restoration; compilation alone is not device verification.
 - Every task runs fail-first tests, focused verification and independent review before committing with the listed attribution.
@@ -37,7 +37,7 @@
 
 **Interfaces:**
 - Consumes: existing `ButtonSize.Medium` 42dp height, 14dp horizontal padding and text style.
-- Produces: only `MikaButton(..., maxLines: Int = 1)` as a new trailing parameter; `CardButton` opts into two lines without a new public parameter.
+- Produces: only `MaxButton(..., maxLines: Int = 1)` as a new trailing parameter; `CardButton` opts into two lines without a new public parameter.
 
 - [ ] **Step 1: Write failing layout tests.** `defaultMediumButtonKeepsOriginalHeightPaddingAndSingleLine` asserts exact 42dp/14dp and default long-text single-line behavior. `mediumButtonWrapsOnlyWhenExplicitlyEnabled` asserts narrow Vietnamese/English text exceeds 42dp only at `maxLines=2` and never exceeds two lines.
 - [ ] **Step 2: Add failing card/footer tests.** `longCardButtonsShareHeightAndRemainClickable` asserts intrinsic equal heights and independent callbacks; `shortFooterLinksStayOnOneRow` and `longFooterLinksWrapByMeasuredWidth` assert actual bounds, complete clickable links and no character-count heuristic.

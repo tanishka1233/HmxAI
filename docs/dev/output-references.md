@@ -1,41 +1,41 @@
-# 产出引用
+# output citation
 
-## 意图
+## intention
 
-模型在沙箱 `/workspace` 里产出文件（图表、报表、音频、截图等），但现在：
+The model produces files (charts, reports, audio, screenshots, etc.) in the sandbox `/workspace`, but now:
 
-- 聊天里没法直接给用户看/点——只能 `share_file` 拷到「下载/Mika」，用户得去文件夹里找；
-- 后续轮次要再引用它，只能自己记 `/workspace/...` 路径，凭记忆、不稳。
+- It cannot be shown/clicked directly to the user in the chat - it can only be copied `share_file` to "Downloads/MAX", and the user has to go to the folder to find it;
+- To reference it in subsequent rounds, you can only remember the `/workspace/...` path yourself, which is unstable and unstable.
 
 而「用户带的附件」早就有这套待遇（`附件:/workspace/inbox/...` 行 + 聊天页 `AttachmentMessage` 卡片）。缺口是「模型产出」这半没有。
 
-## 目标
+## target
 
-让「模型产出的东西」和「用户带的附件」享有同等的「可引用 + 聊天里可看/可点」待遇。
+Let "things produced by the model" and "attachments brought by users" enjoy the same "quotable + viewable/clickable in chat" treatment.
 
-## 非目标
+## non-target
 
-- 不引入 URL scheme（不搞 `mika://` 之类）。
-- 不做跨会话持久：工作区按对话 ID 隔离、对话结束即清（现状已如此）。
-- 不改沙箱安全边界（路径规范化、链接逃逸拦截照旧）。
+- Do not introduce URL scheme (do not engage in `mika://` and the like).
+- No cross-session persistence: the workspace is isolated by conversation ID and cleared when the conversation ends (this is the current situation).
+- The sandbox security boundary does not change (path normalization and link escape interception remain the same).
 
-## 现状（已确认）
+## Current status (confirmed)
 
-- `/workspace` 按「对话 ID」切（`TaskTools` 里 `workspace: () -> String`，注释「本次任务的工作区(对话 ID)」，默认 `"default"`）。
+- `/workspace` Press "Dialogue ID" to switch (`TaskTools` in `workspace: () -> String`, comment "Workspace of this task (dialogue ID)", default `"default"`).
 - 输入附件走 `AttachmentLines`（`附件:/workspace/...` 文本行）+ 聊天页 `AttachmentMessage` 渲染。
-- `share_file` 把文件拷到宿主「下载/Mika」，返回 `savedAs`（一个名字，不是可渲染引用）。
-- 助手回复是 Markdown（`MarkdownText` 渲染），但渲染器不认 `/workspace/...` 的图片/链接。
+- `share_file` Copies the file to the host "Download/MAX" and returns `savedAs` (a name, not a renderable reference).
+- The assistant reply is Markdown (`MarkdownText` rendering), but the renderer does not recognize the image/link of `/workspace/...`.
 
-## 方案
+## Plan
 
-复用 `/workspace` 路径本身作为「产出引用」，不另造格式。三小块：
+Reuse the `/workspace` path itself as the "output reference" without formatting. Three small pieces:
 
-1. **渲染**：聊天页的 Markdown 渲染把 `/workspace/...` 认出来——图片/音频内联，普通文件画文件卡片（复用 `AttachmentMessage`）。
-2. **提示词**：告诉模型「写到 `/workspace` 的文件，用 Markdown 图片/链接写出来就会在聊天里渲染」，展示时优先用它而不是 `share_file`。
-3. **工具结果**：产出类工具的结果里把 `/workspace/...` 路径写显式（多为现状已有，统一即可）。
+1. **Rendering**: The Markdown rendering of the chat page recognizes `/workspace/...` - picture/audio inline, ordinary file drawing file card (reuse `AttachmentMessage`).
+2. **Prompt word**: Tell the model "Files written to `/workspace`, written with Markdown images/links will be rendered in the chat". Use this instead of `share_file` when displaying.
+3. **Tool results**: In the results of output tools, write the `/workspace/...` path explicitly (mostly existing in the current situation, just unify).
 
-## 决定的点
+## decision point
 
-- 引用 = `/workspace/...` 路径本身，不是 URL scheme、不是新的一行文本约定（助手回复本来就是 Markdown）。
-- 会话级：复用现状的「按对话 ID 切」，对话结束即清。
-- 渲染层复用 `AttachmentMessage`，图片/音频内联、普通文件画卡片。
+- Reference = `/workspace/...` The path itself, not URL scheme, not the new line text convention (the assistant reply would have been Markdown).
+- Session level: Reuse the current "press conversation ID to cut", and clear it when the conversation ends.
+- Rendering layer reuse `AttachmentMessage`, image/audio inline, ordinary file drawing card.

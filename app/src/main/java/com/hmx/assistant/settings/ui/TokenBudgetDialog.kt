@@ -3,7 +3,7 @@ package com.hmx.assistant.settings.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,17 +12,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.core.model.usage.TokenBudgetLimits
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.RadioRow
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import java.text.NumberFormat
 
-/** 设置与运行记录里都显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
+/** Display full numbers in setup and run records to avoid compact formats that round the budget to another value. */
 internal fun tokenBudgetNumber(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 /**
- * 每任务和每服务商共用的预算选择：不限、预设，或范围内的自定义整数。
- * 主动能力的每日预算没有「不限」([unlimited] 为 false),预设档位另给([presets])。
+ * Budget options shared per task and per provider: unlimited, default, or a custom integer within a range.
+ * There is no "unlimited" daily budget for active abilities ([unlimited] is false), and the default level is given separately ([presets]).
  */
 @Composable
 internal fun TokenBudgetDialog(
@@ -38,7 +38,7 @@ internal fun TokenBudgetDialog(
     unlimited: Boolean = true,
 ) {
     val customValue = custom.toLongOrNull()?.takeIf(TokenBudgetLimits::valid)
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -51,7 +51,7 @@ internal fun TokenBudgetDialog(
                 presets.forEachIndexed { i, n ->
                     RadioRow(tokenBudgetNumber(n), selected = current == n, onClick = { onPick(n) }, first = !unlimited && i == 0)
                 }
-                MikaTextField(
+                MaxTextField(
                     value = custom, onValueChange = onCustom, singleLine = true,
                     label = { Text(stringResource(R.string.settings_token_budget_custom)) },
                     isError = custom.isNotEmpty() && customValue == null,
@@ -66,7 +66,7 @@ internal fun TokenBudgetDialog(
                         Modifier.padding(top = 4.dp),
                     )
                 }
-                saveError?.let { Text(it, Modifier.padding(top = 4.dp), color = MikaTheme.colors.bad) }
+                saveError?.let { Text(it, Modifier.padding(top = 4.dp), color = MaxTheme.colors.bad) }
             }
         },
         confirmButton = {

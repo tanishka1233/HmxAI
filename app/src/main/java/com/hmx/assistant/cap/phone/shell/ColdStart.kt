@@ -1,8 +1,8 @@
 package com.hmx.assistant.cap.phone.shell
 
 /**
- * launch_app cold=true 时能不能结束进程。结束进程会连带清掉这个 App 在任何屏上的状态,
- * 所以只要它在 Mika 的屏以外还有任务(哪怕在后台),就不结束,改为普通启动。
+ * Can the process be terminated when launch_app cold=true? Ending the process will also clear the status of this App on any screen.
+ * So as long as it has tasks outside the MAX screen (even in the background), it will not end and will start normally.
  */
 enum class ColdStart {
     RESTART, WARM, IN_USE;

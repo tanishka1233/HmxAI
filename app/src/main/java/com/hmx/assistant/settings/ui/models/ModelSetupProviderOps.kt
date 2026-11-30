@@ -24,14 +24,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.hmx.assistant.chat.ui.isActive
 
-// 模型设置:刷新列表、换 Key、改备注与移除服务商
-/** 改这家的备注(见 [com.hmx.assistant.settings.Provider.nickname]);空的就是去掉。 */
+// Model settings: refresh list, change Key, change comments and remove service provider
+/** Change the remark of this company (see [com.hmx.assistant.settings.Provider.nickname]); if it is empty, delete it. */
 fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
 }
 
-/** 重新列一次这个服务商的模型并记下;失败时记下原因。 */
+/** Relist the provider's model and note it down; if it fails, note the reason. */
 fun ModelSetupViewModel.refresh(providerId: String) {
     val p = store.provider(providerId) ?: return
     if (refreshJobs[providerId]?.isActive == true) return
@@ -48,12 +48,12 @@ fun ModelSetupViewModel.refresh(providerId: String) {
     }
 }
 
-/** 选择页、服务商页打开时:还没记住列表的服务商列一次。 */
+/** When the selection page and service provider page are opened: the service providers that have not yet been memorized are listed once. */
 fun ModelSetupViewModel.ensureListed() {
     _state.value.providers.filter { it.models == null && _state.value.listing[it.id] == null && listable(it) }.forEach { refresh(it.id) }
 }
 
-/** 退出了登录的列不了模型,等再登录。 */
+/** If you log out, the model cannot be listed. Please log in again. */
 internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) store.hasKey(p.id) else when (p.kind) {
     ProviderConfig.Kind.ChatGpt -> store.chatGptSession(p.id)?.signedIn == true
     ProviderConfig.Kind.Xai -> store.accountSession(p.id)?.signedIn == true
@@ -61,7 +61,7 @@ internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) s
 }
 
 /**
- * 换 Key,然后用新 Key 重新列一次模型。零宽先去掉;换行和其它放不进请求头的字符不保存、不列模型。
+ * Replace Key, and then list the model again with the new Key. Zero-width characters are removed first; newlines and other characters that cannot fit into the request header are not saved and the model is not listed.
  */
 fun ModelSetupViewModel.changeKey(providerId: String, apiKey: String) {
     val k = headerKey(apiKey) ?: return
@@ -115,21 +115,21 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
     }
 }
 
-/** 删服务商前预览它名下的语音模型能力引用;删除面板靠它说清影响。 */
+/** Before deleting the service provider, preview the speech model capability reference in its name; delete the panel and rely on it to clarify the impact. */
 fun ModelSetupViewModel.providerVoiceUsage(providerId: String): List<com.hmx.assistant.voice.model.VoiceModelRef> =
     voiceAccounts?.providerVoiceUsage(providerId) ?: emptyList()
 
-/** 删掉服务商和它的 Key;用着它的用途退回默认,依赖它的语音模型一并清掉。 */
+/** Delete the service provider and its Key; use its purpose to return to the default, and clear the voice model that relies on it. */
 fun ModelSetupViewModel.removeProvider(providerId: String) {
     scope.launch {
         withContext(io) {
-            // ChatGPT 的先在服务端注销登录,再删
+            // ChatGPT first log out on the server and then delete
             when (store.provider(providerId)?.kind) {
                 ProviderConfig.Kind.ChatGpt -> store.signOutChatGpt(providerId)
                 ProviderConfig.Kind.Xai -> store.signOutAccount(providerId)
                 else -> Unit
             }
-            // OpenRouter 授权来的 Key 随服务商一起删;OpenRouter 那边的 Key 要用户自己到 Keys 页面删
+            // OpenRouter Authorized Key will be deleted together with the service provider; OpenRouter Key over there requires the user to delete it by themselves on the Keys page
             store.removeProvider(providerId)
             voiceAccounts?.deleteProviderWithVoiceUsage(providerId)
         }

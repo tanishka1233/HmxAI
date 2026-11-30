@@ -6,8 +6,8 @@ import android.view.WindowManager;
 import android.widget.TextView;
 
 /**
- * 带防截屏标志的页面:虚拟屏上画成黑色,但无障碍树仍可读。
- * 测试 APK 的页面运行在测试包自己的进程里、不带 Kotlin 标准库,所以用 Java 写。
+ * Pages with anti-screenshot flag: The virtual screen is painted black, but the accessibility tree is still readable.
+ * The test page APK runs in the test package's own process and does not come with the Kotlin standard library, so it is written with Java.
  */
 public class SecureTestActivity extends Activity {
     @Override

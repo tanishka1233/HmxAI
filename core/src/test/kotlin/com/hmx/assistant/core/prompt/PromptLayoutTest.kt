@@ -9,14 +9,14 @@ import java.io.File
 import com.hmx.assistant.core.testing.BATCHABLE
 import com.hmx.assistant.core.assembly.allTools
 
-/** prompts/ 的分层规矩(见 prompts/README.md):高层不点工具名、每个工具一份说明、没有多余的文件、反馈自成一体;各层大小写进金样。 */
+/** prompts/'s layering rules (see prompts/README.md): senior management does not name tools, each tool has a description, no redundant files, and feedback is self-contained; each layer is capitalized. */
 class PromptLayoutTest {
     private val root = File("src/main/resources/prompts")
     private fun files(layer: String) = File(root, layer).listFiles().orEmpty().filter { it.isFile }.map { it.name }.toSet()
     private fun size(layer: String) = File(root, layer).listFiles().orEmpty().filter { it.isFile }.sumOf { it.readBytes().size }
 
     private val toolNames = allTools().map { it.name } + BatchRunner.spec(BATCHABLE).name
-    /** 也是普通英文词的工具名:system/ 里照常当词用,不算点名。 */
+    /** It is also the tool name of ordinary English words: system/ is used as a word as usual and does not count as a roll call. */
     private val plainWords = setOf("phone_screenshot", "phone_back", "wait", "phone_tap", "phone_scroll", "phone_swipe")
 
     @Test fun systemLayerNamesNoTools() {
@@ -27,7 +27,7 @@ class PromptLayoutTest {
         }
     }
 
-    /** 通用工具的总规则一直都在,不点名任何能力的工具(没有那种能力时也照样出现)。 */
+    /** The general rule for universal tools has always been to not name tools with any ability (it will still appear even if it doesn't have that ability). */
     @Test fun generalNamesNoCapabilityTool() {
         val text = File(root, "capabilities/general.md").readText()
         val named = allTools().filter { it.capability != null }.map { it.name }
@@ -40,7 +40,7 @@ class PromptLayoutTest {
         val defs = allTools().associate { it.name to it.description } + (BatchRunner.spec(BATCHABLE).name to BatchRunner.spec(BATCHABLE).description)
         for ((tool, file) in used) {
             assertTrue("$tool: missing prompts/tools/$file.md", File(root, "tools/$file.md").isFile)
-            // 说明确实出自这份文件:模板里的占位符换成「任意文字」后能对上
+            // The description does come from this document: the placeholder in the template can be matched after being replaced with "any text"
             val template = File(root, "tools/$file.md").readText().trim()
             val pattern = template.split(Regex("\\{\\{[a-z0-9_]+}}")).joinToString(".+") { Regex.escape(it) }
             assertTrue("$tool does not load prompts/tools/$file.md", Regex(pattern).matches(defs.getValue(tool)))
@@ -48,7 +48,7 @@ class PromptLayoutTest {
         assertEquals("orphan or missing files in prompts/tools", used.values.map { "$it.md" }.toSet(), files("tools"))
     }
 
-    /** 入口工具(能力那一组收着时也提供的)各有一份短说明,没有多余的;短说明只点名本任务登记的工具。 */
+    /** Each entrance tool (also provided when the ability group is collected) has a short description, which is not redundant; the short description only names the tools registered for this task. */
     @Test fun everyEntryToolHasShortDescription() {
         val entries = allTools().filter { it.entry != null }.map { it.name }
         assertEquals(setOf("phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command", "list_folder_files", "audio_generate", "audio_transcribe", "speak", "image_generate", "video_frames", "video_generate"), entries.toSet())
@@ -70,14 +70,14 @@ class PromptLayoutTest {
         assertEquals(setOf("README.md"), root.listFiles().orEmpty().filter { it.isFile }.map { it.name }.toSet())
     }
 
-    /** 写出来给用户看的东西(技能、App 知识、记忆)要跟着用户的语言:这几份角色说明是中文,得明说,否则模型照着写中文。 */
+    /** Things written for users (skills, App knowledge, memory) must follow the user's language: these role descriptions are in Chinese, they must be clearly stated, otherwise the model will just write them in Chinese. */
     @Test fun learnedTextFollowsTheUsersLanguage() {
         listOf("skill_draft", "teach_skill", "app_knowledge", "memory_extract").forEach {
             assertTrue("$it 没有写明用用户的语言", Prompts.role(it).contains("所用的语言写"))
         }
     }
 
-    /** 反馈目录里的每个键都有代码在用(按错误码的说明整段按前缀取)。 */
+    /** Each key in the feedback directory has a code in use (according to the error code description, the entire section is taken by prefix). */
     @Test fun noOrphanFeedbackKeys() {
         val code = File("src/main/kotlin").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val unused = Feedback.keys.filter { k -> "\"$k\"" !in code && !(k.startsWith("failure.") && "\"failure.\"" in code) }
@@ -85,7 +85,7 @@ class PromptLayoutTest {
     }
 
     /**
-     * 每条反馈自成一体:首尾不带空白(读取时首尾的换行本来就会去掉,靠它们分隔的拼法会悄悄丢字),
+     * Each piece of feedback is self-contained: no blanks at the beginning or end (the newlines at the beginning and end will be removed when reading, and spellings separated by them will quietly lose words),
      * 代码也不拿一条反馈和别的字用 + 或字符串模板拼;要拼就在模板里写好分隔,用 {{占位符}} 填。
      */
     @Test fun feedbackEntriesAreSelfContained() {
@@ -101,12 +101,12 @@ class PromptLayoutTest {
                 val after = s.substring(end + 1).trimStart()
                 if (before.endsWith("+") || after.startsWith("+") || before.endsWith("\${")) problems += "${file.name}: ${s.substring(m.range.first, end + 1).take(60)}"
             }
-            // 取反馈的名字(val X get() = Feedback…、fun x(…) = Feedback.format…)也不能拿去拼
+            // The name of the feedback (val X get() = Feedback…, fun x(…) = Feedback.format…) cannot be used for spelling.
             val names = Regex("""val ([A-Z_0-9]+): String get\(\) = Feedback""").findAll(s).map { it.groupValues[1] } +
                 Regex("""fun ([a-zA-Z0-9]+)\([^)]*\) = Feedback\.format""").findAll(s).map { it.groupValues[1] }
             for (n in names.toSet()) {
                 val used = Regex("""(\+\s*$n\b)|(\b$n\s*\+)|(\$$n\b)|(\$\{$n\b)""")
-                // 别的文件也可能用
+                // Other files may also be used
                 File("src/main/kotlin").walk().filter { it.extension == "kt" }.forEach { g ->
                     used.find(g.readText())?.let { problems += "${g.name}: ${it.value} concatenates feedback $n" }
                 }
@@ -115,7 +115,7 @@ class PromptLayoutTest {
         assertTrue("feedback used as part of a concatenation: $problems", problems.isEmpty())
     }
 
-    /** 从开括号 [open] 起找配对的闭括号;跳过字符串。 */
+    /** Find matching closing brackets starting from the opening bracket [open]; skip the string. */
     private fun closing(s: String, open: Int): Int {
         var depth = 0
         var i = open
@@ -131,8 +131,8 @@ class PromptLayoutTest {
     }
 
     /**
-     * 各层的大小(字节,UTF-8)写进提示词表面的金样(prompt-surface/sizes.txt):不设硬上限,
-     * 增长在提交的差异里看得到,审的时候判断该不该。
+     * The size of each layer (bytes, UTF-8) is written into the gold pattern on the surface of the prompt word (prompt-surface/sizes.txt): there is no hard upper limit,
+     * The growth can be seen in the submitted differences, and you can judge whether it is appropriate or not during the review.
      */
     @Test fun layerSizesRendered() {
         val text = buildString {

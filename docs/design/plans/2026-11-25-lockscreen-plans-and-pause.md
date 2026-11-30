@@ -85,7 +85,7 @@
 ### Task 4: #804 authoritative pause and resume lifecycle
 
 **Files:**
-- Modify shell/handoff under `app/src/main/java/com/wangzan101/mika/cap/phone/setup/`: `BuiltinShellManager.kt`, `ShizukuController.kt`, `BuiltinShellRecovery.kt`, `PairingCoordinator.kt`, `RestoreWishSync.kt`; also `app/src/main/java/com/wangzan101/mika/MikaApp.kt`, `app/src/main/java/com/wangzan101/mika/settings/DeveloperSettings.kt`, `core/src/main/kotlin/com/wangzan101/mika/core/device/shell/BuiltinShellEngine.kt`, `AccessibilityRepair.kt`
+- Modify shell/handoff under `app/src/main/java/com/wangzan101/mika/cap/phone/setup/`: `BuiltinShellManager.kt`, `ShizukuController.kt`, `BuiltinShellRecovery.kt`, `PairingCoordinator.kt`, `RestoreWishSync.kt`; also `app/src/main/java/com/wangzan101/mika/MaxApp.kt`, `app/src/main/java/com/wangzan101/mika/settings/DeveloperSettings.kt`, `core/src/main/kotlin/com/wangzan101/mika/core/device/shell/BuiltinShellEngine.kt`, `AccessibilityRepair.kt`
 - Modify work admission: `TaskRegistry.kt`, `TaskQueueOps.kt`, `FollowUpQueue.kt`, `TaskRunEndOps.kt`, `WorkflowRuntime.kt`, `TaskService.kt`, `TaskLaunchOps.kt`
 - Modify triggers: `core/.../trigger/Triggers.kt`, `TriggerRuntime.kt`, `FileTriggerStore.kt`, `LocalScheduleAdmin.kt`, `ExternalSchedule.kt`, `task/ui/PlansScreen.kt`
 - Modify channels: `core/.../run/ChannelGateway.kt`, `WechatRuntime.kt`, `WechatChannel.kt`, `WechatStore.kt`, channel queue/outbox integration

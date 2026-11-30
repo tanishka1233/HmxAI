@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 聊天页走前台:前台回话的工具小标签、任务卡片、输入栏上方的「在办」 -->
+    <!-- The chat page goes to the front desk: the tool tab of the front desk reply, the task card, and the "Working" above the input field -->
     <string name="desk_tool_added">Added to “%1$s”</string>
     <string name="desk_tool_answered">Answered “%1$s”</string>
     <string name="desk_tool_cancelled">Cancelled “%1$s”</string>

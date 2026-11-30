@@ -2,30 +2,30 @@
 name: x
 display: X
 packages: ["com.twitter.android"]
-aliases: ["X", "Twitter", "推特", "twitter", "小蓝鸟"]
+aliases: ["X", "Twitter", "Twitter", "twitter", "Little Bluebird"]
 open: X
-description: 社交平台:帖子、趋势与私信
+description: Social platforms: posts, trends and private messages
 ---
-## 是什么
-X 是社交平台,包名 `com.twitter.android`。内容按帖子组织,可以关注账号、发帖、转帖、私信,也有 Grok 对话。网页版是 x.com。
+## what is
+X is a social platform, and the package name is `com.twitter.android`. The content is organized by posts. You can follow accounts, post, repost, send private messages, and also have Grok conversations. The web version is x.com.
 
-## 界面
-底部有五个标签:主页、探索、Grok、通知、私信,右下角是悬浮的发帖按钮。
+## interface
+There are five tabs at the bottom: Home, Explore, Grok, Notifications, Private Messages, and a floating post button in the lower right corner.
 
-主页的标签是「为你推荐」「正在关注」和「添加」。帖子卡片下面有回复、转帖、喜欢、展示量、书签、分享。信息流里夹着标着 Ad 的广告。顶部的「显示导航栏」打开抽屉菜单,里面有个人资料、Premium、社群、历史、列表、空间、创作者工作室、自动化工作、设置和隐私、帮助中心、显示设置。
+The labels on the homepage are "Recommended for you", "Following" and "Add". Under the post card are replies, reposts, likes, impressions, bookmarks, and shares. Advertisements marked Ad are included in the feed. The "Show Navigation Bar" at the top opens a drawer menu, which contains profile, Premium, community, history, list, space, creator studio, automated work, settings and privacy, help center, and display settings.
 
-探索页顶部是搜索栏,下面按「探索」「当前趋势」「新闻」「体育」「娱乐」分标签,趋势按地区分组(如「商业・金融趋势」「新加坡的趋势」),每项右侧有更多选项。
+At the top of the exploration page is the search bar. Below it is sub-tagged by "Explore", "Current Trends", "News", "Sports" and "Entertainment". Trends are grouped by region (such as "Business and Financial Trends" and "Singapore Trends"). There are more options on the right side of each item.
 
-个人页分「帖子」「回复」「转帖」「视频」「文章」几个标签,右上角可以分享和编辑个人资料。
+The personal page is divided into several tabs: "Post", "Reply", "Repost", "Video" and "Article". In the upper right corner, you can share and edit personal information.
 
-## 功能
-- **搜索**:从探索页的搜索栏进入,有最近搜索和清除。结果页分「热门」「最新」「用户」「媒体」「列表」,筛选条件有来自、发布的日期、语言、帖子活动、排除回复、应用。
-- **看帖**:点开帖子是详情页,有关注按钮、作者、发帖选项,时间戳旁边是查看次数,下面是回复、转帖、喜欢、书签、分享。回复框写着「发布你的回复」,可以加相片、GIF,或打开完整编辑器。页面上还有 Grok 的解释此帖子。
-- **发帖**:悬浮按钮打开全屏编辑器,顶部能切换账号和设置「所有人可以回复」,下面是相片、相机、开始一个空间、GIF、投票、开启地理标签、内容披露、添加帖子。内容为空时发布按钮不可点。
-- **通知**:分「全部」「提及」「已认证」;有「通知已禁用」的提示条,右上角是通知设置。
-- **私信**:聊天列表顶部有「全部」下拉和搜索,右下角是新私信。没有会话时显示「你的收件箱为空」,下面有推荐的人和同步通讯录。
-- **Grok**:底部标签进入,是对话界面,可以开新对话、看对话历史,有 Voice mode 和 Auto mode。
-- **视频**:点开视频是全屏播放器,有暂停、倍速(1x)、隐藏、悬浮视频播放器、全屏,底部是进度条。
+## Function
+- **Search**: Enter from the search bar on the exploration page, including recent searches and clearing. The results page is divided into "Popular", "Latest", "User", "Media" and "List". The filtering conditions include from, date of publication, language, post activity, excluded replies, and application.
+- **View post**: Click to open the post to see the details page, with a follow button, author, and posting options. Next to the timestamp is the number of views, and below are replies, reposts, likes, bookmarks, and shares. The reply box says "Post your reply". You can add a photo, GIF, or open the full editor. There is also Grok on the page explaining this post.
+- **Post**: The floating button opens the full-screen editor. At the top, you can switch accounts and set "Everyone can reply." Below are photos, cameras, starting a space, GIF, voting, turning on geotags, content disclosure, and adding posts. The publish button cannot be clicked when the content is empty.
+- **Notifications**: divided into "All", "Mentioned" and "Authenticated"; there is a prompt bar of "Notifications disabled", and the upper right corner is notification settings.
+- **Private Message**: There is an "All" drop-down and search at the top of the chat list, and a new private message in the lower right corner. When there is no conversation, "Your inbox is empty" is displayed. There are recommended people and synchronized address books below.
+- **Grok**: Enter the bottom tab, which is the dialogue interface. You can open a new dialogue and view the dialogue history, including Voice mode and Auto mode.
+- **Video**: Click to open the video and it will be a full-screen player with pause, double speed (1x), hidden, floating video player, full screen, and a progress bar at the bottom.
 
-## 已知现象
-首页的广告带认证企业徽标,和普通帖子看起来一样。发帖编辑器是全屏页,系统返回键不退出,要用左上角的关闭按钮。
+## Known phenomenon
+Advertisements on the homepage bear the certified company logo and look the same as regular posts. The post editor is a full-screen page, and the system return key does not exit. You need to use the close button in the upper left corner.

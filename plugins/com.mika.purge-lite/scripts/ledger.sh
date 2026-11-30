@@ -1,11 +1,11 @@
 #!/bin/sh
-# 公开信息台账:只做两件事——记一条(必须带来源)、列出来。
+# Public information ledger: only do two things - write down an item (must bring the source) and list it.
 # 参数:{"action":"add","text":"...","source":"https://...","tag":"可选"}
 #       {"action":"list","limit":20}
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 
-# 取 JSON 字符串字段。不用 sed 的 \| 交替:toybox 的 sed 不支持,真机上会永远取不到值。
+# Take JSON string field. Do not use sed's \| alternation: toybox's sed is not supported, and the value will never be obtained on a real machine.
 field() {
     raw=$(awk -v key="$1" '
     BEGIN { pat = "\"" key "\"[[:space:]]*:[[:space:]]*\"" }
@@ -61,10 +61,10 @@ if [ -z "$text" ]; then
     echo "error: text is required"
     exit 3
 fi
-# 没有来源的条目一律不收:这是这套流程唯一不能让步的规矩
+# Entries without sources will not be accepted: this is the only rule that cannot be compromised in this process.
 case "$source" in
     http://*|https://*) ;;
-    *) echo "error: source is required and must be an http(s) URL — 没有来源的线索不收"; exit 4 ;;
+    *) echo "error: source is required and must be an http(s) URL — Clues without sources will not be accepted"; exit 4;;
 esac
 
 stamp=$(date '+%Y-%m-%d %H:%M')

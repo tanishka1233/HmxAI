@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Mika authors
+# Copyright (c) 2026 MAX authors
 """Validate and (optionally) probe the bundled MCP service catalog.
 
 Offline mode (default) re-checks the catalog against the same structural rules the app's parser

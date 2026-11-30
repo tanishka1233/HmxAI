@@ -1,5 +1,5 @@
-// 给桌面身份补丁搭一个最小的「手机浏览器」环境:内置 getter / 方法遇到不对的接收者像内核一样报 Illegal invocation。
-// 用法:node identity-harness.js <补丁文件>;输出一行 JSON 供测试断言。
+// Build a minimal "mobile browser" environment for the desktop identity patch: built-in getter / When the method encounters an incorrect recipient, it will report Illegal invocation like the kernel.
+// Usage: node identity-harness.js <patch file>; Output a line JSON for test assertion.
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
@@ -8,7 +8,7 @@ function makeRealm() {
   const ctx = vm.createContext({});
   vm.runInContext(`
     function illegal() { throw new TypeError('Illegal invocation'); }
-    // 全局对象上的方法:不带接收者调用时就是全局对象
+    // Methods on the global object: When called without a receiver, it is the global object
     function isWin(t) { return t === undefined || t === globalThis || (t !== null && typeof t === 'object' && 'innerWidth' in t); }
     function brand(C, name, get) {
       Object.defineProperty(C.prototype, name, { get: { get [name]() { if (!(this instanceof C)) illegal(); return get.call(this); } }['get ' + name] ||
@@ -46,7 +46,7 @@ function makeRealm() {
 const script = fs.readFileSync(process.argv[2], 'utf8');
 const top = makeRealm();
 const sub = makeRealm();
-// 父页面脚本新建的同源框架:不经文档开始注入
+// Newly created same-origin frame from parent page script: injection starts without document
 vm.runInContext('child = null', top);
 top.child = vm.runInContext('globalThis', sub);
 vm.runInContext(script, top);
@@ -75,11 +75,11 @@ out.lengths = run('[matchMedia.length, document.createEvent.length, Function.pro
 out.sources = run('[String(matchMedia), String(Object.getOwnPropertyDescriptor(Navigator.prototype, "maxTouchPoints").get), Function.prototype.toString.call(Function.prototype.toString)]');
 out.hasPrototype = run('"prototype" in Object.getOwnPropertyDescriptor(Navigator.prototype, "maxTouchPoints").get');
 out.chrome = run('typeof window.chrome');
-// 框架:取 contentWindow 时补上;两个窗口的 toString 互相看也是内置的样子
+// Frame: add it when taking contentWindow; toString of two windows also look built-in when they look at each other
 out.childTouch = run('new HTMLIFrameElement().contentWindow.navigator.maxTouchPoints');
 out.crossSource = vm.runInContext('Function.prototype.toString.call(child.matchMedia)', top);
 out.crossSourceBack = vm.runInContext('Function.prototype.toString.call(Object.getOwnPropertyDescriptor(Navigator.prototype, "platform").get)', sub);
-// 已补过的窗口不再补第二遍
+// The window that has already been patched will not be patched a second time.
 vm.runInContext(script, top);
 out.matchMediaStillOnce = run("matchMedia('(pointer: fine)').matches");
 console.log(JSON.stringify(out));

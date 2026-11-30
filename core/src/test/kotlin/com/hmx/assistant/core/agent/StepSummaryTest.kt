@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 折叠摘要的边界:事实去重、进展只留最近几行、结局种类不越上限。 */
+/** The boundaries of the folded summary: deduplication of facts, only the most recent lines of progress, and ending types that do not exceed the upper limit. */
 class StepSummaryTest {
     private val result = buildJsonObject {
         put("currentApp", "com.tencent.mm")

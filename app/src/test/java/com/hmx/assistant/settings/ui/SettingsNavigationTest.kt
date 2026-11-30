@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 设置子页的上一层:顶栏返回按钮和系统返回键共用 [parent] 这一张表。
- * 以前两处各写一套,插件、清单和工作流在返回时跳过了上一层,直接回到设置首页。
+ * Set the upper level of the subpage: the top bar return button and the system return key share the [parent] table.
+ * In the past, I wrote one set for each of the two places. When returning, the plug-in, list and workflow skipped the previous level and returned directly to the settings homepage.
  */
 class SettingsNavigationTest {
     @Test
@@ -34,7 +34,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }
 
-    /** 每一页都能顺着上一层回到设置首页,没有环,也不会卡在中间。 */
+    /** Each page can follow the previous layer back to the settings homepage, without loops or getting stuck in the middle. */
     @Test
     fun everyPageReachesHomeWithoutCycles() {
         for (page in SettingsPage.entries) {

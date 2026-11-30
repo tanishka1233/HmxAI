@@ -23,7 +23,7 @@ import java.net.Socket
 import java.util.concurrent.Executors
 
 class LegacySseMcpClientTest {
-    /** 极简的 2024-11-05 服务:GET 开 SSE,POST 回 202,响应从 SSE 推回来。 */
+    /** Minimalist 2024-11-05 service: GET opens SSE, POST returns 202, and the response is pushed back from SSE. */
     private class SseServer(private val strictIds: Boolean = false) : Closeable {
         private val server = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
         private val pool = Executors.newCachedThreadPool()

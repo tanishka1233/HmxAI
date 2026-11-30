@@ -56,14 +56,14 @@ import com.hmx.assistant.core.frontdesk.DeskTaskPhase
 import com.hmx.assistant.core.frontdesk.DeskTaskView
 import com.hmx.assistant.ui.components.GlassBackdrop
 import com.hmx.assistant.ui.components.GlassSurface
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 private val TrayShape = RoundedCornerShape(16.dp)
 
-/** 在办的几件按先后排:要你处理的在最前,再是在做的(最近动过的在前),排队的最后。 */
+/** The items that are being processed are arranged in order: the items you want to handle are at the front, then the items that are being processed (the items that have been recently moved are at the front), and the last in the queue. */
 internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     tasks.filter { it.inProgress }.sortedWith(
         compareBy<DeskTaskView> {
@@ -76,10 +76,10 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     )
 
 /**
- * 输入栏上方的一条玻璃进度条:前台派出去的事有在做、排队或要你处理时才出现。
- * 收起时一行:状态点(在做时蓝圈外扩、要你处理时橙点呼吸)、最前那件的名字、此刻这一步、用时、还有几件、箭头。
- * 展开是每件一段:名字和阶段、交给后台的原话、一条竖线的步骤(做完的灰点、此刻的蓝点、在等你的橙点,各带用时),
- * 最下面「停止」和「查看详细过程」。
+ * A glass progress bar above the input field: The tasks sent by the front desk will only appear when they are being done, queued, or for you to handle.
+ * When folded, there is a line: status point (the blue circle expands when doing it, and the orange point breathes when you are asked to handle it), the name of the first item, the step at the moment, the time, how many more items are left, and arrows.
+ * The expansion is a paragraph for each item: the name and stage, the original words given to the background, the steps of a vertical line (gray dots when finished, blue dots at this moment, orange dots waiting for you, each with a time),
+ * "Stop" and "View detailed process" at the bottom.
  */
 @Composable
 internal fun DeskTray(
@@ -89,7 +89,7 @@ internal fun DeskTray(
 ) {
     val active = trayOrder(tasks)
     if (active.isEmpty()) return
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var expanded by rememberSaveable { mutableStateOf(false) }
     val head = active.first()
     val needsYou = head.state == DeskTaskPhase.NeedsYou
@@ -128,11 +128,11 @@ internal fun DeskTray(
                     Text(
                         "+${active.size - 1}",
                         Modifier.background(c.neutralSoft, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp),
-                        style = MikaType.Micro, color = c.ink2, maxLines = 1,
+                        style = MaxType.Micro, color = c.ink2, maxLines = 1,
                     )
                 }
                 head.startedAt?.let { Text(ChatCopy.clock((now - it).coerceAtLeast(0L)), style = ClockText, color = c.ink3, maxLines = 1) }
-                Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
+                Icon(MaxIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
             }
             if (expanded) {
                 HorizontalDivider(thickness = 0.5.dp, color = c.hair)
@@ -147,34 +147,34 @@ internal fun DeskTray(
     }
 }
 
-private val TrayText = MikaType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
+private val TrayText = MaxType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** 此刻这一步:任务报的这一句,没有就是记下的最后一步,再没有就是阶段名。 */
+/** This step at this moment: this sentence in the mission report, if not, it is the last step recorded, and if it is not, it is the stage name. */
 @Composable
 private fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
 
-/** 展开后的一件。 */
+/** One piece after unfolding. */
 @Composable
 private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Unit, onJump: (String) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val style = deskPhaseStyle(view)
     Column(Modifier.fillMaxWidth().testTag("desk-tray-row").padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                view.title, Modifier.weight(1f), style = MikaType.BodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp), color = c.ink,
+                view.title, Modifier.weight(1f), style = MaxType.BodyStrong.copy(fontSize = 15.sp, lineHeight = 20.sp), color = c.ink,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 style.label, Modifier.background(style.bg, RoundedCornerShape(7.dp)).padding(horizontal = 7.dp),
-                style = MikaType.Micro, fontWeight = FontWeight.Medium, color = style.fg, maxLines = 1,
+                style = MaxType.Micro, fontWeight = FontWeight.Medium, color = style.fg, maxLines = 1,
             )
         }
         view.goal?.takeIf { it.isNotBlank() }?.let {
-            Text(it, Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(it, Modifier.padding(top = 2.dp), style = MaxType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (view.steps.isNotEmpty()) {
-            // 等手机座位时点步骤跳到占着手机的那个对话
+            // While waiting for the phone to be seated, click the steps to jump to the conversation occupying the phone.
             val jump = view.jumpTo?.let { to -> Modifier.clickable(role = Role.Button) { onJump(to) } } ?: Modifier
             Column(Modifier.padding(top = 8.dp).then(jump)) {
                 view.steps.forEachIndexed { i, step ->
@@ -191,12 +191,12 @@ private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Uni
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 stringResource(R.string.desk_tray_stop),
-                Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button, onClick = onStop).padding(vertical = 6.dp),
+                Modifier.clip(MaxShapes.Pill).clickable(role = Role.Button, onClick = onStop).padding(vertical = 6.dp),
                 style = TrayText, fontWeight = FontWeight.Medium, color = c.bad,
             )
             Text(
                 stringResource(R.string.desk_tray_detail),
-                Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button, onClick = onDetail).padding(vertical = 6.dp),
+                Modifier.clip(MaxShapes.Pill).clickable(role = Role.Button, onClick = onDetail).padding(vertical = 6.dp),
                 style = TrayText, fontWeight = FontWeight.Medium, color = c.accent,
             )
         }
@@ -205,10 +205,10 @@ private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Uni
 
 private enum class StepKind { Done, Current, Waiting }
 
-/** 竖线上的一步:左边圆点(下面一截竖线连到下一步),中间这一步的话,右边从开始到这一步的用时。 */
+/** One step on the vertical line: the dot on the left (the vertical line below connects to the next step), the middle step, the time from the beginning to this step on the right. */
 @Composable
 private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val (dot, halo, ink) = when (kind) {
         StepKind.Done -> Triple(c.ink3.copy(alpha = 0.55f), Color.Transparent, c.ink2)
         StepKind.Current -> Triple(c.accent, c.accentSoft, c.ink)
@@ -232,10 +232,10 @@ private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Bool
     }
 }
 
-/** 进度条最前面的状态点:在做时蓝点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
+/** The status point at the front of the progress bar: the blue dot spreads out in a circle when you are doing it, the orange dot takes a breath in a circle when you are processing, the gray dot when queuing, and it stays still when the animation is turned off. */
 @Composable
 private fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val color = when (phase) {
         DeskTaskPhase.NeedsYou -> c.warnSolid
         DeskTaskPhase.Running -> c.accent

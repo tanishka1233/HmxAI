@@ -4,12 +4,12 @@ import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** 一次动作把图带去了哪：换了屏 / 同屏变了状态 / 没变 / 跳去别的 App / 未知。 */
+/** Where does one action take the picture: changed the screen / changed the status of the same screen / did not change / jumped to another App / unknown. */
 enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
 
 /**
- * 一条点击导航边：在某屏点 [action]（目标元素 [target]）→ 到 [to] 屏。
- * [count] 走通几次，[offTrack] 点完没到预期几次。同一条边靠 [key] 去重。
+ * A click navigation edge: click [action] (target element [target]) on a certain screen → go to the [to] screen.
+ * [count] passed through several times, and [offTrack] clicked but not as many times as expected. The same edge is removed by [key] to remove duplicates.
  */
 @Serializable
 data class Transition(
@@ -20,13 +20,13 @@ data class Transition(
     val count: Int = 0,
     val offTrack: Int = 0,
 ) {
-    /** 去重键：同一 (动作, 目标, 效果, 到哪屏) 是一条边，次数/跑偏另计。 */
+    /** Deduplication key: The same (action, target, effect, which screen to go to) is a side, and the number of times/deviation is counted separately. */
     fun key(): String = "$action\u0000${target ?: ""}\u0000${effect.name}\u0000${to ?: ""}"
 }
 
 /**
- * 一个结构页（屏）。身份靠骨架锚点 [anchors] 自描述；名字/层级字段本版留空，供以后标。
- * [transitions] 键是 [Transition.key]，值是这条边。
+ * A structure page (screen). The identity is self-describing by the skeleton anchor point [anchors]; the name/level field is left blank in this version for future marking.
+ * [transitions] The key is [Transition.key] and the value is the edge.
  */
 @Serializable
 data class ScreenNode(
@@ -40,7 +40,7 @@ data class ScreenNode(
     val status: String = "provisional",
 )
 
-/** 确定性屏 id：同一 (app, 骨架签名) 永远同一个 id，可整体重建逐字节相同。 */
+/** Deterministic screen id: The same (app, skeleton signature) is always the same id, which can be reconstructed as a whole and is byte-for-byte identical. */
 object ScreenId {
     fun of(app: String, signature: String): String {
         val bytes = MessageDigest.getInstance("SHA-256")
@@ -48,7 +48,7 @@ object ScreenId {
         return bytes.take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
-    /** 骨架锚点签名：稳定骨架文字去重后排序拼接。建图与自检共用同一口径。 */
+    /** Skeleton anchor signature: Stabilize the skeleton text and then sort and splice it after deduplication. Mapping and self-testing share the same caliber. */
     fun signature(texts: List<String>): String = texts.distinct().sorted().joinToString("\u0000")
 }
 

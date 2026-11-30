@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Q3+Q4 原型验证：就地循环与失败语义。
+ * Q3+Q4 Prototype verification: looping in place and failure semantics.
  */
 class EachRunnerTest {
 
@@ -19,7 +19,7 @@ class EachRunnerTest {
         put("name", JsonPrimitive(name))
     }
 
-    /** Q3：就地循环（做一条就地移除一条，列表上移）与「打开→返回」对执行器无差别，contentKey 照常去重。 */
+    /** Q3: There is no difference in the executor between looping in place (making one item and removing one item on the spot, moving the list up) and "open → return". contentKey removes duplicates as usual. */
     @Test
     fun inPlaceRemovalDedupsWhenItemsShiftUp() = runBlocking {
         val list = mutableListOf("A", "B", "C")
@@ -38,7 +38,7 @@ class EachRunnerTest {
         assertNull(summary.stoppedAt)
     }
 
-    /** Q4 Stop（安全默认）：第一条失败就停，失败那条不记 done（留给上层决定重试），后面的不再做。 */
+    /** Q4 Stop (safe default): Stop if the first one fails, ignore the failed one done (leave it to the upper layer to decide to try again), and do not do the following ones. */
     @Test
     fun stopHaltsAtFirstFailure() = runBlocking {
         val items = listOf("A", "B", "C", "D", "E")
@@ -54,7 +54,7 @@ class EachRunnerTest {
         assertEquals(listOf("ViewGroup|A", "ViewGroup|B"), summary.perItem.map { it.contentKey })
     }
 
-    /** Q4 Skip：失败也记 done、继续做后面的，投递类「一条失败不挡一屏」用这个。 */
+    /** Q4 Skip: Also remember done for failure. Continue to do the following. Use this for the delivery type "one failure does not block one screen". */
     @Test
     fun skipContinuesPastFailure() = runBlocking {
         val items = listOf("A", "B", "C", "D", "E")

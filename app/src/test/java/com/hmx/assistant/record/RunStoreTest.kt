@@ -110,7 +110,7 @@ class RunStoreTest {
         assertEquals(sum.startedAtMs + 5_000, sum.endedAtMs)
     }
 
-    // 跑起来过的运行关上时记一份小结;交出回答后判的结局补进去;记录清掉了小结还在
+    // Record a summary when you finish the run; hand in the answers and add the ending; the summary will still be there after the record is cleared.
     @Test fun closingWritesMetricsThatOutliveTheRecord() {
         val s = store(keep = 1)
         val h = s.open("查天气")
@@ -201,7 +201,7 @@ class RunStoreTest {
         release.countDown()
         h.close()
         val saved = (1..20).filter { s.screen(h.runId, it) != null }
-        // 卡住的那张 + 积压里最新的几张
+        // The stuck one + the latest ones in the backlog
         assertEquals(listOf(1) + (21 - RunHandle.MAX_PENDING_FRAMES..20).toList(), saved)
         assertEquals(50, s.events(h.runId).size)
     }

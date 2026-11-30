@@ -10,7 +10,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 
 /**
  * Periodic backup for incoming standby when Android drops the sticky foreground-service restart
@@ -23,7 +23,7 @@ class CallStandbyRecoveryJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         // Runs on the main thread like the runtime. The service request is asynchronous, so
         // nothing is left for this job to hold on to.
-        (application as MikaApp).calls.restoreAuthorizedStandbyFromSystem()
+        (application as MaxApp).calls.restoreAuthorizedStandbyFromSystem()
         return false
     }
 
@@ -35,7 +35,7 @@ class CallStandbyRecoveryJob : JobService() {
 
         /**
          * Keeps the job scheduled while the owner's grant stands. Battery and notification permission
-         * are checked when it runs, so a permission that comes back re-arms standby without opening Mika.
+         * are checked when it runs, so a permission that comes back re-arms standby without opening MAX.
          */
         internal fun reconcile(context: Context, authorized: Boolean) {
             runCatching {
@@ -52,8 +52,8 @@ class CallStandbyRecoveryJob : JobService() {
             }.onFailure { Log.w("CallStandby", "Could not configure the standby recovery job", it) }
         }
 
-        /** The owner opened Mika (and any full exit was lifted): the schedule follows the stored grant again. */
-        internal fun onOwnerOpenedApp(app: MikaApp) {
+        /** The owner opened MAX (and any full exit was lifted): the schedule follows the stored grant again. */
+        internal fun onOwnerOpenedApp(app: MaxApp) {
             // Only bring the call runtime up for owners who granted standby at some point.
             if (CallSettings.hasStoredStandbyAuthorization(app)) app.calls.refreshStandbyRecovery()
             else reconcile(app, authorized = false)

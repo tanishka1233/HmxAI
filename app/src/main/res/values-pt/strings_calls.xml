@@ -64,7 +64,7 @@
     <string name="calls_only_list">Apenas números da lista</string>
     <string name="calls_original_transcript">Transcrição da chamada</string>
     <string name="calls_rules">Regras de atendimento</string>
-    <string name="calls_setup_shell">Conecte primeiro o assistente integrado do Mika.</string>
+    <string name="calls_setup_shell">Conecte primeiro o assistente integrado do MAX.</string>
     <string name="calls_sim_preferred">SIM preferido: %1$s</string>
     <string name="calls_sim_unavailable">SIM preferido indisponível. Escolha outro.</string>
     <string name="calls_system_active">Chamada em andamento no app Telefone</string>
@@ -113,7 +113,7 @@
     <string name="calls_notification_connected">IA ligada. Pode falar pessoalmente a qualquer momento.</string>
     <string name="calls_only_types">Apenas tipos de chamada selecionados</string>
     <string name="calls_pick_types">Selecione pelo menos um tipo de chamada</string>
-    <string name="calls_type_note">O Mika usa a acessibilidade para comparar a etiqueta e o número da aplicação de telefone com a chamada recebida. Se não conseguir confirmar, pode atender pessoalmente.</string>
+    <string name="calls_type_note">O MAX usa a acessibilidade para comparar a etiqueta e o número da aplicação de telefone com a chamada recebida. Se não conseguir confirmar, pode atender pessoalmente.</string>
     <string name="calls_type_accessibility">Abrir definições de acessibilidade</string>
     <string name="calls_type_takeout">Entrega de refeições</string>
     <string name="calls_type_parcel">Encomendas</string>
@@ -127,14 +127,14 @@
     <string name="calls_type_business">Empresas e apoio ao cliente</string>
     <string name="calls_type_transport">Táxis e transporte por aplicação</string>
     <string name="calls_only_strangers">Apenas números fora dos contatos</string>
-    <string name="calls_strangers_note">Permita que o Mika leia seus contatos. A IA só atende se confirmar que o número não está salvo. Números ocultos ou que não puderem ser verificados ficam para você atender.</string>
+    <string name="calls_strangers_note">Permita que o MAX leia seus contatos. A IA só atende se confirmar que o número não está salvo. Números ocultos ou que não puderem ser verificados ficam para você atender.</string>
     <string name="calls_show_dialpad">Mostrar teclado de chamadas</string>
     <string name="calls_hide_dialpad">Ocultar teclado de chamadas</string>
     <string name="calls_delete_digit">Apagar</string>
     <string name="calls_clear_draft">Limpar rascunho</string>
     <string name="calls_reset_history_filters">Redefinir filtros</string>
-    <string name="calls_default_greeting">Olá, sou a Mika, assistente telefônica de IA. Gostaria que eu desse algum recado?</string>
-    <string name="calls_task_greeting">Olá, sou a Mika, assistente telefônica de IA. Agora é um bom momento para conversar?</string>
+    <string name="calls_default_greeting">Olá, sou a MAX, assistente telefônica de IA. Gostaria que eu desse algum recado?</string>
+    <string name="calls_task_greeting">Olá, sou a MAX, assistente telefônica de IA. Agora é um bom momento para conversar?</string>
     <string name="calls_closing_line">Nosso tempo está quase acabando, vamos encerrar por aqui. Tchau.</string>
     <string name="calls_audio_probe_ready">O caminho de áudio está pronto, mas o áudio bidirecional ainda precisa de uma chamada de teste</string>
     <string name="calls_audio_probe_unavailable">O assistente integrado não conseguiu detectar o áudio da chamada</string>

@@ -101,12 +101,12 @@ class ReasoningSettingsTest {
         assertEquals(emptyList<String>(), ReasoningOptions.of(direct, ListedModel("m", reasoning = false))!!.levels)
         val xai = ProviderConfig("x", ProviderConfig.Kind.Xai, "https://example.test", "m", caps)
         assertFalse(ReasoningOptions.of(xai, null)!!.fromProvider)
-        // 订阅登录不跟列表里写的别的协议走,档位也按它实际走的 Responses 给(和建模型同一个判断)
+        // Subscription login does not follow other protocols written in the list, and the gear is based on the actual Responses (the same judgment as building the model)
         val viaMessages = ListedModel("m", endpoint = ModelEndpoint(ModelProtocol.Messages, "https://example.test"))
         assertFalse(ReasoningOptions.of(xai, viaMessages)!!.fromProvider)
         assertEquals(ProviderConfig.Kind.Xai, ProviderStore.adapterFor(xai, viaMessages.endpoint).first)
-        // 列表还没加载、或只说了能思考没给档位:OpenAI 兼容接口给通用档位并标来源不是服务商,
-        // Anthropic / Gemini 仍不猜(各模型写法不一样,猜错了每次都被拒)
+        // The list has not been loaded, or it only says "can think" but does not give the gear: OpenAI The compatible interface is given to the general gear and the source is not the service provider.
+        // Anthropic / Gemini Still not guessing (each model is written differently, and I will be rejected every time if I guess wrong)
         val thinking = ListedModel("m", reasoning = true)
         val generic = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
         for (kind in listOf(ProviderConfig.Kind.Anthropic, ProviderConfig.Kind.Gemini)) {
@@ -120,7 +120,7 @@ class ReasoningSettingsTest {
         assertFalse(ReasoningOptions.of(compat, thinking)!!.fromProvider)
     }
 
-    // 预设里官方文档写明档位的兼容服务商(DeepSeek)按预设给;列表写明过的仍以列表为准,自定义地址照旧不猜
+    // The compatible service providers (DeepSeek) specified in the official document in the default are given by default; the list is still subject to the list, and the custom address is still not guessed.
     @Test fun presetLevelsFillInWhenTheListingDeclaresNone() {
         val s = store()
         val p = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "k", listOf(ListedModel("deepseek-flash")))
@@ -128,47 +128,47 @@ class ReasoningSettingsTest {
         val options = ReasoningOptions.of(s.configFor(ModelRole.Main)!!, p.models!!.first())!!
         assertEquals(listOf("none", "low", "high", "max"), options.levels)
         assertFalse(options.fromProvider)
-        // 档位进得了 setReasoningEffort 的校验,也到得了请求
+        // The gear entered passed the verification of setReasoningEffort and the request was passed.
         assertTrue(s.setReasoningEffort(ModelRole.Main, "none"))
         s.modelFor(ModelRole.Main)
         assertEquals("none", setups.last().reasoningEffort)
-        // 列表写明档位的以列表为准
+        // If the gear list is stated in the list, the list shall prevail.
         val declared = ProviderConfig("c2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m2", caps)
         val listed = ReasoningOptions.of(declared, ListedModel("m2", reasoningEfforts = listOf("low")))!!
         assertEquals(listOf("low"), listed.levels)
         assertTrue(listed.fromProvider)
-        // 对不上预设的地址(第三方网关):给通用档位,入口不再整行消失
+        // Can't match the default address (third-party gateway): Give it a universal position, and the entry will no longer disappear in the entire line.
         val custom = ProviderConfig("c3", ProviderConfig.Kind.OpenAiCompat, "https://custom.example/v1", "m3", caps)
         assertFalse(ReasoningOptions.of(custom, ListedModel("m3"))!!.fromProvider)
     }
 
-    // DeepSeek 列表只写开着思考的强度(low / high / max),官方文档另写 none 关掉思考:读到列表后照样关得掉(#563)
+    // DeepSeek The list only writes the intensity of thinking on (low / high / max), and the official document writes none Turn off thinking: it can still be turned off after reading the list (#563)
     @Test fun listedLevelsKeepTheDocumentedOffSwitch() {
         val deepSeek = ListedModel("deepseek-flash", reasoningEfforts = listOf("low", "high", "max"))
         val official = ProviderConfig("d1", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "deepseek-flash", caps)
         val options = ReasoningOptions.of(official, deepSeek)!!
         assertEquals(listOf("none", "low", "high", "max"), options.levels)
         assertTrue(options.fromProvider)
-        // 地址写成 /v1、对不上预设时,以前整行没有,现在照列表给
+        // When the address is written as /v1 and does not match the default, the entire line did not exist before. Now it is given as a list.
         val v1 = official.copy(baseUrl = "https://api.deepseek.com/v1")
         assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(v1, deepSeek)!!.levels)
-        // 列表已有 none、或这家文档没写 none、或列表说没有档位:都不补
+        // The list already has none, or the document does not include none, or the list says there are no stalls: neither will be added.
         assertEquals(listOf("none", "high"), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = listOf("none", "high")))!!.levels)
         val agg = ProviderConfig("d2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m", caps)
         assertEquals(listOf("low"), ReasoningOptions.of(agg, ListedModel("m", reasoningEfforts = listOf("low")))!!.levels)
         assertEquals(emptyList<String>(), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = emptyList()))!!.levels)
-        // 列表让这个模型走别的协议(这里是 Messages)时,OpenAI 兼容文档里的 none 不适用
+        // When the list allows this model to use other protocols (here Messages), OpenAI is compatible with none in the document. Not applicable
         val viaMessages = deepSeek.copy(endpoint = ModelEndpoint(ModelProtocol.Messages, "https://api.deepseek.com/anthropic", null))
         assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, viaMessages)!!.levels)
     }
 
-    // Anthropic 列表写明的档位照给;只接受按预算思考的模型能思考但没有可选档位,也不接受档位
+    // Anthropic The gears specified in the list are accepted; only models that think based on budget are accepted but can think but have no optional gears and will not accept gears.
     @Test fun anthropicOffersExactlyTheCatalogLevels() {
         val cfg = ProviderConfig("c", ProviderConfig.Kind.Anthropic, "https://api.anthropic.example", "m", caps)
         val adaptive = ListedModel("m", reasoning = true, reasoningEfforts = listOf("low", "medium", "high"),
             thinkingTypes = listOf("adaptive", "enabled"))
         assertEquals(listOf("low", "medium", "high"), ReasoningOptions.of(cfg, adaptive)!!.levels)
-        // 不接受 disabled 的,列表就没有 none
+        // If disabled is not accepted, the list will not have none
         assertFalse("none" in ReasoningOptions.of(cfg, adaptive)!!.levels)
         val budgetOnly = ListedModel("m", reasoning = true, reasoningEfforts = emptyList(), thinkingTypes = listOf("enabled", "disabled"))
         assertEquals(emptyList<String>(), ReasoningOptions.of(cfg, budgetOnly)!!.levels)
@@ -180,7 +180,7 @@ class ReasoningSettingsTest {
         assertFalse(s.setReasoningEffort(ModelRole.Main, "none"))
     }
 
-    // 列表写明的思考方式随列表存下,建模型时交给适配器;旧版本存的列表没有这一项,不给档位、不出错
+    // The thinking methods specified in the list are saved with the list and handed over to the adapter when building the model; the list saved in the old version does not have this item, no gears are given, and no errors are made.
     @Test fun thinkingTypesSurviveReloadAndOldListsGetNoOptions() {
         val s = store()
         val listed = ListedModel("m", reasoning = true, reasoningEfforts = listOf("none", "high"), thinkingTypes = listOf("adaptive", "disabled"))
@@ -193,7 +193,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("adaptive", "disabled"), setups.last().thinkingTypes)
         assertEquals("high", setups.last().reasoningEffort)
 
-        // 去掉新字段,模拟旧版本存下的列表
+        // Remove the new fields and simulate the list saved in the old version
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace(Regex(""","reasoningEfforts":\[[^]]*]"""), "")
             .replace(Regex(""","thinkingTypes":\[[^]]*]"""), ""))
@@ -228,7 +228,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("low", "max"), ReasoningOptions.of(s.configFor(ModelRole.Main)!!, listed)!!.levels)
         assertFalse(s.setReasoningEffort(ModelRole.Main, "ultra"))
         assertTrue(s.setReasoningEffort(ModelRole.Main, "low"))
-        // 模拟旧版本已经落盘的 ultra:读入时清掉,不能继续发出去让每次调用都 HTTP 400。
+        // Simulate that the ultra: of the old version that has been placed on the disk is cleared when it is read, and it cannot be sent out anymore so that every call will be HTTP 400.
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace("\"reasoningEffort\":\"low\"", "\"reasoningEffort\":\"ultra\""))
         val reloaded = store()

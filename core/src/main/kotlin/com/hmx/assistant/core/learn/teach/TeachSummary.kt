@@ -4,29 +4,29 @@ import com.hmx.assistant.core.learn.skills.PersonalSkill
 import kotlinx.coroutines.CancellationException
 
 /**
- * 一次整理的编排:整理出技能、写进待确认。
+ * One-time arrangement: sort out the skills and write them in for confirmation.
  *
- * 用户在总结期间丢弃这次示范、或已经开始新的示范,就什么都不写——模型已经回来的稿也不能落到待确认里,
- * 否则技能清单里会出现一份没人认领的草稿。写盘本身由调用方在同一把锁里再核对一次会话,
- * 这里的两道 [current] 检查只是把「不用再往下走」早一点发现(模型调用也是一笔花费)。
+ * If the user abandons this demonstration during the summary period, or has started a new demonstration, he will not write anything - the draft that the model has returned cannot be placed in the pending confirmation.
+ * Otherwise, there will be an unclaimed draft in the skill list. The write disk itself is checked again by the caller in the same lock session,
+ * The two [current] checks here are just to detect "no need to go further" earlier (model calling is also a cost).
  */
 object TeachSummary {
     sealed interface Outcome {
-        /** 草稿写进了待确认;[byModel] 说明正文是不是模型写的。 */
+        /** A draft has been written for confirmation; [byModel] indicates whether the text was written by the model. */
         data class Drafted(val draftId: String, val skill: PersonalSkill, val byModel: Boolean) : Outcome
 
-        /** 这次示范还在,但没整理出能用的稿。 */
+        /** This demonstration is still there, but no usable draft has been compiled. */
         data object Failed : Outcome
 
-        /** 会话已经被丢弃或换成了新的一次,什么都没写。 */
+        /** The session has been discarded or replaced with a new one, and nothing has been written. */
         data object Abandoned : Outcome
     }
 
     /**
-     * @param current 现在还是不是这一次示范
-     * @param build 交给模型或本机整理
-     * @param store 写进待确认并记进会话;会话已经不是这一次时必须返回 false
-     * @param newId 新草稿的编号
+     * @param current Isn’t this the demonstration now?
+     * @param build Leave it to the model or local machine for sorting
+     * @param store is written to be confirmed and recorded in the session; when the session is no longer this time, it must return false
+     * @param newId Number of the new draft
      */
     suspend fun run(
         current: () -> Boolean,

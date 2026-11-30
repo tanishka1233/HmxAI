@@ -61,7 +61,7 @@ class SavedTasksDeviceTest {
 
     @After fun cleanUp() { scope.cancel(); directory.deleteRecursively() }
 
-    /** 同一用例里聊天屏与常用任务页来回切:Compose 测试规则只允许 setContent 一次,所以只挂一个宿主、换页靠状态。 */
+    /** Switching back and forth between the chat screen and the common task page in the same use case: Compose The test rules only allow setContent once, so only one host is hung and page changes depend on the status. */
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var hosted = false
 
@@ -86,7 +86,7 @@ class SavedTasksDeviceTest {
         return vm
     }
 
-    /** 推荐任务页现在只经设置页进入;管理类用例直接组合这个屏,不再走输入栏星标。 */
+    /** The recommended task page is now only accessible through the settings page; management use cases directly combine this screen, no longer using the input field star. */
     private fun showSavedTasks() = host { RecommendedTasksScreen(tasks, onBack = {}, onPick = {}) }
 
     @Test fun saveHistoryEditAndReuseWithoutSendingOrLosingDraft() {

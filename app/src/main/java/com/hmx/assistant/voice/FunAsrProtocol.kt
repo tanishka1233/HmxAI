@@ -10,24 +10,24 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 自建 Fun-ASR 实时服务(Fun-ASR 仓库里的 `serve_realtime_ws.py`)的协议:
- * 文字 `START` 开始一次识别(回 `{"event":"started"}`),之后送 16 kHz 单声道 PCM16 二进制帧;
- * 服务端约每半秒回一份到此刻的全文 `{"sentences":[{"text",...}],"partial":"...","is_final":false}`,
- * 每份都是整份替换(`sentences` 是定下来的句子,`partial` 是还在变的那句);
- * 文字 `STOP` 收尾:先回 `is_final` 为 true 的终结果,再回 `{"event":"stopped"}`。
- * 指定识别语言时先发 `LANGUAGE:<中文语言名>`(服务端回 `language_set`),再发 `START`,确认语言的回应排在「开始」前面。
- * 一段话说得长(中间没有停顿、VAD 还没切句)时,服务端只拿最近 15 秒(`--partial-window-sec`)去解 `partial`,
- * 前面的字就从 `partial` 里掉出去了,要等这段说完才整段放进 `sentences`。所以窗口往后挪时
- * (`partial_start_ms` 变大、`sentences` 没变),这里把一份份 `partial` 接成到此刻的全文([PartialStitch]):
- * 留住的字当作定下的接在句子后面;等服务端把这段放进 `sentences`(或给终结果)就丢掉它。终结果只用服务端的。
- * 每次按住说话用一个新连接,不复用。
+ * Protocol for self-built Fun-ASR real-time service (`serve_realtime_ws.py` in Fun-ASR warehouse:
+ * Text `START` starts a recognition (returns to `{"event":"started"}`), and then sends 16 kHz mono PCM16 binary frames;
+ * The server returns the full text of the current moment approximately every half second `{"sentences":[{"text",...}],"partial":"...","is_final":false}`,
+ * Each copy is a complete replacement (`sentences` is the final sentence, `partial` is the sentence that is still changing);
+ * Text `STOP` ends: first return `is_final` as the final result of true, and then return `{"event":"stopped"}`.
+ * When specifying the recognition language, first send `LANGUAGE:<中文语言名>` (the server returns `language_set`), then `START`, and the response to confirm the language is ranked before "Start".
+ * When a sentence is long (there is no pause in the middle, VAD has not yet been cut into sentences), the server only uses the last 15 seconds (`--partial-window-sec`) to solve `partial`,
+ * The previous words fell out of `partial`, and you have to wait until the paragraph is finished before putting the whole paragraph into `sentences`. So when the window is moved back
+ * (`partial_start_ms` has become larger, `sentences` has not changed), here is the full text of `partial` up to this moment ([PartialStitch]):
+ * The retained words are regarded as final and attached to the end of the sentence; when the server puts this paragraph into `sentences` (or gives the final result), it will be discarded. The final result is only used on the server side.
+ * Each time you press and hold to speak, a new connection is used and is not reused.
  *
- * 这套消息不限于 Fun-ASR 的模型:别的模型(如 Qwen3-ASR)前面放一层说这套消息的服务,填进同一栏就能用,这里不区分。
+ * This set of messages is not limited to the model of Fun-ASR: other models (such as Qwen3-ASR) put a layer in front of them to describe the services of this set of messages, and they can be used by filling in the same column. There is no distinction here.
  */
 internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Auto) : LiveAsrProtocol {
     private var final: String? = null
     private var lockedCount = 0
-    /** 当前这段(还没放进 `sentences` 的)到此刻的字。 */
+    /** The words in the current paragraph (that have not been put into `sentences`) up to this moment. */
     private val stitch = PartialStitch()
 
     override fun opening() = listOfNotNull(language.takeIf { it != AsrLanguage.Auto }?.let { "LANGUAGE:${it.funAsrName}" }, "START")
@@ -37,7 +37,7 @@ internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Au
         val root = Json.parseToJsonElement(message).jsonObject
         when (root["event"]?.jsonPrimitive?.contentOrNull) {
             "started" -> return LiveAsrUpdate.Started
-            // 没送过音频时服务端不给终结果、直接回 stopped:当没听清
+            // If no audio has been sent, the server will not give the final result and will directly reply stopped: as if it was not heard clearly.
             "stopped" -> return LiveAsrUpdate.Ended(final ?: "")
             null -> Unit
             else -> return LiveAsrUpdate.None // hotwords_set、language_set 等确认
@@ -51,7 +51,7 @@ internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Au
         }
         val partial = root["partial"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
         if (sentences.size != lockedCount) {
-            // 这段已经整段放进 sentences:留住的字由它带着;下一份 partial 是新的一段,不和这段对齐
+            // This entire paragraph has been put into sentences:, and the remaining words will be carried by it; the next partial is a new paragraph and is not aligned with this paragraph.
             lockedCount = sentences.size
             stitch.reset()
         }
@@ -64,18 +64,18 @@ internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Au
     }
 
     companion object {
-        /** 自建服务怎么部署(Fun-ASR-Nano 的实时服务、Qwen3-ASR + vLLM)写在这份文档里;设置页的「部署说明」打开它。 */
-        const val DEPLOY_GUIDE = "https://github.com/wangzan101/Mika/blob/main/docs/dev/live-asr.md"
+        /** How to deploy self-built services (Fun-ASR-Nano real-time services, Qwen3-ASR + vLLM) is written in this document; open it in the "Deployment Instructions" on the settings page. */
+        const val DEPLOY_GUIDE = "https://github.com/tanishka1233/HmxAI/blob/main/docs/dev/live-asr.md"
 
-        /** 服务端默认端口。 */
+        /** Server default port. */
         const val DEFAULT_PORT = 10095
 
-        /** 卡片、诊断里只写主机和端口,不写路径和参数。 */
+        /** Only the host and port are written in the card and diagnosis, but the path and parameters are not written. */
         fun hostOf(url: String): String = runCatching { URI(url).let { u -> u.host + if (u.port > 0) ":${u.port}" else "" } }.getOrDefault(url)
 
         /**
-         * 用户填的服务地址规范成 ws(s) 地址:没写协议当 ws,http(s) 换成 ws(s),没写端口补 [DEFAULT_PORT];
-         * 不是合法地址(没有主机、协议不对、带账号密码)返回 null。
+         * The service address filled in by the user is standardized as ws(s) Address: If the protocol is not written, ws, http(s) should be replaced by ws(s), if the port is not written, [DEFAULT_PORT];
+         * It is not a legal address (no host, incorrect protocol, with account and password) and returns null.
          */
         fun normalize(input: String): String? {
             val raw = input.trim()

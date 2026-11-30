@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.IntSize
 import com.hmx.assistant.ui.components.BarIconButton
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,11 +36,11 @@ import com.hmx.assistant.R
 import com.hmx.assistant.core.run.ManualControl
 import com.hmx.assistant.task.ScreenControl
 import com.hmx.assistant.ui.components.keepsKeyboard
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** 触点只送给传入的那一次运行；首次触摸只申请接管，不重放在等待期间可能已失效的触点。 */
+/** Contacts are only sent to the incoming run; the first touch only applies for takeover, and does not replay contacts that may have expired during the waiting period. */
 @Composable
 internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit) {
     val control by run.manualControl.state.collectAsState()
@@ -86,7 +86,7 @@ internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode
                 val event = awaitPointerEvent()
                 if (event.changes.size != 1) multiple = true
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                // 取消/被别的手势接走时不注入一个补造的点击。
+                // Don't inject a fake click when canceling/received by another gesture.
                 if (change.isConsumed) { multiple = true; break }
                 end = change
                 if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
@@ -116,10 +116,10 @@ internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode
         onViewport = { width, height -> viewport = IntSize(width, height) },
         controls = if (!manual) null else ({
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarIconButton(MikaIcons.Back, stringResource(R.string.back), { perform { run.screenBack(w, h) } }, enabled = !busy && !resizing)
-                MikaTextField(text, { text = it }, Modifier.weight(1f).keepsKeyboard().testTag("screen-control-text"),
-                    enabled = !busy, textStyle = MikaType.Body,
-                    label = { Text(stringResource(R.string.screen_control_text), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MikaType.Hint) },
+                BarIconButton(MaxIcons.Back, stringResource(R.string.back), { perform { run.screenBack(w, h) } }, enabled = !busy && !resizing)
+                MaxTextField(text, { text = it }, Modifier.weight(1f).keepsKeyboard().testTag("screen-control-text"),
+                    enabled = !busy, textStyle = MaxType.Body,
+                    label = { Text(stringResource(R.string.screen_control_text), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaxType.Hint) },
                     maxLines = 3)
                 TextButton(enabled = !busy && !resizing && text.isNotEmpty(), onClick = {
                     val entered = text

@@ -12,8 +12,8 @@ import kotlinx.serialization.json.Json
 import com.hmx.assistant.settings.ui.models.use
 
 /**
- * 一个品牌标志:24×24 视口里的若干 path(`d` 为旧版单 path 写法)、图形颜色、填充规则。
- * [tile] 是太亮的品牌色:此时它做底色、图形用深色;为空则用默认浅色底。
+ * A brand logo: several path (`d` is the old way of writing path in the 24×24 viewport), graphic colors, and filling rules.
+ * [tile] is a brand color that is too bright: at this time, it is used as the background color and the graphics use a dark color; if it is empty, the default light color background is used.
  */
 @Serializable
 data class McpLogoData(
@@ -30,13 +30,13 @@ data class McpLogoData(
 private data class McpLogosDto(val formatVersion: Int, val logos: Map<String, McpLogoData>)
 
 /**
- * 品牌 logo 资产:解析 `assets/mcp/mcp-logos.json`,把每个品牌的 path + 官方品牌色懒加载成
- * 自着色的 [ImageVector](不引图片加载库)。`logo(id)` 未命中返回 null,由调用方退回分类图标。
+ * Brand logo assets: parse `assets/mcp/mcp-logos.json`, lazily load each brand's path + official brand color into
+ * Self-colored [ImageVector](不引图片加载库). `logo(id)` If not hit, null will be returned, and the caller will return the classification icon.
  */
 class McpLogos private constructor(private val logos: Map<String, McpLogoData>) {
     private val cache = mutableMapOf<String, ImageVector?>()
 
-    /** 有品牌标时它的底色(品牌自带的亮色底,否则默认浅色底);没有品牌标返回 null。 */
+    /** When there is a brand mark, its background color (the bright color background that comes with the brand, otherwise it defaults to a light color background); without a brand mark, null is returned. */
     fun tile(id: String): Color? {
         val data = logos[id] ?: return null
         return data.tile?.let(::parseColor) ?: DefaultTile
@@ -64,10 +64,10 @@ class McpLogos private constructor(private val logos: Map<String, McpLogoData>) 
         private val json = Json { ignoreUnknownKeys = true }
         private val hex = Regex("^#?[0-9A-Fa-f]{6}$")
 
-        /** 品牌标的默认底:两种模式都用固定浅色,深色品牌标在深色模式下也可读(生成器按它算对比度)。 */
+        /** The default background of the brand logo: a fixed light color is used in both modes, and the dark brand logo is also readable in dark mode (the generator calculates the contrast according to this). */
         val DefaultTile = Color(0xFFF4F4F5)
 
-        /** 宽松解析:整体损坏返回空;单条没有 path 或 color 非法则跳过该条。 */
+        /** Relaxed parsing: If the whole is damaged, return empty; if there is no path or color in a single bar, the bar will be skipped. */
         fun parse(text: String): McpLogos = try {
             val dto = json.decodeFromString<McpLogosDto>(text)
             McpLogos(dto.logos.filterValues { it.allPaths.isNotEmpty() && hex.matches(it.color) && (it.tile == null || hex.matches(it.tile)) })

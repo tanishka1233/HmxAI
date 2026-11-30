@@ -2,32 +2,32 @@ package com.hmx.assistant.task.ui
 
 import com.hmx.assistant.settings.DeviceAccessConfig
 
-/** 系统给 Mika 的电池策略。受限时闹钟和前台服务都可能被拦,计划到点不一定能跑。 */
+/** The battery policy given by the system to MAX. Limited time alarm clocks and front desk services may be blocked, and they may not be able to run as planned. */
 internal enum class PlanBatteryPolicy { Restricted, Managed, Unrestricted, Unknown }
 
 /**
- * 锁屏时定时任务里的手机步骤能不能自己解锁(#852 的机制:定时任务本机或远程开关任一开着即可解锁,
- * 本机开关优先;都没开时手机步骤等用户解锁)。
+ * Can the mobile phone step in the scheduled task be unlocked by itself when the screen is locked (the mechanism of #852: the scheduled task can be unlocked by turning on either the local or remote switch.
+ * The local switch takes priority; if neither is turned on, the mobile phone steps and waits for the user to unlock it).
  */
 internal enum class PlanUnlockReadiness {
-    /** 开关开着;设了锁屏密码的也已存好凭据。 */
+    /** The switch is on; those who have set a lock screen password have also saved their credentials. */
     Ready,
-    /** 开关开着,但设了锁屏密码却没存凭据:到点会解锁失败,转为等用户解锁。 */
+    /** The switch is on, but the lock screen password is set but no credentials are saved: the unlock will fail at this point and will wait for the user to unlock. */
     NeedsCredential,
-    /** 上次解锁失败后停用,要用户重新核对凭据。 */
+    /** Deactivated after the last failed unlock, requiring the user to recheck credentials. */
     Blocked,
-    /** 两个开关都没开:手机步骤等用户解锁,提醒、网页、沙箱步骤不受影响。 */
+    /** Neither switch is turned on: the mobile phone step is waiting for the user to unlock it, and the reminder, web page, and sandbox steps are not affected. */
     Off,
 }
 
-/** 熄屏时计划能不能按时跑的三项条件。只读系统与设置,不改任何东西。 */
+/** There are three conditions for whether the plan can run on time when the screen is turned off. Read only system and settings, don't change anything. */
 internal data class ScreenOffReadiness(
     val exactAlarm: Boolean,
     val battery: PlanBatteryPolicy,
     val unlock: PlanUnlockReadiness,
 )
 
-/** 按任务运行时实际走的分流判断:本机开关开着走本机,否则看远程开关(见 RunPhoneStage.assembleGate)。 */
+/** Judging by the actual diversion when the task is running: the local switch is turned on, otherwise the remote switch is used (see RunPhoneStage.assembleGate). */
 internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean): PlanUnlockReadiness {
     if (!config.localEnabled && !config.enabled) return PlanUnlockReadiness.Off
     val blocked = if (config.localEnabled) config.localBlocked else config.blocked

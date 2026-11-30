@@ -8,7 +8,7 @@ import com.hmx.assistant.settings.usableMainChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 对话页模型面板的一项；[choice] 只允许具体配置或模型组。 */
+/** An item in the dialog page's Models panel; [choice] only allows specific configurations or model groups. */
 data class MainModelOption(
     val choice: ModelChoice,
     val title: String,
@@ -17,7 +17,7 @@ data class MainModelOption(
     val memberCount: Int = 0,
 )
 
-/** chip 的显示状态；失效的 [override] 保留用于恢复/审计，[label] 显示实际回退。 */
+/** Display status of chip; expired [override] are reserved for recovery/auditing, [label] display the actual rollback. */
 data class MainModelUi(
     val available: Boolean = false,
     val override: ModelChoice? = null,
@@ -37,7 +37,7 @@ interface MainModelCatalog {
     fun isGroup(choice: ModelChoice): Boolean
 }
 
-/** 全局 ProviderStore 的只读目录；任何配置、组或角色变化都通知当前对话重算。 */
+/** Read-only directory for global ProviderStore; any configuration, group, or role changes notify the current conversation to be recalculated. */
 class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCatalog {
     override val changes: Flow<Unit> =
         combine(store.providers, store.configs, store.groups, store.roles) { _, _, _, _ -> }

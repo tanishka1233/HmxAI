@@ -4,9 +4,9 @@ import com.hmx.assistant.R
 import com.hmx.assistant.core.agent.TaskState
 import com.hmx.assistant.i18n.tr
 
-/** 等手机座位时写的那句:说出在用手机的那个对话;取不到标题就说「另一个任务」。 */
+/** The sentence I wrote when I was waiting for the cell phone seat: tell me the conversation I was using on my cell phone; if I couldn’t get the title, I said “another task”. */
 internal fun seatWaitCopy(title: String?): String =
     if (title.isNullOrBlank()) tr(R.string.task_waiting_seat_other) else tr(R.string.task_waiting_seat, title)
 
-/** 点这件任务的提示时打开哪个对话:等手机座位时是占着手机的那个对话,其余是它自己的对话 [own]。 */
+/** Which conversation opens when you click on the prompt for this task: the conversation occupying the phone while waiting for the phone to sit, and the rest are its own conversations [own]. */
 internal fun TaskState.jumpTarget(own: String): String = (this as? TaskState.Held)?.reason?.ref ?: own

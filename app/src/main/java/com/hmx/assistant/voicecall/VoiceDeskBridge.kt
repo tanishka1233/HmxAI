@@ -17,12 +17,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 应用内语音通话和前台之间的一层:
- * - 通话里模型调的前台工具交给 [executor],派单马上回结果,任务在后台跑,通话不等;
- * - 前台的汇报按 [copy] 变成一句话,交给此刻的通话会话 [session] 排在当前这句后面说;会话已经不在时返回 false,
- *   被插话打断时抛取消,两种都由前台改交给 sink(写回会话、发通知)。说出去的话交给 [onSpoken](回声窗口用)。
+ * A layer between in-app voice calls and the frontend:
+ * - The front-end tool for model adjustment during the call is handed over to [executor], and the results will be returned immediately when the order is dispatched. The task is run in the background and does not wait for the call;
+ * - Press [copy] to turn the report at the front desk into a sentence, and give it to the current call session [session] to be said after the current sentence; return when the session is no longer false,
+ * If interrupted by an interruption, it will be canceled. Both methods will be handed over by the front desk to sink (write back to the session, send notification). Leave the words to [onSpoken](回声窗口用).
  *
- * 用户插话只打断通话里正在说的话,不碰后台任务。
+ * The user's interruption only interrupts what is being said in the call and does not touch background tasks.
  */
 class VoiceDeskBridge(
     private val desk: FrontDesk,
@@ -31,12 +31,12 @@ class VoiceDeskBridge(
     private val copy: (DeskReport) -> String,
     private val onSpoken: (String) -> Unit = {},
 ) : DeskSurface {
-    /** 接到前台上;关掉返回的句柄后汇报都交给 sink。 */
+    /** Received from the front desk; after closing the returned handle, the report is handed over to sink. */
     fun attach(): AutoCloseable = desk.attach(this)
 
     /**
-     * 跟着通话状态接前台,不看通话页藏没藏:没结束就接着;失败时松开(汇报交给聊天页或兜底),用户重试连上了再接;
-     * 落到 Ended 就松开并返回,聊天页据此把前台接回去。被取消时也松开。
+     * Follow the call status to connect to the front desk, regardless of whether the call page is hidden or not: continue before it ends; release when failed (report to the chat page or the bottom of the page), the user will try again and then connect again;
+     * When it falls to Ended, release and return, and the chat page will take the front desk back accordingly. Also released when canceled.
      */
     suspend fun attachWhileLive(state: StateFlow<VoiceCallState>) {
         var handle: AutoCloseable? = null
@@ -54,7 +54,7 @@ class VoiceDeskBridge(
         }
     }
 
-    /** 执行一次工具调用并把结果回给通话会话;返回结果本身。 */
+    /** Performs a tool call and returns the result back to the call session; returns the result itself. */
     suspend fun onFunctionCall(callId: String, name: String, args: JsonObject): JsonObject {
         val result = execute(name, args)
         session()?.sendToolResult(callId, result)
@@ -62,8 +62,8 @@ class VoiceDeskBridge(
     }
 
     /**
-     * 执行一次前台工具调用。用户原话 words 超过一句话的上限直接拒绝,绝不截断(截了就不是原话了);
-     * 其余字段(note、title、task_id)按工具参数上限截断。
+     * Execute a front-end tool call. The user's original words words will be directly rejected if they exceed the upper limit of one sentence and will never be truncated (if it is cut, it will no longer be the original words);
+     * The remaining fields (note, title, task_id) are truncated by the tool parameter upper limit.
      */
     suspend fun execute(name: String, args: JsonObject): JsonObject {
         val words = (args["words"] as? JsonPrimitive)?.content
@@ -77,15 +77,15 @@ class VoiceDeskBridge(
         return executor.execute(name, bounded)
     }
 
-    /** 会话不能直接接打字时,把打的字原样派成一件任务(标题取前几个字)。 */
+    /** When the conversation cannot be directly connected to typing, the typed words will be assigned as a task (the title will be the first few words). */
     suspend fun dispatchTyped(text: String): JsonObject = execute(
         DeskTools.DISPATCH,
         buildJsonObject { put("words", text) },
     )
 
     /**
-     * 交给通话说,等这句说完才返回(前台据此一条一条送)。说到一半被插话打断、或没轮到说通话就断了,
-     * 按前台的约定抛 [CancellationException]:这条改由前台交给 sink 写回会话,不再念第二遍。
+     * Leave it to the phone and wait until this sentence is finished before returning (the front desk sends them one by one accordingly). I was interrupted mid-sentence, or the call ended before it was my turn to speak.
+     * Throw [CancellationException] according to the agreement of the front desk: this article will be handed over to the front desk to sink and written back to the conversation, and will not be read a second time.
      */
     override suspend fun deliver(report: DeskReport): Boolean {
         val live = session() ?: return false

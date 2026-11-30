@@ -6,8 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 短信登录:在已核验的登录页上填账号、请求/填写验证码、提交并核对结果。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * SMS login: Fill in the account number on the verified login page, request/fill in the verification code, submit and check the results.
+ * Fields and methods sharing [AndroidScreen] are accessed via [screen] backreferences.
  */
 internal class SmsLogin(private val screen: AndroidScreen) {
 

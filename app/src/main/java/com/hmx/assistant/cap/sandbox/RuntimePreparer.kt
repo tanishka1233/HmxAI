@@ -14,20 +14,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * 在后台准备运行环境:App 启动时、Mika 升级后、重置后、任务要用而还没准备好时。
- * 对用户不可见,只在准备期间有一条低优先级的中性通知([SandboxForeground])。不联网。
+ * Prepare the running environment in the background: App at startup, MAX after upgrade, after reset, when the task is to be used but is not ready yet.
+ * Invisible to the user, only a low priority neutral notification ([SandboxForeground]) during preparation. Not connected to the Internet.
  */
 object RuntimePreparer {
     private const val TAG = "RuntimePreparer"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var job: Job? = null
-    /** 这个进程里准备失败过:App 启动时不再自动重试,任务要用时([ensure] 的 retryFailed)才再试。 */
+    /** Preparation has failed in this process: App will no longer automatically retry when starting, and the task will take ([ensure] retryFailed) before trying again. */
     @Volatile private var failed = false
 
-    /** 正在进行的准备;没有为 null。 */
+    /** Preparation in progress; nothing for null. */
     val current: Job? get() = job?.takeIf { it.isActive }
 
-    /** 需要准备就开始,返回这次准备(已在准备就返回那一个);不需要返回 null。 */
+    /** If preparation is needed, start and return to this preparation (return to the one that is already being prepared); there is no need to return null. */
     @Synchronized
     fun ensure(context: Context, retryFailed: Boolean = false): Job? {
         if (FeatureFlags.get(context).quitRequested()) return null
@@ -47,7 +47,7 @@ object RuntimePreparer {
             }
         }
         job = j
-        // 前台服务让进程在准备期间不被回收,并显示中性通知;后台时系统不让启动前台服务,就只在进程里准备
+        // The foreground service prevents the process from being recycled during the preparation period and displays a neutral notification; in the background, the system does not allow the foreground service to be started and only prepares the process in the process.
         try {
             SandboxForeground.start(app)
         } catch (e: Exception) {
@@ -56,7 +56,7 @@ object RuntimePreparer {
         return j
     }
 
-    /** 完全退出:取消解包并撤掉准备通知;进度文件仍由安装器按原子写入规则保留,下次打开可重新准备。 */
+    /** Complete exit: cancel the unpacking and remove the preparation notification; the progress file is still retained by the installer according to atomic writing rules, and can be prepared again next time it is opened. */
     @Synchronized
     fun stop(context: Context) {
         job?.cancel()
@@ -64,7 +64,7 @@ object RuntimePreparer {
         context.applicationContext.stopService(Intent(context.applicationContext, SandboxService::class.java))
     }
 
-    /** 要不要准备:没装、装了旧版本(Mika 升级了)、出过错(除非 [skipBroken])。不支持或正在进行的不动。 */
+    /** Do you need to prepare: not installed, installed an old version (MAX upgraded), error (unless [skipBroken]). Unsupported or ongoing immobility. */
     internal fun needsWork(status: SandboxStatus, installed: String?, bundled: String, skipBroken: Boolean): Boolean = when (status) {
         is SandboxStatus.Unsupported, is SandboxStatus.Installing -> false
         is SandboxStatus.Ready -> installed != bundled

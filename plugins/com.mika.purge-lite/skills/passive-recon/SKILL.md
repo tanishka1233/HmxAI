@@ -1,47 +1,47 @@
 ---
 name: passive-recon
-display: 公开信息检索
-description: 只用公开数据源做调查：官方站点、公开公告、证书透明日志、百科、新闻、公开数据库。全程不向目标主机发探测请求，每条线索必须留下可点开的来源链接。
+display: Public information retrieval
+description: Only use public data sources for investigation: official sites, public announcements, Certificate Transparency logs, encyclopedias, news, and public databases. No detection request is sent to the target host during the entire process, and each clue must leave a clickable source link.
 ---
 
-# 公开信息检索
+# Public information retrieval
 
-这是一套**只看**的调查流程：不扫描、不爆破、不尝试登录、不构造任何攻击请求。
-它要做的事只有一件——把散落在公开处的信息，变成一份别人能复核的台账。
+This is a look-only investigation process: no scanning, no blasting, no login attempts, and no construction of any attack requests.
+It has only one thing to do - to turn the information scattered in the public place into a ledger that others can review.
 
-## 入口
+## entrance
 
-- 用户让你查一家公司、一个产品、一个人、一个域名，且信息可能散在多个公开来源里。
-- 用户问「这个说法有没有出处」「帮我核实一下这件事」。
-- 你在一次调查里已经搜了三四轮，开始记不清哪条来自哪里。
+- Users ask you to check a company, a product, a person, and a domain name, and the information may be scattered in multiple public sources.
+- Users asked "Does this statement have any source?" and "Help me verify this."
+- You've gone through three or four searches in one survey and you're starting to lose track of which ones come from where.
 
-## 步骤
+## steps
 
-1. **先定问题**：把「要查清什么」写成三五条可以回答的问题。查不清的当场说，不要边查边改目标。
-2. **只走公开源**，优先级：官方网站与公告 → 政府/监管公开信息 → 证书透明日志（crt.sh）→ 主流新闻 → 百科与公开数据库 → 社区讨论（只作线索，不作结论）。
-3. **每条线索当场入账**：用 `ledger` 记一条，必须有 `source` 链接。没有链接的东西，无论多有道理，都不许写进去。
-4. **交叉验证**：同一条事实至少两个**互不抄自同一篇通稿**的来源；只有一个来源时，标注「单一来源」。
-5. **收口**：把台账按问题分组，写明「已证实 / 单一来源 / 存疑 / 查不到」，查不到的也要写出来。
-6. **交付**：台账路径 + 结论 + 每条结论对应的来源。
+1. **Determine questions first**: Write "what you want to find out" into three or five questions that can be answered. If you can't find out clearly, say it on the spot. Don't change the target while checking.
+2. **Only open sources**, priority: official website and announcement → government/regulatory public information → certificate transparency log (crt.sh) → mainstream news → encyclopedia and public database → community discussion (only clues, no conclusions).
+3. **Each clue will be recorded on the spot**: Use `ledger` to record one, and there must be a `source` link. Things without links, no matter how reasonable, are not allowed to be written.
+4. **Cross-validation**: The same fact comes from at least two sources that **do not copy each other from the same draft**; if there is only one source, mark "single source".
+5. **Closing**: Group the ledger according to questions and write "Confirmed/Single Source/Doubtful/Cannot be found". Also write down what cannot be found.
+6. **Delivery**: ledger path + conclusion + source corresponding to each conclusion.
 
-## 容易出错的地方
+## What's easy to make mistakes
 
-- **把搜索摘要当原文**：摘要会漏掉限定词。点进去看原文，再记账。
-- **忘了这是「不发包」**：一旦你开始扫端口、试登录、跑目录字典，就已经越界了。这里不做这些。
-- **来源是转述**：三个网站转载同一篇稿子，仍然是一个来源。
-- **把「没查到」写成「不存在」**：前者是调查结果，后者是结论，两者差很远。
-- **台账写成小作文**：一条一行，事实 + 来源，够了。
+- **Treat the search abstract as the original text**: The abstract will miss the qualifier. Click in to read the original text and then record it.
+- **Forget that this is "no packet delivery"**: Once you start scanning ports, trying to log in, and running directory dictionaries, you have already crossed the line. None of that is done here.
+- **The source is a paraphrase**: Three websites repost the same article, which is still the same source.
+- **Write "not found" as "does not exist"**: The former is the result of the investigation, and the latter is the conclusion. There is a big difference between the two.
+- **The ledger is written as a short composition**: one line per line, facts + sources, that’s enough.
 
-## 怎样算办成
+## How to do it
 
-- 台账里每条都有可点开的来源；`ledger` 不接受没有链接的条目。
-- 结论分成「已证实 / 单一来源 / 存疑 / 查不到」四档，没有把推断混进证实里。
-- 用户能顺着台账自己复核一遍。
-- 全程没有向目标主机发过探测请求。
+- Each entry in the ledger has a source that can be clicked; `ledger` does not accept entries without links.
+- The conclusions are divided into four categories: "Confirmed/Single Source/Doubtful/Unavailable", and no inferences are mixed into confirmations.
+- Users can review it themselves along the ledger.
+- No detection request was sent to the target host during the entire process.
 
-## 什么时候停下交给用户
+## When to stop and hand it over to the user
 
-- 查的东西涉及个人隐私（住址、电话、身份证、家庭成员）——只做公开身份与公开职务，停在这里。
-- 用户要的是「能不能进去」「有没有漏洞」——那是第二档的能力，需要书面授权，直接说明做不了。
-- 来源之间互相矛盾且都无法证伪。
-- 需要付费数据库或内部资料才能继续。
+- The things being checked involve personal privacy (address, phone number, ID card, family members) - only public identities and public positions will be done, stop here.
+- What users want is "can it go in" and "are there any loopholes" - that is the second level of ability, which requires written authorization and directly states that it cannot be done.
+- The sources conflict with each other and cannot be disproven.
+- A paid database or internal profile is required to continue.

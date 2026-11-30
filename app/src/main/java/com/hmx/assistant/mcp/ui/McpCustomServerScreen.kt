@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,17 +39,17 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.launch
 
-/** 设置 › MCP 服务器 › 自定义服务器:完整自定义 HTTP/SSE/stdio,含多请求头与折叠的高级数值项。 */
+/** Settings › MCP Server › Custom server: Full customization HTTP/SSE/stdio, including advanced value items with multiple request headers and folding. */
 @Composable
 fun McpCustomServerScreen(
     store: McpServerStore,
@@ -77,7 +77,7 @@ fun McpCustomServerScreen(
     var savedId by remember { mutableStateOf(initial?.id) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val signInLabel = stringResource(R.string.mcp_servers_sign_in)
     val signInOk = stringResource(R.string.mcp_servers_sign_in_ok)
     val transportIds = listOf("streamable-http", "http-sse", "stdio")
@@ -111,7 +111,7 @@ fun McpCustomServerScreen(
         } else {
             store.update(cfg).also {
                 if (it.isSuccess) {
-                    // 传输/认证切换时清掉不再适用的旧秘密,避免残留。
+                    // When switching between transmission/authentication, clear old secrets that are no longer applicable to avoid residues.
                     when {
                         cfg.transport == "stdio" -> {
                             store.setToken(cfg.id, null)
@@ -133,10 +133,10 @@ fun McpCustomServerScreen(
 
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(if (initial == null) stringResource(R.string.mcp_catalog_custom_server) else name.ifBlank { initial.name }, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(if (initial == null) stringResource(R.string.mcp_catalog_custom_server) else name.ifBlank { initial.name }, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 GroupCard(Modifier.padding(top = 8.dp)) {
-                    MikaTextField(name, { name = it }, label = { Text(stringResource(R.string.mcp_servers_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
+                    MaxTextField(name, { name = it }, label = { Text(stringResource(R.string.mcp_servers_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
                     SegmentedControl(
                         options = transportLabels,
                         selected = transportIds.indexOf(transport).coerceAtLeast(0),
@@ -144,16 +144,16 @@ fun McpCustomServerScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                     if (transport == "stdio") {
-                        MikaTextField(
+                        MaxTextField(
                             command, { command = it }, label = { Text(stringResource(R.string.mcp_servers_command)) },
                             singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                         FooterNote(stringResource(R.string.mcp_servers_stdio_help), Modifier.padding(top = 0.dp))
                     } else {
-                        MikaTextField(url, { url = it }, label = { Text(stringResource(R.string.mcp_servers_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                        MaxTextField(url, { url = it }, label = { Text(stringResource(R.string.mcp_servers_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
                         ToggleRow(stringResource(R.string.mcp_servers_use_oauth), oauth) { oauth = it }
                         if (!oauth) {
-                            MikaTextField(
+                            MaxTextField(
                                 token, { token = it }, label = { Text(stringResource(R.string.mcp_servers_token)) },
                                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -168,14 +168,14 @@ fun McpCustomServerScreen(
                     headers.forEachIndexed { i, (hname, hvalue) ->
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                MikaTextField(
+                                MaxTextField(
                                     hname, { v -> headers = headers.toMutableList().also { it[i] = it[i].copy(first = v) } },
                                     label = { Text(stringResource(R.string.mcp_custom_header_name)) },
                                     singleLine = true, modifier = Modifier.weight(1f),
                                 )
                                 TextButton(onClick = { headers = headers.filterIndexed { idx, _ -> idx != i } }) { Text(stringResource(R.string.mcp_servers_delete)) }
                             }
-                            MikaTextField(
+                            MaxTextField(
                                 hvalue, { v -> headers = headers.toMutableList().also { it[i] = it[i].copy(second = v) } },
                                 label = { Text(stringResource(R.string.mcp_custom_header_value)) },
                                 singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -184,12 +184,12 @@ fun McpCustomServerScreen(
                     }
                     if (headers.isEmpty()) FooterNote(stringResource(R.string.mcp_servers_help_text))
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        MikaButton(stringResource(R.string.mcp_custom_add_header), { headers = headers + ("" to "") }, kind = ButtonKind.Tonal, size = com.hmx.assistant.ui.components.ButtonSize.Small)
+                        MaxButton(stringResource(R.string.mcp_custom_add_header), { headers = headers + ("" to "") }, kind = ButtonKind.Tonal, size = com.hmx.assistant.ui.components.ButtonSize.Small)
                     }
                 }
 
                 GroupCard {
-                    MikaTextField(
+                    MaxTextField(
                         allowlist, { allowlist = it },
                         label = { Text(stringResource(R.string.mcp_servers_allowlist)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -198,7 +198,7 @@ fun McpCustomServerScreen(
                 }
 
                 GroupCard {
-                    ListRow(MikaIcons.Gear, stringResource(R.string.mcp_custom_advanced), first = true, onClick = { advanced = !advanced }) { RowChevron() }
+                    ListRow(MaxIcons.Gear, stringResource(R.string.mcp_custom_advanced), first = true, onClick = { advanced = !advanced }) { RowChevron() }
                     if (advanced) {
                         NumberField(stringResource(R.string.mcp_custom_timeout), timeout, { timeout = it })
                         NumberField(stringResource(R.string.mcp_custom_preview), preview, { preview = it })
@@ -206,9 +206,9 @@ fun McpCustomServerScreen(
                     }
                 }
 
-                error?.let { Text(it, Modifier.padding(top = 6.dp), style = MikaType.Caption, color = c.bad) }
-                if (testing) Text(stringResource(R.string.mcp_servers_testing), Modifier.padding(top = 6.dp), style = MikaType.Caption, color = c.ink3)
-                if (signingIn) Text(stringResource(R.string.mcp_servers_signing_in), Modifier.padding(top = 6.dp), style = MikaType.Caption, color = c.ink3)
+                error?.let { Text(it, Modifier.padding(top = 6.dp), style = MaxType.Caption, color = c.bad) }
+                if (testing) Text(stringResource(R.string.mcp_servers_testing), Modifier.padding(top = 6.dp), style = MaxType.Caption, color = c.ink3)
+                if (signingIn) Text(stringResource(R.string.mcp_servers_signing_in), Modifier.padding(top = 6.dp), style = MaxType.Caption, color = c.ink3)
 
                 if (oauth && transport != "stdio") {
                     TextButton({
@@ -232,8 +232,8 @@ fun McpCustomServerScreen(
                 }
 
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MikaButton(stringResource(R.string.mcp_servers_save_test), {
-                        val saved = save() ?: return@MikaButton
+                    MaxButton(stringResource(R.string.mcp_servers_save_test), {
+                        val saved = save() ?: return@MaxButton
                         testing = true
                         scope.launch {
                             val result = store.test(saved)
@@ -244,7 +244,7 @@ fun McpCustomServerScreen(
                             )
                         }
                     }, Modifier.weight(1f), kind = ButtonKind.Secondary)
-                    MikaButton(stringResource(R.string.mcp_servers_save), {
+                    MaxButton(stringResource(R.string.mcp_servers_save), {
                         if (save() != null) onSaved()
                     }, Modifier.weight(1f))
                 }
@@ -255,7 +255,7 @@ fun McpCustomServerScreen(
 
 @Composable
 private fun NumberField(label: String, value: String, onChange: (String) -> Unit) {
-    MikaTextField(
+    MaxTextField(
         value, onChange, label = { Text(label) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),

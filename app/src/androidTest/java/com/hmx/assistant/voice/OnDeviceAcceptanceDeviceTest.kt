@@ -24,17 +24,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机验收测量:对每个已安装的语音包记下加载用时、5 秒语音的识别用时、内存,以及逐句识别结果(打分在电脑上做)。
- * 不断言准确率,只出数据;没有测试音频时跳过,平时跑整套仪器测试不受影响。
+ * Real machine acceptance measurement: Record the loading time, 5-second speech recognition time, memory, and sentence-by-sentence recognition results for each installed voice package (scoring is done on the computer).
+ * The accuracy is not asserted, only the data is output; it is skipped when there is no audio test, and the entire set of instrument tests will not be affected.
  *
- * 音频放在 App 的缓存目录 `cache/stt-eval/`(调试包可用 `adb shell run-as <包名>` 从 `/data/local/tmp` 拷进去;
- * shell 推进外部文件目录的文件 App 读不到):
- * - `utt/<界面语言>/<语言>/<序号>.wav`:逐句音频,`<语言>` 是识别语言标签的语言部分(如 `zh`);
- * - `5s/<语言>.wav`:约 5 秒的一段,测速用。
- * 结果写到同一目录的 `results-<包 id>.json`,并在 logcat(标签 `OnDeviceAcceptance`)打出摘要。
+ * The audio is placed in the cache directory `cache/stt-eval/` of App (the debug package can be copied into `adb shell run-as <包名>` from `/data/local/tmp`;
+ * shell Push files in external file directory App cannot be read):
+ * - `utt/<界面语言>/<语言>/<序号>.wav`: sentence-by-sentence audio, `<语言>` is the language part that identifies the language tag (such as `zh`);
+ * - `5s/<语言>.wav`: A period of about 5 seconds, used for speed measurement.
+ * The results are written to `results-<包 id>.json` in the same directory, and the summary is printed in logcat (label `OnDeviceAcceptance`).
  *
- * 参数(`am instrument -e`):`packs` 逗号分隔的包 id(默认全部已安装的);`holdMs` 测完后持续识别多久,
- * 给电脑那边 `dumpsys meminfo` 取识别中的内存(默认 0);`runs` 每段 5 秒语音识别几次(默认 3)。
+ * Parameters (`am instrument -e`): `packs` Comma-separated packages id (all installed by default); `holdMs` How long to continue to recognize after the test is completed,
+ * For the computer, `dumpsys meminfo` retrieves the memory being recognized (default 0); `runs` performs voice recognition several times for each segment of 5 seconds (default 3).
  */
 @RunWith(AndroidJUnit4::class)
 class OnDeviceAcceptanceDeviceTest {
@@ -91,7 +91,7 @@ class OnDeviceAcceptanceDeviceTest {
                 File(root, "utt").listFiles().orEmpty().sortedBy { it.name }.forEach { tagDir ->
                     val langDir = tagDir.listFiles().orEmpty().firstOrNull { it.isDirectory } ?: return@forEach
                     if (langDir.name !in entry.languages) return@forEach
-                    // 和适配器一样:识别语言在模型的语言表里就指定,否则自动
+                    // The same as the adapter: the recognition language is specified in the language table of the model, otherwise it is automatically
                     val lang = OnDeviceLanguage.pick(langDir.name, entry.languages)
                     langDir.listFiles().orEmpty().sortedBy { it.nameWithoutExtension.toInt() }.forEach { wav ->
                         val pcm = Wav.decode(wav.readBytes())
@@ -136,7 +136,7 @@ class OnDeviceAcceptanceDeviceTest {
         }
     }
 
-    /** 本进程的内存:PSS、RSS、原生堆(KB),和 `dumpsys meminfo` 同一来源。 */
+    /** The memory of this process: PSS, RSS, native heap (KB), and `dumpsys meminfo` are from the same source. */
     private fun memory(): JSONObject {
         val mi = Debug.MemoryInfo().also(Debug::getMemoryInfo)
         val rssKb = File("/proc/self/status").readLines().firstOrNull { it.startsWith("VmRSS:") }

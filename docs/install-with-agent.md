@@ -1,32 +1,32 @@
-# 用电脑上的 AI 助手安装 Mika
+# Install MAX using the AI assistant on your computer
 
-简体中文 | [English](install-with-agent.en.md)
+Simplified Chinese | [English](install-with-agent.en.md)
 
-这份文档是写给**电脑上能执行命令的 AI 助手**看的：手机用 USB 连着电脑，助手照着下面的步骤，用 adb 把 Mika 装到手机上并做好设置。人也可以照着做，每条命令都能直接复制。
+This document is for the AI assistant** who can execute commands on the computer: Connect the mobile phone to the computer with USB. The assistant follows the steps below and uses adb to install MAX on the mobile phone and set it up. People can also follow the instructions, and each command can be copied directly.
 
 本指南首先处理手机 APK。手机已经设置好、只需电脑接入时，直接按 [CLI / Skill 安装指南](computer-install.md)或 [MCP 指南](mcp.md)配置所选入口，无需重做手机安装和授权。下面第 10 步也只在用户要求电脑访问时执行。
 
-如果你是用户：把手机用数据线连上电脑，在手机上打开 USB 调试（开发者选项里，本文没写到的开关不要动，有的会清除手机数据），然后把这句话发给电脑上的 AI 助手：
+If you are a user: Connect your phone to the computer with a data cable, open USB debugging on the phone (in the developer options, do not move the switches not covered in this article, some will clear the phone data), and then send this sentence to the AI assistant on the computer:
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.md 的步骤，帮我把 Mika 安装到通过 USB 连着的安卓手机上。
+请按 https://github.com/tanishka1233/HmxAI/blob/main/docs/install-with-agent.md 的步骤，帮我把 MAX 安装到通过 USB 连着的安卓手机上。
 ```
 
-如果你是 AI 助手：先读完「规则」，需要安装和设置手机时再从第 1 步开始；仅需电脑接入时按上面的入口执行。
+If you are a AI assistant: Read the "Rules" first, and then start from step 1 when you need to install and set up your phone; when you only need to access the computer, follow the entry above.
 
-## 规则
+## rules
 
-1. **只安装和设置 Mika。** 只做本文写到的事，不顺手做别的。
-2. **不碰无关的系统设置。** 不改锁屏、屏幕超时、显示、声音、网络、开发者选项里的其他开关等任何本文没写到的设置。
-3. **不卸载任何手机 App，不清除手机应用数据。** 连 Mika 自己也不行。需要卸载时，说明原因，让用户自己决定、自己动手。
-4. **不碰用户的模型 API Key。** 不向用户索要，不替用户输入，不通过 adb 发送。Key 由用户在 Mika 里自己填。
-5. **需要在手机上点的时候，停下来告诉用户。** 说清楚屏幕上会出现什么、该点哪个按钮，等用户说好了再继续。不要用 adb 模拟点击或输入来替用户确认系统安全弹框，包括允许 USB 调试、允许在此网络上使用无线调试。
-6. **每一步先用用户的语言简短说明要做什么、为什么。** 命令失败时，把错误原文给用户看，再说可能的原因。
-7. 下面的命令按类 Unix 的 shell 写（macOS、Linux、Windows 上的 WSL 或 Git Bash）。在 Windows 的 PowerShell 里，按同样的意思改写即可。
+1. **Only install and set up MAX. ** Only do what is written in this article and don’t do anything else.
+2. **Do not touch irrelevant system settings. ** Do not change the lock screen, screen timeout, display, sound, network, other switches in the developer options, or any other settings not written in this article.
+3. **Do not uninstall any mobile phone App and do not clear mobile phone application data. ** Not even MAX himself. When it is necessary to uninstall, explain the reason and let the user decide and do it themselves.
+4. **Do not touch the user's model API Key. ** Do not ask for it from the user, do not enter it for the user, do not send it via adb. Key is filled in by the user in MAX.
+5. **When you need to click on the mobile phone, stop and tell the user. ** Make it clear what will appear on the screen, which button to click, and wait until the user agrees before continuing. Do not use adb to simulate clicks or input to confirm system security pop-ups for the user, including allowing USB debugging and allowing wireless debugging on this network.
+6. **Every step first briefly describes what to do and why in the user's language. ** When the command fails, show the original error text to the user and explain the possible reasons.
+7. The following commands are written as shell of class Unix (macOS, WSL on Windows, WSL on Git, Bash on Bash, or Git on Bash. In Windows in PowerShell, just rewrite it with the same meaning.
 
-下文把包名写作 `com.hmx.assistant`。
+The package name is written as `com.hmx.assistant` below.
 
-## 第 1 步：检查前提条件
+## Step 1: Check the prerequisites
 
 ### 1.1 adb
 
@@ -34,108 +34,108 @@
 adb version
 ```
 
-成功：输出 `Android Debug Bridge version ...`。
+Success: Output `Android Debug Bridge version ...`.
 
-找不到 adb 时，告诉用户去安卓开发者网站下载「SDK Platform-Tools」（有 Windows、macOS、Linux 三个版本），解压后把目录加进 PATH；也可以用系统自带的包管理器安装 platform-tools。装好后重新检查。
+When adb cannot be found, tell the user to go to the Android developer website to download "SDK Platform-Tools" (there are three versions Windows, macOS, Linux, unzip and add the directory to PATH; you can also use the system's own package manager to install platform-tools. Recheck after installation.
 
-### 1.2 手机已连接、已授权
+### 1.2 The mobile phone is connected and authorized
 
 ```
 adb devices
 ```
 
-成功：列表里**正好一台**设备，状态是 `device`。
+Success: There is exactly one device in the list, and the status is `device`.
 
-- 状态是 `unauthorized`：请用户看手机屏幕，在「允许 USB 调试吗？」的弹框里点「允许」（可以勾上「一律允许这台计算机」），然后重新运行 `adb devices`。
+- The status is `unauthorized`: Please look at the phone screen, click "Allow" in the "Allow USB debugging?" pop-up box (you can check "Always allow this computer"), and then run `adb devices` again.
 - 列表是空的：请用户确认数据线能传数据（有的线只能充电），手机上已经打开「开发者选项」和「USB 调试」，并把 USB 用途选成「文件传输」再试。打开 USB 调试的方法见[手机操作设置指南](setup-guide.md)的第 1、2 步。
-- 有多台设备：请用户只留要装 Mika 的那一台，或者问清是哪一台，之后每条命令都写成 `adb -s <序列号> ...`。
+- 有多台设备：请用户只留要装 MAX 的那一台，或者问清是哪一台，之后每条命令都写成 `adb -s <序列号> ...`。
 
-### 1.3 安卓版本
+### 1.3 Android version
 
 ```
 adb shell getprop ro.build.version.sdk
 ```
 
-- API 28 及以下（安卓 9 及以下）：提示用户系统版本过低，安装 Mika 至少需要安卓 10，然后停止安装。
-- API 29 到 30（安卓 10、11）：可以安装 Mika，用来上网、处理文件和聊天。告诉用户手机操作需要安卓 12（API 31）及以上，询问是否继续安装。
-- 31 到 33（安卓 12、13）：可以执行任务，只是后台操作时主屏的输入焦点可能短暂丢失。34 及以上（安卓 14+）最好。
+- API 28 and below (Android 9 and below): Prompts the user that the system version is too low and requires at least Android 10 to install MAX, and then stops the installation.
+- API 29 to 30 (Android 10, 11): You can install MAX for surfing the Internet, working on files, and chatting. Tell the user that mobile phone operation requires Android 12 (API 31) and above, and ask whether to continue the installation.
+- 31 to 33 (Android 12, 13): Can perform tasks, but the input focus of the home screen may be briefly lost during background operations. 34 and above (Android 14+) best.
 
-### 1.4 处理器架构
+### 1.4 Processor architecture
 
 ```
 adb shell getprop ro.product.cpu.abi
 ```
 
-- `arm64-v8a`：Linux 沙箱可用。
-- 其他值：Mika 照常能装能用，只是没有 Linux 沙箱（设置里会显示「此设备不支持」）。告诉用户一声即可，继续。
+- `arm64-v8a`: Linux Sandbox is available.
+- Other values: MAX can be installed and used as usual, but there is no Linux sandbox ("This device is not supported" will be displayed in the settings). Just tell the user to continue.
 
-## 第 2 步：下载最新的 APK
+## Step 2: Download the latest APK
 
-从 GitHub 接口取最新版本，选名字形如 `Mika-v0.1.N.apk` 的全架构包，用它的 `browser_download_url` 下载：
+Get the latest version from the GitHub interface, select the full architecture package with a name like `MAX-v0.1.N.apk`, and use its `browser_download_url` to download:
 
 ```
 URL=$(curl -fsSL https://api.github.com/repos/wangzan101/Mika/releases/latest \
   | grep -o '"browser_download_url": *"[^"]*/Mika-v[0-9.]*\.apk"' \
   | sed 's/.*"\(https[^"]*\)"/\1/' | head -n 1)
 echo "$URL"
-curl -fL -o Mika.apk "$URL"
+curl -fL -o MAX.apk "$URL"
 ```
 
-成功：`$URL` 形如 `https://github.com/wangzan101/Mika/releases/download/v0.1.N/Mika-v0.1.N.apk`，`curl` 没有报错，当前目录下有下载完的 `Mika.apk`。
+Success: `$URL` is in the shape of `https://github.com/wangzan101/MAX/releases/download/v0.1.N/MAX-v0.1.N.apk`, `curl` does not report an error, and there is downloaded `MAX.apk` in the current directory.
 
-电脑上有 jq 的话，用它解析 JSON 更稳；做法一样，取 `assets` 里名字匹配 `Mika-v0.1.N.apk` 的那一项。
+If there is jq on the computer, it is more stable to use it to parse JSON; in the same way, take the item in `assets` whose name matches `MAX-v0.1.N.apk`.
 
-第 1.4 步是 `arm64-v8a` 时，也可以改下名字以 `-arm64.apk` 结尾的那个包（把上面的 `[0-9.]*\.apk` 换成 `[0-9.]*-arm64\.apk`）：只带这一种架构的原生库，体积更小，功能一样。
+When step 1.4 is `arm64-v8a`, you can also change the package whose name ends with `-arm64.apk` (replace `[0-9.]*\.apk` above with `[0-9.]*-arm64\.apk`): a native library with only this architecture is smaller in size and has the same function.
 
-连不上 GitHub：请用户在浏览器里打开 [Releases](https://github.com/wangzan101/Mika/releases/latest)，手动下载 APK，告诉你文件存在哪，再从第 3 步继续。
+Unable to connect to GitHub: Please open [Releases](https://github.com/tanishka1233/HmxAI/releases/latest) in the browser, download APK manually, tell you where the file exists, and then continue from step 3.
 
-## 第 3 步：安装
+## Step 3: Installation
 
 ```
-adb install -r Mika.apk
+adb install -r MAX.apk
 ```
 
-成功：最后一行是 `Success`。
+Success: The last line is `Success`.
 
-- 有的手机通过 USB 安装时，会在手机上弹出确认框。请用户看着手机，出现时点「允许」或「安装」。命令会等到用户点完。
-- 失败时把错误原文给用户看。常见的：
-  - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`：手机上已经装了一份签名不同的 Mika（比如自己编译的版本）。要装新的只能先卸载旧的，**旧的里面的对话和设置会丢**。说明这一点，问用户要不要自己去卸载；不要替用户卸载。用户卸载后再运行安装命令。
-  - `INSTALL_FAILED_VERSION_DOWNGRADE`：手机上的 Mika 比要装的更新，不用装了，直接到第 4 步。
-  - `INSTALL_FAILED_USER_RESTRICTED` 或 `INSTALL_FAILED_ABORTED`：用户在手机上拒绝了，或者系统禁止通过 USB 安装。请用户在开发者选项里找「通过 USB 安装」之类的开关并打开（部分手机才有），然后重试。
-  - `INSTALL_FAILED_INSUFFICIENT_STORAGE`：手机存储不够，请用户清理一些空间。
+- When some mobile phones are installed through USB, a confirmation box will pop up on the mobile phone. Please look at your phone and click "Allow" or "Install" when it appears. The command will wait until the user clicks it.
+- In case of failure, show the original error text to the user. Common:
+  - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: A copy of MAX with a different signature (such as the version compiled by yourself) is already installed on the phone. To install the new one, you can only uninstall the old one first. The dialogues and settings in the old one will be lost. Explain this and ask the user if they want to uninstall it themselves; do not uninstall it for the user. The user uninstalls and then runs the installation command.
+  - `INSTALL_FAILED_VERSION_DOWNGRADE`: MAX on the phone is newer than the one you want to install. There is no need to install it. Go directly to step 4.
+  - `INSTALL_FAILED_USER_RESTRICTED` or `INSTALL_FAILED_ABORTED`: The user declined on the phone, or the system blocks installation via USB. Users are asked to find a switch such as "Install via USB" in the developer options and turn it on (only available on some phones), and then try again.
+  - `INSTALL_FAILED_INSUFFICIENT_STORAGE`: The phone has insufficient storage, please clear some space.
 
-## 第 4 步：通知权限（安卓 13 及以上）
+## Step 4: Notification Permissions (Android 13 and above)
 
-Mika 用通知告诉用户任务进展、请用户接管。SDK 小于 33 时跳过这一步。
+MAX Use notifications to inform the user of task progress and ask the user to take over. Skip this step if SDK is less than 33.
 
 ```
 adb shell pm grant com.hmx.assistant android.permission.POST_NOTIFICATIONS
 ```
 
-成功：没有输出。
+Success: No output.
 
-## 第 5 步：打开 Mika 的无障碍服务
+## Step 5: Turn on accessibility services for MAX
 
-只在用户需要手机 App 操作且系统为安卓 12+ 时执行。安卓 10、11 或只用聊天、网页和文件时跳过，不把无障碍未开启当成安装失败。
+Only executed when the user requires mobile phone App operation and the system is Android 12+. Android 10, 11 or when only using chat, web pages and files, it will be skipped and accessibility not turned on will not be regarded as an installation failure.
 
-Mika 靠无障碍服务读界面、做点按。通过 adb 直接写系统设置来打开它，原因是：不从应用商店安装的 App，用户在系统设置里手动打开无障碍时，常被系统以「受限制的设置」拦下；通过 adb 写入不会遇到这个问题。
+MAX Rely on accessibility services to read the interface and click. Open it by directly writing the system settings through adb. The reason is: App that is not installed from the app store and users manually turn on accessibility in the system settings are often blocked by the system with "restricted settings"; writing through adb will not encounter this problem.
 
-Mika 的无障碍服务组件名（来自 `app/src/main/AndroidManifest.xml` 里的 `MikaAccessibilityService`）：
-
-```
-com.hmx.assistant/.a11y.MikaAccessibilityService
-```
-
-它和完整写法 `com.hmx.assistant/com.hmx.assistant.a11y.MikaAccessibilityService` 是同一个；判断列表里有没有 Mika 时，两种写法都要认。
-
-**不要覆盖用户已经开着的其他无障碍服务。** 先读出现有列表，没有 Mika 才在末尾加上（用冒号分隔），再写回去：
+Accessibility service component name for MAX (from `MaxAccessibilityService` in `app/src/main/AndroidManifest.xml`):
 
 ```
-ME=com.hmx.assistant/.a11y.MikaAccessibilityService
+com.hmx.assistant/.a11y.MaxAccessibilityService
+```
+
+It is the same as the complete writing `com.hmx.assistant/com.hmx.assistant.a11y.MaxAccessibilityService`; when judging whether there is MAX in the list, both writing methods must be recognized.
+
+**Do not overwrite other accessibility services that the user has turned on. ** Read the existing list first, add MAX at the end if there is no MAX (separated by colon), and then write it back:
+
+```
+ME=com.hmx.assistant/.a11y.MaxAccessibilityService
 CUR=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
 echo "现有：$CUR"
 case ":$CUR:" in
-  *":$ME:"*|*":com.hmx.assistant/com.hmx.assistant.a11y.MikaAccessibilityService:"*)
+  *":$ME:"*|*":com.hmx.assistant/com.hmx.assistant.a11y.MaxAccessibilityService:"*)
     NEW="$CUR" ;;
   *)
     if [ -z "$CUR" ] || [ "$CUR" = "null" ]; then NEW="$ME"; else NEW="$CUR:$ME"; fi ;;
@@ -145,174 +145,174 @@ adb shell settings put secure accessibility_enabled 1
 adb shell settings get secure enabled_accessibility_services
 ```
 
-成功：最后一行输出里有 Mika 的组件，原来的那些服务也都还在。
+Success: There are MAX components in the last line of output, and the original services are still there.
 
-说明：`settings get` 对从没写过的项输出 `null`，要当成空列表；写回时外面加单引号，是因为有的服务名里带 `$` 符号。
+Note: `settings get` outputs `null` for items that have never been written, and treats them as an empty list; when writing back, add single quotes outside because some service names contain `$` symbols.
 
-## 第 6 步：电池白名单
+## Step 6: Battery Whitelist
 
-把 Mika 加进系统的省电白名单，免得后台任务、定时任务被系统中途掐掉：
+Add MAX to the system's power-saving whitelist to prevent background tasks and scheduled tasks from being cut off by the system:
 
 ```
 adb shell cmd deviceidle whitelist +com.hmx.assistant
 ```
 
-成功：输出 `Added: com.hmx.assistant`（已经在里面时也一样）。
-如果这台手机不认 `cmd`，改用 `adb shell dumpsys deviceidle whitelist +com.hmx.assistant`，效果相同。
+Success: Output `Added: com.hmx.assistant` (also when already inside).
+If this phone does not recognize `cmd`, use `adb shell dumpsys deviceidle whitelist +com.hmx.assistant` instead, with the same effect.
 
-检查：
+Check:
 
 ```
 adb shell cmd deviceidle whitelist | grep com.hmx.assistant
 ```
 
-## 第 7 步：启动 Mika 的手机助手
+## Step 7: Launch MAX’s mobile assistant
 
-先打开一次 Mika（所有用途都需要，用于初始化 App 和连接脚本）：
+First open MAX once (required for all purposes, for initializing App and connecting scripts):
 
 ```
 adb shell am start -n com.hmx.assistant/.ui.MainActivity
 ```
 
-也可以用 `adb shell monkey -p com.hmx.assistant 1`。第一次打开时 Mika 会引导用户添加模型；可以先让用户点「稍后再说」之类的按钮跳过，模型放到第 8 步。
+You can also use `adb shell monkey -p com.hmx.assistant 1`. When you open it for the first time, MAX will guide the user to add a model; you can ask the user to click a button such as "I'll talk about it later" to skip it first, and put the model in step 8.
 
-安卓 10、11 或只用聊天、网页和文件时，打开 App 后直接到第 8 步；手机助手只用于操作手机 App，不需要把「手机操作」设为就绪。
+When using Android 10, 11 or only using chat, web pages and files, open App and go directly to step 8; the mobile assistant is only used to operate the mobile phone App, and there is no need to set "Mobile Operation" to ready.
 
-需要手机 App 操作时，目标是让 Mika 的内置助手获得 adb 的 shell 身份（uid 2000）。无线调试配对和 USB 调试都能提供这个身份：系统有能用的无线调试页面时可以配对；页面被系统删掉时，直接用 USB 启动，不需要配对码。
+The goal is for MAX's built-in assistant to assume the shell identity of adb when mobile phone App is required (uid 2000. Both wireless debugging pairing and USB debugging can provide this identity: pairing can be done when the system has a usable wireless debugging page; when the page is deleted by the system, it can be started directly with USB without a pairing code.
 
-### 先检查无线调试页面是否存在
+### First check whether the wireless debugging page exists
 
-开始配对前，先做只读检测：
+Before starting pairing, do a read-only test:
 
 ```
 adb shell cmd package resolve-activity --brief -a android.settings.WIRELESS_DEBUGGING_SETTINGS
 adb shell dumpsys package com.android.settings | grep -iE 'wireless.?debug|AdbWireless|AdbPairing'
 ```
 
-- 第一条返回 `No activity found`，第二条没有任何输出：系统里已经没有这个页面。告诉用户不用再在设置里找，也不要再反复打开无线调试开关等配对码，直接做下面的 B。
-- 找到了 activity 或相关组件：页面可能存在，继续做 A。如果用户仍然进不去配对页，或者开关打开后没有出现配对码，改用 B，不要反复切换开关。
-- 命令报错或输出无法判断：把错误原文给用户看；这不能证明页面被删掉。USB 已连接并授权时可以直接用 B，不必为了判断而钻系统的私有实现。
+- The first one returns `No activity found`, and the second one has no output: this page no longer exists in the system. Tell users that they don’t need to search for it in the settings, and don’t repeatedly turn on the wireless debugging switch and other pairing codes, and just do the following B.
+- Found activity or related components: the page may exist, continue to A. If the user still cannot enter the pairing page, or the pairing code does not appear after the switch is turned on, use B instead and do not switch the switch repeatedly.
+- The command error or output cannot be judged: show the original error text to the user; this does not prove that the page was deleted. When USB is connected and authorized, you can directly use B without having to dig into the private implementation of the system for judgment.
 
-未选择启动方式时，向用户说明区别：
+When no startup method is selected, explain the difference to the user:
 
-- **A. 配对无线调试（推荐，一次设置）**：在手机上配对；保留相关授权、无线调试和网络条件满足时，可以在重启后自动恢复，不需要电脑。
-- **B. 用 USB 启动**：插线运行一次，不用配对；每次手机重启后需要再连电脑运行（除非 A 已能自动恢复）。
+- **A. Pairing wireless debugging (recommended, one-time setting)**: Pair on the mobile phone; retain relevant authorization, wireless debugging and network conditions, and can automatically resume after restarting without a computer.
+- **B. Start with USB**: Plug in and run once, no need to pair; you need to connect to the computer to run again after restarting the phone (unless A can automatically restore).
 
-也可以先用 B 启动，再配置 A 方便恢复。这里是 Mika 为启动手机助手而配对，不会自动把电脑配到无线 ADB，也不会开启电脑访问；电脑接入见第 10 步。
+You can also start with B first, and then configure A to facilitate recovery. Here is MAX pairing to activate the mobile assistant. It will not automatically assign the computer to the wireless ADB, nor will it enable computer access; see step 10 for computer access.
 
-### 可选：允许 Mika 修改系统设置
+### Optional: Allow MAX to modify system settings
 
-这份授权让 Mika 在已有可用无线调试能力时自己打开它，用于自动恢复；**不是 USB 启动助手的前提，也不会把被删掉的配对页面找回来**。说明它会改变手机的权限状态，征得用户同意后再执行；用户不同意就跳过，不影响 B：
+This authorization allows MAX to open wireless debugging capabilities when it is available for automatic recovery; it is not a prerequisite for USB to start the assistant, and it will not retrieve the deleted pairing page**. Explain that it will change the permission status of the mobile phone and execute it after obtaining the user's consent; if the user does not agree, it will be skipped and will not affect B:
 
 ```
 adb shell pm grant com.hmx.assistant android.permission.WRITE_SECURE_SETTINGS
 adb shell dumpsys package com.hmx.assistant | grep 'WRITE_SECURE_SETTINGS: granted'
 ```
 
-成功：第二条输出中有 `granted=true`。
+Success: The second output has `granted=true`.
 
-### A. 配对无线调试
+### A. Paired wireless debugging
 
-1. 确认上面的检测没有找到页面被删掉的证据后，打开无线调试：
+1. After confirming that the above detection does not find evidence that the page has been deleted, turn on wireless debugging:
 
    ```
    adb shell settings put global adb_wifi_enabled 1
    adb shell settings get global adb_wifi_enabled
    ```
 
-   成功：第二条输出 `1`。手机要连着 Wi-Fi（不用能上网）。如果手机弹出「要允许在此网络上使用无线调试吗？」，请用户点「允许」，并勾上「始终允许在此网络上使用」。如果读回来又变成 `0`，多半是没连 Wi-Fi，或者用户没在弹框里允许。开关打开却仍没有配对码弹窗时，不要反复写这个设置，改用 B。
+   Success: second output `1`. The mobile phone must be connected to Wi-Fi (it does not need to be able to access the Internet). If the phone pops up "Do you want to allow wireless debugging on this network?", please click "Allow" and check "Always allow use on this network". If it reads back and it becomes `0`, it is probably because Wi-Fi is not connected, or the user did not allow it in the pop-up box. When the switch is turned on but there is still no pairing code pop-up window, do not write this setting repeatedly, use B instead.
 
-2. 告诉用户：在 Mika 里打开 设置 › 手机操作，进入「设置手机操作」向导（第一次打开 Mika 时，设置模型之后也会进入它；向导没出现时，点设置页顶上状态卡片里的提示，或者点 设置 › 手机操作 › 重新配对）。向导会自己检查开发者选项、USB 调试和无线调试，已经打开的会自动打勾。
+2. Tell the user: Open Settings › Phone Operations in MAX and enter the "Set Phone Operations" wizard (when you open MAX for the first time, you will also enter it after setting up the model; when the wizard does not appear, click the prompt in the status card at the top of the settings page, or click Settings › Phone Operations › Re-pair). The wizard will check the developer options, USB debugging and wireless debugging by itself, and those that have been turned on will be automatically checked.
 
-3. 配对要用户在手机上亲手完成：在系统的「无线调试」页里点「使用配对码配对设备」，把屏幕上的 6 位配对码填进 Mika 的通知里（或者让 Mika 自己读）。你没法替用户配对，等用户说配好了再继续。
+3. Pairing needs to be completed by the user on the mobile phone: click "Pair device with pairing code" on the system's "Wireless Debugging" page, and fill in the 6-digit pairing code on the screen into the notification of MAX (or let MAX read it himself). You can't pair the user, wait until the user says it's paired before continuing.
 
 4. 每一步怎么点、卡住了怎么办，请用户看[手机操作设置指南](setup-guide.md)。
 
-### B. 用 USB 启动
+### B. Start with USB
 
-前提：Mika 至少打开过一次，它才会把启动脚本写到手机上。先检查文件，并读一遍脚本，确认是 Mika 生成的启动脚本；不要修改它：
+Prerequisite: MAX will write the startup script to the phone after it has been opened at least once. Check the file first and read the script to make sure it is a startup script generated by MAX; do not modify it:
 
 ```
 adb shell ls /sdcard/Android/data/com.hmx.assistant/files/
 adb shell cat /sdcard/Android/data/com.hmx.assistant/files/usb-start.sh
 ```
 
-文件列表里应有 `usb-start.sh`。插着线时运行：
+There should be `usb-start.sh` in the file list. Run when plugged in:
 
 ```
 adb shell sh /sdcard/Android/data/com.hmx.assistant/files/usb-start.sh
 ```
 
-- 提示文件不存在：先用上面的命令打开一次 Mika，等几秒再试。还是没有的话，手机上的 Mika 版本可能还不带这个功能，改用 A。
-- 提示 `Mika was updated or reinstalled`、`Mika helper did not start` 或 `is not running`：先打开一次 Mika，让它按当前 APK 重新生成脚本，再运行同一条命令。
-- 拔线后以手机里的助手状态为准；如果手机操作变为未就绪，重连电脑运行本命令，或用已配对的 A 恢复。
-- 重启手机后，若 A 没有成功恢复助手，就需要再连电脑运行一次这条命令；重启后先打开一次 Mika。
-- 不要为了配对或启动手机助手运行 `connect-computer.sh`。它用于第 10 步的电脑访问，会开启本地服务并生成令牌，只有用户明确要求电脑访问时才运行。
-- 不要把 `adb tcpip 5555` 和 `adb connect <手机IP>:5555` 当作本流程的默认替代：那是电脑到手机的网络 ADB，可能受 Wi-Fi AP 隔离影响。Mika 自己的配对和连接走手机本机的 `127.0.0.1`，不受 AP 隔离影响，不需要为此改路由器设置。
+- Prompt file does not exist: first use the above command to open MAX, wait a few seconds and try again. If it still doesn't work, the MAX version on your phone may not have this feature, so use A instead.
+- Tip `MAX was updated or reinstalled`, `MAX helper did not start`, or `is not running`: Open MAX once, let it regenerate the script as it currently is APK, and then run the same command.
+- After unplugging, refer to the assistant status in the phone; if the phone operation becomes not ready, reconnect to the computer and run this command, or use the paired A to restore.
+- After restarting the phone, if A does not successfully restore the assistant, you need to connect to the computer and run this command again; after restarting, open MAX first.
+- Do not run `connect-computer.sh` in order to pair or launch Phone Assistant. It is used for computer access in step 10. It will start the local service and generate a token. It will only run when the user explicitly requests computer access.
+- 不要把 `adb tcpip 5555` 和 `adb connect <手机IP>:5555` 当作本流程的默认替代：那是电脑到手机的网络 ADB，可能受 Wi-Fi AP 隔离影响。MAX 自己的配对和连接走手机本机的 `127.0.0.1`，不受 AP 隔离影响，不需要为此改路由器设置。
 
-### 确认已经启动
+### Confirm it has started
 
-可以先用进程做辅助检查：
+You can first use the process to do auxiliary checks:
 
 ```
 adb shell ps -A -o USER,PID,NAME | grep -i mika
 ```
 
-通常会看到 `shell ... com.hmx.assistant:helper`，以及 `u0_aXXX ... com.hmx.assistant`。进程存在不等于交接已经完成；最后请用户打开 Mika 的设置，看顶上的状态卡片：「手机操作」显示可用（模型也配好时显示「模型已配置 · 手机操作可用」）。如果显示「手机操作还没准备好」，按上面的步骤重做，或者看下面的「常见问题」。
+You'll typically see `shell ... com.hmx.assistant:helper`, and `u0_aXXX ... com.hmx.assistant`. The existence of the process does not mean that the handover has been completed; finally, please open the settings of MAX and look at the status card at the top: "Mobile operation" is displayed as available (when the model is also configured, "Model configured·Mobile operation available" is displayed). If "Mobile phone operation is not ready" is displayed, follow the steps above to redo it, or see the "FAQ" below.
 
-## 第 8 步：添加模型
+## Step 8: Add the model
 
-告诉用户：在 Mika 里打开 设置 › 模型，添加一个服务商并填入自己的 API Key，点「测试并保存」；或者在添加服务商那里点「使用 ChatGPT 继续」，用 ChatGPT 账号登录（需要 Plus 或 Pro）。
+Tell the user: Open Settings › Model in MAX, add a service provider and fill in your own API Key, click "Test and Save"; or click "Use ChatGPT to continue" when adding a service provider, and log in with the ChatGPT account (requires Plus or Pro.
 
-**这一步完全由用户在手机上操作。** 不要索要 Key，不要通过 adb 输入或发送 Key。
+**This step is completely operated by the user on their mobile phone. ** Do not ask for Key, enter or send Key via adb.
 
-## 第 9 步：检查结果
+## Step 9: Check the results
 
 ```
 adb shell dumpsys package com.hmx.assistant | grep versionName
 adb shell settings get secure enabled_accessibility_services
 ```
 
-成功：第一条显示当前安装的版本号；执行过第 5 步时，第二条应包含 Mika 的组件。跳过手机操作设置时，不要求第二条出现该组件。
+Success: The first line displays the currently installed version number; after performing step 5, the second line should contain the components of MAX. When skipping the mobile phone operation settings, this component is not required to appear in the second item.
 
-需要验收任务执行时，建议用户在 Mika 里亲自发一条简单任务。已配置手机操作的用户可以试：
+When it is necessary to accept the execution of a task, it is recommended that the user personally sends a simple task in MAX. Users who have configured mobile phone operations can try:
 
 ```
 打开设置，告诉我安卓版本是多少
 ```
 
-只配置聊天、网页和文件的用户可先问一个普通问题。没有执行任务时，结果应写「安装与设置已检查，任务执行未验证」。
+Users who only configure chat, web, and files can start by asking a general question. When the task is not executed, the result should read "Installation and settings checked, task execution not verified."
 
-## 第 10 步（可选）：从电脑使用 Mika（CLI + Skill 或 MCP）
+## Step 10 (optional): From your computer, use MAX (CLI + Skill or MCP
 
-仅在用户要求电脑访问时执行。**CLI + Skill 与 MCP 通常二选一，无需两套都配置。** 沿用用户已指定的入口和 Skill 安装位置；尚未确定时，按[从电脑使用 Mika](computer.md)的选择表明确选择。
+仅在用户要求电脑访问时执行。**CLI + Skill 与 MCP 通常二选一，无需两套都配置。** 沿用用户已指定的入口和 Skill 安装位置；尚未确定时，按[从电脑使用 MAX](computer.md)的选择表明确选择。
 
-- **CLI + Skill**：按安装指南的 Skill 部分安装，无需先装 pipx 或全局 CLI；完成连接检查后跳过下面的 MCP 配置。只需终端／脚本时可单独安装 CLI。
+- **CLI + Skill**: Install according to the Skill part of the installation guide, without installing pipx or global CLI first; skip the MCP configuration below after completing the connection check. Can be installed separately when only terminal/script is required CLI.
 - **MCP**：继续下面的 USB 步骤，无需安装 CLI 或 Skill。手机经 ADB 转发连接；其他连接方式见[电脑连接（MCP）](mcp.md)。
 
 ADB 操作始终沿用第 1 步选定的手机：CLI / Skill 命令传同一个 `--device SERIAL`，下面的 adb 命令沿用 `adb -s <序列号> ...`。只有用户要求真实任务验收时才提交测试任务。
 
-1. 打开。这条命令也会在需要时尝试启动第 7 步的手机助手：
+1. Open. This command will also try to launch the mobile assistant from step 7 if needed:
 
    ```
    adb shell sh /sdcard/Android/data/com.hmx.assistant/files/connect-computer.sh
    ```
 
-   成功：最后说「Computer access over USB is on」，并打印一段带 `url`、`headers`、`token` 的 JSON。提示文件不存在时，先打开一次 Mika（第 7 步里的命令），等几秒再试。
+   Success: Finally say "Computer access over USB is on" and print a section of JSON with `url`, `headers`, `token`. When prompted that the file does not exist, open MAX (the command in step 7) first, wait a few seconds and try again.
 
-2. 端口转发：
+2. Port forwarding:
 
    ```
    adb forward tcp:8765 tcp:8765
    ```
 
-3. 需要时随时再读令牌（`token` 那一项）：
+3. Read the token (the `token` item at any time when needed):
 
    ```
    adb shell cat /sdcard/Android/data/com.hmx.assistant/files/mcp-usb.json
    ```
 
-4. 试一下能不能连上（把令牌填进去）：
+4. Try to see if you can connect (fill in the token):
 
    ```
    curl -s http://127.0.0.1:8765/mcp \
@@ -322,7 +322,7 @@ ADB 操作始终沿用第 1 步选定的手机：CLI / Skill 命令传同一个 
      -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
    ```
 
-   成功：回一段 JSON，`result` 里有 `serverInfo`。这只证明服务可达、鉴权和 MCP 握手成功，不证明 AI 客户端已加载配置或模型任务能成功。
+   Success: Return a section of JSON, `result` contains `serverInfo`. This only proves that the service is reachable, the authentication and the MCP handshake are successful, but does not prove that the AI client has loaded the configuration or the model task can be successful.
 
 5. MCP 客户端的配置：一个 Streamable HTTP（常写作 `http`）类型的服务器，地址 `http://127.0.0.1:8765/mcp`，请求头 `Authorization: Bearer <令牌>`。下面是常见 JSON 示例，实际使用所选客户端要求的格式：
 
@@ -338,31 +338,31 @@ ADB 操作始终沿用第 1 步选定的手机：CLI / Skill 命令传同一个 
    }
    ```
 
-   按用户指定的客户端和配置范围添加 Mika，保留其他条目；只有用户要配置当前助手时，才写入你自己的 MCP 配置。需要重启或重载时告诉用户，随后确认客户端能发现 Mika 工具；无法完成这项检查时，明确写「客户端加载未验证」。用户没要求时，不要把令牌贴在对话里。
+   Add MAX according to the user-specified client and configuration scope, leaving other entries alone; only write your own MCP configuration if the user wants to configure the current assistant. Tell the user when a restart or reload is required, and then confirm that the client can find the MAX tool; when this check cannot be completed, clearly write "Client loading unverified". Don't post tokens in conversations unless the user asks for them.
 
-告诉用户：
+Tell the user:
 
-- 拔插数据线之后（或者 adb 重启过），要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
-- 重启手机后 USB 方式会关掉，要再运行一次第 1 条命令；这时令牌会换新的，MCP 配置里的令牌也要换上。
-- 关掉：`adb shell sh /sdcard/Android/data/com.hmx.assistant/files/connect-computer.sh off`，或者在 Mika 的 设置 › 连接电脑 › 高级设置 里关，或者点通知上的「关闭」。关掉后旧令牌立即作废。
+- After unplugging and plugging the data cable (or adb restarting), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
+- After restarting the phone, the USB mode will be turned off, and the first command must be run again; at this time, the token will be replaced with a new one, and the token in the MCP configuration must also be replaced.
+- Turn off: `adb shell sh /sdcard/Android/data/com.hmx.assistant/files/connect-computer.sh off`, or turn it off in MAX's Settings › Connect to Computer › Advanced Settings, or click "Turn off" on the notification. The old token will be invalidated immediately after closing.
 
-## 常见问题
+## FAQ
 
-| 现象 | 怎么办 |
+| Phenomenon | What to do |
 |---|---|
-| `adb devices` 里没有手机 | 换一根能传数据的线；手机上确认开了「USB 调试」；把 USB 用途选成「文件传输」；拔插一次。 |
-| 状态是 `unauthorized` | 请用户在手机上的「允许 USB 调试吗？」弹框里点「允许」。没看到弹框：拔插一次，或者在开发者选项里点「撤销 USB 调试授权」后再插上。 |
-| 安装被拦下 | 请用户看手机上有没有确认框；在开发者选项里打开「通过 USB 安装」之类的开关（如果有）。签名不同的报错见第 3 步，卸载由用户决定。 |
-| 无障碍过一会儿又关了 | 再做一次第 5 步。配对过无线调试的话，Mika 会自己把它重新打开（设置 › 恢复与修复 里默认开着）。 |
-| 重启后手机助手没在运行 | 做过 A：连上 Wi-Fi 等一会儿，Mika 会自己恢复；不行就在 设置 › 手机操作 里点「重新配对」。只做过 B：再连电脑运行一次第 7 步 B 的命令，或者改做 A。 |
-| 连不上 GitHub | 请用户在浏览器里打开 [Releases](https://github.com/wangzan101/Mika/releases/latest) 手动下载 APK，然后 `adb install -r <APK 文件路径>`。 |
-| 无线调试打不开 | 手机要连着 Wi-Fi；在弹框里允许在此网络上使用无线调试。实在不行就用 B。 |
-| MCP 客户端经 USB 连不上 Mika（第 10 步） | 再运行一次 `adb forward tcp:8765 tcp:8765`（每次拔插数据线后都要）。手机重启过的话，再运行一次第 10 步打开的那条命令，并换上新令牌。 |
-| MCP 手工转发报 `cannot bind`，或返回的不是 Mika 的内容（第 10 步） | 电脑上 8765 端口被别的程序占了。换一个空闲端口转发，比如 `adb forward tcp:18765 tcp:8765`，配置里的地址改成 `http://127.0.0.1:18765/mcp`；手机那边不用改。 |
+| There is no mobile phone in `adb devices` | Change a cable that can transmit data; confirm that "USB debugging" is turned on on the mobile phone; select "File Transfer" for the USB purpose; unplug and plug it in once. |
+| The status is `unauthorized` | Please click "Allow" in the "Allow USB debugging?" pop-up box on your mobile phone. Didn't see the pop-up box: Unplug it once, or click "Revoke USB Debug Authorization" in the developer options and plug it in again. |
+| Installation blocked | Please check if there is a confirmation box on the phone; turn on a switch such as "Install via USB" in the developer options (if there is one). For errors with different signatures, see step 3. Uninstallation is decided by the user. |
+| Accessibility turns off again after a while | Do step 5 again. If wireless debugging has been paired, MAX will turn it back on by itself (it is turned on by default in Settings › Recovery and Repair). |
+| Phone Assistant is not running after restarting | Tried A: Connect to Wi-Fi and wait a while, MAX will recover on its own; if not, click "Repair" in Settings › Phone Operations. Only done B: Connect to the computer and run the command in step 7 B again, or do A instead. |
+| 连不上 GitHub | 请用户在浏览器里打开 [Releases](https://github.com/tanishka1233/HmxAI/releases/latest) 手动下载 APK，然后 `adb install -r <APK 文件路径>`。 |
+| Wireless debugging cannot be turned on | The mobile phone must be connected to Wi-Fi; allow wireless debugging on this network in the pop-up box. If that doesn't work, use B. |
+| MCP The client cannot connect via USB MAX (step 10) | Run `adb forward tcp:8765 tcp:8765` again (required every time after unplugging and plugging in the data cable). If the phone has been restarted, run the command opened in step 10 again and replace it with a new token. |
+| MCP Manually forward the report `cannot bind`, or return content other than MAX (step 10) | Port 8765 on the computer is occupied by another program. Change to an idle port forwarding, such as `adb forward tcp:18765 tcp:8765`, and change the address in the configuration to `http://127.0.0.1:18765/mcp`; there is no need to change it on the mobile phone. |
 
-## 最后：给用户一份小结
+## Finally: Give users a summary
 
-全部做完后，用用户的语言告诉用户：
+After everything is done, tell the user in their language:
 
-- **已经做好的**：当前 APK 版本；电脑接入选择了哪一种、实际装了哪些组件，CLI/Skill 的版本 tag 和安装位置，或 MCP 的目标客户端；分别说明安装、连接检查、Agent 的 Skill／MCP 工具加载、真实任务执行的验证结果。通知权限、无障碍、电池白名单和手机助手按实际所需范围报告，跳过或未验证的照实写明。
+- **Already done**: The current APK version; which one is selected for computer access, which components are actually installed, CLI/Skill version tag and installation location, or MCP target client; respectively describe the installation, connection check, Agent's Skill/MCP tool loading, and verification results of real task execution. Notification permissions, accessibility, battery whitelist, and mobile assistant are reported according to the actual required scope, and skipped or unverified items are reported as such.
 - **用户还要做的**：模型还没配置时在手机上添加；需要手机操作且选择 A 时完成配对，只用了 B 时提醒重启后重新启动助手。若要验证真实任务，由用户发送简单任务或按已授权范围验收。做了第 10 步的话：CLI/Skill 用户见[安装维护指南](computer-install.md)，ADB 方式在手机重启后重新运行 `connect`；MCP 用户说明客户端是否已加载、USB 拔插后需重新转发及重启后更新令牌。

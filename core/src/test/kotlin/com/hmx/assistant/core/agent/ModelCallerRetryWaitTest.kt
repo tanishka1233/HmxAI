@@ -17,8 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * [ModelCaller.lastRetryWaitMs] 从第一次真正发出请求起算(失败的请求、退避才算重试等待);
- * 开工到第一次发出之间的准备(压缩、冷却等待)不算。钟每取一次走 10ms,模型调用按 [advanceMs] 走钟。
+ * [ModelCaller.lastRetryWaitMs] Starting from the first actual request (failed requests and backoffs are considered retry waiting);
+ * The preparation (compression, cooling and waiting) between the start of work and the first release does not count. The clock ticks for 10ms each time. When calling the model, press [advanceMs] to tick the clock.
  */
 class ModelCallerRetryWaitTest {
     private class Scripted(
@@ -51,7 +51,7 @@ class ModelCallerRetryWaitTest {
         val caller = caller(model, RetryPolicy(maxRetries = 1, jitter = { 0.0 }))
         caller.ask(history, emptyList(), step = 1)
         assertEquals(2, model.calls)
-        // 两次真正发出之间走过的时间(失败那次的耗时 + 其间的退避);不含第一次发出之前的准备
+        // The time elapsed between two actual issuances (the elapsed time of the failure + the backoff in between); does not include the preparation before the first issuance
         assertEquals(model.sentAt[1] - model.sentAt[0], caller.lastRetryWaitMs)
     }
 

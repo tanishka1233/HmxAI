@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.cap.sandbox.WorkspaceKey
 import com.hmx.assistant.chat.WorkspaceResolver
@@ -43,19 +43,19 @@ import com.hmx.assistant.core.workspace.SandboxError
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.terminal.TerminalSession
 import com.hmx.assistant.ui.components.BarIconButton
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 终端页的入口:打开(或附着)这个工作区或对话的会话,把状态交给 [TerminalScreen]。 */
+/** Entry to the terminal page: Open (or attach) this workspace or conversation session, and give status to [TerminalScreen]. */
 @Composable
 internal fun TerminalRoute(
-    app: MikaApp,
+    app: MaxApp,
     conversationId: String?,
     workspaceKey: WorkspaceKey?,
     title: String?,
@@ -136,7 +136,7 @@ private fun TerminalScreen(
     onClose: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     var confirmClose by remember { mutableStateOf(false) }
     val finished = phase != TerminalSession.Phase.Running
@@ -163,25 +163,25 @@ private fun TerminalScreen(
         Column(Modifier.fillMaxSize().imePadding()) {
             TopBar(
                 title = tr(R.string.terminal_title),
-                left = MikaIcons.Back,
+                left = MaxIcons.Back,
                 onLeft = { if (finished) onBack() else confirmClose = true },
                 leftLabel = stringResource(R.string.back),
                 subtitle = conversationTitle,
                 right = {
                     Text(
                         if (network) tr(R.string.terminal_network_on) else tr(R.string.terminal_network_off),
-                        style = MikaType.Hint,
+                        style = MaxType.Hint,
                         color = if (network) c.ok else c.warn,
                         modifier = Modifier.padding(end = 2.dp),
                     )
                     BarIconButton(
-                        MikaIcons.Copy,
+                        MaxIcons.Copy,
                         tr(R.string.terminal_copy_all),
                         onClick = { handle?.copyAll() },
                         enabled = handle != null,
                     )
                     BarIconButton(
-                        MikaIcons.Close,
+                        MaxIcons.Close,
                         tr(R.string.terminal_close),
                         onClick = { if (finished) onBack() else confirmClose = true },
                     )
@@ -192,7 +192,7 @@ private fun TerminalScreen(
                 Text(
                     tr(R.string.terminal_task_running),
                     Modifier.fillMaxWidth().background(c.warn.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MikaType.Hint,
+                    style = MaxType.Hint,
                     color = c.warn,
                 )
             }
@@ -235,7 +235,7 @@ private fun TerminalScreen(
     }
 
     if (confirmClose) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmClose = false },
             title = { Text(tr(R.string.terminal_close_title)) },
             text = { Text(tr(R.string.terminal_close_body)) },
@@ -252,27 +252,27 @@ private fun TerminalScreen(
 @Composable
 private fun Message(text: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopStart) {
-        Text(text, style = MikaType.Body, color = ConsoleDim)
+        Text(text, style = MaxType.Body, color = ConsoleDim)
     }
 }
 
 @Composable
 private fun ErrorBox(error: SandboxError, onRetry: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        Text(errorText(error), style = MikaType.Body, color = ConsoleFg)
+        Text(errorText(error), style = MaxType.Body, color = ConsoleFg)
         Spacer(Modifier.height(16.dp))
-        TextButton(onClick = onRetry) { Text(tr(R.string.terminal_retry), color = MikaTheme.colors.accent) }
+        TextButton(onClick = onRetry) { Text(tr(R.string.terminal_retry), color = MaxTheme.colors.accent) }
     }
 }
 
 @Composable
 private fun ResultBanner(phase: TerminalSession.Phase, exitCode: Int?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         modifier.fillMaxWidth().background(c.surface.copy(alpha = 0.96f)).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(resultText(phase, exitCode), Modifier.weight(1f), style = MikaType.Body, color = c.ink)
+        Text(resultText(phase, exitCode), Modifier.weight(1f), style = MaxType.Body, color = c.ink)
         TextButton(onClick = onRetry) { Text(tr(R.string.terminal_retry), color = c.accent) }
     }
 }
@@ -289,7 +289,7 @@ private fun ExtraKeys(
     onKeyboard: () -> Unit,
     onStop: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -310,14 +310,14 @@ private fun ExtraKeys(
 
 @Composable
 private fun Key(text: String, onClick: () -> Unit, bad: Boolean = false) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Text(
         text,
         Modifier
-            .background(c.fill, RoundedCornerShape(MikaRadius.BubbleTail))
+            .background(c.fill, RoundedCornerShape(MaxRadius.BubbleTail))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
-        style = MikaType.Caption,
+        style = MaxType.Caption,
         color = if (bad) c.bad else c.ink,
     )
 }

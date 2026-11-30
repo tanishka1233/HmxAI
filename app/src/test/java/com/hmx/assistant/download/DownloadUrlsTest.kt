@@ -11,7 +11,7 @@ class DownloadUrlsTest {
     private val release = "https://github.com/wangzan101/Mika/releases/download/voice-models-v1/sensevoice-small-int8--tokens.txt"
     private val upstream = "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt"
 
-    /** 和更新原来的规则一模一样:官方附件,或「镜像前缀 + 官方地址」,都得是 .apk。 */
+    /** The rules for updating the original are exactly the same: official attachments, or "image prefix + official address", must be .apk. */
     @Test fun apkRulesUnchanged() {
         val official = "https://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk"
         DownloadUrls.requireTrusted(official, official, mirrors, ".apk")
@@ -29,12 +29,12 @@ class DownloadUrlsTest {
         for (url in listOf(
             "http://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "https://github.com.evil.test/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/other/Mika/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/other/MAX/releases/download/v0.2.0/Mika.apk",
             "https://github.com/wangzan101/Mika/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
             "https://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.zip",
             "https://user:pass@github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "https://github.com:8443/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
-            // 语音包的上游主机不能拿来当更新包的官方地址。
+            // The upstream host of the voice package cannot be used as the official address of the update package.
             "https://huggingface.co/x/y/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/Mika.apk",
         )) rejects { DownloadUrls.requireTrusted(url, url, mirrors, ".apk") }
     }
@@ -45,7 +45,7 @@ class DownloadUrlsTest {
         DownloadUrls.requireTrusted(upstream, upstream, mirrors, null)
     }
 
-    /** 随 APK 带的清单里每个文件的 Release、镜像和上游地址都能过。 */
+    /** The Release, mirror and upstream address of each file in the list that comes with APK can pass. */
     @Test fun packAcceptsEveryBundledCatalogUrl() {
         val catalog = VoicePackCatalog.parse(File("src/main/assets/voice-models/catalog.json").readText()) { _, _ -> true }
         for (entry in catalog.packs) for (f in entry.files) {
@@ -65,9 +65,9 @@ class DownloadUrlsTest {
             "https://user:pass@github.com/wangzan101/Mika/releases/download/voice-models-v1/x",
             "https://huggingface.co:8443/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
             "https://huggingface.co.evil.test/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
-            // 上游只认固定提交,不认会变的分支。
+            // The upstream only recognizes fixed commits and does not recognize branches that change.
             "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-tokens.txt",
-            "https://github.com/other/Mika/releases/download/voice-models-v1/x",
+            "https://github.com/other/MAX/releases/download/voice-models-v1/x",
             "https://raw.githubusercontent.com/openai/whisper/main/LICENSE",
         )) rejects { DownloadUrls.requireTrusted(url, url, mirrors, null) }
         for ((url, official, allowed) in listOf(
@@ -76,7 +76,7 @@ class DownloadUrlsTest {
             Triple("https://user@ghfast.top/$release", release, mirrors),
             Triple("https://ghfast.top/$release?x=1", release, mirrors),
             Triple(release, upstream, mirrors),
-            // 镜像只镜像 GitHub 发布附件,不拿来转 HuggingFace。
+            // The mirror only mirrors GitHub to publish attachments, not to transfer HuggingFace.
             Triple("https://ghfast.top/$upstream", upstream, mirrors),
         )) rejects { DownloadUrls.requireTrusted(url, official, allowed, null) }
     }

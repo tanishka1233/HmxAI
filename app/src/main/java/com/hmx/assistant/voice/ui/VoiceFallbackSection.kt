@@ -20,9 +20,9 @@ import com.hmx.assistant.voice.model.VoiceFallbacks
 import com.hmx.assistant.voice.model.VoiceModelRef
 
 /**
- * 语音输入 / 朗读页上的备援链:和对话模型的备援链同一张卡片([FallbackChainCard])。
- * 链头没选、或链头是边说边出字的识别时不显示(那种识别中途换不了模型)。备援只列能进链的模型,不列链头自己;
- * 还没进目录的对话账号自带的语音模型,选上时先写进目录。
+ * The fallback chain on the speech input/speech page: the same card as the fallback chain of the dialogue model ([FallbackChainCard]).
+ * If the link head is not selected, or the link head is spoken and words are spoken at the same time, it will not be displayed (the model cannot be changed in the middle of the recognition). The backup only lists the models that can be added to the chain, not the link head itself;
+ * The voice model that comes with the dialogue account that has not yet been entered into the directory will be written into the directory first when selected.
  */
 @Composable
 internal fun VoiceFallbackSection(

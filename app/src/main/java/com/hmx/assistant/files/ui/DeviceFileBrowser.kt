@@ -77,15 +77,15 @@ import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.DirectionalIcon
 import com.hmx.assistant.ui.components.EmptyNote
 import com.hmx.assistant.ui.components.FieldClearButton
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.keepsKeyboard
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -190,7 +190,7 @@ internal fun DeviceFileBrowserScreen(
     onAddSelected: (List<String>) -> Unit,
     onClose: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var crumbs by remember { mutableStateOf<List<DeviceBreadcrumb>>(emptyList()) }
     val path = crumbs.lastOrNull()?.path
     var entries by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
@@ -335,12 +335,12 @@ internal fun DeviceFileBrowserScreen(
                 if (truncated) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(MikaShapes.Tile).background(c.warnSoft)
+                            .clip(MaxShapes.Tile).background(c.warnSoft)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
                             stringResource(R.string.device_browser_truncated),
-                            style = MikaType.Hint, color = c.warn,
+                            style = MaxType.Hint, color = c.warn,
                         )
                     }
                 }
@@ -355,9 +355,9 @@ internal fun DeviceFileBrowserScreen(
                             ) {
                                 Text(
                                     stringResource(R.string.device_browser_retry),
-                                    style = MikaType.Body, color = c.bad, textAlign = TextAlign.Center,
+                                    style = MaxType.Body, color = c.bad, textAlign = TextAlign.Center,
                                 )
-                                MikaButton(
+                                MaxButton(
                                     text = stringResource(R.string.file_library_retry),
                                     onClick = { loading = true; request++ },
                                     kind = ButtonKind.Secondary,
@@ -419,7 +419,7 @@ internal fun DeviceFileBrowserScreen(
                                             Modifier.fillMaxWidth().padding(vertical = 12.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            MikaButton(
+                                            MaxButton(
                                                 text = stringResource(R.string.device_browser_more),
                                                 onClick = { loading = true; append = true; request++ },
                                                 kind = ButtonKind.Tonal,
@@ -460,13 +460,13 @@ private fun DeviceBrowserTopBar(
     onBack: () -> Unit,
     onToggleHistory: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 60.dp).padding(start = 4.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BarIconButton(MikaIcons.Back, stringResource(R.string.back), onBack)
+        BarIconButton(MaxIcons.Back, stringResource(R.string.back), onBack)
         Text(
             stringResource(R.string.device_browser_title),
             Modifier.weight(1f).padding(start = 4.dp, end = 8.dp),
@@ -474,7 +474,7 @@ private fun DeviceBrowserTopBar(
         )
         Row(
             Modifier.widthIn(max = 180.dp)
-                .clip(MikaShapes.Chip)
+                .clip(MaxShapes.Chip)
                 .background(if (showHistory) c.accentSoft else c.fill)
                 .clickable(role = Role.Button, onClick = onToggleHistory)
                 .testTag("device-browser-history-toggle")
@@ -483,14 +483,14 @@ private fun DeviceBrowserTopBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                if (showHistory) MikaIcons.Folder else MikaIcons.Clock,
+                if (showHistory) MaxIcons.Folder else MaxIcons.Clock,
                 null,
                 Modifier.size(17.dp),
                 tint = if (showHistory) c.accent else c.ink2,
             )
             Text(
                 stringResource(if (showHistory) R.string.device_browser_show_files else R.string.device_browser_history),
-                style = MikaType.Label,
+                style = MaxType.Label,
                 color = if (showHistory) c.accent else c.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -544,8 +544,8 @@ private fun BreadcrumbChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val c = MikaTheme.colors
-    val shape = MikaShapes.Tile
+    val c = MaxTheme.colors
+    val shape = MaxShapes.Tile
     Row(
         Modifier.clip(shape)
             .then(if (current) Modifier.background(c.accentSoft) else Modifier)
@@ -555,11 +555,11 @@ private fun BreadcrumbChip(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (current) {
-            Icon(MikaIcons.Folder, null, Modifier.size(14.dp), tint = c.accent)
+            Icon(MaxIcons.Folder, null, Modifier.size(14.dp), tint = c.accent)
         }
         Text(
             text = label,
-            style = if (current) MikaType.Label else MikaType.Caption,
+            style = if (current) MaxType.Label else MaxType.Caption,
             color = if (current) c.accent else c.ink2,
             maxLines = 1,
             softWrap = false,
@@ -570,10 +570,10 @@ private fun BreadcrumbChip(
 @Composable
 private fun BreadcrumbSeparator() {
     DirectionalIcon(
-        MikaIcons.Chevron,
+        MaxIcons.Chevron,
         null,
         Modifier.size(12.dp).padding(horizontal = 1.dp),
-        tint = MikaTheme.colors.ink3,
+        tint = MaxTheme.colors.ink3,
     )
 }
 
@@ -586,7 +586,7 @@ private fun DeviceSearchBar(
     onSearch: () -> Unit,
     onClear: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -594,16 +594,16 @@ private fun DeviceSearchBar(
     ) {
         Row(
             Modifier.weight(1f).height(40.dp).keepsKeyboard()
-                .background(c.fill, MikaShapes.Button).padding(start = 12.dp, end = 6.dp),
+                .background(c.fill, MaxShapes.Button).padding(start = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(MikaIcons.Search, null, Modifier.size(18.dp), tint = c.ink3)
+            Icon(MaxIcons.Search, null, Modifier.size(18.dp), tint = c.ink3)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) {
                     Text(
                         stringResource(R.string.device_browser_search),
-                        style = MikaType.Body, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaxType.Body, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 BasicTextField(
@@ -611,7 +611,7 @@ private fun DeviceSearchBar(
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth().testTag("device-browser-search"),
                     singleLine = true,
-                    textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
+                    textStyle = MaxType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
                     cursorBrush = SolidColor(c.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
@@ -626,7 +626,7 @@ private fun DeviceSearchBar(
             }
         }
         if (query.isNotBlank() && query.trim() != activeQuery) {
-            MikaButton(
+            MaxButton(
                 text = stringResource(R.string.device_browser_search),
                 onClick = onSearch,
                 kind = ButtonKind.Primary,
@@ -635,7 +635,7 @@ private fun DeviceSearchBar(
                 modifier = Modifier.testTag("device-browser-search-submit"),
             )
         } else if (activeQuery != null) {
-            MikaButton(
+            MaxButton(
                 text = stringResource(R.string.device_browser_show_files),
                 onClick = onClear,
                 kind = ButtonKind.Tonal,
@@ -657,8 +657,8 @@ private fun DeviceEntryRow(
     divider: Boolean,
     onClick: () -> Unit,
 ) {
-    val c = MikaTheme.colors
-    val shape = MikaShapes.Chip
+    val c = MaxTheme.colors
+    val shape = MaxShapes.Chip
     Column(Modifier.fillMaxWidth()) {
         if (divider && !selected) {
             Box(Modifier.fillMaxWidth().padding(start = 70.dp, end = 4.dp).height(0.5.dp).background(c.hair))
@@ -682,20 +682,20 @@ private fun DeviceEntryRow(
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
                 Text(
                     entry.name,
-                    style = MikaType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaxType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 if (!subtitle.isNullOrEmpty()) {
                     Text(
                         subtitle,
                         Modifier.padding(top = 3.dp),
-                        style = MikaType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = MaxType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (!locationHint.isNullOrEmpty()) {
                     Text(
                         locationHint,
                         Modifier.padding(top = 2.dp),
-                        style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -726,12 +726,12 @@ private fun DeviceEntryRow(
 
 @Composable
 private fun FolderTile() {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.size(width = 48.dp, height = 54.dp).clip(MikaShapes.Chip).background(c.fill),
+        Modifier.size(width = 48.dp, height = 54.dp).clip(MaxShapes.Chip).background(c.fill),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MikaIcons.Folder, null, Modifier.size(24.dp), tint = c.ink)
+        Icon(MaxIcons.Folder, null, Modifier.size(24.dp), tint = c.ink)
     }
 }
 
@@ -741,12 +741,12 @@ private fun DeviceImportHistoryBody(
     dateFormatter: DateFormat,
     modifier: Modifier = Modifier,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(modifier) {
         Text(
             stringResource(R.string.device_browser_history_hint),
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            style = MikaType.Caption, color = c.ink3,
+            style = MaxType.Caption, color = c.ink3,
         )
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
         if (records.isEmpty()) {
@@ -772,12 +772,12 @@ private fun DeviceImportHistoryBody(
                         ) {
                             FileTypeTile(name)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(name, style = MikaType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(meta, Modifier.padding(top = 3.dp), style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(name, style = MaxType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(meta, Modifier.padding(top = 3.dp), style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     record.workspacePath,
                                     Modifier.padding(top = 2.dp),
-                                    style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -795,7 +795,7 @@ private fun DeviceBrowserBottomBar(
     onCancel: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val canAdd = selectedCount > 0 && !loading
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
@@ -805,16 +805,16 @@ private fun DeviceBrowserBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.height(48.dp).clip(MikaShapes.Button).background(c.fill)
+                Modifier.height(48.dp).clip(MaxShapes.Button).background(c.fill)
                     .clickable(role = Role.Button, onClick = onCancel)
                     .testTag("device-browser-cancel")
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.device_browser_cancel), style = MikaType.BodyStrong, color = c.ink)
+                Text(stringResource(R.string.device_browser_cancel), style = MaxType.BodyStrong, color = c.ink)
             }
             Row(
-                Modifier.weight(1f).height(48.dp).clip(MikaShapes.Button)
+                Modifier.weight(1f).height(48.dp).clip(MaxShapes.Button)
                     .background(if (canAdd) c.accent else c.accent.copy(alpha = 0.35f))
                     .clickable(enabled = canAdd, role = Role.Button, onClick = onAdd)
                     .testTag("device-browser-add")
@@ -823,13 +823,13 @@ private fun DeviceBrowserBottomBar(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    MikaIcons.ListPlus, null, Modifier.size(18.dp),
+                    MaxIcons.ListPlus, null, Modifier.size(18.dp),
                     tint = if (canAdd) c.onAccent else c.onAccent.copy(alpha = 0.6f),
                 )
                 Text(
                     stringResource(R.string.device_browser_add, selectedCount),
                     Modifier.padding(start = 7.dp),
-                    style = MikaType.BodyStrong,
+                    style = MaxType.BodyStrong,
                     color = if (canAdd) c.onAccent else c.onAccent.copy(alpha = 0.6f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

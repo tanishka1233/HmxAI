@@ -20,8 +20,8 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * OpenAI Speech 兼容接口：`POST {base}/audio/speech`，返回二进制音频。
- * 也覆盖火山、硅基流动等按这个形状提供 TTS 的服务；音色和格式由能力表/服务商校验。
+ * OpenAI Speech Compatible interface: `POST {base}/audio/speech`, returns binary audio.
+ * It also covers volcano, silicon-based flow and other services that provide TTS in this shape; the timbre and format are verified by the capability table/service provider.
  */
 class OpenAiSpeechModel(
     baseUrl: String,
@@ -32,7 +32,7 @@ class OpenAiSpeechModel(
     private val headers: Map<String, String> = emptyMap(),
 ) : StreamingTtsModel {
     override val name: String get() = model
-    /** 地址不合法时为 null:构造不抛,请求时说明原因(见 [endpointOf])。 */
+    /** When the address is illegal, the null: construct is not thrown, and the reason is stated when requesting (see [endpointOf]). */
     private val endpoint: HttpUrl? = endpointOf(baseUrl)
     private val json = "application/json".toMediaType()
 
@@ -81,7 +81,7 @@ class OpenAiSpeechModel(
                 throw HttpSupport.networkError(http, req, e)
             }
         }
-        // 阻塞读取不会自行响应协程取消，需要关闭仍在读取的 HTTP 请求。
+        // Blocking reading will not respond to coroutine cancellation by itself, and the HTTP request that is still reading needs to be closed.
         try {
             reader.await()
         } finally {
@@ -118,7 +118,7 @@ class OpenAiSpeechModel(
             .build()
     }
 
-    /** 返回 false 时，尚未交付音频，可以用普通合成请求回退。 */
+    /** When false is returned, the audio has not yet been delivered and can be rolled back with a normal composition request. */
     private suspend fun Response.readPlayback(emit: suspend (TtsAudioPart) -> Unit): Boolean {
         if (!isSuccessful) {
             val error = body?.let { peekBody(16 * 1024L).string() }.orEmpty()
@@ -141,7 +141,7 @@ class OpenAiSpeechModel(
         val rateHeader = header("x-audio-sample-rate")
         val channelsHeader = header("x-audio-channels")
         val responseUrl = request.url
-        // OpenAI 官方接口的无头 PCM 固定为 24 kHz 单声道，兼容接口提供自己的格式头。
+        // OpenAI Headless PCM for official interfaces is fixed at 24 kHz mono, compatible interfaces provide their own format headers.
         val useOpenAiDefaults = rateHeader == null && channelsHeader == null &&
             responseUrl.isHttps && responseUrl.host == "api.openai.com" && responseUrl.port == 443
         val sampleRate = if (useOpenAiDefaults) 24_000 else rateHeader?.toIntOrNull()
@@ -171,7 +171,7 @@ class OpenAiSpeechModel(
             total += count
             if (total > MAX_TTS_BYTES) throw TtsError.TooLarge(total)
 
-            // HTTP 数据块可以断在一个 PCM 帧内。把尾部的字节留给下一次读取。
+            // HTTP Data blocks can be broken into a PCM frame. Leave the trailing bytes for the next read.
             val available = remaining + count
             val aligned = available - available % frameSize
             if (aligned > 0) emit(TtsAudioPart.Pcm(buffer.copyOf(aligned), sampleRate, channels))
@@ -195,7 +195,7 @@ class OpenAiSpeechModel(
     }
 
     companion object {
-        /** `{base}/audio/speech`;地址不合法为 null,调用方据此不建模型。 */
+        /** `{base}/audio/speech`; The illegal address is null, and the caller does not build a model accordingly. */
         fun endpointOf(baseUrl: String): HttpUrl? = (baseUrl.trim().trimEnd('/') + "/audio/speech").toHttpUrlOrNull()
 
         private val BUFFERED_AUDIO_TYPES = setOf(

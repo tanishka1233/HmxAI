@@ -11,7 +11,7 @@ import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.core.agent.GoalChecklist
 import com.hmx.assistant.core.agent.RunProgress
 import com.hmx.assistant.core.agent.TaskState
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +33,7 @@ class TaskGoalProgressTest {
                 TaskState.Running(4, action, "phone_observe", progress, narration = action))
         }
         val ex = mutableStateOf(running(setOf(1), false, "打开店铺页"))
-        compose.setContent { MikaTheme { WorkBlock(ex.value, emptyList(), true, false) {} } }
+        compose.setContent { MaxTheme { WorkBlock(ex.value, emptyList(), true, false) {} } }
         compose.onNodeWithText("打开店铺页").assertIsDisplayed()
         compose.onNodeWithText("已确认目标 1/3").performClick()
         compose.onNodeWithText("✓  确认地址").assertIsDisplayed()

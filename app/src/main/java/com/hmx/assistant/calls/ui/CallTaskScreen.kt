@@ -33,9 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.R
 import com.hmx.assistant.calls.CallActionResult
 import com.hmx.assistant.calls.CallConfig
@@ -44,8 +44,8 @@ import com.hmx.assistant.calls.CallRuntimeState
 import com.hmx.assistant.calls.CallSim
 import com.hmx.assistant.calls.CallTaskBrief
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.chat.ui.draft
 import com.hmx.assistant.memory.ui.Row
 
@@ -174,11 +174,11 @@ internal fun CallTaskScreen(
     feedback?.let { CallFeedback(it) }
     val numberError = draft.number.isNotBlank() && number == null
     GroupCard(Modifier.testTag("call-task-fields")) {
-        CallFieldRow(MikaIcons.Phone, draft.numberInput, { draft.numberInput = it }, stringResource(R.string.calls_number),
+        CallFieldRow(MaxIcons.Phone, draft.numberInput, { draft.numberInput = it }, stringResource(R.string.calls_number),
             editable, "call-number", error = if (numberError) stringResource(R.string.calls_task_number_hint) else null) {
             IconButton(onClick = { dialPadOpen = !dialPadOpen }, enabled = editable, modifier = Modifier.testTag("call-dial-keypad-toggle")) {
-                Icon(MikaIcons.Keyboard, stringResource(if (dialPadOpen) R.string.calls_hide_dialpad else R.string.calls_show_dialpad),
-                    tint = if (dialPadOpen) MikaTheme.colors.accent else MikaTheme.colors.ink3)
+                Icon(MaxIcons.Keyboard, stringResource(if (dialPadOpen) R.string.calls_hide_dialpad else R.string.calls_show_dialpad),
+                    tint = if (dialPadOpen) MaxTheme.colors.accent else MaxTheme.colors.ink3)
             }
         }
         if (dialPadOpen) {
@@ -187,7 +187,7 @@ internal fun CallTaskScreen(
                 onKey = draft::pressDialKey, onBackspace = draft::pressDialBackspace)
         }
         Hairline()
-        CallFieldRow(MikaIcons.Doc, draft.goal, { draft.goal = it }, stringResource(R.string.calls_task_goal_example),
+        CallFieldRow(MaxIcons.Doc, draft.goal, { draft.goal = it }, stringResource(R.string.calls_task_goal_example),
             editable, "call-task-goal", minLines = if (draft.goal.isEmpty()) 2 else 1, maxLines = 6,
             error = if (goalLength > maxGoal) stringResource(R.string.calls_task_limit, goalLength, maxGoal) else null)
     }
@@ -203,14 +203,14 @@ internal fun CallTaskScreen(
         }
     }
 
-    // 三个可选项收在一行里;填过的草稿(例如从记录里复用)直接展开
+    // Three options are collected in one line; filled in drafts (such as reusing from records) are directly expanded
     val filledExtras = listOf(questions.isNotEmpty(), draft.context.isNotBlank(), draft.constraints.isNotBlank()).count { it }
     val anyExtra = filledExtras > 0
     var extrasOpen by rememberSaveable { mutableStateOf(false) }
     val showExtras = extrasOpen || anyExtra
     GroupCard {
-        ListRow(if (showExtras) MikaIcons.ListChecks else MikaIcons.Plus,
-            stringResource(R.string.calls_task_more), first = true, titleColor = MikaTheme.colors.accent,
+        ListRow(if (showExtras) MaxIcons.ListChecks else MaxIcons.Plus,
+            stringResource(R.string.calls_task_more), first = true, titleColor = MaxTheme.colors.accent,
             onClick = { if (!anyExtra) extrasOpen = !extrasOpen }.takeIf { !anyExtra },
             modifier = Modifier.testTag("call-task-more")) {
             if (filledExtras > 0) RowValue("$filledExtras/3")
@@ -228,12 +228,12 @@ internal fun CallTaskScreen(
                     CallTaskBrief.MAX_QUESTIONS, CallTaskBrief.MAX_QUESTION_CHARS) else null,
             )
             Hairline()
-            CallFieldRow(MikaIcons.Message, draft.context, { draft.context = it }, stringResource(R.string.calls_task_context),
+            CallFieldRow(MaxIcons.Message, draft.context, { draft.context = it }, stringResource(R.string.calls_task_context),
                 editable, "call-task-context", minLines = 1, maxLines = 5,
                 error = if (contextLength > CallTaskBrief.MAX_CONTEXT_CHARS)
                     stringResource(R.string.calls_task_limit, contextLength, CallTaskBrief.MAX_CONTEXT_CHARS) else null)
             Hairline()
-            CallFieldRow(MikaIcons.Key, draft.constraints, { draft.constraints = it }, stringResource(R.string.calls_task_constraints),
+            CallFieldRow(MaxIcons.Key, draft.constraints, { draft.constraints = it }, stringResource(R.string.calls_task_constraints),
                 editable, "call-task-constraints", minLines = 1, maxLines = 5,
                 error = if (constraintsLength > CallTaskBrief.MAX_CONSTRAINT_CHARS)
                     stringResource(R.string.calls_task_limit, constraintsLength, CallTaskBrief.MAX_CONSTRAINT_CHARS) else null)
@@ -242,7 +242,7 @@ internal fun CallTaskScreen(
 
     GroupLabel(stringResource(R.string.calls_this_call))
     GroupCard {
-        ListRow(MikaIcons.Mic, stringResource(R.string.calls_voice_title), first = true,
+        ListRow(MaxIcons.Mic, stringResource(R.string.calls_voice_title), first = true,
             onClick = onVoiceProfiles.takeIf { editable }) {
             RowValue(callVoiceShort(voiceSummary))
             RowChevron()
@@ -252,18 +252,18 @@ internal fun CallTaskScreen(
             config.defaultOutgoingSimId != null && draft.simOverride == null -> stringResource(R.string.calls_sim_unavailable)
             else -> stringResource(R.string.calls_not_set)
         }
-        ListRow(MikaIcons.Phone, stringResource(R.string.calls_sim),
+        ListRow(MaxIcons.Phone, stringResource(R.string.calls_sim),
             onClick = if (editable) ({ showSims = true }) else null) {
             RowValue(simValue, if (sim == null) ValueTone.Warn else ValueTone.Plain)
             RowChevron()
         }
     }
 
-    if (!ready) MikaButton(stringResource(R.string.calls_device_and_permissions), onSetup,
+    if (!ready) MaxButton(stringResource(R.string.calls_device_and_permissions), onSetup,
         Modifier.fillMaxWidth().padding(bottom = 10.dp), kind = ButtonKind.Tonal)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        MikaButton(
+        MaxButton(
             stringResource(R.string.calls_task_review),
             {
                 if (number != null && brief != null) {
@@ -277,7 +277,7 @@ internal fun CallTaskScreen(
             val voiceLabel = stringResource(R.string.calls_voice_briefing_start)
             val canVoice = ready && canDial && editable && !voice.busy && number != null && sim != null
             Box(
-                Modifier.size(MikaSize.Button).background(MikaTheme.colors.fill, CircleShape).clip(CircleShape)
+                Modifier.size(MaxSize.Button).background(MaxTheme.colors.fill, CircleShape).clip(CircleShape)
                     .clickable(enabled = canVoice, onClickLabel = voiceLabel, role = Role.Button) {
                         if (number != null && sim != null) voice.start(number, sim.id, sim.label)
                     }
@@ -285,7 +285,7 @@ internal fun CallTaskScreen(
                     .semantics { contentDescription = voiceLabel }
                     .testTag("call-task-voice"),
                 contentAlignment = Alignment.Center,
-            ) { Icon(MikaIcons.Mic, null, Modifier.size(22.dp), tint = MikaTheme.colors.ink) }
+            ) { Icon(MaxIcons.Mic, null, Modifier.size(22.dp), tint = MaxTheme.colors.ink) }
         }
     }
     Spacer(Modifier.height(4.dp))
@@ -311,8 +311,8 @@ internal fun CallTaskScreen(
 }
 
 /**
- * 分组里的输入行:左边图标块,右边无边框的输入框(空时显示 [placeholder]),出错时下面一行红字。
- * 和同组的 [ListRow] 共用一条左边线。
+ * Input lines in the group: icon block on the left, borderless input box on the right (displays [placeholder] when empty), and a line of red text below when an error occurs.
+ * Shares a left line with [ListRow] in the same group.
  */
 @Composable
 private fun CallFieldRow(
@@ -324,8 +324,8 @@ private fun CallFieldRow(
         BasicTextField(
             value, onValue, Modifier.fillMaxWidth().testTag(tag), enabled = enabled,
             singleLine = single, minLines = minLines, maxLines = maxLines,
-            textStyle = MikaType.Body.copy(color = MikaTheme.colors.ink, textDirection = TextDirection.Content),
-            cursorBrush = SolidColor(MikaTheme.colors.accent),
+            textStyle = MaxType.Body.copy(color = MaxTheme.colors.ink, textDirection = TextDirection.Content),
+            cursorBrush = SolidColor(MaxTheme.colors.accent),
         )
     }
 }
@@ -340,7 +340,7 @@ private fun CallQuestionsField(
     enabled: Boolean,
     error: String? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     fun commitPending() {
         val trimmed = pending.trim()
         if (trimmed.isEmpty()) {
@@ -353,7 +353,7 @@ private fun CallQuestionsField(
     }
     val canAdd = enabled && pending.isNotBlank() && questions.size < CallTaskBrief.MAX_QUESTIONS
     CallFieldRowFrame(
-        icon = MikaIcons.Doc,
+        icon = MaxIcons.Doc,
         empty = pending.isEmpty(),
         placeholder = stringResource(R.string.calls_task_questions),
         single = questions.isEmpty(),
@@ -363,7 +363,7 @@ private fun CallQuestionsField(
                 onClick = ::commitPending,
                 modifier = Modifier.size(32.dp).testTag("call-task-question-add"),
             ) {
-                Icon(MikaIcons.Plus, stringResource(R.string.calls_task_question_add), Modifier.size(18.dp), tint = c.accent)
+                Icon(MaxIcons.Plus, stringResource(R.string.calls_task_question_add), Modifier.size(18.dp), tint = c.accent)
             }
         }) else null,
     ) {
@@ -389,7 +389,7 @@ private fun CallQuestionsField(
                 modifier = Modifier.fillMaxWidth().testTag("call-task-questions"),
                 enabled = enabled,
                 singleLine = true,
-                textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
+                textStyle = MaxType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commitPending() }),
@@ -404,7 +404,7 @@ private fun CallQuestionsField(
                     ) {
                         questions.forEachIndexed { index, item ->
                             Surface(
-                                shape = MikaShapes.Chip,
+                                shape = MaxShapes.Chip,
                                 color = c.fill,
                                 border = BorderStroke(1.dp, c.ink3.copy(alpha = 0.22f)),
                             ) {
@@ -419,13 +419,13 @@ private fun CallQuestionsField(
                                             onPendingChange(item)
                                             onQuestionsChange(questions.filterIndexed { i, _ -> i != index })
                                         },
-                                        style = MikaType.Caption,
+                                        style = MaxType.Caption,
                                         color = c.ink,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Icon(
-                                        MikaIcons.Close,
+                                        MaxIcons.Close,
                                         stringResource(R.string.calls_task_question_remove, item),
                                         Modifier.size(16.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) {
                                             onQuestionsChange(questions.filterIndexed { i, _ -> i != index })
@@ -451,8 +451,8 @@ private fun CallFieldRow(
     CallFieldRowFrame(icon, value.text.isEmpty(), placeholder, single = true, error, trailing) {
         BasicTextField(
             value, onValue, Modifier.fillMaxWidth().testTag(tag), enabled = enabled, singleLine = true,
-            textStyle = MikaType.Body.copy(color = MikaTheme.colors.ink, textDirection = TextDirection.Ltr),
-            cursorBrush = SolidColor(MikaTheme.colors.accent),
+            textStyle = MaxType.Body.copy(color = MaxTheme.colors.ink, textDirection = TextDirection.Ltr),
+            cursorBrush = SolidColor(MaxTheme.colors.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         )
     }
@@ -463,10 +463,10 @@ private fun CallFieldRowFrame(
     icon: ImageVector, empty: Boolean, placeholder: String, single: Boolean, error: String?,
     trailing: (@Composable () -> Unit)? = null, field: @Composable () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val compact = single && error == null
     Row(
-        Modifier.fillMaxWidth().heightIn(min = MikaSize.RowMin)
+        Modifier.fillMaxWidth().heightIn(min = MaxSize.RowMin)
             .padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp, top = if (compact) 0.dp else 12.dp,
                 bottom = if (compact) 0.dp else 12.dp),
         verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
@@ -475,10 +475,10 @@ private fun CallFieldRowFrame(
         IconTile(icon)
         Column(Modifier.weight(1f).padding(top = if (compact) 0.dp else 5.dp)) {
             Box {
-                if (empty) Text(placeholder, style = MikaType.Body, color = c.ink3)
+                if (empty) Text(placeholder, style = MaxType.Body, color = c.ink3)
                 field()
             }
-            error?.let { Text(it, Modifier.padding(top = 6.dp), style = MikaType.Caption, color = c.bad) }
+            error?.let { Text(it, Modifier.padding(top = 6.dp), style = MaxType.Caption, color = c.bad) }
         }
         trailing?.invoke()
     }
@@ -492,11 +492,11 @@ private fun CallDialPad(enabled: Boolean, canDelete: Boolean, onKey: (Char) -> U
         when (key) {
             CallDialKey.Backspace -> CallDialKeyButton(onBackspace, enabled && canDelete, "call-dial-backspace",
                 minHeight = 48.dp, verticalPadding = 2.dp) {
-                Text(stringResource(R.string.calls_delete_digit), style = MikaType.Body)
+                Text(stringResource(R.string.calls_delete_digit), style = MaxType.Body)
             }
             is CallDialKey.Symbol -> CallDialKeyButton({ onKey(key.char) }, enabled, "call-dial-key-${key.char}",
                 minHeight = 48.dp, verticalPadding = 2.dp) {
-                Text(key.char.toString(), style = MikaType.Title)
+                Text(key.char.toString(), style = MaxType.Title)
             }
         }
     }
@@ -568,7 +568,7 @@ private fun CallTaskReviewDialog(submission: CallTaskSubmission, canDial: Boolea
                     locked -> R.string.calls_task_dial_locked_note
                     else -> R.string.calls_task_confirm_note
                 }),
-                    style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink3)
+                    style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink3)
             }
         },
         confirmButton = {
@@ -588,7 +588,7 @@ private fun CallTaskReviewDialog(submission: CallTaskSubmission, canDial: Boolea
 @Composable
 private fun TaskReviewField(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MikaTheme.colors.ink3)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaxTheme.colors.ink3)
         Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }

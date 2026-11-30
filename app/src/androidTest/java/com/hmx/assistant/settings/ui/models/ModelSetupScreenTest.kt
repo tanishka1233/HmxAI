@@ -45,7 +45,7 @@ import com.hmx.assistant.settings.VoiceChoice
 import com.hmx.assistant.settings.VoiceSettings
 import com.hmx.assistant.settings.connect
 import com.hmx.assistant.settings.modelFor
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,7 +59,7 @@ import com.hmx.assistant.ui.appString
 import com.hmx.assistant.ui.awaitOne
 import com.hmx.assistant.voice.ui.VoiceModelContent
 
-/** 欢迎页、配置模型一页(上手和设置共用)、选用途页、服务商详情、全部模型和「用作」面板(只用假数据,不联网)。 */
+/** Welcome page, configure model page (shared with getting started and setting up), select usage page, service provider details, all models and "Use" panel (only fake data, not connected to the Internet). */
 @RunWith(AndroidJUnit4::class)
 class ModelSetupScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -89,10 +89,10 @@ class ModelSetupScreenTest {
     )
 
     private fun show(ui: ModelSetupUi, onboarding: Boolean = true) =
-        compose.setContent { MikaTheme { ModelSetupContent(ui, onboarding = onboarding, actions = actions, onBack = {}) } }
+        compose.setContent { MaxTheme { ModelSetupContent(ui, onboarding = onboarding, actions = actions, onBack = {}) } }
 
     @Test fun welcomeStarts() {
-        compose.setContent { MikaTheme { WelcomeScreen { calls += "start" } } }
+        compose.setContent { MaxTheme { WelcomeScreen { calls += "start" } } }
         compose.onNodeWithText(WelcomeCopy.TITLE).assertIsDisplayed()
         compose.onNodeWithTag("welcome-start").performClick()
         assertEquals(listOf("start"), calls)
@@ -101,22 +101,22 @@ class ModelSetupScreenTest {
     @Test fun firstVisitShowsFormAndNextIsDisabled() {
         show(ModelSetupUi(form))
         compose.onNodeWithTag("setup-next").assertIsNotEnabled()
-        // 上面多了「用账号登录」一组,按钮可能在屏幕外:先滚到再点
+        // There is an additional "Log in with account" group above. The button may be off the screen: scroll to it first and then click it.
         compose.onNodeWithTag("setup-test").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithTag("preset-Kimi").performScrollTo().performClick()
         assertEquals(listOf("test", "preset Kimi"), calls)
     }
 
-    /** 「不测试,直接保存」先问一次:说清后果,取消了就什么都不做,确认了才存。 */
+    /** "Don't test, save directly." Ask first: explain clearly the consequences. If you cancel, do nothing. Confirm before saving. */
     @Test fun saveWithoutTestAsksBeforeSaving() {
         show(ModelSetupUi(form))
         compose.onNodeWithTag("setup-save-untested").performScrollTo().performClick()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_TITLE).assertIsDisplayed()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_BODY).assertIsDisplayed()
-        // 取消:什么都没存
+        // Cancel: Nothing saved
         compose.onNodeWithText("取消").performClick()
         assertTrue(calls.isEmpty())
-        // 确认:存
+        // Confirm: save
         compose.onNodeWithTag("setup-save-untested").performScrollTo().performClick()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_CONFIRM).performClick()
         assertEquals(listOf("save untested"), calls)
@@ -125,12 +125,12 @@ class ModelSetupScreenTest {
     @Test fun connectedProvidersAreListedAndNextEnables() {
         show(connected())
         compose.onNodeWithTag("context-main").assertDoesNotExist()
-        // 服务商一组不再有小标题(b8d40cd4),直接看每家一行
+        // There is no longer a subtitle for a group of service providers (b8d40cd4), just look at one line for each provider
         compose.onNodeWithTag("provider-DeepSeek").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("已连接 · 2 个模型 · 主模型、轻量模型在用").performScrollTo().assertIsDisplayed()
-        // 轻量卡「用主模型」下面也写着主模型名,所以只在主模型卡里找
+        // The name of the main model is also written under the "Use Main Model" light card, so you can only find it in the main model card.
         compose.onNodeWithTag("role-main").performScrollTo().assertTextContains("deepseek-chat", substring = true)
-        // 表单收起,留一个入口
+        // Close the form and leave an entrance
         compose.onNodeWithTag("setup-test").assertDoesNotExist()
         compose.onNodeWithText(ModelsCopy.ADD_PROVIDER).performScrollTo().performClick()
         compose.onNodeWithTag("provider-通义千问").performScrollTo().performClick()
@@ -143,7 +143,7 @@ class ModelSetupScreenTest {
         show(connected(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain)), onboarding = false)
         compose.onNodeWithText(ModelsCopy.TITLE).assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.LEAD).assertDoesNotExist()
-        // 改动当场生效,左上角返回就行
+        // Changes will take effect immediately, just return to the upper left corner
         compose.onNodeWithTag("setup-next").assertDoesNotExist()
         ModelRole.entries.forEach { compose.onNodeWithText(ModelsCopy.roleLabel(it)).assertIsDisplayed() }
         compose.onNodeWithText(ModelsCopy.OFF).assertIsDisplayed()
@@ -157,7 +157,7 @@ class ModelSetupScreenTest {
         val provider = deepseek
         val ui = connected().copy(providers = listOf(provider, qwen))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ModelSetupContent(
                     ui, onboarding = false, actions = ModelSetupActions(openVoice = { calls += "voice" }),
                     voiceChoice = VoiceChoice(provider.id, "tts-a", TtsProtocol.OpenAiSpeech), onBack = {},
@@ -170,14 +170,14 @@ class ModelSetupScreenTest {
     }
 
     @Test fun liveMigratedCatalogShowsVoiceGroupWithoutViewModelCatalog() {
-        // 设置页的 vm 不带语音控制器(sttCatalog 为空),只靠页面收集的目录判断是否迁移
+        // vm on the settings page does not have a voice controller (sttCatalog is empty), and only relies on the directory collected on the page to determine whether to migrate.
         val snapshot = com.hmx.assistant.voice.model.VoiceCatalogSnapshot(
             services = listOf(com.hmx.assistant.voice.model.SttSelectionController.SYSTEM_STT_SERVICE),
             models = listOf(com.hmx.assistant.voice.model.SttSelectionController.SYSTEM_STT_MODEL),
             legacyMigrationComplete = true,
         )
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ModelSetupContent(
                     connected(), onboarding = false,
                     actions = ModelSetupActions(
@@ -200,7 +200,7 @@ class ModelSetupScreenTest {
         )
         val ui = connected().copy(sttCatalog = snapshot)
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ModelSetupContent(
                     ui, onboarding = false,
                     actions = ModelSetupActions(
@@ -231,7 +231,7 @@ class ModelSetupScreenTest {
         settings.setChoice(choice)
         var backs = 0
         try {
-            compose.setContent { MikaTheme { VoiceModelContent(store, settings) { backs++ } } }
+            compose.setContent { MaxTheme { VoiceModelContent(store, settings) { backs++ } } }
             compose.onNodeWithText("voice-a").performScrollTo().assertIsDisplayed()
             assertEquals(0, backs)
             compose.onNodeWithContentDescription("返回").performClick()
@@ -242,9 +242,9 @@ class ModelSetupScreenTest {
     }
 
     @Test fun settingsPageOpensTokenUsageButOnboardingDoesNotShowIt() {
-        // 一个测试只能 setContent 一次:同一份内容切换上手 / 设置
+        // A test can only be used setContent once: switch to getting started/settings with the same content
         var onboarding by mutableStateOf(false)
-        compose.setContent { MikaTheme { ModelSetupContent(connected(), onboarding = onboarding, actions = actions, onBack = {}) } }
+        compose.setContent { MaxTheme { ModelSetupContent(connected(), onboarding = onboarding, actions = actions, onBack = {}) } }
         compose.onNodeWithText(UsageCopy.TITLE).performScrollTo().performClick()
         assertEquals(listOf("usage"), calls)
         onboarding = true
@@ -282,7 +282,7 @@ class ModelSetupScreenTest {
         val id = "local-model"
         val p = store.connect("Local", deepseek.kind, "https://local.test/v1", null, listOf(ListedModel(id)))
         assertTrue(store.use(ModelRole.Main, p.id, id, caps))
-        compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
+        compose.setContent { MaxTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         for (role in ModelRole.entries) {
             compose.onNodeWithTag("role-${role.name.lowercase()}").performScrollTo().performClick()
             openFormAndGoBack(ModelsCopy.roleName(role))
@@ -295,7 +295,7 @@ class ModelSetupScreenTest {
         val id = "local-model"
         val p = store.connect("Local", deepseek.kind, "https://local.test/v1", null, listOf(ListedModel(id)))
         for (role in ModelRole.entries) assertTrue(store.use(role, p.id, id, caps))
-        compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
+        compose.setContent { MaxTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         for (role in ModelRole.entries) {
             compose.onNodeWithText("${ModelsCopy.roleName(role)} 故障转移链").performScrollTo().performClick()
             compose.onNodeWithTag("role-fallback-${role.name.lowercase()}-0").performScrollTo().performClick()
@@ -308,7 +308,7 @@ class ModelSetupScreenTest {
         val store = ProviderStore(tmp.root, AesGcmKeyCipher { error("Fixture has no API key") })
         val provider = store.connect("Test", deepseek.kind, "https://example.test/v1", null, listOf(ListedModel("m")))
         store.use(ModelRole.Main, provider.id, "m", caps.copy(contextTokens = 32_000))
-        compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
+        compose.setContent { MaxTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         val open = compose.onNodeWithTag("context-main")
         val window = compose.onNodeWithTag("context-window")
         val trigger = compose.onNodeWithTag("context-trigger")
@@ -355,7 +355,7 @@ class ModelSetupScreenTest {
     @Test fun visionPickerOffersSameAsMainAndOffAndListsEveryModel() {
         val picked = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 RolePickerContent(
                     connected(RoleChoices(main = "c1", vision = RoleChoice.Off)), ModelRole.Vision,
                     RolePickerActions(pick = { p, m -> picked += "$p $m" }, choose = { picked += "$it" }),
@@ -367,7 +367,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithText(ModelsCopy.SAME_AS_MAIN).performClick()
         compose.onNodeWithText(ModelsCopy.OFF).performClick()
         compose.onNodeWithText("DeepSeek").assertIsDisplayed()
-        // 不按能力置灰
+        // Not grayed out according to ability
         compose.onNodeWithText("deepseek-coder").assertIsEnabled().performClick()
         compose.onNodeWithText("qwen-long").performScrollTo().performClick()
         assertEquals(listOf("${RoleChoice.SameAsMain}", "${RoleChoice.Off}", "p1 deepseek-coder", "p2 qwen-long"), picked)
@@ -386,20 +386,20 @@ class ModelSetupScreenTest {
         )
         val ui = connected().copy(providers = listOf(mixed, speechOnly))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 RolePickerContent(ui, ModelRole.Main, RolePickerActions(), onBack = {})
             }
         }
         compose.onNodeWithText("DeepSeek").assertIsDisplayed()
         compose.onNodeWithText("deepseek-chat").assertIsDisplayed()
-        // 不再按 ttsModels 隐藏模型或服务商
+        // No longer press ttsModels to hide models or providers
         compose.onNodeWithText("speech-mixed").assertIsDisplayed()
         compose.onNodeWithText("Local Voice").assertIsDisplayed()
         compose.onNodeWithText("fishaudio/drama-3-int4").assertIsDisplayed()
     }
 
     @Test fun lightPickerOffersOnlySameAsMain() {
-        compose.setContent { MikaTheme { RolePickerContent(connected(), ModelRole.Light, RolePickerActions(), onBack = {}) } }
+        compose.setContent { MaxTheme { RolePickerContent(connected(), ModelRole.Light, RolePickerActions(), onBack = {}) } }
         compose.onNodeWithText(ModelsCopy.LIGHT_SAME_NOTE).assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.OFF).assertDoesNotExist()
         compose.onNodeWithText(ModelsCopy.roleHint(ModelRole.Light)).assertIsDisplayed()
@@ -408,9 +408,9 @@ class ModelSetupScreenTest {
     @Test fun pickerFiltersWhenThereAreManyModels() {
         val many = qwen.copy(models = (1..9).map { ListedModel("qwen-$it") })
         val ui = ModelSetupUi(form, providers = listOf(deepseek, many), configs = listOf(main), roles = RoleChoices(main = "c1"))
-        compose.setContent { MikaTheme { RolePickerContent(ui, ModelRole.Main, RolePickerActions(), onBack = {}) } }
+        compose.setContent { MaxTheme { RolePickerContent(ui, ModelRole.Main, RolePickerActions(), onBack = {}) } }
         compose.onNodeWithTag("model-filter").performTextInput("qwen-9")
-        // 筛选框里也有这几个字,只看不是输入框的那一行
+        // There are also these words in the filter box, just look at the line that is not in the input box
         compose.onNode(hasText("qwen-9") and !hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithText("qwen-1").assertDoesNotExist()
         compose.onNodeWithText("DeepSeek").assertDoesNotExist()
@@ -419,7 +419,7 @@ class ModelSetupScreenTest {
     @Test fun providerDetailPreviewsInUseModelsFirstAndLinksToAll() {
         val got = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ProviderDetailContent(
                     connected(RoleChoices(main = "c1", vision = RoleChoice.Model("c2")))
                         .copy(providerKeyMap = mapOf(qwen.id to listOf("sk-qwen-0123456789"))),
@@ -428,9 +428,9 @@ class ModelSetupScreenTest {
             }
         }
         compose.onNodeWithText(ModelsCopy.CONNECTED).assertIsDisplayed()
-        // Key 在「API Key」卡里按条列出,默认遮住中间
+        // Key are listed in the "API Key" card, with the middle covered by default.
         compose.onNodeWithText("sk-qwen-…6789").performScrollTo().assertIsDisplayed()
-        // 在用的排最前,只放 3 个;Key 卡和用量卡在上面,模型要先滚到
+        // Put the used ones first, put only 3;Key cards and usage cards on top, the model must be rolled to
         compose.onNodeWithTag("model-qwen-vl-max").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.roleName(ModelRole.Vision)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("model-qwen-max").performScrollTo().assertIsDisplayed()
@@ -438,7 +438,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithTag("model-qwen-turbo").assertDoesNotExist()
         compose.onNodeWithText(ModelsCopy.viewAll(5)).performScrollTo().performClick()
         assertEquals(listOf("all"), got)
-        // 删除前说清会影响哪个用途
+        // Before deleting, please explain which purpose it will affect.
         compose.onNodeWithText(ModelsCopy.DELETE).performScrollTo().performClick()
         compose.awaitOne(ModelsCopy.deleteBody(listOf(ModelRole.Vision)), inDialog = true).assertIsDisplayed()
     }
@@ -451,7 +451,7 @@ class ModelSetupScreenTest {
         )
         val tested = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ProviderDetailContent(ui, provider, ProviderDetailActions(retestModel = { tested += it }), onBack = {})
             }
         }
@@ -471,7 +471,7 @@ class ModelSetupScreenTest {
     @Test fun tappingAModelOpensUseAsSheetAndAssigns() {
         val used = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ProviderDetailContent(connected(), deepseek, ProviderDetailActions(use = { role, m, done -> used.add("$role $m"); done() }), onBack = {})
             }
         }
@@ -483,7 +483,7 @@ class ModelSetupScreenTest {
     }
 
     @Test fun useAsSheetMarksTheCurrentRole() {
-        compose.setContent { MikaTheme { ProviderDetailContent(connected(), deepseek, ProviderDetailActions(), onBack = {}) } }
+        compose.setContent { MaxTheme { ProviderDetailContent(connected(), deepseek, ProviderDetailActions(), onBack = {}) } }
         compose.onNodeWithTag("model-deepseek-chat").performClick()
         compose.awaitOne(ModelsCopy.IN_USE).assertIsDisplayed()
         compose.awaitOne(ModelSetupCopy.CANCEL).performClick()
@@ -498,7 +498,7 @@ class ModelSetupScreenTest {
             models = listOf(ListedModel(model)),
         ))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ProviderDetailContent(
                     ModelSetupUi(form, providers = listOf(provider)), provider,
                     ProviderDetailActions(setServiceTier = { modelId, tier ->
@@ -521,7 +521,7 @@ class ModelSetupScreenTest {
     @Test fun allModelsSearchesAndRefreshes() {
         val got = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 AllModelsContent(
                     connected(RoleChoices(main = "c1", vision = RoleChoice.Model("c2"))), qwen,
                     ProviderDetailActions(refresh = { got += "refresh" }), onBack = {},
@@ -539,12 +539,12 @@ class ModelSetupScreenTest {
 
     @Test fun allModelsShowsRefreshInProgress() {
         val running = connected().copy(listing = mapOf(qwen.id to ListState.Running))
-        compose.setContent { MikaTheme { AllModelsContent(running, qwen, ProviderDetailActions(), onBack = {}) } }
+        compose.setContent { MaxTheme { AllModelsContent(running, qwen, ProviderDetailActions(), onBack = {}) } }
         compose.onNodeWithText(ModelsCopy.LISTING).assertIsDisplayed()
         compose.onNodeWithContentDescription(ModelsCopy.REFRESH).assertIsNotEnabled()
     }
 
-    // ---------- 用账号登录 ----------
+    // ---------- Log in with your account ----------
 
     private val grok = Provider("p3", "xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", listOf(ListedModel("grok-4"), ListedModel("grok-4-fast")))
 
@@ -559,9 +559,9 @@ class ModelSetupScreenTest {
     }
 
     @Test fun signedInAccountRowOpensTheProvider() {
-        // 已有服务商时「添加服务商」是单独的子页(见 ModelSetupScreen 的 ModelSubPage.AddProvider),照它的样子渲染
+        // When there is already a service provider, "Add Service Provider" is a separate subpage (see ModelSetupScreen of ModelSubPage.AddProvider) and is rendered as it is.
         val ui = ModelSetupUi(form, formOpen = true, providers = listOf(grok), xaiAccount = SubscriptionAccount("me@example.com", signedIn = true))
-        compose.setContent { MikaTheme { Page(ModelsCopy.ADD_PROVIDER, onBack = {}) { AddProviderForm(ui, actions, standalone = true) } } }
+        compose.setContent { MaxTheme { Page(ModelsCopy.ADD_PROVIDER, onBack = {}) { AddProviderForm(ui, actions, standalone = true) } } }
         compose.onNodeWithTag("signin-xai-signed-in", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("signin-openrouter-signed-in", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("signin-xai").performScrollTo().performClick()
@@ -572,7 +572,7 @@ class ModelSetupScreenTest {
         val started = mutableListOf<String>()
         val actions = SignInSheetActions(start = { started += "start $it" }, cancel = { started += "cancel $it" }, useApiKey = { started += "key $it" })
         var ui by mutableStateOf(ModelSetupUi(form))
-        compose.setContent { MikaTheme { SignInSheetBody(ui, SignInKind.Xai, actions) } }
+        compose.setContent { MaxTheme { SignInSheetBody(ui, SignInKind.Xai, actions) } }
         compose.onNodeWithText(ModelsCopy.signInTitle(SignInKind.Xai)).assertIsDisplayed()
         compose.onNodeWithTag("signin-risk").assertIsDisplayed()
         compose.onNodeWithTag("signin-start").performClick()
@@ -588,7 +588,7 @@ class ModelSetupScreenTest {
     @Test fun openRouterSheetShowsFailureAndCanRetry() {
         val started = mutableListOf<String>()
         val ui = ModelSetupUi(form, accountSignIn = AccountSignInUi(AccountProvider.OpenRouter, failure = "已取消登录。"))
-        compose.setContent { MikaTheme { SignInSheetBody(ui, SignInKind.OpenRouter, SignInSheetActions(start = { started += "$it" })) } }
+        compose.setContent { MaxTheme { SignInSheetBody(ui, SignInKind.OpenRouter, SignInSheetActions(start = { started += "$it" })) } }
         compose.onNodeWithText(ModelsCopy.signInStart(SignInKind.OpenRouter)).assertIsDisplayed()
         compose.onNodeWithTag("signin-risk").assertDoesNotExist()
         compose.onNodeWithTag("signin-failed").assertTextContains("已取消登录。")
@@ -601,7 +601,7 @@ class ModelSetupScreenTest {
         val ui = ModelSetupUi(form, providers = listOf(deepseek, grok), configs = listOf(main), roles = RoleChoices(main = "c1"),
             xaiAccount = SubscriptionAccount("me@example.com", signedIn = true))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ProviderDetailContent(ui, grok, ProviderDetailActions(useAsMain = { got += "main" }, signOut = { got += "out" }), onBack = {})
             }
         }

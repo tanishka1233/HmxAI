@@ -41,8 +41,8 @@ import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.SegmentedControl
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.voice.model.CallEngine
 import com.hmx.assistant.voice.model.SttSelection
 import com.hmx.assistant.voice.model.SttSelectionController
@@ -67,7 +67,7 @@ import com.hmx.assistant.voice.ui.tryChoice
 import com.hmx.assistant.voice.ui.voiceOptions
 
 /**
- * 「电话用的听和说」: phone calls follow the voice settings by default, or get their own call mode and models
+ * "Listening and speaking on the telephone": phone calls follow the voice settings by default, or get their own call mode and models
  * (an 8 kHz phone recognizer, a calmer voice). Device recognition only hears the microphone, so it is never offered
  * for listening on a call.
  */
@@ -87,7 +87,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
     val s = snapshot.selections
     val follows = s.callEngine == null && s.callStt == null && s.callTts == null && s.callRealtime == null
     val engine = s.resolvedCallEngine
-    // 通话只用云端听写:语音输入选的是手机自带识别或本机语音包时,通话没有可沿用的
+    // Only cloud dictation is used for calls: When the voice input method is the built-in recognition of the mobile phone or the local voice package, there is no dictation that can be used for calls.
     val sharedListen = (s.stt as? SttSelection.Model)?.ref?.takeIf { it.usableForCalls() }
 
     fun run(action: suspend () -> CallActionResult) {
@@ -108,14 +108,14 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
     }
 
     PageScaffold(stringResource(R.string.calls_voice_title), onBack, Modifier.testTag("call-voice")) {
-        Text(stringResource(R.string.calls_voice_phone_lead), Modifier.padding(bottom = 12.dp), style = MikaType.Body, color = MikaTheme.colors.ink2)
+        Text(stringResource(R.string.calls_voice_phone_lead), Modifier.padding(bottom = 12.dp), style = MaxType.Body, color = MaxTheme.colors.ink2)
         feedback?.let { CallFeedback(it) }
         GroupCard {
             val followBad = s.resolvedEngine == CallEngine.Standard && sharedListen == null
             RadioRow(
                 stringResource(R.string.calls_voice_follow_settings), selected = follows, enabled = !busy, first = true,
                 subtitle = followLine(snapshot),
-                below = if (followBad) { { Text(stringResource(R.string.calls_voice_device_warn), style = MikaType.Hint, color = MikaTheme.colors.warn) } } else null,
+                below = if (followBad) { { Text(stringResource(R.string.calls_voice_device_warn), style = MaxType.Hint, color = MaxTheme.colors.warn) } } else null,
                 onClick = { if (!follows) run { runtime.selectPhoneVoice(null, null, null) } },
                 modifier = Modifier.testTag("call-voice-follow"),
             )
@@ -259,7 +259,7 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
 }
 
 /**
- * 「手机通话音频」: how call audio reaches Mika on this phone, and the user's confirmation that both directions work.
+ * "Mobile phone call audio": how call audio reaches MAX on this phone, and the user's confirmation that both directions work.
  * Auto-answer stays blocked until that confirmation, for the route in use.
  */
 @Composable
@@ -267,9 +267,9 @@ internal fun CallAudioScreen(
     config: CallConfig, audioDetail: String?, canConfigure: Boolean, canVerify: Boolean,
     onMode: (CallAudioMode) -> Unit, onVerify: (Boolean) -> Unit, onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     PageScaffold(stringResource(R.string.calls_audio_title), onBack, Modifier.testTag("call-audio")) {
-        Text(stringResource(R.string.calls_audio_lead), Modifier.padding(bottom = 12.dp), style = MikaType.Body, color = c.ink2)
+        Text(stringResource(R.string.calls_audio_lead), Modifier.padding(bottom = 12.dp), style = MaxType.Body, color = c.ink2)
         GroupLabel(stringResource(R.string.calls_audio_route))
         GroupCard {
             CallAudioMode.entries.forEachIndexed { i, mode ->
@@ -291,8 +291,8 @@ internal fun CallAudioScreen(
             ) {
                 Checkbox(config.audioVerified, onCheckedChange = null, enabled = canVerify)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.calls_audio_verified), style = MikaType.Body)
-                    Text(stringResource(R.string.calls_verify_note), style = MikaType.Hint, color = c.ink3)
+                    Text(stringResource(R.string.calls_audio_verified), style = MaxType.Body)
+                    Text(stringResource(R.string.calls_verify_note), style = MaxType.Hint, color = c.ink3)
                 }
             }
         }

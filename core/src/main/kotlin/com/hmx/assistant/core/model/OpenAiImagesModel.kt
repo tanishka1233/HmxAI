@@ -24,9 +24,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
- * OpenAI Images 兼容接口（`/images/generations` 与 `/images/edits`）。
- * 结果既认 `b64_json` 也认 `url`：有的服务商默认回链接，链接按同一个 [http] 在进程里下载，不交给 WebView/网页。
- * 能力（尺寸、能不能改图、一次几张）由调用方按实测填，不按模型名猜。
+ * OpenAI Images Compatible interfaces (`/images/generations` and `/images/edits`).
+ * The result is both `b64_json` and `url`: Some service providers return the link by default, and the link is downloaded in the process using the same [http] and is not handed over to the WebView/ web page.
+ * Capabilities (size, whether the picture can be changed, how many pictures can be taken at a time) are filled in by the caller based on actual measurements, not guesswork based on the model name.
  */
 class OpenAiImagesModel(
     baseUrl: String,
@@ -34,7 +34,7 @@ class OpenAiImagesModel(
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** 每个请求都带的头（客户端标识、服务商会话号等，见 [ClientHeaders]）；Key 的头由这里自己加。 */
+    /** The headers carried by each request (client identification, service provider session number, etc., see [ClientHeaders]); the headers of Key are added here. */
     private val headers: Map<String, String> = emptyMap(),
 ) : ImageModel {
     override val name: String get() = model
@@ -99,7 +99,7 @@ class OpenAiImagesModel(
             .build()
     }
 
-    /** OpenAI 的尺寸枚举；标准三档。比例不在表里的模型能力里本来就不会有。 */
+    /** Size enumeration of OpenAI; standard three levels. Models whose proportions are not in the table will not be included in their capabilities. */
     private fun openAiSize(aspect: ImageAspect): String? = when (aspect) {
         ImageAspect.Square -> "1024x1024"
         ImageAspect.Portrait -> "1024x1536"
@@ -127,7 +127,7 @@ class OpenAiImagesModel(
         return ImageResponse(images, usageOf(rootJson["usage"] as? JsonObject))
     }
 
-    /** 有的服务商返回链接：按 http(s)、大小、文件头校验后读进内存。 */
+    /** Some service providers return links: press http(s), size, and file header verification before reading into memory. */
     private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage {
         val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
         if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")
@@ -160,7 +160,7 @@ class OpenAiImagesModel(
         }
     }
 
-    /** 服务商报的用量口径不完全一样：OpenAI 是 input/output_tokens，兼容服务有时用 prompt/completion_tokens。 */
+    /** The usage caliber reported by the service provider is not exactly the same: OpenAI is input/output_tokens, and compatible services sometimes use prompt/completion_tokens. */
     private fun usageOf(el: JsonObject?): Usage? {
         val u = el ?: return null
         fun n(vararg keys: String): Int? = keys.firstNotNullOfOrNull { (u[it] as? JsonPrimitive)?.intOrNull }

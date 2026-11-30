@@ -7,9 +7,9 @@ import com.hmx.assistant.core.learn.skills.PluginSkills
 import java.io.File
 
 /**
- * 从 `files/plugins/<id>/skills/<name>/SKILL.md` 读已启用插件的技能。
- * 技能名是 `<pluginId>/<name>`;坏掉的技能跳过,不让整个插件消失。
- * [plugins] 每次调用现取,停用后下一次查找就看不到;任务开始时可用 [snapshot] 固定一份。
+ * Read plugin-enabled skills from `files/plugins/<id>/skills/<name>/SKILL.md`.
+ * The skill name is `<pluginId>/<name>`; the broken skill is skipped to prevent the entire plug-in from disappearing.
+ * [plugins] Each time you call the instant access, you will not be able to see it the next time you search after it is disabled; you can use [snapshot] to fix one copy at the beginning of the task.
  */
 class PluginSkillsProvider(
     private val plugins: () -> List<PluginRecord>,
@@ -24,7 +24,7 @@ class PluginSkillsProvider(
     override fun read(info: GuideInfo, file: String): String? =
         load().firstOrNull { it.info.name == info.name }?.let { readFile(it, file) }
 
-    /** 任务开始时的固定快照:本次任务里启用/停用从下一次任务生效。 */
+    /** Fixed snapshot at the beginning of the task: enabling/disabling this task will take effect from the next task. */
     fun snapshot(): PluginSkills {
         val refs = load()
         return object : PluginSkills {
@@ -58,7 +58,7 @@ class PluginSkillsProvider(
         if (!dir.path.startsWith(base.path + File.separator)) return null
         val markdown = File(dir, SKILL_FILE)
         if (!markdown.isFile) return null
-        // 防符号链接把 SKILL.md 指到插件目录外
+        // Prevent symbolic links from pointing SKILL.md outside the plug-in directory
         if (!markdown.canonicalFile.path.startsWith(dir.path + File.separator)) return null
         val (meta, body) = FrontMatter.parse(markdown.readText())
         if (body.isBlank()) return null

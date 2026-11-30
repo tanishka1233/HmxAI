@@ -12,7 +12,7 @@ class DeskBackgroundTest {
     private val asked = mutableListOf<String>()
     private val background = deskBackground({ emptyList() }) { q -> asked += q; "- 用户不吃辣" }
 
-    // 实时通话没有每轮的背景附注:开场画一次,任务板之外带上按这条会话最近一句用户原话检索的记忆
+    // Real-time calls do not have background notes for each round: the opening is drawn once, and the memory retrieved by the user's most recent sentence in this conversation is added to the task board.
     @Test fun theOpeningCarriesMemoryForTheLatestUserWords() = runBlocking {
         val prior = listOf(
             Turn("帮我订日料", "好", DeskTurn.STATUS),

@@ -19,15 +19,15 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
- * 录 16k 单声道 16 位 PCM。start 后每约 [chunkMs] 毫秒更新一次 [level](0..1,按每块 RMS 归一化),
- * 每块读一次 [android.media.AudioRecordingConfiguration.isClientSilenced] 更新 [silenced](系统把麦克风静音置 true,比如别的组件占用时);
- * stop 返回到目前为止的全部 PCM;录满 [maxMs] 自动停止,之后再 stop 仍返回已录的内容。
- * 录音权限由调用方先检查,这里拿不到麦克风就返回 false。stop 会短暂阻塞(等读循环退出),别在主线程调。
+ * Record 16k mono 16-bit PCM. [level](0..1,按每块 RMS 归一化), updated every approximately [chunkMs] milliseconds after start,
+ * Read once per block [android.media.AudioRecordingConfiguration.isClientSilenced] update [silenced](系统把麦克风静音置 true,比如别的组件占用时);
+ * stop Returns all the recorded content so far PCM; when the recording is full [maxMs] automatically stops, and then stop still returns the recorded content.
+ * The recording permission is checked first by the caller. If the microphone cannot be obtained here, false will be returned. stop will block briefly (waiting for the read loop to exit), so do not call it in the main thread.
  */
 class PcmRecorder(
     private val maxMs: Int = 60_000,
     private val streaming: Boolean = false,
-    /** 流式时不留整段录音、录多久都行(不预留 [maxMs] 的缓冲,也不到点自停);[stop] 返回空。用于不封顶的会话。 */
+    /** When streaming, the entire recording is not retained, and the recording length is ok (no buffering of [maxMs] is reserved, and it will not stop when the point is reached); [stop] returns empty. For uncapped sessions. */
     private val unbounded: Boolean = false,
     internal val inputSource: Int = MediaRecorder.AudioSource.MIC,
     chunkMs: Int = 50,
@@ -104,9 +104,9 @@ class PcmRecorder(
             val lvl = (sqrt(sum / n) / 8000.0).coerceIn(0.0, 1.0).toFloat()
             val full = synchronized(lock) {
                 if (record !== rec) return // 已被 stop/cancel
-                // 在锁里、确认还没被停掉之后才写,免得 cancel 刚归零又被这一块的音量盖回去
+                // Write in the lock and make sure it has not been stopped before writing, so as to avoid cancel being covered up by the volume of this area as soon as it is reset to zero.
                 _level.value = lvl
-                // API 29 起;配置偶尔取不到时保留上次的值
+                // API Starting from 29; the last value is retained when the configuration is occasionally unavailable.
                 rec.activeRecordingConfiguration?.let { _silenced.value = it.isClientSilenced }
                 val take = if (unbounded && streaming) n else minOf(n, pcm.size - size)
                 if (!(unbounded && streaming)) {
@@ -121,7 +121,7 @@ class PcmRecorder(
             }
             if (full) break
         }
-        // 录满自动停:释放麦克风,已录内容留给之后的 stop 取
+        // Automatically stop when the recording is full: release the microphone and leave the recorded content for subsequent stop retrieval
         synchronized(lock) {
             if (record === rec) {
                 release(rec)
@@ -132,7 +132,7 @@ class PcmRecorder(
         if (streaming) audio.close()
     }
 
-    /** 停止并返回到目前为止录到的全部 PCM;没在录(含已自动停止)也安全。 */
+    /** Stop and return to all PCM recorded so far; it is safe even if you are not recording (including automatically stopped). */
     override fun stop(): ShortArray {
         val (rec, j) = synchronized(lock) {
             val r = record
@@ -140,7 +140,7 @@ class PcmRecorder(
             if (r != null) release(r)
             r to job.also { job = null }
         }
-        // 等读循环退出,保证之后取到的 PCM 不再变
+        // Wait for the read loop to exit, ensuring that PCM obtained later will not change
         if (rec != null) runBlocking { j?.join() }
         if (streaming) audio.close()
         return synchronized(lock) {
@@ -152,7 +152,7 @@ class PcmRecorder(
         }
     }
 
-    /** 放弃这次录音,丢掉已录内容;可重复调用。 */
+    /** Abandon this recording and discard the recorded content; it can be called repeatedly. */
     override fun cancel() {
         synchronized(lock) {
             record?.let { release(it) }

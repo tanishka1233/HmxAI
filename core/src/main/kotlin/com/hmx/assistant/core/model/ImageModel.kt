@@ -3,22 +3,22 @@ package com.hmx.assistant.core.model
 import java.util.Base64
 
 /**
- * 图片生成模型。和对话模型分开：图片模型的请求不是一段对话，也没有工具调用、上下文、思维链。
- * 返回的图按 [GeneratedImage] 交给上层；HTTP/服务商错误仍用 [ModelError]，
- * 只有图片自己的限制（不支持这种比例、改图、解不开的图）用 [ImageError]。
+ * Image generation model. Separate from the conversation model: the request of the picture model is not a conversation, and there is no tool call, context, or thought chain.
+ * The returned image is handed to the upper layer according to [GeneratedImage]; [HTTP/ still uses [ModelError] if the service provider makes an error.
+ * Only for pictures with their own limitations (this ratio, altered pictures, and pictures that cannot be solved) are not supported, use [ImageError].
  */
 interface ImageModel {
-    /** 模型名，只用于记录。 */
+    /** Model name, for logging only. */
     val name: String
 
-    /** 这个模型支持什么；上层在发请求前按它拒绝不支持的请求，避免先花钱再报错。 */
+    /** What does this model support? The upper layer rejects unsupported requests before sending requests to avoid spending money first and reporting errors later. */
     val capabilities: ImageCapabilities
 
-    /** 失败时抛 [ModelError] 或 [ImageError]。 */
+    /** Throws [ModelError] or [ImageError] on failure. */
     suspend fun generate(request: ImageRequest): ImageResponse
 }
 
-/** 比例。服务商叫法不同，[wire] 是 Gemini 的写法，OpenAI 一类按它换成尺寸。 */
+/** Proportion. The service providers have different names. [wire] is the way to write Gemini, and OpenAI is used to change the size. */
 enum class ImageAspect(val wire: String) {
     Square("1:1"),
     Portrait("2:3"),
@@ -27,10 +27,10 @@ enum class ImageAspect(val wire: String) {
     Wide("16:9"),
 }
 
-/** 一张参考图。图片模型要的是原图，不经过 [ModelImage] 的读屏压缩。 */
+/** A reference picture. The image model requires the original image, without screen reading compression of [ModelImage]. */
 class ImageReference(val bytes: ByteArray, val mime: String)
 
-/** 一次生成请求。[count] 是希望要几张；服务商实际给几张以结果为准。 */
+/** Generate the request once. [count] How many pictures do you want? The actual number of pictures provided by the service provider will be subject to the result. */
 data class ImageRequest(
     val prompt: String,
     val aspect: ImageAspect = ImageAspect.Square,
@@ -38,7 +38,7 @@ data class ImageRequest(
     val references: List<ImageReference> = emptyList(),
 )
 
-/** 服务商返回的一张图。[width]/[height] 读不出来时为 0，不猜。 */
+/** A picture returned by the service provider. [width]/[height] When it cannot be read, it is 0, no guessing. */
 class GeneratedImage(
     val bytes: ByteArray,
     val mime: String,
@@ -50,8 +50,8 @@ class GeneratedImage(
 class ImageResponse(val images: List<GeneratedImage>, val usage: Usage? = null)
 
 /**
- * 一个图片模型能做什么。能力按实测写，不按模型名猜；上层只发这里写明的请求。
- * [aspects] 是能生成的比例；[maxReferences] 是改图时最多几张参考图；[maxCount] 是一次最多要几张。
+ * What a picture model can do. Capabilities are written based on actual measurements, not guessed based on model names; the upper level only sends requests stated here.
+ * [aspects] is the proportion that can be generated; [maxReferences] is the maximum number of reference pictures when modifying the picture; [maxCount] is the maximum number of reference pictures required at one time.
  */
 data class ImageCapabilities(
     val supportsEdit: Boolean,
@@ -60,19 +60,19 @@ data class ImageCapabilities(
     val aspects: Set<ImageAspect> = setOf(ImageAspect.Square),
 )
 
-/** 图片自己的限制：不是服务商的 HTTP 错误，重试或换模型可能有用。 */
+/** The image's own limitations: HTTP error not caused by the service provider. Trying again or changing the model may be useful. */
 sealed class ImageError(message: String) : Exception(message) {
-    /** 这个模型/接口不支持这次请求（比例、改图、张数、参考图）。 */
+    /** This model/interface does not support this request (scale, modified image, number of images, reference image). */
     class Unsupported(message: String) : ImageError(message)
 
-    /** 返回的不是能识别的图片（不是 PNG/JPEG/WebP/GIF，或内容坏了）。 */
+    /** The returned image is not a recognized image (not PNG/JPEG/WebP/GIF, or the content is broken). */
     class BadImage(message: String) : ImageError(message)
 
-    /** 图太大，不往工作区写。 */
+    /** The picture is too big and cannot be written in the workspace. */
     class TooLarge(val bytes: Long) : ImageError("image is too large")
 }
 
-/** 从文件头认图片格式和尺寸；认不出为 null。只认图片服务商会返回的几种。 */
+/** Recognize image format and size from file header; unrecognized as null. Only recognize the ones returned by the picture service provider. */
 internal class ImageBytes(val mime: String, val width: Int, val height: Int)
 
 internal fun sniffImage(bytes: ByteArray): ImageBytes? = when {
@@ -87,7 +87,7 @@ internal fun sniffImage(bytes: ByteArray): ImageBytes? = when {
     else -> null
 }
 
-/** JPEG 的尺寸在 SOF0/SOF1/SOF2 段里；挨个段跳过去找。 */
+/** The size of JPEG is in the SOF0/SOF1/SOF2 section; jump to each section to find it. */
 private fun jpeg(b: ByteArray): ImageBytes? {
     var i = 2
     while (i + 9 < b.size) {
@@ -107,7 +107,7 @@ private fun jpeg(b: ByteArray): ImageBytes? {
     return ImageBytes("image/jpeg", 0, 0)
 }
 
-/** WebP：VP8X 有扩展尺寸，VP8（有损）和 VP8L（无损）各按自己的头读。 */
+/** WebP: VP8X has extended size, VP8 (lossy) and VP8L (lossless) are read according to their own heads. */
 private fun webp(b: ByteArray): ImageBytes? {
     var i = 12
     while (i + 8 <= b.size) {
@@ -144,7 +144,7 @@ private fun le16(b: ByteArray, at: Int): Int = u8(b, at) or (u8(b, at + 1) shl 8
 private fun le32(b: ByteArray, at: Int): Int = u8(b, at) or (u8(b, at + 1) shl 8) or (u8(b, at + 2) shl 16) or (u8(b, at + 3) shl 24)
 private fun ascii(b: ByteArray, at: Int, n: Int): String = String(b, at, n, Charsets.ISO_8859_1)
 
-/** 服务商返回的图按内容认格式；b64 和 URL 两条路共用。 */
+/** The image returned by the service provider is formatted according to the content; b64 and URL are shared. */
 internal fun decodeImage(bytes: ByteArray, revisedPrompt: String? = null): GeneratedImage {
     if (bytes.size > MAX_IMAGE_BYTES) throw ImageError.TooLarge(bytes.size.toLong())
     val info = sniffImage(bytes) ?: throw ImageError.BadImage("response is not a PNG, JPEG, WebP or GIF image")
@@ -158,10 +158,10 @@ internal fun decodeBase64Image(text: String, revisedPrompt: String? = null): Gen
     return decodeImage(bytes, revisedPrompt)
 }
 
-/** 一张生成图的最大字节数；超过不写进工作区。 */
+/** The maximum number of bytes for a generated graph; exceeding the number will not be written to the workspace. */
 internal const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
-/** 给 multipart 的图片挑一个扩展名；不认识时按 png。 */
+/** Choose an extension for the image at multipart; press png if you don’t know it. */
 internal fun extensionOf(mime: String): String = when (mime.substringAfter('/', "").lowercase()) {
     "jpeg", "jpg" -> "jpg"
     "webp" -> "webp"

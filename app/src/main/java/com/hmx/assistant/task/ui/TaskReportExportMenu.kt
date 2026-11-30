@@ -31,10 +31,10 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,13 +68,13 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, if (ok) R.string.report_saved else R.string.report_save_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // 复制和分享都直接用报告正文，省去先落盘再打开复制的步骤。
+    // Both copying and sharing use the report text directly, eliminating the need to first download and then open the copy.
     fun copy(text: String) {
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.report_title), text))
         Toast.makeText(context, R.string.report_copied, Toast.LENGTH_SHORT).show()
     }
-    // 纯文本分享走 EXTRA_TEXT；太长会撞 Binder 限制，明确提示改用文件分享。
+    // For plain text sharing, go to EXTRA_TEXT; if it is too long, it will hit the Binder limit, and you will be clearly prompted to use file sharing instead.
     fun shareText(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         try {
@@ -85,7 +85,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, R.string.report_share_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // TXT / Markdown / Word 先写进缓存再以只读 content:// 地址交给分享面板，不受文本长度限制。
+    // TXT / Markdown / Word First write to the cache and then read-only content:// address to the sharing panel, not limited by text length.
     fun shareFile(format: TaskReportExport.Format) {
         val r = report ?: return
         sharing = true
@@ -93,8 +93,8 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             val uri = withContext(Dispatchers.IO) {
                 try {
                     val dir = File(context.cacheDir, "report-share").apply { mkdirs() }
-                    var file = File(dir, "Mika-$runId.${format.extension}")
-                    if (file.exists()) file = File(dir, "Mika-$runId-${System.currentTimeMillis()}.${format.extension}")
+                    var file = File(dir, "MAX-$runId.${format.extension}")
+                    if (file.exists()) file = File(dir, "MAX-$runId-${System.currentTimeMillis()}.${format.extension}")
                     file.outputStream().use { TaskReportExport.write(r, format, it) }
                     FileProvider.getUriForFile(context, "${context.packageName}.reportfiles", file)
                 } catch (e: CancellationException) { throw e }
@@ -107,7 +107,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             }
             val send = Intent(Intent.ACTION_SEND).setType(format.mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // 部分接收方靠 ClipData 拿文件名和类型，也靠它拿到读授权。
+            // Some receivers rely on ClipData to obtain the file name and type, and also rely on it to obtain read authorization.
             send.clipData = ClipData.newUri(context.contentResolver, "", uri)
             try {
                 context.startActivity(Intent.createChooser(send, context.getString(R.string.report_title)))
@@ -120,7 +120,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
     val word = rememberLauncherForActivityResult(CreateDocument(TaskReportExport.Format.Word.mime)) { save(it, TaskReportExport.Format.Word) }
     val txt = rememberLauncherForActivityResult(CreateDocument(TaskReportExport.Format.Text.mime)) { save(it, TaskReportExport.Format.Text) }
     Box {
-        TextButton({ open = true }, enabled = report != null && !saving && !sharing) { Text(stringResource(R.string.report_export), style = MikaType.Caption) }
+        TextButton({ open = true }, enabled = report != null && !saving && !sharing) { Text(stringResource(R.string.report_export), style = MaxType.Caption) }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.report_copy_markdown)) }, onClick = {
                 open = false
@@ -139,7 +139,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
                 DropdownMenuItem(text = { Text(label) }, onClick = {
                     open = false
                     val format = TaskReportExport.Format.entries[index]
-                    val name = "Mika-${runId}.${format.extension}"
+                    val name = "MAX-${runId}.${format.extension}"
                     when (index) { 0 -> md.launch(name); 1 -> word.launch(name); else -> txt.launch(name) }
                 })
             }
@@ -176,8 +176,8 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
 private fun ShareChoice(label: Int, tag: String, onClick: () -> Unit) {
     Text(
         stringResource(label),
-        Modifier.fillMaxWidth().testTag(tag).clip(MikaShapes.Chip)
+        Modifier.fillMaxWidth().testTag(tag).clip(MaxShapes.Chip)
             .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
-        style = MikaType.Body, color = MikaTheme.colors.ink,
+        style = MaxType.Body, color = MaxTheme.colors.ink,
     )
 }

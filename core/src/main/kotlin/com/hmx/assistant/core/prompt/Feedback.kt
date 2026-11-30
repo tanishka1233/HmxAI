@@ -1,11 +1,11 @@
 package com.hmx.assistant.core.prompt
 
 /**
- * 工具结果与主循环里给模型的反馈文字(提示、错误说明、提醒、参考资料的标题),都在 prompts/feedback/ 下的 .md 文件里:
- * 每条以一行「## 键」开头,下面到下一条之前是原文(可以多行,首尾空行不算);{{name}} 由调用方填。
+ * The tool results and the feedback text to the model in the main loop (prompts, error descriptions, reminders, titles of reference materials) are all in the .md file under prompts/feedback/:
+ * Each entry starts with a line of "## key", and the following is the original text before the next entry (multiple lines are allowed, and blank lines at the beginning and end are not counted); {{name}} is filled in by the caller.
  */
 object Feedback {
-    /** 反馈文件;键在所有文件里唯一。 */
+    /** Feedback file; key is unique among all files. */
     val FILES = listOf("tools", "loop")
     private val HEADING = Regex("^## ([a-z0-9_.]+)$")
 
@@ -15,7 +15,7 @@ object Feedback {
         out
     }
 
-    /** 一个反馈文件里的各条(键 → 原文),按出现顺序;第一条之前的说明不算。 */
+    /** The items in a feedback file (key → original text) are arranged in order of appearance; instructions before the first item are not counted. */
     fun parse(text: String): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         var key: String? = null
@@ -35,7 +35,7 @@ object Feedback {
 
     fun has(key: String): Boolean = key in entries
 
-    /** 键以 [prefix] 开头的各条,键去掉前缀(例如按错误码给的说明)。 */
+    /** For items starting with [prefix], remove the prefix (for example, follow the instructions given by the error code). */
     fun section(prefix: String): Map<String, String> =
         entries.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }
 

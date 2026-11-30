@@ -3,7 +3,7 @@ package com.hmx.assistant.cap.sandbox
 import android.content.Context
 import com.hmx.assistant.core.workspace.SandboxTree
 
-/** 沙箱在进程里的那一份状态与树锁:由 App 给出,设置页、安装、Agent 看到的是同一份。 */
+/** The state of the sandbox in the process is the same as the tree lock: given by App, the settings page, installation, and Agent see it. */
 interface SandboxOwner {
     val sandboxState: SandboxState
     val sandboxTree: SandboxTree

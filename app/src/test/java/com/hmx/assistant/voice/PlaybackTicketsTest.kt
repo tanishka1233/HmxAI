@@ -19,12 +19,12 @@ class PlaybackTicketsTest {
     @Test
     fun `写文件完成时旧请求的回调被丢弃`() {
         val tickets = PlaybackTickets()
-        // 第一条请求开始写文件(挂起中),第二条请求紧跟着进来
+        // The first request starts writing the file (pending), and the second request comes in immediately.
         val staleWrite = tickets.begin()
         val freshWrite = tickets.begin()
-        // 旧写文件先完成:它的代次已经作废,不允许落地成播放器
+        // The old file is completed first: its generation has been invalidated and is not allowed to be implemented as a player.
         assertFalse(tickets.owns(staleWrite))
-        // 新写文件完成:只有它能继续建 MediaPlayer
+        // Newly written file completed: Only it can continue to build MediaPlayer
         assertTrue(tickets.owns(freshWrite))
     }
 
@@ -32,10 +32,10 @@ class PlaybackTicketsTest {
     fun `主动停下后旧播放器的回调被丢弃`() {
         val tickets = PlaybackTickets()
         val playing = tickets.begin()
-        // 用户点了停止;prepare 还在路上的 MediaPlayer 之后才回调 onPrepared
+        // The user clicks Stop; prepare is still on the way MediaPlayer before calling back onPrepared
         tickets.invalidate()
         assertFalse(tickets.owns(playing))
-        // 之后的下一次播放拿到全新代次,不受这次作废影响
+        // The next time you play after that, you will get a new generation and will not be affected by this invalidation.
         val next = tickets.begin()
         assertTrue(tickets.owns(next))
     }

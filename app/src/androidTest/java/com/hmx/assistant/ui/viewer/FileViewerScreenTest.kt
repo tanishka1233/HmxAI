@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -37,7 +37,7 @@ class FileViewerScreenTest {
 
     private fun show(uri: Uri, name: String) {
         val kind = FileViewer.kindOf(context, uri, name)
-        compose.setContent { MikaTheme { FileViewerScreen(uri, name, kind, onBack = {}) } }
+        compose.setContent { MaxTheme { FileViewerScreen(uri, name, kind, onBack = {}) } }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("viewer.loading").fetchSemanticsNodes().isEmpty() }
     }
 
@@ -103,7 +103,7 @@ class FileViewerScreenTest {
         val text = "line one\nline two\n"
         show(file("notes.txt", text), "notes.txt")
         compose.onNodeWithContentDescription(context.getString(R.string.viewer_copy)).performClick()
-        // 测试窗口拿到焦点前,系统不让读剪贴板
+        // The system does not allow the clipboard to be read until the test window gets focus.
         compose.waitUntil(5_000) { compose.activity.hasWindowFocus() }
         compose.runOnIdle {
             val clipboard = context.getSystemService(ClipboardManager::class.java)

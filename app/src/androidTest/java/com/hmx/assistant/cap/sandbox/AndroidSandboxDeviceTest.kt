@@ -13,10 +13,10 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AndroidSandbox 在真机上跑命令;根文件系统按冒烟测试的方式准备在 files/sandbox-test/rootfs,不碰装好的沙箱。 */
+/** AndroidSandbox Run the command on the real machine; the root file system is prepared in files/sandbox-test/rootfs according to the smoke test method, without touching the installed sandbox. */
 @RunWith(AndroidJUnit4::class)
 class AndroidSandboxDeviceTest {
-    // 测试自己解的根文件系统,跟真正装好的沙箱分开放
+    // Test the root file system you solved, separate from the actual installed sandbox
     private val sb = AndroidSandbox(SandboxSmokeTest.testDirs, { SandboxStatus.Ready(network = false) }, { AndroidSandbox.dns(context) }, bridges = true)
 
     private fun sh(command: String, ws: String = "dev-a", timeoutMs: Long = 30_000): CommandResult =
@@ -42,7 +42,7 @@ class AndroidSandboxDeviceTest {
     }
 
     private fun checkTimezone(zone: java.time.ZoneId, prefix: String) {
-        // 冬夏各测一次:不能把手机此刻的 UTC 偏移写死成全年偏移。
+        // Test once in winter and summer: the UTC offset of the mobile phone at the moment cannot be programmed into the offset for the whole year.
         for (date in listOf("2026-01-15T04:08:50Z", "2026-07-15T04:08:50Z")) {
             val instant = java.time.Instant.parse(date)
             val seconds = instant.epochSecond
@@ -103,14 +103,14 @@ class AndroidSandboxDeviceTest {
     @Test fun cannotSeeSdcard() {
         val r = sh("ls /sdcard /storage/emulated/0 2>&1")
         assertTrue(r.output, r.exitCode != 0 || r.output.isBlank())
-        // 经 /proc/self/root 绕到宿主的根目录也看不到
+        // You can't see it even if you go to the root directory of the host via /proc/self/root
         val viaProc = sh("ls /proc/self/root/sdcard /proc/self/root/storage/emulated/0 2>&1")
         assertTrue(viaProc.output, viaProc.exitCode != 0 || viaProc.output.isBlank())
     }
 
     /**
-     * RELEASE-GATING:断网时沙箱里够不到宿主的套接字(dnsproxyd 能替沙箱解析域名,等于开了一条出网的路)。
-     * 每一条都必须失败;在真机上跑通之前不得发布沙箱。
+     * RELEASE-GATING: When the network is disconnected, the host's socket cannot be reached in the sandbox (dnsproxyd can resolve the domain name for the sandbox, which is equivalent to opening a way out of the network).
+     * Each one must fail; the sandbox must not be released until it has been run on a real machine.
      */
     @Test fun cannotReachHostSocketsWhenNetOff() {
         assertTrue(sh("ls /proc/self/root/dev/socket 2>&1").let { it.exitCode != 0 })
@@ -127,9 +127,9 @@ class AndroidSandboxDeviceTest {
     }
 
     /**
-     * RELEASE-GATING:经 /proc/self/root、/proc/1/root 到不了宿主,宿主的 App 数据目录和本 App 的 shared_prefs 都读不到。
-     * `readlink /proc/self/root` 显示的是宿主上根文件系统的路径(PRoot 不翻译这个链接):只是一串路径,
-     * 顺着它走还在沙箱里,同样到不了。
+     * RELEASE-GATING: cannot reach the host via /proc/self/root, /proc/1/root, and neither the host's App data directory nor the App's shared_prefs can be read.
+     * `readlink /proc/self/root` shows the path of the root file system on the host (PRoot does not translate this link): just a list of paths,
+     * If you follow it and you're still in the sandbox, you can't reach it either.
      */
     @Test fun procRootStaysInGuest() {
         val pkg = context.packageName

@@ -1,29 +1,29 @@
-# 找工作：搜职位 → 打招呼 → 发简历
+# Looking for a job: Search for positions → Say hello → Send resume
 
-求职的完整流程，从搜职位一路到让招聘人看到简历。App 和网页版是同一套职位、筛选条件和「立即沟通」。
+The complete process of applying for a job, from searching for a job to letting the recruiter see your resume. App has the same set of positions, filter conditions, and "immediate communication" as the web version.
 
-## 搜职位
+## Search jobs
 
-1. 打开 BOSS直聘（已登录）。
-2. 职位页顶部搜索框输入关键词；或直接看「推荐」列表（按求职期望推荐）。
-3. 用筛选缩小范围：城市、薪资待遇、工作经验、学历要求、公司规模、行业。这些和网页版同一套条件。
+1. Open BOSS direct recruitment (logged in).
+2. Enter keywords in the search box at the top of the job page; or look directly at the "Recommended" list (recommended based on job search expectations).
+3. Use filters to narrow the scope: city, salary, work experience, academic requirements, company size, industry. These are the same set of conditions as the web version.
 
-## 看职位详情
+## See job details
 
-点某个职位卡片，进详情页。能看到：职位名、薪资、地点、经验、学历、公司（融资阶段、规模、行业）、招聘人（名字、职务、是否在线）、福利、职位标签、职位描述、公司介绍、工作地址。
+Click on a job card to enter the details page. You can see: job title, salary, location, experience, education, company (financing stage, size, industry), recruiter (name, position, online or not), benefits, job tag, job description, company introduction, and work address.
 
-## 打招呼（立即沟通）
+## Say hello (communicate immediately)
 
-详情页上点「立即沟通」，进入和这个招聘人的聊天——这一步算一次沟通，当天沟通人数有上限（用完会弹「您已达到沟通上限」）。
+Click "Communicate Now" on the details page to enter the chat with the recruiter - this step counts as one communication, and there is an upper limit on the number of people you can communicate with on that day (you will see a message saying "You have reached the upper limit of communication" after using it).
 
-「感兴趣」在「立即沟通」旁边，点它招聘人会收到你的意向和简历，不进入聊天。
+"Interested" is next to "Communicate Now". Click it and the recruiter will receive your interest and resume without entering the chat.
 
-## 聊天与发简历
+## Chat and send resume
 
-- 在聊天里发文字，和招聘人一来一回地聊。
-- 你的在线简历（在「我的」里维护）招聘人直接能看，不用单独传文件；能否发图片/文件附件随版本。
+- Send text in the chat and chat back and forth with the recruiter.
+- Your online resume (maintained in "Me") can be viewed directly by recruiters without having to upload a separate file; whether you can send pictures/file attachments comes with the version.
 
-## 怎样算办成
+## How to do it
 
-- 已经进入和招聘人的聊天、能发消息；或
-- 「感兴趣」已点、招聘人收到了意向。
+- Already entered into the chat with the recruiter and can send messages; or
+- "Interested" has been clicked, and the recruiter has received the interest.

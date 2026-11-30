@@ -49,7 +49,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 给模型的一条提示:作为 system 文字项进对话(不是对方说的话);要模型接着说就再发 [respond]。 */
+    /** A tip for the model: enter the conversation as system text (not what the other party said); if you want the model to continue speaking, just send [respond]. */
     fun systemNote(text: String) = buildJsonObject {
         put("type", "conversation.item.create")
         putJsonObject("item") {
@@ -62,7 +62,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 请模型按现有上下文回一段话(不带 instructions,不是照念)。 */
+    /** Please ask the model to reply a paragraph according to the existing context (without instructions, not a copy). */
     fun respond(noticeId: String? = null) = buildJsonObject {
         put("type", "response.create")
         noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("mika_notice_id", id) } } }

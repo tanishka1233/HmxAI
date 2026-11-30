@@ -14,7 +14,7 @@ import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.settings.AesGcmKeyCipher
 import com.hmx.assistant.settings.DeviceAccessSettings
 import com.hmx.assistant.ui.components.PageScaffold
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,11 +32,11 @@ class DeviceAccessSectionTest {
     @Test fun credentialEditorRequiresConfirmationAndNeverShowsSavedValue() {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val settings = DeviceAccessSettings(dir, AesGcmKeyCipher { key })
-        compose.setContent { MikaTheme(dark = false, reduceMotion = true) {
+        compose.setContent { MaxTheme(dark = false, reduceMotion = true) {
             PageScaffold("电脑连接", {}) { DeviceAccessSection(settings) }
         } }
         compose.onNodeWithText("锁屏凭据").performClick()
-        // 凭据在弹窗里编辑(#937):保存按钮在弹窗底部,不在滚动区里
+        // Credentials are edited in the pop-up window (#937): The save button is at the bottom of the pop-up window, not in the scroll area
         compose.onNodeWithText("保存").assertIsNotEnabled()
         compose.onNodeWithTag("device-access-credential").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("保存").assertIsNotEnabled()

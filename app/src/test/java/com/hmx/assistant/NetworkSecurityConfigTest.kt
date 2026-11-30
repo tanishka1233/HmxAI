@@ -8,8 +8,8 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * 网络安全配置的守护:企业内网自建服务靠这两条声明直连(明文 http + 用户安装的 CA),
- * 删掉任何一条都会退化成「只信系统证书的加密端点」,#361 的场景重新连不上。
+ * Guarding the network security configuration: The self-built services on the enterprise intranet are directly connected by these two statements (plain text http + user-installed CA),
+ * Deleting any one will degenerate into "encrypted endpoints that only trust the system certificate", and the #361 scenario cannot be reconnected.
  */
 class NetworkSecurityConfigTest {
 
@@ -22,15 +22,15 @@ class NetworkSecurityConfigTest {
         return configs.item(0) as Element
     }
 
-    /** 用户自己在本机或局域网跑的模型服务多半只有 http,这条删了它们全连不上。 */
+    /** Most of the model services users run on their local machine or local area network are only http. If this is deleted, they will not be able to connect at all. */
     @Test
     fun cleartextStaysPermitted() {
         assertEquals("true", baseConfig().getAttribute("cleartextTrafficPermitted"))
     }
 
     /**
-     * 公司内部 CA 签发的自建端点(GPUStack/vLLM 一类)全靠用户 CA 这条:显式声明锚点后系统默认
-     * 不再接受用户证书,普通用户没有 root 装不进系统信任区。装 CA 需用户在系统设置里主动操作。
+     * The self-built endpoints (category GPUStack/vLLM issued within the company by CA all rely on the user CA This article: After explicitly declaring the anchor point, the system defaults
+     * User certificates are no longer accepted. Ordinary users without root cannot install into the system trust zone. Installation CA requires the user to actively operate in the system settings.
      */
     @Test
     fun trustAnchorsIncludeUserInstalledCertificates() {

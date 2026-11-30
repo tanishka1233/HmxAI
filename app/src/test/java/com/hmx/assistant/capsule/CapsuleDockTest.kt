@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CapsuleDockTest {
-    // 1000×2000 的屏幕,状态栏 80,底部手势条 40;看得见的胶囊离边 30,离上下 20,阴影边 10
+    // 1000×2000 screen, status bar 80, bottom gesture bar 40; visible capsule distance 30, top and bottom 20, shadow edge 10
     private val area = DockArea.of(OverlayArea(1000, 2000, insetTop = 80, insetBottom = 40), margin = 30, gap = 20, room = 10)
 
     @Test fun areaAvoidsBarsAndKeepsMargins() {
@@ -18,7 +18,7 @@ class CapsuleDockTest {
         assertEquals(1850, CapsuleDocking.y(1f, area, 100))
         assertEquals(970, CapsuleDocking.y(0.5f, area, 100))
         assertEquals(0.5f, CapsuleDocking.fraction(970, area, 100), 0.001f)
-        // 超出范围的夹住
+        // Clamping out of range
         assertEquals(0f, CapsuleDocking.fraction(-500, area, 100))
         assertEquals(1f, CapsuleDocking.fraction(5000, area, 100))
         assertEquals(90, CapsuleDocking.y(-3f, area, 100))
@@ -28,18 +28,18 @@ class CapsuleDockTest {
         val landscape = DockArea.of(OverlayArea(2000, 1000, insetLeft = 80, insetTop = 40), margin = 30, gap = 20, room = 10)
         val f = CapsuleDocking.fraction(CapsuleDocking.y(0.25f, area, 100), area, 100)
         val y = CapsuleDocking.y(f, landscape, 100)
-        // 横屏:上 50、下 990,范围 840 的四分之一
+        // Horizontal screen: upper 50, lower 990, range 1/4 of 840
         assertEquals(50 + 210, y)
-        // 刘海在左边:左边停靠时让开它
+        // Bangs on the left: get out of the way when docking on the left
         assertEquals(100, CapsuleDocking.dockedX(DockSide.Left, landscape, 200))
         assertEquals(1780, CapsuleDocking.dockedX(DockSide.Right, landscape, 200))
     }
 
     @Test fun tallerWindowMovesUpToFit() {
-        // 卡片 600 高,从胶囊的高度往下放不下
+        // The card is 600 meters high and cannot be placed down from the height of the capsule.
         assertEquals(1950 - 600, CapsuleDocking.fitY(CapsuleDocking.y(1f, area, 100), area, 600))
         assertEquals(500, CapsuleDocking.fitY(500, area, 600))
-        // 比整个范围还高:贴着顶
+        // Higher than the entire range: close to the top
         assertEquals(90, CapsuleDocking.fitY(500, area, 5000))
     }
 
@@ -50,7 +50,7 @@ class CapsuleDockTest {
     }
 
     @Test fun tuckedBallStartsAtThePhysicalEdge() {
-        // 从半圆拖出来的一颗贴着实边(看得见的从 0 起、到 1000 为止),之后从这儿跟手
+        // Drag one out of the semicircle and place it against the real edge (the visible ones start from 0 and end at 1000), and then follow the hand from here
         assertEquals(-10, CapsuleDocking.tuckedX(DockSide.Left, area, 56))
         assertEquals(1010 - 56, CapsuleDocking.tuckedX(DockSide.Right, area, 56))
         assertEquals(-10, CapsuleDocking.dragX(CapsuleDocking.tuckedX(DockSide.Left, area, 56) - 400, area, 56))
@@ -63,19 +63,19 @@ class CapsuleDockTest {
         assertEquals(DockSide.Left, CapsuleDocking.release(380, 500, 200, 100, area).side)
         assertEquals(20, CapsuleDocking.dockedX(DockSide.Left, area, 200))
         assertEquals(780, CapsuleDocking.dockedX(DockSide.Right, area, 200))
-        // 刘海在左边时两侧让开的宽度不同:左边 100,右边 20
+        // When the bangs are on the left, the width of the two sides is different: 100 on the left and 20 on the right
         val lopsided = DockArea.of(OverlayArea(2000, 1000, insetLeft = 80, insetTop = 40), margin = 30, gap = 20, room = 10)
         assertEquals(100, CapsuleDocking.edgeOffset(DockSide.Left, lopsided))
         assertEquals(20, CapsuleDocking.edgeOffset(DockSide.Right, lopsided))
     }
 
     @Test fun keyboardPushesTheRangeUp() {
-        // 输入法上边在 1200:看得见的部分离它 20
+        // The input method is above 1200: the visible part separates it 20
         val up = area.above(1200, gap = 20, room = 10)
         assertEquals(1190, up.bottom)
         assertEquals(1190 - 600, CapsuleDocking.fitY(CapsuleDocking.y(1f, area, 100), up, 600))
         assertEquals(area, area.above(null, 20, 10))
-        // 输入法比可摆范围还高:不越过顶
+        // The input method is higher than the swingable range: does not go over the top
         assertEquals(area.top, area.above(10, 20, 10).bottom)
     }
 
@@ -84,14 +84,14 @@ class CapsuleDockTest {
         val releaseY = 900
         val dock = CapsuleDocking.release(450, releaseY, 200, 100, up, fractionArea = area)
 
-        // 松手比例按完整区域记;贴边动画结束后的 place 仍还原到松手高度,无动画直接 place 也一样
+        // The release ratio is recorded according to the complete area; place after the welt animation ends will still return to the release height, and the same goes for place without animation.
         assertEquals((releaseY - area.top) / (area.bottom - area.top - 100).toFloat(), dock.fraction, 0.0001f)
         assertEquals(releaseY, CapsuleDocking.y(dock.fraction, area, 100))
         assertEquals(releaseY, CapsuleDocking.fitY(CapsuleDocking.y(dock.fraction, area, 100), up, 100))
-        // 输入法收起后仍回这个高度
+        // The input method will still return to this height after being retracted.
         assertEquals(releaseY, CapsuleDocking.fitY(CapsuleDocking.y(dock.fraction, area, 100), area, 100))
 
-        // 转屏仍使用同一个完整区域比例,再按新方向的输入法范围夹住
+        // The same complete area ratio is still used when rotating the screen, and then clamped according to the input method range in the new direction
         val landscape = DockArea.of(OverlayArea(2000, 1000, insetLeft = 80, insetTop = 40), margin = 30, gap = 20, room = 10)
         val landscapeUp = landscape.above(600, gap = 20, room = 10)
         val rotatedY = CapsuleDocking.y(dock.fraction, landscape, 100)
@@ -100,60 +100,60 @@ class CapsuleDockTest {
 
     @Test fun cardKeepsTheTallestImeOfThisRound() {
         val jump = 300
-        // 输入法弹出:上边 1200,记下来
+        // Input method pops up: 1200 above, write it down
         assertEquals(1200, CapsuleDocking.tallestImeTop(null, 1200, jump))
-        // 打拼音多出一行候选(键盘变高,上边到了 1120):马上跟,卡片不留在输入法后面
+        // There is an extra row of candidates when typing Pinyin (the keyboard becomes higher and the top reaches 1120): follow immediately, the card will not be left behind the input method
         assertEquals(1120, CapsuleDocking.tallestImeTop(1200, 1120, jump))
-        // 候选行收回去(上边回到 1200):只矮了一行,不跟
+        // The candidate line is taken back (return to 1200 above): only one line short, no more
         assertEquals(1120, CapsuleDocking.tallestImeTop(1120, 1200, jump))
-        // 换成旁边高一点的输入法(矮不到一个门槛):也不跟
+        // Change to the input method that is higher next to it (less than a threshold): it will not follow
         assertEquals(1120, CapsuleDocking.tallestImeTop(1120, 1400, jump))
-        // 换成表情面板再换回来这种一下矮很多:跟,卡片还原
+        // Change to the expression panel and then back to this one, it will be much shorter: follow, restore the card
         assertEquals(1500, CapsuleDocking.tallestImeTop(1120, 1500, jump))
-        // 收起:清掉,下次弹出重新记
+        // Collapse: Clear it and remember it again next time it pops up.
         assertNull(CapsuleDocking.tallestImeTop(1500, null, jump))
     }
 
-    // ---------- 卡片 ----------
+    // ---------- Card ----------
 
-    /** 最高的卡片(看得见 1160 高)连同上下阴影边的窗口高。 */
+    /** The tallest card (visible 1160 high) along with the upper and lower shadow sides of the window height. */
     private val full = 1160 + 20
 
     @Test fun cardCapIsAShareOfTheScreen() {
-        // 2000 高的屏幕:最高 58%,放得下就是它(对话卡片就这么高,任务卡片最多这么高)
+        // 2000 high screen: up to 58%, it can fit in it (dialogue cards are only this high, task cards are up to this high)
         assertEquals(1160, CardDocking.maxHeight(2000, area, room = 10))
-        // 输入法弹出(上边 1200):收到它上面,中间那段变矮
+        // Input method pop-up (top 1200): after receiving it, the middle section becomes shorter
         val up = area.above(1200, gap = 20, room = 10)
         assertEquals(1190 - 90 - 20, CardDocking.maxHeight(2000, up, room = 10))
-        // 横屏:按横屏的高度算
+        // Horizontal screen: calculated according to the height of the horizontal screen
         val landscape = DockArea.of(OverlayArea(2000, 1000, insetLeft = 80, insetTop = 40), margin = 30, gap = 20, room = 10)
         assertEquals(580, CardDocking.maxHeight(1000, landscape, room = 10))
     }
 
     @Test fun cardTopFollowsItsFraction() {
-        // 上边在 90..(1950 - 最高的卡片) 之间按比例摆:最高的卡片正中、顶、底
+        // The top is placed in proportion between 90..(1950 - the highest card): the highest card is in the middle, top and bottom
         assertEquals(90 + 340, CardDocking.y(0.5f, area, area, full, full))
         assertEquals(90, CardDocking.y(0f, area, area, full, full))
         assertEquals(1950 - full, CardDocking.y(1f, area, area, full, full))
-        // 转屏后同一个比例
+        // Same ratio after screen rotation
         val landscape = DockArea.of(OverlayArea(2000, 1000, insetLeft = 80, insetTop = 40), margin = 30, gap = 20, room = 10)
         assertEquals(50 + 170, CardDocking.y(0.5f, landscape, landscape, 600, 600))
     }
 
     @Test fun shorterTaskCardSharesTheTopWithTheChatCard() {
-        // 任务卡片按内容只有 500 高:上边和同一比例的对话卡片一样,往下短一截
+        // The task card is only 500 high according to its content: the top part is the same as the dialogue card of the same proportion, and the bottom part is shorter.
         for (f in listOf(0f, 0.3f, 0.5f, 1f)) {
             assertEquals(CardDocking.y(f, area, area, full, full), CardDocking.y(f, area, area, full, 500))
         }
-        // 以前按固定高卡片记的比例当作上边的比例读:对话卡片摆回原处
+        // In the past, the fixed high card recording ratio was read as the above ratio: the dialogue cards were put back to their original positions.
         assertEquals(CapsuleDocking.y(0.7f, area, full), CardDocking.y(0.7f, area, area, full, full))
     }
 
     @Test fun switchingCardsKeepsTheTopAndShiftsUpOnlyWhenItOverflows() {
         val top = CardDocking.y(1f, area, area, full, 500)
-        // 任务卡片换成对话卡片:放得下,上边不动,往下长
+        // Task cards are replaced by dialogue cards: they can be placed down, the upper part does not move, and the lower part grows
         assertEquals(top, CardDocking.y(1f, area, area, full, full))
-        // 输入法弹出(上边 1200):短的卡片放得下就不动,对话卡片(收矮到 1100 + 阴影边)往上挪到刚好放下
+        // Input method pop-up (top 1200): short cards can be placed down without moving, dialogue cards (shortened to 1100 + shadow edge) are moved up until they can be placed down
         val up = area.above(1200, gap = 20, room = 10)
         val shortTop = CardDocking.y(0f, area, up, full, 500)
         assertEquals(90, shortTop)
@@ -166,14 +166,14 @@ class CapsuleDockTest {
         assertEquals(90, CardDocking.dragY(430, -1000f, area, area, full, full))
         assertEquals(1950 - full, CardDocking.dragY(430, 2000f, area, area, full, full))
         assertEquals(530, CardDocking.dragY(430, 100f, area, area, full, full))
-        // 短的任务卡片往下拖到底:上边停在对话卡片也放得下的地方,记下的比例不出范围
+        // Drag the short task card all the way down: it will stop at a place where the dialogue card can also be placed, and the recorded ratio will not exceed the range.
         assertEquals(1950 - full, CardDocking.dragY(430, 2000f, area, area, full, 500))
         assertEquals(1f, CardDocking.release(1950 - full, area, full))
         assertEquals(0.5f, CardDocking.release(430, area, full), 0.001f)
-        // 按没让输入法的范围记:输入法收起后还在原处,换成别的高度上边也一样
+        // Press the range that does not allow the input method to note: the input method is still in the same place after it is folded, and the same is true when it is moved to another height.
         assertEquals(430, CardDocking.y(CardDocking.release(430, area, full), area, area, full, full))
         assertEquals(430, CardDocking.y(CardDocking.release(430, area, full), area, area, full, 500))
-        // 输入法弹出时拖:整张不出它上面
+        // When the input method pops up, drag: the entire page cannot be moved above it.
         val up = area.above(1200, gap = 20, room = 10)
         assertEquals(1190 - 500, CardDocking.dragY(430, 2000f, area, up, full, 500))
     }

@@ -97,7 +97,7 @@ class DeviceAccessTest {
         assertEquals("disabled", d.unlock { true }.status)
         assertEquals(0, p.wakes + p.dismisses + p.reveals + p.entries)
         assertNull(s.last)
-        // 拒绝某个来源不会影响已有的定时任务/MCP 调用。
+        // Rejecting a source will not affect existing scheduled tasks/MCP calls.
         s.enabled = true
         assertEquals("unlocked", d.unlock().status)
         assertEquals(1, p.entries)
@@ -165,9 +165,9 @@ class DeviceAccessTest {
         assertTrue(s.last!!.value.all { it == '\u0000' })
     }
 
-    /** 本机开关与远程开关各自独立:local 分流只认 localEnabled,remote 分流只认 enabled。 */
+    /** The local switch and the remote switch are independent: local shunt only recognizes localEnabled, remote shunt only recognizes enabled. */
     @Test fun localPermissionIsCheckedIndependentlyFromTheRemoteSwitch() = runTest {
-        // 只开本机开关:remote 分流仍拒,local 分流放行
+        // Only turn on the local switch: remote Diversion still refuses, local Diversion and release
         val localOnlyPort = Port()
         val localOnlyStore = Store().apply { enabled = false; localEnabled = true }
         val d = DeviceAccess(localOnlyPort, localOnlyStore)
@@ -177,7 +177,7 @@ class DeviceAccessTest {
         assertEquals(1, localOnlyPort.entries)
         assertFalse(localOnlyStore.attemptBlocked)
         assertFalse(localOnlyStore.localBlocked)
-        // 只开远程开关:local 分流拒绝,一次操作都不做
+        // Only open the remote switch: local Diversion rejection, no operation is performed
         val remoteOnlyPort = Port()
         val remoteOnlyStore = Store().apply { enabled = true; localEnabled = false }
         assertEquals("disabled", DeviceAccess(remoteOnlyPort, remoteOnlyStore).unlockLocal().status)
@@ -185,7 +185,7 @@ class DeviceAccessTest {
         assertNull(remoteOnlyStore.last)
     }
 
-    /** 唤醒途中用户关掉本机开关:每次操作前重读,流程必须在凭据输入前中止。 */
+    /** The user turns off the machine during wake-up: reread before each operation, and the process must be terminated before entering credentials. */
     @Test fun localSwitchOffDuringWakeStopsBeforeLoadingTheCredential() = runTest {
         val s = Store().apply { enabled = false; localEnabled = true }
         val p = Port().apply { wakeHook = { s.localEnabled = false } }
@@ -196,7 +196,7 @@ class DeviceAccessTest {
         assertFalse(s.localBlocked)
     }
 
-    /** 熄屏但本来没安全锁:本机流程唤醒即带到可用,算这次解的(woke || !wasSecure)。 */
+    /** The screen is turned off but there is no security lock: the local process wakes up and it is available, so the solution this time is (woke || !wasSecure). */
     @Test fun localWakeOnAnUnsecuredScreenCountsAsOurUnlock() = runTest {
         val p = Port().apply { current = DeviceState(false, true, false, false, true, true) }
         val s = Store().apply { enabled = false; localEnabled = true; kind = null }
@@ -227,31 +227,31 @@ class DeviceAccessTest {
         assertEquals(0, p.entries)
     }
 
-    /** 回锁义务的依据:只有这次流程真的把手机从熄屏/锁屏带到可用,才标记 performedUnlock。 */
+    /** The basis for the lockback task: Only when this process really brings the phone from screen off/locked to usable will it be marked performedUnlock. */
     @Test fun performedUnlockOnlyWhenThisFlowUnlocked() = runTest {
-        // 本来就可用:不是这次解的
+        // Already available: not solved this time
         val already = Port().apply { current = DeviceState(true, false, false, true, true, true) }
         assertFalse(DeviceAccess(already, Store()).unlock().performedUnlock)
         assertEquals(0, already.wakes + already.dismisses + already.entries)
-        // 熄屏唤醒 + 上滑(无安全锁):这次流程带到的
+        // Wake up from screen off + slide up (no security lock): What this process brings
         val swipe = Port().apply { current = DeviceState(false, true, false, false, true, true) }
         assertTrue(DeviceAccess(swipe, Store().apply { kind = null }).unlock().performedUnlock)
-        // 亮着但锁屏(滑动锁):这次流程上滑解开的
+        // It’s on but the screen is locked (sliding lock): This process is unlocked by sliding up
         val dismissed = Port().apply { current = DeviceState(true, true, false, false, true, true) }
         assertTrue(DeviceAccess(dismissed, Store().apply { kind = null }).unlock().performedUnlock)
-        // 输入凭据解开:这次流程解的
+        // Enter credentials to unlock: This process is solved
         val typed = Port()
         assertTrue(DeviceAccess(typed, Store()).unlock().performedUnlock)
     }
 
     @Test fun manualUnlockDuringOurFlowIsNotOurUnlock() = runTest {
-        // 等凭据页期间用户自己解了:我们没注入,不算这次解的
+        // While waiting for the credentials page, the user solved it himself: We did not inject it, so it does not count as the solution this time.
         val manual = Port().apply {
             readyTarget = false
             targetHook = { current = current.copy(keyguardShowing = false, deviceLocked = false) }
         }
         assertFalse(DeviceAccess(manual, Store(), 10, 30).unlock().performedUnlock)
-        // enter 报失败但系统已可用(用户同时解的):也不算这次解的
+        // enter Report failure but the system is available (the user solved it at the same time): it is not counted this time.
         val raced = object : DeviceAccessPort {
             private var s = DeviceState(true, true, true, true, true, true)
             override suspend fun state() = s
@@ -378,7 +378,7 @@ class DeviceAccessTest {
         assertEquals("unsupported_keyguard", d.unlock().status)
         assertEquals(1, p.reveals)
         assertEquals(0, p.entries)
-        // 下一次明确调用是新的一次解锁流程,可以重新导航;同一次绝不反复滑。
+        // The next clear call is a new unlocking process and can be navigated again; the same slide will never be repeated.
         assertEquals("unsupported_keyguard", d.unlock().status)
         assertEquals(2, p.reveals)
         assertFalse(s.attemptBlocked)

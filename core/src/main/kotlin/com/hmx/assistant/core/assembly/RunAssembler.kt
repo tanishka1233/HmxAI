@@ -12,7 +12,7 @@ import com.hmx.assistant.core.tool.ToolConfig
 import com.hmx.assistant.core.tool.ToolDispatcher
 import com.hmx.assistant.core.screen.uistate.Interfaces
 
-/** 每个 Run 在开局由 Provider 打开能力；Provider 捕获自己的端口与资源，不进入核心循环。 */
+/** Each Run is enabled by Provider at the start; Provider captures its own ports and resources without entering the core loop. */
 internal interface CapabilityProvider {
     val id: String
     fun open(spec: RunSpec): Capability?

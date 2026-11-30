@@ -25,7 +25,7 @@ internal object CallStandbyPolicy {
      * The one rule for asking Android to (re)start the owner's incoming standby without a tap on the
      * standby button. Both triggers need the stored grant, a ready auto-answer setup, notifications
      * and nothing else in progress. Only how Android lets the start happen differs: [StandbyTrigger.Visible]
-     * needs Mika in the interactive foreground, [StandbyTrigger.Scheduled] needs Android to let a job
+     * needs MAX in the interactive foreground, [StandbyTrigger.Scheduled] needs Android to let a job
      * start a foreground service. Outgoing work is never restarted from here.
      */
     fun mayRequestIncomingStandby(s: StandbyStartSnapshot, trigger: StandbyTrigger): Boolean {
@@ -45,7 +45,7 @@ internal object CallStandbyPolicy {
     fun systemAllowsScheduledStart(sdk: Int, backgroundRestricted: Boolean, ignoringBatteryOptimizations: Boolean): Boolean =
         !backgroundRestricted && (sdk < 31 || ignoringBatteryOptimizations)
 
-    /** 不限时长(0)按最大档给预算;锁自然到期后由运行中的看门狗重新拿。 */
+    /** There is no time limit (0) and the budget is given according to the maximum level; after the lock expires naturally, it will be taken again by the running watchdog. */
     fun activeWakeBudgetMs(maxCallSeconds: Int): Long =
         (if (maxCallSeconds <= 0) CallPolicy.MAX_SECONDS else maxCallSeconds.coerceIn(15, CallPolicy.MAX_SECONDS)) * 1_000L + 10_000L
 }

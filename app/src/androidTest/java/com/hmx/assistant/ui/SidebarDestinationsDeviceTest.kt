@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import com.hmx.assistant.settings.ui.models.edit
 
-/** 在展开的设备上验证真实侧栏入口、页面布局、系统返回和聊天草稿。 */
+/** Verify real sidebar entry, page layout, system returns, and chat drafts on expanded devices. */
 class SidebarDestinationsDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -54,23 +54,23 @@ class SidebarDestinationsDeviceTest {
     }
 
     @Test fun sidebarPagesStayBesideNavigationAndBackRestoresChatDraft() {
-        compose.runOnUiThread { (context.applicationContext as MikaApp).chat.newConversation() }
+        compose.runOnUiThread { (context.applicationContext as MaxApp).chat.newConversation() }
         compose.onNodeWithTag("composer-field").performTextReplacement("保留这段折叠屏草稿")
         open(R.string.drawer_browser)
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
-        // 旋转到窄窗口后只显示功能页，回到宽窗口时恢复侧栏且仍停留在浏览器。
+        // After rotating to the narrow window, only the function page is displayed. When returning to the wide window, the sidebar is restored and still stays in the browser.
         compose.runOnUiThread { compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("permanent-navigation")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("permanent-navigation")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
-        // 首帧出现不代表新 Activity 已恢复；等系统返回回调恢复后再发送真实返回键。
+        // The appearance of the first frame does not mean that the new Activity has been restored; wait until the system return callback is restored before sending the real return key.
         compose.waitUntil(10_000) { compose.activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED }
         instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag("composer-field").assertTextEquals("保留这段折叠屏草稿")
         compose.onNodeWithTag("permanent-navigation").assertIsDisplayed()
-        // 在功能页点新对话也必须回到右侧聊天，而不是只改隐藏的 ViewModel。
+        // When clicking on a new conversation on the function page, you must also return to the chat on the right side, instead of just changing the hidden ViewModel.
         open(R.string.drawer_browser)
         open(R.string.chat_new)
         compose.onNodeWithTag("composer-field").assertIsDisplayed()

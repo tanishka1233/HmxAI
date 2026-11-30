@@ -21,10 +21,10 @@ import com.hmx.assistant.calls.CallActionResult
 import com.hmx.assistant.calls.CallHistory
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaTextField
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxTextField
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -45,7 +45,7 @@ internal fun CallFollowUpDraft(
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
 
     if (draft != null) {
         Column(
@@ -64,7 +64,7 @@ internal fun CallFollowUpDraft(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MikaButton(
+                MaxButton(
                     text = stringResource(R.string.calls_draft_copy),
                     onClick = {
                         context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
@@ -77,7 +77,7 @@ internal fun CallFollowUpDraft(
                     modifier = Modifier.testTag("call-draft-copy"),
                 )
                 if (onSave != null) {
-                    MikaButton(
+                    MaxButton(
                         text = stringResource(R.string.calls_draft_edit),
                         onClick = { text = draft; error = false; editing = true },
                         kind = ButtonKind.Text,
@@ -88,7 +88,7 @@ internal fun CallFollowUpDraft(
             }
         }
     } else if (onSave != null) {
-        MikaButton(
+        MaxButton(
             text = stringResource(R.string.calls_draft_create),
             onClick = { text = ""; error = false; editing = true },
             kind = ButtonKind.Tonal,
@@ -97,12 +97,12 @@ internal fun CallFollowUpDraft(
         )
     }
 
-    if (editing && onSave != null) MikaDialog(
+    if (editing && onSave != null) MaxDialog(
         onDismissRequest = { if (!saving) editing = false },
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaTextField(
+                MaxTextField(
                     value = text,
                     onValueChange = { if (it.length <= CallHistory.MAX_DRAFT_LENGTH) { text = it; error = false } },
                     enabled = !saving,

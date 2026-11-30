@@ -18,13 +18,13 @@ import com.hmx.assistant.settings.ui.models.Page
 class ChatCopyTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 推荐任务只用闹钟、日程初始化;推广那几条写死在顶部卡片里,不进推荐任务。 */
+    /** The recommended tasks are only initialized with the alarm clock and schedule; the promotion items are written down in the top card and are not included in the recommended tasks. */
     @Test fun recommendationSeedsAreAlarmsAndSchedule() {
         assertEquals(listOf(ChatCopy.ExampleKind.Alarm, ChatCopy.ExampleKind.Schedule), ChatCopy.examples.map { it.kind })
         assertEquals(ChatCopy.examples.map { it.title to it.prompt }, ChatCopy.recommendationSeeds())
     }
 
-    /** 顶部推广卡:三张,第一张是 GitHub star,每张都有标题、说明和提示词。 */
+    /** Top promotion cards: three, the first one is GitHub star, each one has a title, description and prompt word. */
     @Test fun promosStartWithGithubStar() {
         val promos = ChatCopy.promos
         assertEquals(3, promos.size)
@@ -39,7 +39,7 @@ class ChatCopyTest {
         assertEquals("约 ¥0.01–¥0.02", ChatTokensCopy.cost(DeepSeekCost("0.005", "0.015")))
     }
 
-    /** 分支标题:源标题后面加后缀,总长不超过 24 字;截的是源标题,后缀留着,emoji 不截半个。 */
+    /** Branch title: Add a suffix after the source title, and the total length should not exceed 24 words; the source title is cut off, and the suffix is ​​retained. emoji does not cut off half of it. */
     @Test fun branchTitleKeepsTheSuffixWhenTruncating() {
         val suffix = " · 分支"
         val long = "一二三四五六七八九十一二三四五六七八九十一二三四五"
@@ -56,11 +56,11 @@ class ChatCopyTest {
         val first = Exchange("查车次\n附件:/workspace/inbox/a.pdf(1 KB)", emptyList(), ExchangeStatus.Working, live = true)
         assertEquals("查车次", ChatCopy.title(listOf(first, first.copy(goal = "再查"))))
         assertEquals("", ChatCopy.title(emptyList()))
-        // 只发了附件:不拿路径当标题
+        // Only sent attachments: no path as title
         assertEquals("照片", ChatCopy.title(listOf(first.copy(goal = "附件:/workspace/inbox/a.jpg(1 KB)"))))
         assertEquals("a.pdf", ChatCopy.plainTitle("附件:/workspace/inbox/a.pdf(1 KB)"))
         assertEquals(ScreenCopy.TAG, ChatCopy.plainTitle("[[screen:s1]]"))
-        // 在浏览器页上对着一页问的:页面说明不当标题
+        // Asked about a page on the browser page: The page description has an inappropriate title.
         val paged = com.hmx.assistant.core.agent.AttachedPage.compose(com.hmx.assistant.core.agent.AttachedPage.Page("https://a.example/", "页"), "挑一个\n第二行")
         assertEquals("挑一个", ChatCopy.plainTitle(paged))
     }
@@ -89,7 +89,7 @@ class ChatCopyTest {
         assertEquals("", s.recent.single().subtitle)
     }
 
-    /** 置顶的对话在「置顶」一段,最近置顶的在前,不在「最近」里重复;有任务在跑的只列在进行中(带图钉)。 */
+    /** The conversations that are pinned to the top are in the "Pin" section, and the most recently pinned conversations are first and are not repeated in "Recent"; those with tasks running are only listed as in progress (with push pins). */
     @Test fun drawerListsPinnedAboveRecent() {
         val all = listOf(
             ConversationSummary("a", "一", 40L),
@@ -105,13 +105,13 @@ class ChatCopyTest {
         assertTrue(s.pinned.all { it.pinned })
         assertEquals(listOf("a", "c"), s.recent.map { it.id })
         assertTrue(s.recent.none { it.pinned })
-        // 取消置顶:回到「最近」里按改动时间排的位置
+        // Unpin: Return to the position ranked by change time in "Recent"
         val unpinned = drawerSections(all.map { if (it.id == "b") it.copy(pinnedAt = null) else it }, CurrentConversation("a", false, "一", ""), emptyList(), { null }, 0L, zone)
         assertEquals(listOf("e", "d"), unpinned.pinned.map { it.id })
         assertEquals(listOf("a", "b", "c"), unpinned.recent.map { it.id })
     }
 
-    /** 在浏览器页上对着一页开始的对话:侧栏那一条带着网站(画成「网页」小标签和网站名),进行中、最近两段都是。 */
+    /** A conversation started on a browser page facing one page: the one in the sidebar carries the website (drawn as a small label "Web Page" and the name of the website), both in progress and the most recent paragraphs. */
     @Test fun drawerMarksConversationsStartedFromAPage() {
         val page = com.hmx.assistant.chat.PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "搜索")
         val all = listOf(ConversationSummary("a", "一", 0L, page = page), ConversationSummary("b", "二", 0L), ConversationSummary("c", "三", 0L, page = page))
@@ -120,7 +120,7 @@ class ChatCopyTest {
         assertEquals("shop.example.com", s.running.single().site)
     }
 
-    /** 分支出来的对话在侧栏带分支标记;普通对话不带。 */
+    /** Conversations that branch off have a branch mark in the sidebar; ordinary conversations do not. */
     @Test fun drawerMarksBranchedConversations() {
         val origin = BranchOrigin("parent", 1, afterTurn = true, at = 5L)
         val all = listOf(ConversationSummary("a", "一", 0L, branchOf = origin), ConversationSummary("b", "二", 0L))
@@ -128,14 +128,14 @@ class ChatCopyTest {
         assertEquals(listOf(true, false), s.recent.map { it.branch })
     }
 
-    /** 当前对话还没存进列表时(刚发出第一句)也列在进行中,能点。 */
+    /** When the current conversation has not been saved into the list (the first sentence has just been sent), it is also listed as in progress and can be clicked. */
     @Test fun drawerListsUnsavedCurrentConversationAsRunning() {
         val fresh = drawerSections(emptyList(), CurrentConversation(null, true, "", "正在处理"), emptyList(), { null }, 0L, zone)
         assertEquals("新对话", fresh.running.single().title)
         assertTrue(fresh.running.single().enabled)
     }
 
-    /** 归档的对话不进置顶和最近;当前正在看的那个留着(带归档标记),还在跑任务的仍列在进行中。 */
+    /** Archived conversations are not included in the pinned and recent ones; the one you are currently viewing is retained (with an archive mark), and those that are still running tasks are still listed as in progress. */
     @Test fun drawerHidesArchivedExceptCurrentAndRunning() {
         val all = listOf(
             ConversationSummary("a", "一", 30L),
@@ -148,17 +148,17 @@ class ChatCopyTest {
         assertTrue(s.running.single().archived)
         assertEquals(listOf("a"), s.recent.map { it.id })
         assertTrue(s.recent.none { it.archived })
-        // 当前看的就是归档的那个:留着,不然不知道自己在哪
+        // The one I am currently looking at is the archived one: keep it, otherwise you won’t know where you are.
         val cur = drawerSections(all, CurrentConversation("b", false, "二", ""), emptyList(), { null }, now = 0L, zone = zone)
         assertEquals(listOf("a", "b"), cur.recent.map { it.id })
         assertTrue(cur.recent.last().archived)
         assertTrue(cur.recent.last().current)
-        // 没归档时一条不少
+        // When not archived, there are quite a few
         val plain = drawerSections(all.map { it.copy(archivedAt = null) }, CurrentConversation("a", false, "一", ""), emptyList(), { null }, 0L, zone)
         assertEquals(listOf("a", "b", "c", "d"), plain.recent.map { it.id })
     }
 
-    /** 多选的勾选范围跟着视图走:普通侧栏是列出来的对话,归档视图里是归档的那些;草稿没有编号,勾不了。 */
+    /** The check range of multi-select follows the view: the normal side column is the listed conversations, and the archive view is the archived ones; the draft is not numbered and cannot be checked. */
     @Test fun drawerSelectableIdsFollowTheView() {
         val sections = DrawerSections(
             running = listOf(DrawerConversation("a", "一", "", running = true, current = true, enabled = true)),
@@ -172,7 +172,7 @@ class ChatCopyTest {
         assertEquals(setOf("c"), drawerSelectableIds(sections, archived, archivedView = true))
     }
 
-    /** 搜索筛选:全部含归档,未归档/已归档各取一边;删掉的不搜。 */
+    /** Search and filter: All including archived, unarchived/archived one side each; deleted items will not be searched. */
     @Test fun drawerSearchCandidatesFilterByArchiveState() {
         val all = listOf(
             ConversationSummary("a", "附件:/workspace/inbox/a.pdf(1 KB)", 3L),
@@ -183,14 +183,14 @@ class ChatCopyTest {
         assertEquals(listOf("a", "b"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.All).map { it.id })
         assertEquals(listOf("a"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.Active).map { it.id })
         assertEquals(listOf("b"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.Archived).map { it.id })
-        // 标题还是侧栏里显示的样子(去掉附件行)
+        // The title is still as shown in the side column (remove the attachment row)
         assertEquals("a.pdf", drawerSearchCandidates(all, deleted, SearchArchiveFilter.All).first().title)
     }
 
     private fun archivedRow(id: String, archivedAt: Long) =
         DrawerConversation(id, id, "", running = false, current = false, enabled = true, archived = true, archivedAt = archivedAt)
 
-    /** 归档视图按归档时间分段:本周(周一起算)、本月、更早;没记归档时间的归到更早,不会漏。 */
+    /** The archive view is segmented by archive time: this week (counting from Monday), this month, and earlier; if the archive time is not recorded, it will be archived earlier and will not be missed. */
     @Test fun archiveViewGroupsByWeekMonthAndOlder() {
         val now = at(2026, 11, 12, 15) // 周四
         val rows = listOf(
@@ -211,7 +211,7 @@ class ChatCopyTest {
         assertEquals(listOf(ArchivePeriod.Earlier), unknown.map { it.period })
     }
 
-    /** 一行写清归档了多久:当天是「今天归档」,其余是「归档于 N 天前」。 */
+    /** Write down how long it has been archived in one line: today is "archived today", and the rest is "archived N days ago". */
     @Test fun archivedAgoSaysTodayOrDays() {
         val now = at(2026, 11, 12, 15)
         assertEquals("今天归档", archivedAgo(at(2026, 11, 12, 9), now, zone))

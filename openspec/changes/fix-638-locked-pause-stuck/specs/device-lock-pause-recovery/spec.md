@@ -1,36 +1,36 @@
-# device-lock-pause-recovery 能力规格（新增）
+# device-lock-pause-recovery Capability specifications (new)
 
 ## ADDED Requirements
 
-### Requirement: 锁屏暂停的恢复不依赖广播必达
-任务因熄屏/锁屏暂停在「等你解锁手机」后，恢复判定必须由主动重读系统状态驱动：
-只要有任务在等这份状态，且上一次读到的仍是「锁着」（熄屏或锁屏都算），就按既定轮询周期持续重读；
-广播（SCREEN_ON / USER_PRESENT）只作为立即重读的加速信号，不允许成为恢复的唯一途径。
+### Requirement: The recovery of the lock screen pause does not rely on the broadcast.
+After the task is suspended in "Waiting for you to unlock the phone" due to the screen being turned off/locked, the recovery determination must be driven by actively rereading the system status:
+As long as there are tasks waiting for this status, and the last read is still "locked" (screen off or locked, it counts), continue to reread according to the established polling cycle;
+Broadcasting (SCREEN_ON / USER_PRESENT) only serves as an acceleration signal for immediate rereading and is not allowed to be the only way to recover.
 
-#### Scenario: 广播全丢仍能自动继续
-- **WHEN** 任务暂停在等解锁，系统此后不投递任何 SCREEN_ON / USER_PRESENT 广播，用户亮屏并解锁手机
-- **THEN** 下一次轮询读到「亮屏且已解锁」时，暂停自动解除、任务继续，无需用户点任何按钮
+#### Scenario: Even if all broadcasts are lost, they can still continue automatically.
+- **WHEN** The task is suspended waiting for unlocking. The system will not deliver any SCREEN_ON / USER_PRESENT broadcasts from now on. The user will turn on the screen and unlock the phone.
+- **THEN** When the next polling reads "Screen is on and unlocked", the pause will be automatically lifted and the task will continue without the user needing to click any button.
 
-#### Scenario: 熄屏期间轮询不停止
-- **WHEN** 上一次读到的是熄屏（interactive=false）
-- **THEN** 轮询仍持续进行（否则亮屏后没有任何事件触发重读）
+#### Scenario: Polling does not stop when the screen is off
+- **WHEN** The last time I read it was that the screen was off (interactive=false)
+- **THEN** Polling still continues (otherwise there will be no event to trigger rereading after the screen is turned on)
 
-#### Scenario: 无人等待时不读系统
-- **WHEN** 没有任何订阅者在等这份锁屏状态
-- **THEN** 不发起周期性系统读取
+#### Scenario: Do not read the system when no one is waiting
+- **WHEN** There are no subscribers waiting for this lock screen status
+- **THEN** Do not initiate periodic system reads
 
-### Requirement: 订阅开始时校准旧状态
-新的订阅者开始等待锁屏状态时，应立即重读一次系统状态，使停更的旧值在等待开始时就得到校准，
-而不是等待第一个轮询周期。
+### Requirement: Calibrate old state when subscription starts
+When a new subscriber starts waiting for the lock screen state, the system status should be reread immediately so that the old value that has been stopped can be calibrated when waiting starts.
+Instead of waiting for the first polling cycle.
 
-#### Scenario: 订阅即自愈
-- **WHEN** 状态里停着过期的「锁着」，此刻系统实际已解锁，且有订阅者开始等待
-- **THEN** 订阅开始后立即重读，状态马上变为「未锁」，等待者立刻放行
+#### Scenario: Subscribe to heal yourself
+- **WHEN** The expired "locked" is parked in the status. At this moment, the system is actually unlocked and subscribers are waiting.
+- **THEN** Reread immediately after the subscription starts, the status will immediately change to "unlocked", and the waiter will be released immediately
 
-### Requirement: 恢复判定仍以系统真值为准
-恢复只认重读到的真值（亮屏且设备未锁），不因广播到达、解锁流程自称成功而放行；
-真锁屏期间（如解锁广播早于锁屏界面退下的窗口）不得提前放行。
+### Requirement: The recovery judgment is still based on the true value of the system.
+The recovery only recognizes the true value read (the screen is on and the device is unlocked), and is not released due to broadcast arrival or the unlocking process claiming to be successful;
+During the real lock screen period (such as the window where the unlock broadcast is earlier than the lock screen interface exit), it cannot be released in advance.
 
-#### Scenario: 解锁广播先到、设备仍锁
-- **WHEN** 重读到亮屏但 `isDeviceLocked` 仍为 true
-- **THEN** 保持暂停，直到读到设备真正解锁
+#### Scenario: The unlock broadcast comes first and the device is still locked.
+- **WHEN** Reread to bright screen but `isDeviceLocked` is still true
+- **THEN** Stay paused until read device is actually unlocked

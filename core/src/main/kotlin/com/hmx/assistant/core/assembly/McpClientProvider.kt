@@ -18,7 +18,7 @@ internal class McpClientProvider(private val connection: McpConnection) : Capabi
     }
 }
 
-/** 目录或能力构造失败只摘掉这个 server;错误留在提示里，不让它拖垮其他能力。 */
+/** If the directory or ability construction fails, just remove this server; the error will be left in the prompt to prevent it from dragging down other abilities. */
 private class McpFailedCapability(
     override val id: String,
     private val serverId: String,

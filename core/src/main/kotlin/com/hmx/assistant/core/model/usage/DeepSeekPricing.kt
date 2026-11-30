@@ -16,7 +16,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** 金额按人民币保留原始精度。没有可估的调用时，金额为空。 */
+/** Amounts in RMB retain the original accuracy. When there are no estimable calls, the amount is empty. */
 @Serializable
 data class DeepSeekCost(val minCny: String? = null, val maxCny: String? = null, val partial: Boolean = false)
 
@@ -82,7 +82,7 @@ class DeepSeekPriceTable private constructor(private val models: Map<String, Pai
     }
 }
 
-/** 价目表由官网发布。单次读取失败时，短时间内沿用已验证的价目表。 */
+/** The price list is published by the official website. When a single read fails, the verified price list will be used for a short period of time. */
 class DeepSeekPriceCache(http: OkHttpClient, private val now: () -> Instant = Instant::now) {
     private val http = http.newBuilder().followRedirects(false).callTimeout(1500, TimeUnit.MILLISECONDS).build()
     private val mutex = Mutex()
@@ -112,7 +112,7 @@ class DeepSeekPriceCache(http: OkHttpClient, private val now: () -> Instant = In
     }
 }
 
-/** 只按模型和时段累计数字，避免为长任务保留逐次调用数据。 */
+/** Only accumulate numbers by model and period to avoid retaining call-by-call data for long tasks. */
 class DeepSeekRunCost {
     private data class Tokens(var hit: Long = 0, var miss: Long = 0, var output: Long = 0)
     private val calls = mutableMapOf<Pair<String, Boolean>, Tokens>()
@@ -167,7 +167,7 @@ class DeepSeekRunCost {
 
         private fun potentiallyPeak(time: Instant): Boolean {
             val local = time.atZone(china)
-            // 工作日名义高峰也可能是法定假日，按两种价分别计算区间。
+            // The nominal peak on working days may also be a legal holiday, and the range is calculated according to the two prices.
             return local.dayOfWeek.value <= 5 && peakWindows.any { (from, to) -> local.toLocalTime() >= from && local.toLocalTime() < to }
         }
     }

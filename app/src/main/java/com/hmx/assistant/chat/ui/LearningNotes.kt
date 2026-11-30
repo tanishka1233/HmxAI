@@ -13,11 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.memory.ui.Link
 
-/** 结果卡片下的小字:记住了什么、学会或停用了哪项技能,各带按钮。 */
+/** The small print under the result card: what was remembered, which skills were learned or deactivated, each with a button. */
 internal fun LazyListScope.learningNotes(index: Int, ex: Exchange, vm: ChatViewModel) {
     val runId = ex.runId ?: return
     if (ex.memoryNotes.isEmpty() && ex.skillNotes.isEmpty()) return
@@ -47,7 +47,7 @@ internal fun LazyListScope.learningNotes(index: Int, ex: Exchange, vm: ChatViewM
 @Composable
 private fun NoteLine(text: String, buttons: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = MikaType.Hint, color = MikaTheme.colors.ink3)
+        Text(text, Modifier.weight(1f), style = MaxType.Hint, color = MaxTheme.colors.ink3)
         buttons()
     }
 }

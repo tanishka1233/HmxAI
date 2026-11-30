@@ -1,31 +1,31 @@
-# 每任务沙箱时间上限做成设置里可调的档位（#774）
+# The upper limit of sandbox time for each task is made adjustable in the settings (#774)
 
 ## Why
 
-issue #774：用户跑耗时沙箱任务（装依赖、编译、数据处理）时，一个任务里沙箱命令累计只有硬编码的 30 分钟（`SandboxGuard.SANDBOX_BUDGET_MS`），到了就拒绝继续，用户没有任何办法放宽。设置里已有同类「用户可调限制」先例（任务步数上限、定时任务时长、token 预算），沙箱时间上限照同一模式开放成档位即可。
+issue #774: When users run time-consuming sandbox tasks (dependency installation, compilation, data processing), the cumulative sandbox commands in a task are only hard-coded for 30 minutes (`SandboxGuard.SANDBOX_BUDGET_MS`), and they refuse to continue after that time. The user has no way to relax. There is already a precedent for similar "user-adjustable limits" in the settings (maximum number of task steps, scheduled task duration, token budget), and the sandbox time limit can be opened into gears according to the same mode.
 
-issue 三项诉求里本变更只做「预算时间」一项：**沙箱空间**实际是手机物理存储余量（500 MB 最低剩余门槛），没有软件旋钮可调；**上传体积上限**在电脑连接的 relay/RemoteTaskFiles 链路（200 MB），是另一条链子，不适合混在同一个变更里。
+issue Among the three demands, this change only involves "budget time": **Sandbox space** is actually the physical storage balance of the mobile phone (500 MB minimum remaining threshold), and there is no software knob to adjust; **Upload size limit** is on the relay/RemoteTaskFiles link connected to the computer (200 MB), which is another chain and is not suitable to be mixed in the same change.
 
 ## What Changes
 
-- 设置 › 干活时新增「每个任务的沙箱时间上限」：档位 30（默认，与现状一致）/ 60 / 120 / 240 分钟，单选弹窗，下一个任务起生效（与步数上限同语义）。
-- `FeatureFlags` 新增存储键与读写（只认档位内的值，存了别的按默认 30 算）。
-- 接线：`TaskRun` 主任务与子任务的 `toolDispatcher` 都传入该值 → `SandboxCapability(budgetMs)` → `SandboxGuard(budgetMs)`（构造参数本就存在，只是从没被外部赋值）。
-- 耗尽提示不再硬编码「30 minutes」，按实际预算动态输出分钟数。
-- 新字符串与全部语言翻译；core/app 单测。
+- Settings › Added "Sandbox time limit for each task" when working: gear 30 (default, consistent with the current situation) / 60 / 120 / 240 minutes, single-select pop-up window, effective from the next task (same semantics as the step limit).
+- `FeatureFlags` Added storage keys and reading and writing (only the value in the gear will be recognized, and the default value of 30 will be used if other values ​​are saved).
+- Wiring: `TaskRun` This value is passed into `toolDispatcher` of the main task and sub-task → `SandboxCapability(budgetMs)` → `SandboxGuard(budgetMs)` (the construction parameters already exist, but they are never assigned externally).
+- The exhaustion prompt is no longer hard-coded "30 minutes", and the number of minutes is dynamically output according to the actual budget.
+- New strings and all language translations; core/app single test.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `sandbox-time-budget`: 每任务沙箱命令累计时长的上限——默认值、用户可调档位、生效时机与耗尽行为。
+- `sandbox-time-budget`: The upper limit of the cumulative duration of each task's sandbox command - default value, user-adjustable gear, effective time and exhaustion behavior.
 
 ### Modified Capabilities
 
-（无现有规格目录，不适用。）
+(No existing specification catalog, not applicable.)
 
 ## Impact
 
-- core：`SandboxGuard`（动态消息）、`SandboxCapability`/`TaskTools.toolDispatcher`（透传参数，默认值不变）。
-- app：`FeatureFlags`（新键）、`TaskRun`（两处接线）、`SettingsScreen`/`SettingsSubPages`（一行设置 + 档位弹窗）、`strings_settings.xml` ×全部语言。
-- 行为不变项：默认仍是 30 分钟；单条命令 10 分钟上限（`timeoutSec` 1..600）不变；同命令重复失败判循环（sandbox_loop）不变；用户自己开的终端不受预算约束。
+- core: `SandboxGuard` (dynamic messages), `SandboxCapability`/`TaskTools.toolDispatcher` (transparent transmission parameters, default values remain unchanged).
+- app: `FeatureFlags` (new key), `TaskRun` (two connections), `SettingsScreen`/`SettingsSubPages` (one line setting + gear pop-up window), `strings_settings.xml` × all languages.
+- Behavioral invariants: The default is still 30 minutes; the 10-minute upper limit for a single command (`timeoutSec` 1..600) remains unchanged; the cycle of repeated failures of the same command (sandbox_loop) remains unchanged; terminals opened by users are not subject to budget constraints.

@@ -7,7 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.hmx.assistant.settings.FeatureFlags
 import androidx.compose.foundation.layout.size
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,16 +33,16 @@ import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.settings.ui.SettingsFocusKey
 import com.hmx.assistant.ui.components.focusHighlightTarget
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlin.math.roundToInt
 
-/** 设置 › 悬浮胶囊的文字。 */
+/** Settings › Suspended capsule text. */
 object CapsuleSettingsCopy {
     val TITLE: String get() = tr(R.string.capsule_settings_title)
     val SUBTITLE: String get() = tr(R.string.capsule_settings_sub)
     val FOOTNOTE: String get() = tr(R.string.capsule_settings_foot)
-    /** 系统可能关掉后台的 App,胶囊跟着不见:请用户在系统设置里放行。 */
+    /** The system may turn off App in the background, and the capsule disappears: please allow the user to disable it in the system settings. */
     val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
     val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
     val IDLE_OPACITY_DETAIL: String get() = tr(R.string.capsule_idle_opacity_detail)
@@ -69,7 +69,7 @@ object CapsuleSettingsCopy {
     }
 }
 
-/** 设置 › 悬浮胶囊:关闭 / 有任务时显示(默认) / 一直显示,选了当场生效;静置不透明度与展开卡片的大小。 */
+/** Settings › Suspension Capsule: Off / Show when there is a task (default) / Always show, selected to take effect on the spot; static opacity and size of the expanded card. */
 @Composable
 fun CapsuleScreen(
     mode: CapsuleMode,
@@ -102,8 +102,8 @@ fun CapsuleScreen(
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.CAPSULE_IDLE_OPACITY).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 ListRow(
-                    MikaIcons.Photo, CapsuleSettingsCopy.IDLE_OPACITY,
-                    first = true, titleColor = if (mode == CapsuleMode.Off) MikaTheme.colors.ink3 else androidx.compose.ui.graphics.Color.Unspecified,
+                    MaxIcons.Photo, CapsuleSettingsCopy.IDLE_OPACITY,
+                    first = true, titleColor = if (mode == CapsuleMode.Off) MaxTheme.colors.ink3 else androidx.compose.ui.graphics.Color.Unspecified,
                 ) { RowValue("${idleOpacity.percent}%") }
                 Slider(
                     value = CapsuleIdleOpacity.entries.indexOf(idleOpacity).toFloat(),
@@ -122,8 +122,8 @@ fun CapsuleScreen(
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.CAPSULE_CARD_SIZE).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 ListRow(
-                    MikaIcons.Photo, CapsuleSettingsCopy.CARD_SIZE,
-                    first = true, titleColor = if (mode == CapsuleMode.Off) MikaTheme.colors.ink3 else androidx.compose.ui.graphics.Color.Unspecified,
+                    MaxIcons.Photo, CapsuleSettingsCopy.CARD_SIZE,
+                    first = true, titleColor = if (mode == CapsuleMode.Off) MaxTheme.colors.ink3 else androidx.compose.ui.graphics.Color.Unspecified,
                 ) { RowValue(CapsuleSettingsCopy.scaleLabel(cardScale)) }
                 Slider(
                     value = CapsuleCardScale.entries.indexOf(cardScale).toFloat(),
@@ -139,20 +139,20 @@ fun CapsuleScreen(
             }
         }
         GroupCard {
-            ListRow(MikaIcons.EyeOff, stringResource(R.string.capsule_hide_at_edge), first = true,
+            ListRow(MaxIcons.EyeOff, stringResource(R.string.capsule_hide_at_edge), first = true,
                 onClick = { flags.setCapsuleHideAtEdge(!hideAtEdge) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_HIDE_AT_EDGE)) {
-                MikaSwitch(hideAtEdge, flags::setCapsuleHideAtEdge, Modifier.testTag("capsule-hide-at-edge"))
+                MaxSwitch(hideAtEdge, flags::setCapsuleHideAtEdge, Modifier.testTag("capsule-hide-at-edge"))
             }
-            ListRow(MikaIcons.Screens, stringResource(R.string.capsule_hide_fullscreen),
+            ListRow(MaxIcons.Screens, stringResource(R.string.capsule_hide_fullscreen),
                 onClick = { flags.setCapsuleHideFullscreen(!hideFullscreen) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_HIDE_FULLSCREEN)) {
-                MikaSwitch(hideFullscreen, flags::setCapsuleHideFullscreen, Modifier.testTag("capsule-hide-fullscreen"))
+                MaxSwitch(hideFullscreen, flags::setCapsuleHideFullscreen, Modifier.testTag("capsule-hide-fullscreen"))
             }
-            ListRow(MikaIcons.Apps, stringResource(R.string.capsule_tile_enabled),
+            ListRow(MaxIcons.Apps, stringResource(R.string.capsule_tile_enabled),
                 onClick = { setQuickSettings(!quickSettings) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.CAPSULE_QUICK_SETTINGS)) {
-                MikaSwitch(quickSettings, ::setQuickSettings, Modifier.testTag("capsule-quick-settings"))
+                MaxSwitch(quickSettings, ::setQuickSettings, Modifier.testTag("capsule-quick-settings"))
             }
         }
         FooterNote(CapsuleSettingsCopy.FOOTNOTE)

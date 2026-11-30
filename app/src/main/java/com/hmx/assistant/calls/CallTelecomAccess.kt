@@ -9,7 +9,7 @@ import android.provider.Settings
 import android.telecom.TelecomManager
 import com.hmx.assistant.shell.IMikaShell
 
-/** Manages Mika's own Telecom registration and ongoing-call permission. */
+/** Manages MAX's own Telecom registration and ongoing-call permission. */
 internal class CallTelecomAccess(private val context: Context) {
     private val telecom get() = context.getSystemService(TelecomManager::class.java)
     private val journal = context.getSharedPreferences("mika_call_access", Context.MODE_PRIVATE)

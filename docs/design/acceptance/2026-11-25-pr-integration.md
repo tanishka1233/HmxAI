@@ -1,54 +1,54 @@
-# 五个 PR 范围整合验收记录
+# Five PR scope integration acceptance records
 
-日期：2026-11-25
-范围：`integration/pr-batch-2026-11-25`，设计见 `docs/design/specs/2026-11-25-pr-integration-design.md`。
-结论：限定范围内验收通过。
+Date: 2026-11-25
+Range: `integration/pr-batch-2026-11-25`, see `docs/design/specs/2026-11-25-pr-integration-design.md` for design.
+Conclusion: Acceptance passed within limited scope.
 
-## 范围与提交
+## Scope and Commitment
 
-本次只整合 #826、#297、#306、#827 和 #830。用户已停止其余 14 个 PR，这些 PR 未实现，不在本次验收范围内。
+This time only #826, #297, #306, #827 and #830 are integrated. The user has stopped the remaining 14 PR. These PR are not implemented and are not within the scope of this acceptance.
 
-设计提交为 `dc8319c62` 和 `2af96c9f4`。变基后的功能提交如下：
+Design submissions are `dc8319c62` and `2af96c9f4`. The function submission after rebasing is as follows:
 
-| PR | 功能提交 | 验收范围 |
+| PR | Function submission | Acceptance scope |
 |---|---|---|
-| #826 | `195f956fe` | 标题与停止摘要语言 |
-| #297 | `ba97697ec` | 安全 HTML 会话导出与预览 |
-| #306 | `71841c351` | 按对话保存主模型覆盖与不可变运行快照 |
-| #827 | `7ecb80646` | 卡片操作多行显示 |
-| #830 | `9b5c17022` | 最近任务排除同步 |
+| #826 | `195f956fe` | Title and stop summary language |
+| #297 | `ba97697ec` | Security HTML Session export and preview |
+| #306 | `71841c351` | Save master model overlays and immutable run snapshots by conversation |
+| #827 | `7ecb80646` | Multi-line display of card operations |
+| #830 | `9b5c17022` | Recent tasks exclude synchronization |
 
-每个功能均保留为一个原子提交及所需的贡献者署名；#297 保留两位贡献者署名。
+Each feature is retained as an atomic commit and required contributor attribution; #297 retains two contributor attributions.
 
-## 完整 CI
+## Complete CI
 
-以下检查均已在最终折叠提交序列上实际执行并通过：
+The following checks were all actually performed and passed on the final fold commit sequence:
 
-- core：4414 项测试，0 失败、0 错误，5 项跳过。
-- app：3824 项测试，0 失败、0 错误、0 跳过。
-- debug APK 构建及 androidTest 编译通过。
-- CLI：90 项 Python 测试，以及 contract/integration 检查通过。
-- relay：Go 与 Kotlin 集成测试通过。
-- 翻译工具：12 项测试通过。
-- 资源检查：13 种界面语言共 4396 项资源通过。
-- 日志工具：7 项测试通过。
+- core: 4414 tests, 0 failures, 0 errors, 5 skipped.
+- app: 3824 tests, 0 failures, 0 errors, 0 skips.
+- debug APK build and androidTest compile passed.
+- CLI: 90 Python tests, and contract/integration checks passed.
+- relay: Go and Kotlin integration tests passed.
+- Translation Tool: 12 tests passed.
+- Resource check: A total of 4396 resources passed in 13 interface languages.
+- Logging tool: 7 tests passed.
 
-## 真机验收
+## Real machine acceptance
 
-在一台选定的安卓 14 测试机上实际执行全部 63 项定向功能测试，结果为 63 项通过、0 失败、0 跳过，覆盖：
+All 63 targeted feature tests were actually executed on a selected Android 14 test machine, resulting in 63 passes, 0 failures, and 0 skips, covering:
 
-- HTML 导出预览。
-- 模型选择标签。
-- 真实 TaskRun 执行。
-- 多行操作、卡片与胶囊界面。
-- 最近任务排除。
+- HTML Export preview.
+- Model selection label.
+- true TaskRun execution.
+- Multi-line operation, card and capsule interface.
+- Exclude recent tasks.
 
-## 审查结论
+## Review conclusion
 
-各任务独立审查均通过；#306 和 #830 的修复轮次均通过限定范围复审。最终全分支审查首先发现的设计文档行尾空格已移除并通过差异空白检查。随后更正审查补充的四项 #306 Important 问题——对话覆盖的 NoModel 判定、共享草稿的待保存选择绑定、首次 Desk 发送拒绝后的重试身份，以及对话引用配置的 Provider 所有权——均已实现 fail-first 回归并修复，定点复审确认四项全部解决且无新增 Critical/Important 回归。上述生产修复已折回 #306 的单一原子提交，最终完整代码树与清洁复审时的代码树一致。
+Each task passed independent review; the repair rounds of #306 and #830 both passed limited scope review. The design document end-of-line whitespace first discovered by the final full-branch review has been removed and passed the differential whitespace check. The four #306 Important issues added by the subsequent correction review - NoModel determination of conversation overrides, pending save selection binding for shared drafts, retry identity after first Desk send rejection, and Provider ownership of conversation reference configuration - have all been implemented fail-first regressions and fixed, and the fixed-point review confirmed that all four issues have been resolved and there are no new Critical/Important regressions. The above production fix has been folded back into a single atomic commit for #306, and the final full code tree is consistent with the code tree at the time of the clean review.
 
-共享胶囊 TextLink 居中影响范围略大于页脚，该项为已接受的 MINOR 结论，本轮不修改。
+The shared capsule TextLink is centered and has a slightly larger impact range than the footer. This item is the accepted MINOR conclusion and will not be modified in this round.
 
-## 验证边界
+## Validation boundaries
 
-本记录不声称已完成真实模型服务商验收，也不声称已运行全 App 的完整设备 instrumentation 测试套件。现有 AGP/compileSdk 与 Kotlin 警告仍属非阻塞、既有问题。
+This record does not claim to have completed real model service provider acceptance, nor does it claim to have run a full App complete device instrumentation test suite. The existing AGP/compileSdk and Kotlin warnings are still non-blocking and existing issues.

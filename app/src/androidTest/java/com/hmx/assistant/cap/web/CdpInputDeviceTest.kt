@@ -33,15 +33,15 @@ import kotlin.math.roundToInt
 import com.hmx.assistant.cap.phone.PhoneServices
 
 /**
- * 真机测试:有 DevTools 会话时点击、悬停、拖动、下拉选择、组合键、插入文字都是可信的鼠标键盘事件;
- * 会话强制为空时退回原生输入,原有行为照旧(触摸带手指类型,悬停、拖动、下拉报 devtools_unavailable)。
- * 有会话的几项要等连接接入(devtools.provider)后才跑,没有会话时跳过。
+ * Real machine test: During a DevTools session, clicks, hovers, drags, drop-down selections, key combinations, and text insertion are all credible mouse and keyboard events;
+ * When the session is forced to be empty, the native input will be returned, and the original behavior will remain the same (touch with finger type, hover, drag, drop-down report devtools_unavailable).
+ * Several items with a session will wait until the connection is connected (devtools.provider) before running, and will be skipped if there is no session.
  */
 @RunWith(AndroidJUnit4::class)
 class CdpInputDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
-    /** 本测试自己的一份:换会话来源、连法都不影响别的测试。 */
+    /** This test is my own: changing the session source and connection method will not affect other tests. */
     private val devtools = WebDevtools(PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext).hub::openDevtoolsSocket)
     private lateinit var host: WebHost
     private lateinit var tab: WebTab
@@ -80,7 +80,7 @@ class CdpInputDeviceTest {
         return e!!.ref
     }
 
-    /** 连接是异步建的:等一会儿;等不到就跳过需要会话的测试。 */
+    /** The connection is established asynchronously: wait for a while; if you can't wait, skip the tests that require a session. */
     private suspend fun requireSession(): CdpSession {
         val s = withTimeoutOrNull(10_000) {
             var s: CdpSession? = null
@@ -93,7 +93,7 @@ class CdpInputDeviceTest {
 
     private fun noSession() { devtools.provider = { null } }
 
-    /** 元素中心的 view 像素(页面 CSS 像素 × view 宽 ÷ 视口宽),给按坐标的落点用。 */
+    /** The view pixels in the center of the element (page CSS pixels × view width ÷ viewport width) are used for the drop point of the coordinates. */
     private suspend fun viewCenter(id: String, dx: Double = 0.0): WebPoint.Xy {
         val r = js("(function(){var b=document.getElementById('$id').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,innerWidth].join(',')})()")
             .trim('"').split(',').map(String::toDouble)
@@ -101,11 +101,11 @@ class CdpInputDeviceTest {
         return WebPoint.Xy(((r[0] + dx) * k).roundToInt(), (r[1] * k).roundToInt())
     }
 
-    /** 页面脚本没把滑块列成元素时按坐标。 */
+    /** The page script does not list the slider as an element by coordinates. */
     private suspend fun knob(s: ScreenSnapshot): WebPoint =
         s.elements.firstOrNull { it.resourceId == "#knob" }?.let { WebPoint.Ref(it.ref, s.snapshotId) } ?: viewCenter("knob")
 
-    // ---------- 有会话 ----------
+    // ---------- There is a session ----------
 
     @Test
     fun clickIsATrustedMouseClick() = runBlocking<Unit> {
@@ -116,7 +116,7 @@ class CdpInputDeviceTest {
         assertEquals("1", js("window.clicks"))
         assertEquals("true", js("window.lastTrusted"))
         assertEquals("\"mouse\"", js("window.lastPointer"))
-        // 按坐标点也一样
+        // The same is true for coordinate points
         assertTrue(screen.tapXY(viewCenter("btn").x, viewCenter("btn").y) is ActionResult.Ok)
         assertEquals("2", js("window.clicks"))
     }
@@ -175,7 +175,7 @@ class CdpInputDeviceTest {
         assertTrue(js("window.dragX"), js("window.dragX").toDouble() > 150)
     }
 
-    // ---------- 没有会话:老路 ----------
+    // ---------- No session:Old road ----------
 
     @Test
     fun withoutSessionTapsAreFingerTouches() = runBlocking<Unit> {

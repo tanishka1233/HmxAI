@@ -12,15 +12,15 @@ import com.hmx.assistant.ui.components.ActionSheet
 import com.hmx.assistant.ui.components.SHEET_SEARCH_MIN
 import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.SheetTrailing
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 操作面板:项多时出搜索框、筛选时常驻项留着;行尾按钮只做自己的事,不选行不关面板。 */
+/** Operation panel: The search box appears when there are many items, and the permanent items remain when filtering; the button at the end of a row only does its own thing, and the panel does not close if the row is not selected. */
 @RunWith(AndroidJUnit4::class)
 class ActionSheetSearchTest {
     @get:Rule val compose = createComposeRule()
@@ -32,11 +32,11 @@ class ActionSheetSearchTest {
         var dismissed = false
         val voices = (1..SHEET_SEARCH_MIN).map { "voice-$it" } + "alpha"
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 if (!dismissed) ActionSheet(
                     "Voice",
                     listOf(SheetAction("Default", searchable = false) { picked = "" }) + voices.map { v ->
-                        SheetAction(v, trailing = SheetTrailing(MikaIcons.Sound, "Listen to $v") { played += v }) { picked = v }
+                        SheetAction(v, trailing = SheetTrailing(MaxIcons.Sound, "Listen to $v") { played += v }) { picked = v }
                     },
                     searchHint = "Search",
                 ) { dismissed = true }
@@ -61,7 +61,7 @@ class ActionSheetSearchTest {
     @Test
     fun shortListsHaveNoSearch() {
         compose.setContent {
-            MikaTheme { ActionSheet("Engine", listOf(SheetAction("A") {}, SheetAction("B") {}), searchHint = "Search") {} }
+            MaxTheme { ActionSheet("Engine", listOf(SheetAction("A") {}, SheetAction("B") {}), searchHint = "Search") {} }
         }
         compose.onNodeWithText("A").assertExists()
         compose.onNodeWithTag("sheet-search").assertDoesNotExist()

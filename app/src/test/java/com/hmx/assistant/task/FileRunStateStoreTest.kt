@@ -14,7 +14,7 @@ class FileRunStateStoreTest {
     @Test fun failedWriteLeavesMemoryAsOnDisk() {
         val dir = Files.createTempDirectory("mika-run-store").toFile()
         try {
-            // 账本路径被一个非空目录占着:改名落盘必然失败
+            // The ledger path is occupied by a non-empty directory: renaming will inevitably fail.
             val file = dir.resolve("runs.json").apply { mkdirs(); resolve("x").writeText("x") }
             val store = FileRunStateStore(file)
             val failed = runCatching { store.save(StoredRun(RunId("run-1"), "thread-1", "任务原话", RunPhase.Running)) }
@@ -47,7 +47,7 @@ class FileRunStateStoreTest {
             assertEquals("20261107-010203-abc123", reopened.get(RunId("run-1"))?.recordId)
             assertEquals(1, reopened.interruptUnfinished().size)
             assertEquals(RunPhase.Interrupted, FileRunStateStore(file).get(RunId("run-1"))?.phase)
-            // 账本只记阶段与交付:不存发给模型的上下文(图片、原始参数、密钥都不落盘)
+            // The ledger only records stages and deliveries: it does not store the context sent to the model (pictures, original parameters, and keys are not recorded)
             assertFalse(file.readText().contains("\"context\""))
         } finally {
             dir.deleteRecursively()

@@ -6,8 +6,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 
 /**
- * 系统把逻辑画面顺时针旋转到固定的物理缓冲;反向转回来,让预览、PNG 和 OCR 都用应用的逻辑坐标。
- * 直接画到目标尺寸,不为每张预览另建一张全尺寸的中间图;源矩形不含 ImageReader 的行填充。
+ * The system rotates the logical screen clockwise to the fixed physical buffer; reversely rotates it back, so that the preview, PNG and OCR all use the application's logical coordinates.
+ * Draw directly to the target size without creating a full-size intermediate image for each preview; the source rectangle does not contain ImageReader line padding.
  */
 internal fun uprightDisplayFrame(
     buffer: Bitmap,

@@ -5,7 +5,7 @@ import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.settings.modelFor
 import kotlinx.coroutines.CancellationException
 
-// 电话运行时:通话记录与通话摘要
+// Phone runtime: call logs and call summaries
 suspend fun CallRuntime.setHistoryHandled(id: String, handled: Boolean): CallActionResult = onMain {
     historyResult(records.setHandled(id, handled), if (handled) "Marked as handled" else "Marked as pending")
 }

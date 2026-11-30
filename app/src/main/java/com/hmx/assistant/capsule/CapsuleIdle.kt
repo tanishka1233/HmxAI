@@ -3,16 +3,16 @@ package com.hmx.assistant.capsule
 import com.hmx.assistant.chat.CurrentChat
 
 /**
- * 点开空闲图标时卡片接着哪个对话(纯逻辑):用户在 App 里所在的那个([current],见 [CurrentChat]);没有记录时接着
- * 调用方读出来的最近那个([recent],进程刚起来、旧版本没有记录时才有);两个都没有就是一张新对话卡片。
+ * Which conversation the card will continue when the idle icon is clicked (pure logic): the one the user is in App ([current], see [CurrentChat]); continue when there is no record
+ * The most recent one read by the caller ([recent], only available when the process has just started and the old version is not recorded); if there is neither, it is a new dialogue card.
  *
- * [title] 给出对话 [CurrentChat.Open.id] 的标题(用户起的或第一句话),还没有时返回 null。
+ * [title] gives the title of the conversation [CurrentChat.Open.id] (given by the user or the first sentence), or returns null if it is not yet available.
  */
 object CapsuleIdle {
     fun chat(current: CurrentChat?, recent: CardView.Chat?, title: (String) -> String? = { null }): CardView.Chat = when (current) {
         null -> recent ?: CardView.Chat(null)
         CurrentChat.Fresh -> CardView.Chat(null, fresh = true)
-        // 记着它是「用户此刻在的那个」:别的对话里已结束、还挂着的结果不把卡片抢过去(见 [CapsuleCards.of])
+        // Remember that it is "the one the user is in at the moment": do not grab the card for other conversations that have ended and are still pending (see [CapsuleCards.of])
         is CurrentChat.Open -> CardView.Chat(current.id, title = title(current.id), current = true)
     }
 }

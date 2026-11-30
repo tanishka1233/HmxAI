@@ -9,8 +9,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 通话页的文案映射:每类错误、每种结束原因各占一条独立说法;RESUMED 超时落的
- * Ended(Background) 在这里翻成「请回到前台」。前台的汇报、打字直接派单的结果也在这里变成本地说法。
+ * Copywriting mapping of the call page: Each type of error and each end reason have an independent statement; RESUMED Timeout
+ * Ended(Background) here is translated as "please return to the front desk". The reports at the front desk and the results of direct dispatch of orders by typing also become local terms here.
  */
 
 fun voiceCallErrorText(error: VoiceCallError): String = tr(
@@ -27,7 +27,7 @@ fun voiceCallErrorText(error: VoiceCallError): String = tr(
     },
 )
 
-/** [idleMinutes] 是静默挂断设的分钟数,只在 [EndReason.Idle] 时用。 */
+/** [idleMinutes] is the number of minutes for silent hangup, only used when [EndReason.Idle]. */
 fun voiceCallEndText(reason: EndReason, idleMinutes: Int = 0): String = when (reason) {
     EndReason.Hangup -> tr(R.string.voicecall_ended_hangup)
     EndReason.Notification -> tr(R.string.voicecall_ended_notification)
@@ -37,15 +37,15 @@ fun voiceCallEndText(reason: EndReason, idleMinutes: Int = 0): String = when (re
 }
 
 /**
- * 静默挂断前给模型的提示(不是给用户看的界面文字):能接着回话的会话由模型用通话的语言转述;
- * 不能的照念 [R.string.voicecall_idle_line]。
+ * Prompt given to the model before silently hanging up (not interface text for the user): Conversations that can be followed up with a reply will be relayed by the model in the language of the call;
+ * Can't take care of [R.string.voicecall_idle_line].
  */
 const val VOICECALL_IDLE_CUE =
     "The call has been quiet for a while. In one short sentence, ask whether the user is still there " +
         "and say you will hang up soon if you hear nothing. Do not call any tool."
 
 
-/** 顶部状态点旁边那句:进行中是状态词,终态就是结束/错误文案。 */
+/** The sentence next to the status point at the top: In progress is the status word, and the final status is the end/error copy. */
 fun voiceCallStatusText(state: VoiceCallState): String = when (state) {
     VoiceCallState.Connecting -> tr(R.string.voicecall_status_connecting)
     VoiceCallState.MicCheck -> tr(R.string.voicecall_status_mic_check)
@@ -54,11 +54,11 @@ fun voiceCallStatusText(state: VoiceCallState): String = when (state) {
     is VoiceCallState.Failed -> voiceCallErrorText(state.error)
 }
 
-/** 前台汇报在通话里说的那句:「某某那件,办好了:……」;正文最多 [DESK_RESULT_MAX_CHARS] 字。 */
+/** The front desk reported what he said during the call: "So-and-so has been taken care of:..."; the text should be up to [DESK_RESULT_MAX_CHARS] words long. */
 fun deskReportSpeech(report: DeskReport): String =
     tr(R.string.voicecall_desk_report, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
 
-/** 打字直接派单的结果回到本地:派出去了说「正在处理」(之后的进展照常由前台汇报),没派成说「没办成」。 */
+/** The result of typing and dispatching the order directly comes back to the local area: the dispatched order is said to be "processing" (the subsequent progress will be reported by the front desk as usual), but the dispatched order is not completed and the order is not completed. */
 fun typedDeskResult(result: JsonObject): String =
     when ((result["status"] as? JsonPrimitive)?.content) {
         "started", "queued", "already_dispatched" -> tr(R.string.voicecall_task_running)

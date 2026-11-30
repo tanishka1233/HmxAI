@@ -19,26 +19,26 @@ import kotlin.concurrent.thread
 
 class AdbConnectionException(val reason: Reason, message: String, cause: Throwable? = null) : IOException(message, cause) {
     enum class Reason {
-        /** 目标不是本机自己的地址:建 Socket 前拒绝,不能按网络故障重试。 */
+        /** The target is not the local machine's own address: Rejected before Socket is created, and cannot be retried due to network failure. */
         NOT_LOCAL,
         CONNECT_FAILED,
         TLS_FAILED,
-        /** 设备不认这把钥匙(没配对、被撤销或授权过期),要重新配对。 */
+        /** The device does not recognize this key (not paired, revoked or authorized expired) and needs to be paired again. */
         UNAUTHORIZED,
         PROTOCOL,
     }
 }
 
 /**
- * 到 adbd 的一条连接。握手:发 CNXN → 设备回 STLS → 回 STLS 并以已配对的证书做 TLS 1.3 →
- * 设备在 TLS 上发 CNXN(横幅)。之后在其上多路复用流:OPEN → OKAY,WRTE 每包都要等对方 OKAY。
- * 不声明任何 feature(不用 delayed ack),OPEN 的 arg1 因此为 0。
+ * A connection to adbd. Handshake: Send CNXN → device replies STLS → replies STLS and does TLS with paired certificate 1.3 →
+ * Device sent CNXN (banner) on TLS. The stream is then multiplexed on top of it: OPEN → OKAY, WRTE Each packet has to wait for the other OKAY.
+ * Not declaring any feature (not delayed ack), OPEN's arg1 is therefore 0.
  */
 class AdbConnection private constructor(
     private val socket: Socket,
     private val input: DataInputStream,
     private val output: OutputStream,
-    /** 设备横幅,如 `device::ro.product.name=…;features=…`。 */
+    /** Device banner, such as `device::ro.product.name=…;features=…`. */
     val banner: String,
     private val peerVersion: Int,
     private val peerMaxData: Int,
@@ -52,7 +52,7 @@ class AdbConnection private constructor(
 
     val isClosed: Boolean get() = closed
 
-    /** 运行 `exec:` 服务:命令的原始标准输出(不经 pty),写入的数据进它的标准输入。 */
+    /** Run the `exec:` service: the raw standard output of the command (without going through pty), and write the data to its standard input. */
     fun exec(command: String): AdbStream = open("exec:$command")
 
     fun open(destination: String): AdbStream {
@@ -120,7 +120,7 @@ class AdbConnection private constructor(
         }
     }
 
-    /** 一条流。[read] 阻塞到有数据,流结束返回 null。 */
+    /** a stream. [read] Blocks until there is data, and returns null when the stream ends. */
     inner class AdbStream internal constructor(val localId: Int) : Closeable {
         @Volatile internal var remoteId = 0
         internal val opened = CompletableFuture<Boolean>()
@@ -138,7 +138,7 @@ class AdbConnection private constructor(
             return b
         }
 
-        /** 读到对方关闭为止。 */
+        /** Read until the other party closes. */
         fun readAll(): ByteArray {
             val out = ByteArrayOutputStream()
             while (true) out.write(read() ?: return out.toByteArray())
@@ -198,7 +198,7 @@ class AdbConnection private constructor(
         private val EOF = ByteArray(0)
         private val HOST_BANNER = "host::\u0000".toByteArray(Charsets.US_ASCII)
 
-        /** 连上本机 [host]:[port] 的 adbd。校验结果同时就是实际连接地址,不再解析原 host。 */
+        /** Connect to adbd of this machine [host]:[port]. The verification result is also the actual connection address, and the original host is no longer parsed. */
         fun open(host: String, port: Int, tls: AdbTls, timeoutMs: Int = 10_000): AdbConnection {
             val target = AdbHosts.ownSocketAddress(host, port) ?: throw AdbConnectionException(
                 AdbConnectionException.Reason.NOT_LOCAL,
@@ -238,8 +238,8 @@ class AdbConnection private constructor(
                         throw AdbConnectionException(AdbConnectionException.Reason.TLS_FAILED, "TLS handshake failed", e)
                     }
                     val input = DataInputStream(ssl.inputStream)
-                    // TLS 1.3 里设备拒绝客户端证书发生在握手之后,表现为读第一个包时出错或断开。
-                    // 客户端分不清是 adbd 不认这把钥匙,还是另一个服务接住了这次握手,由调用方再试(见 AdbConnectPort)
+                    // TLS In 1.3, the device rejects the client certificate after the handshake, manifesting as an error or disconnection when reading the first packet.
+                    // The client cannot tell whether adbd does not recognize the key, or whether another service has received the handshake, and it is up to the caller to try again (see AdbConnectPort)
                     val cnxn = try {
                         AdbMessage.read(input)
                     } catch (e: SSLException) {

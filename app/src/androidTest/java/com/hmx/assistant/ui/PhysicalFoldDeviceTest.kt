@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport
 import java.io.File
@@ -36,7 +36,7 @@ import com.hmx.assistant.chat.ui.draft
 import com.hmx.assistant.settings.ui.models.edit
 import com.hmx.assistant.settings.ui.models.use
 
-/** 人工配合的物理姿态验收；仅显式传入 -e physicalFold true 时执行，不模拟设备状态。 */
+/** Physical posture acceptance of artificial coordination; only executed when -e physicalFold true is explicitly passed in, the device state is not simulated. */
 class PhysicalFoldDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -97,7 +97,7 @@ class PhysicalFoldDeviceTest {
 
     @Test fun physicalCloseHalfOpenAndReopenKeepDraftAndAvoidHinge() {
         waitPhysical("OPENED")
-        compose.runOnUiThread { (context.applicationContext as MikaApp).chat.newConversation() }
+        compose.runOnUiThread { (context.applicationContext as MaxApp).chat.newConversation() }
         compose.onNodeWithTag("composer-field").performTextReplacement(draft)
         compose.onNodeWithTag("permanent-navigation").assertIsDisplayed()
         record("opened-before")

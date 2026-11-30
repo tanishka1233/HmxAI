@@ -158,21 +158,21 @@
 
   function seed() {
     return [
-      { svc: '系统', account: '无凭据', items: [
+      { svc: 'System', account: 'No credentials', items: [
         { name: '系统识别', id: 'system-stt', caps: [{c:'stt', p:'系统识别', v:'ok'}], edit:false },
         { name: '系统合成', id: 'system-tts', caps: [{c:'tts', p:'系统合成', v:'ok'}], edit:false },
       ]},
-      { svc: '火山引擎', account: '已有服务商', items: [
+      { svc: 'Volcano Engine', account: 'Existing service provider', items: [
         { name: '豆包语音', id: 'doubao-asr', caps: [{c:'stt', p:'豆包流式', v:'warn'}] },
-        { name: '豆包朗读', id: 'doubao-tts', caps: [{c:'tts', p:'OpenAI Speech', v:'ok'}] },
+        { name: 'Beanbao reading', id: 'doubao-tts', caps: [{c:'tts', p:'OpenAI Speech', v:'ok'}] },
         { name: '豆包实时', id: 'doubao-rt', caps: [{c:'rt', p:'火山双工', v:'warn'}] },
       ]},
-      { svc: 'OpenAI', account: '已有服务商', items: [
+      { svc: 'OpenAI', account: 'Existing service provider', items: [
         { name: '语音转写', id: 'gpt-4o-transcribe', caps: [{c:'stt', p:'音频转写', v:'ok'}] },
-        { name: '朗读', id: 'tts-1', caps: [{c:'tts', p:'OpenAI Speech', v:'ok'}] },
-        { name: '实时语音', id: 'gpt-4o-realtime', caps: [{c:'rt', p:'OpenAI Realtime', v:'warn'}] },
+        { name: 'Read aloud', id: 'tts-1', caps: [{c:'tts', p:'OpenAI Speech', v:'ok'}] },
+        { name: 'Real-time voice', id: 'gpt-4o-realtime', caps: [{c:'rt', p:'OpenAI Realtime', v:'warn'}] },
       ]},
-      { svc: '自建 FunASR', account: '语音专用账号', items: [
+      { svc: 'Self-built FunASR', account: 'Voice-specific account', items: [
         { name: 'Paraformer', id: 'paraformer-zh', caps: [{c:'stt', p:'FunASR 流式', v:'ok'}] },
       ]},
     ];
@@ -213,14 +213,14 @@
       const b = document.createElement('span'); b.className = 'cap ' + cp.c;
       b.innerHTML = `<span>${cp.c === 'stt' ? '语音转文字' : cp.c === 'tts' ? '文字转语音' : '实时通话'}</span>` +
         `<span class="proto">${cp.p}</span><button class="test">${cp.c === 'stt' ? '测试' : cp.c === 'tts' ? '试听' : '连接测试'}</button>`;
-      b.querySelector('.test').onclick = () => alert(cp.c === 'rt' ? '仅记录连接成功（原型）' : cp.c === 'stt' ? '请按住说一句以真实验证（原型）' : '合成并从真实播放路径试听（原型）');
+      b.querySelector('.test').[[2]]] = () => alert(cp.c === 'rt' ? 'Only record successful connection (prototype)' : cp.c === 'stt' ? 'Please press and hold to say something for real verification (prototype)' : 'Synthesize and listen from the real playback path (prototype)');
       badges.appendChild(b);
     });
     row.appendChild(badges);
 
     const status = document.createElement('div'); status.className = 'status';
-    if (m.caps.some(c => c.v === 'warn')) status.innerHTML = '状态：<span class="warn">未验证</span> · 连接/能力验证待完成';
-    else status.innerHTML = '状态：<span class="ok">已验证</span>';
+    if (m.caps.some(c => c.v === 'warn')) status.innerHTML = 'Status: <span class="warn">Unverified</span> · Connection/capability verification to be completed';
+    else status.innerHTML = 'Status: <span class="ok">Verified</span>';
     row.appendChild(status);
     return row;
   }

@@ -62,7 +62,7 @@ class TaskModelSnapshotTest {
         assertTrue(s.choose(ModelRole.Main, RoleChoice.Model(globalId)))
         val selectedId = s.member(selected, "selected")
         assertTrue(s.setMainFallback(0, selectedId))
-        // ensureConfig 后若一直不被用途/备援引用，下一次 prune 会删掉它；逐个建并逐个挂上。
+        // If it has not been used by the purpose/reference after ensureConfig, it will be deleted next time prune; build it one by one and mount it one by one.
         val backupId = s.member(backup, "backup")
         assertTrue(s.setMainFallback(1, backupId))
         val choice = ModelChoice.Model(selectedId)
@@ -161,7 +161,7 @@ class TaskModelSnapshotTest {
         assertTrue(same.light is GroupPool)
         assertFalse(same.routeLightSeparately)
 
-        // 轻量另选了模型时照旧逐步分工
+        // When choosing another model in light weight, the work is gradually divided as usual
         val light = s.member(p, "light")
         assertTrue(s.choose(ModelRole.Light, RoleChoice.Model(light)))
         val split = TaskModelSnapshot.capture(s, ModelSession.of("chat"))

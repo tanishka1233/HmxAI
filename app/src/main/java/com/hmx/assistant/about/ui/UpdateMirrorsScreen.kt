@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,24 +43,24 @@ import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.ReorderableRow
 import com.hmx.assistant.ui.components.rememberReorderableRowsState
 import com.hmx.assistant.ui.components.PageScaffold
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.hmx.assistant.memory.ui.Link
 
 /**
- * 设置 › 关于 › 更新镜像:总开关、可拖动排序的镜像列表、增删改和「测试」。
- * GitHub 官方固定排在最后,不在此列表里,也不能删。检查更新和下载都按这里的顺序尝试。
+ * Settings › About › Update images: master switch, draggable and sortable image list, additions, deletions and changes, and "Test".
+ * GitHub The official one is always ranked last, is not in this list, and cannot be deleted. Check for updates and downloads are tried in the order here.
  */
 @Composable
 fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
@@ -71,7 +71,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
     }
     if (!ready) {
         PageScaffold(stringResource(R.string.about_mirror_sources), onBack) {
-            CircularProgressIndicator(Modifier.padding(16.dp).size(24.dp), color = MikaTheme.colors.accent)
+            CircularProgressIndicator(Modifier.padding(16.dp).size(24.dp), color = MaxTheme.colors.accent)
         }
         return
     }
@@ -84,7 +84,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
     var resetting by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf<UpdateMirrorError?>(null) }
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val scroll = rememberScrollState()
     val reorder = rememberReorderableRowsState(
         ids = mirrors.map { it.id }, scroll = scroll,
@@ -102,14 +102,14 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
     ) {
         GroupCard {
             ListRow(
-                MikaIcons.Refresh,
+                MaxIcons.Refresh,
                 stringResource(R.string.about_mirror_download),
                 note = stringResource(R.string.about_mirror_download_detail),
                 first = true,
             ) {
-                // 列表读不出来时不能改开关,不显示一个点了没反应的控件。
+                // When the list cannot be read, the switch cannot be changed, and a control that does not respond when clicked will not be displayed.
                 if (!unreadable) {
-                    MikaSwitch(enabled, { on ->
+                    MaxSwitch(enabled, { on ->
                         scope.launch {
                             actionError = withContext(Dispatchers.IO) { store.setEnabled(on) }
                         }
@@ -120,7 +120,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
 
         if (unreadable) {
             FooterNote(stringResource(R.string.about_mirrors_unreadable), color = c.bad)
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.about_mirrors_reset), { resetting = true },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp), kind = ButtonKind.Tonal,
             )
@@ -128,7 +128,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
             GroupCard {
                 if (mirrors.isEmpty()) {
                     ListRow(
-                        MikaIcons.Link,
+                        MaxIcons.Link,
                         stringResource(R.string.about_mirrors_empty),
                         stringResource(R.string.about_mirrors_empty_sub),
                         first = true,
@@ -138,7 +138,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                         key(mirror.id) {
                             ReorderableRow(reorder, mirror.id, index, "mirror-drag-${mirror.id}") { first, dragHandle ->
                                 ListRow(
-                                    MikaIcons.Link, mirror.name, mirror.prefix, first = first,
+                                    MaxIcons.Link, mirror.name, mirror.prefix, first = first,
                                     onClick = { if (!reorder.busy) editing = mirror },
                                 ) {
                                     DeleteMirrorButton { if (!reorder.busy) deleting = mirror }
@@ -149,14 +149,14 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                     }
                 }
                 ListRow(
-                    MikaIcons.Plus, stringResource(R.string.about_mirrors_add),
+                    MaxIcons.Plus, stringResource(R.string.about_mirrors_add),
                     first = false, onClick = { if (!reorder.busy) adding = true },
                 )
             }
 
             GroupCard {
                 ListRow(
-                    MikaIcons.Shield,
+                    MaxIcons.Shield,
                     stringResource(R.string.about_mirrors_official),
                     first = true,
                 )
@@ -165,7 +165,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
             actionError?.let { FooterNote(mirrorError(it), color = c.bad) }
             FooterNote(stringResource(R.string.about_mirrors_intro))
             if (mirrors.size > 1) FooterNote(stringResource(R.string.recommendations_drag_hint))
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.about_mirrors_reset), { resetting = true },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), kind = ButtonKind.Tonal,
             )
@@ -176,7 +176,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
         MirrorDialog(store, editing, onDismiss = { adding = false; editing = null })
     }
     deleting?.let { mirror ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.about_mirrors_delete_title)) },
             text = { Text(stringResource(R.string.about_mirrors_delete_body)) },
@@ -192,7 +192,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
         )
     }
     if (resetting) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { resetting = false },
             title = { Text(stringResource(R.string.about_mirrors_reset_title)) },
             text = { Text(stringResource(R.string.about_mirrors_reset_body)) },
@@ -218,7 +218,7 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val prefixOk = UpdateMirrors.normalizePrefix(prefix) != null
 
     fun save() {
@@ -246,19 +246,19 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
         }
     }
 
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(if (initial == null) R.string.about_mirrors_add else R.string.about_mirrors_edit)) },
         text = {
             Column {
-                MikaTextField(
+                MaxTextField(
                     name, { name = it; error = null },
                     label = { Text(stringResource(R.string.about_mirrors_name)) },
                     singleLine = true,
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                MikaTextField(
+                MaxTextField(
                     prefix, { prefix = it; error = null; testResult = null },
                     label = { Text(stringResource(R.string.about_mirrors_prefix)) },
                     placeholder = { Text("https://") },
@@ -270,11 +270,11 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
                 if (prefix.isNotBlank() && !prefixOk) {
                     Text(
                         stringResource(R.string.about_mirrors_invalid_prefix),
-                        Modifier.padding(top = 4.dp), style = MikaType.Hint, color = c.bad,
+                        Modifier.padding(top = 4.dp), style = MaxType.Hint, color = c.bad,
                     )
                 }
                 error?.let {
-                    Text(mirrorError(it), Modifier.padding(top = 8.dp), style = MikaType.Hint, color = c.bad)
+                    Text(mirrorError(it), Modifier.padding(top = 8.dp), style = MaxType.Hint, color = c.bad)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton({ test() }, enabled = prefixOk && !testing && !saving, modifier = Modifier.testTag("mirror-test")) {
@@ -283,7 +283,7 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
                     testResult?.let { ok ->
                         Text(
                             stringResource(if (ok) R.string.about_mirrors_test_ok else R.string.about_mirrors_test_fail),
-                            Modifier.padding(start = 4.dp), style = MikaType.Hint,
+                            Modifier.padding(start = 4.dp), style = MaxType.Hint,
                             color = if (ok) c.ok else c.ink3,
                         )
                     }
@@ -300,15 +300,15 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
     )
 }
 
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
+/** Deletion of end of line. It can be clicked alone and will not be opened for editing. */
 @Composable
 private fun DeleteMirrorButton(onClick: () -> Unit) {
     val label = stringResource(R.string.about_mirrors_delete)
     Box(
-        Modifier.size(MikaSize.IconButton).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(MaxSize.IconButton).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(MikaIcons.Trash, label, Modifier.size(MikaSize.Icon), tint = MikaTheme.colors.ink3)
+        Icon(MaxIcons.Trash, label, Modifier.size(MaxSize.Icon), tint = MaxTheme.colors.ink3)
     }
 }
 

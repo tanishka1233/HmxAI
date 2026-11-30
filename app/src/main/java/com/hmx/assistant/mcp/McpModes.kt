@@ -5,16 +5,16 @@ import com.hmx.assistant.settings.McpUsbSettings
 import com.hmx.assistant.settings.RelaySettings
 
 /**
- * 局域网和 USB 共用的本地监听:局域网开着就绑所有网卡,只有 USB 开着就只绑回环。
- * 远程网关用独立的出站通道,不改变本地监听范围;三个开关各管各的,通知「关闭」会一起关闭。
- * 不碰安卓接口,在电脑上测。
+ * Local monitoring shared by LAN and USB: If the LAN is enabled, all network cards will be bound. If USB is enabled, only loopback will be bound.
+ * The remote gateway uses an independent outbound channel and does not change the local monitoring range; the three switches each manage their own affairs, and the "close" notification will be closed together.
+ * Do not touch the Android interface and test on the computer.
  */
 object McpModes {
-    /** 电脑经 adb 打开 USB 方式(`am start-foreground-service -a`)。 */
+    /** The computer is opened via adb in USB mode (`am start-foreground-service -a`). */
     const val ACTION_USB_ON = "com.hmx.assistant.mcp.USB_ON"
-    /** 电脑经 adb 关掉 USB 方式。 */
+    /** The computer was shut down via adb in USB mode. */
     const val ACTION_USB_OFF = "com.hmx.assistant.mcp.USB_OFF"
-    /** 通知上的「关闭」:本地监听和远程通道都关。 */
+    /** "Close" on the notification: Both local monitoring and remote channels are turned off. */
     const val ACTION_TURN_OFF = "com.hmx.assistant.mcp.TURN_OFF"
 
     enum class Listen { Off, LoopbackOnly, PrivateNetworks }
@@ -25,7 +25,7 @@ object McpModes {
         else -> Listen.Off
     }
 
-    /** 服务收到的动作改哪个开关;别的动作(含没有动作)不改,只按开关现状来。 */
+    /** Which switch is changed for the action received by the service; other actions (including no action) are not changed, only the current status of the switch is changed. */
     fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null) {
         when (action) {
             ACTION_USB_ON -> usb.enable()

@@ -17,10 +17,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * 用户中途停止之后,按这次已经做了的事写几行交代(做了什么、看到了什么、成批的事做了几件、哪些没做完),
- * 当作这一轮的回答给用户看、记进对话(下一句「继续」有上文)。只读这次的运行记录,不再操作任何东西:
- * 请一次模型([writer] 优先,出错换 [fallback]),不给工具;总共最多等 [timeoutMs],没模型、出错、超时就按记录直接拼一段([plain])。
- * 结局照旧是取消,只是多了这段话。
+ * After the user stops midway, write a few lines to explain what has been done this time (what was done, what was seen, how many things were done in batches, and which ones were not completed),
+ * Show it to the user as this round of answers and record it in the conversation (the next sentence "continue" is mentioned above). Only read this run record and no longer operate anything:
+ * Please ask for a model once ([writer] priority, if there is an error, replace it with [fallback]), no tools will be given; in total, the maximum wait is [timeoutMs]. If there is no model, error, or timeout, just press the record and directly spell a section ([plain]).
+ * The ending is still cancelled, but this paragraph is added.
  */
 class StopSummary(
     private val writer: ChatModel?,
@@ -29,8 +29,8 @@ class StopSummary(
     private val language: String? = null,
 ) {
     /**
-     * [events] 是这次运行记下的事件(没有记录时至少是活动);[draft] 是停下时正在写的那段字(可为空)。
-     * [label] 把工具名换成界面上的说法,[appLabel] 把包名换成 App 名(「网站 域名」只留域名)。
+     * [events] is the event recorded during this run (at least it is active if there is no record); [draft] is the word being written when stopped (can be empty).
+     * [label] Change the tool name to the one on the interface, [appLabel] Change the package name to App (leave only the domain name in "Website Domain Name").
      */
     suspend fun summarize(
         goal: String, events: List<RunEvent>, draft: String?,
@@ -86,7 +86,7 @@ class StopSummary(
             RegexOption.MULTILINE,
         )
 
-        /** 把旧记录里的中文停止头部换成 App 语言;已有译文和中文记录原样保留。 */
+        /** Replace the Chinese stop headers in old records with the App language; existing translations and Chinese records remain intact. */
         fun localizeCancelledHeader(raw: String, language: String?): String {
             val phrase = StopPhrases.forLanguage(language)
             if (phrase.isChinese) return raw
@@ -95,13 +95,13 @@ class StopSummary(
                 .replace(EMPTY_CANCELLED_HEADER, phrase.headEmpty)
         }
 
-        /** 有没有可交代的:做过至少一件事、已经确认过进度,或停下时已经写出了字。都没有就只说「已停止」。 */
+        /** Is there anything to explain: you have done at least one thing, you have confirmed the progress, or you have written the words when you stopped. If not, it just says "stopped". */
         fun worthSaying(events: List<RunEvent>, draft: String?): Boolean =
             events.any { it is RunEvent.Activity || it is RunEvent.Criteria && (it.criteria.isNotEmpty() || it.progress != null) } || !draft.isNullOrBlank()
 
         /**
-         * 交给模型的材料(有上限,不带画面):用户的要求、做过的事(一件一行,带那一步模型写的用意)、最近读到的内容、
-         * 停下时写了一半的字。都包在标签里;里面的话是材料,不是给写的人的指令。
+         * Materials handed to the model (with upper limit, without pictures): user requirements, things done (one line at a time, with the intention of writing the model at that step), recently read content,
+         * I wrote half of the word when I stopped. It's all wrapped up in the label; the words inside are material, not instructions to the person who wrote it.
          */
         fun facts(
             goal: String, events: List<RunEvent>, draft: String?,
@@ -126,7 +126,7 @@ class StopSummary(
                 } else {
                     "Step ${a.step} $what" + if (tags.isEmpty()) "" else " (${tags.joinToString(", ")})"
                 }
-                // 连着读同一处只记一行
+                // Read the same place consecutively and remember only one line
                 if (a.kind == "observe" && line == lastObserve) continue
                 lastObserve = if (a.kind == "observe") line else null
                 val note = notes[a.step]?.takeIf { said.add(a.step) }
@@ -151,8 +151,8 @@ class StopSummary(
         }
 
         /**
-         * 不经模型的交代,只按记录拼:去过哪些 App 和网站、各类操作做了几次、对外发出了几次(和是哪些,按那一步的用意)、
-         * 几步没成功、停下时写了一半的字;最后说没做完的部分没有接着做。
+         * Without explanation from the model, just spell out the records: which App and websites have been visited, how many times various operations have been performed, how many times have been sent to the outside world (which ones and what is the purpose of that step),
+         * A few steps failed, and I wrote half of the words when I stopped; I didn't continue with the unfinished part at the end.
          */
         fun plain(
             goal: String, events: List<RunEvent>, draft: String?,
@@ -221,7 +221,7 @@ class StopSummary(
             }
         }
 
-        /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
+        /** The description of the active object for people to see: "Website domain name" leaves only the domain name, the package name is replaced with App, and the other (website address, query terms) remain unchanged; the empty ones are null. */
         private fun where(target: String, appLabel: (String) -> String): String? = when {
             target.isBlank() -> null
             target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
@@ -229,21 +229,21 @@ class StopSummary(
             else -> target
         }.takeUnless { it.isNullOrBlank() }
 
-        /** 活动对象是 App 或网站时它的名字;别的(网址、查询词、文件)为 null。 */
+        /** The active object is App or its name when the website is used; otherwise (web address, query word, file) is null. */
         private fun placeOf(target: String, appLabel: (String) -> String): String? =
             if (target.startsWith(SITE_PREFIX) || PACKAGE_NAME_RE.matches(target)) where(target, appLabel) else null
 
-        /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
+        /** The object on the web page in the running record is written as "website <domain name>". */
         private const val SITE_PREFIX = "网站 "
 
         private fun list(items: List<String>, max: Int) =
             items.take(max).joinToString("、") + if (items.size > max) " 等 ${items.size} 处" else ""
 
-        /** 非中文里截断后补一个计数,别默默丢掉。 */
+        /** In non-Chinese characters, add a count after truncation, don't throw it away silently. */
         private fun listOverflow(items: List<String>, max: Int) =
             items.take(max).joinToString(", ") + if (items.size > max) " (+${items.size - max})" else ""
 
-        /** 每一步模型写的话:先用回复里的进度说明,没有用调用参数里的用意(reason)。 */
+        /** When writing the model for each step: first use the progress description in the reply instead of the intention in the calling parameters (reason). */
         private fun notes(events: List<RunEvent>): Map<Int, String> {
             val out = mutableMapOf<Int, String>()
             for (r in events.filterIsInstance<RunEvent.ModelReply>()) {
@@ -271,7 +271,7 @@ class StopSummary(
 
         private val TAG = Regex("</?\\s*(request|actions|acceptance|progress|last_read|draft)\\s*>", RegexOption.IGNORE_CASE)
 
-        /** 材料里自带的标签去掉,免得它提前收口、把后面的话装成写的人的输入。 */
+        /** Remove the tags that come with the material to prevent it from being closed in advance and pretending that the following words are the input of the person who wrote it. */
         private fun untag(s: String) = s.replace(TAG, "")
 
         private fun String.clip(max: Int) = if (length <= max) this else take(max) + "…"

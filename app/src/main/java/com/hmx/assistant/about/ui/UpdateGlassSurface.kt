@@ -31,9 +31,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.ui.components.GlassBackdrop
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
-/** 由调样台导出的参数。网页像素在安卓布局里按 dp 使用。 */
+/** Parameters derived from the sample console. Web pixels are used in Android layouts by pressing dp. */
 internal enum class UpdateGlassMaterial(
     val width: Int,
     val height: Int,
@@ -54,9 +54,9 @@ internal enum class UpdateGlassMaterial(
 }
 
 internal val UpdateGlassInk: Color
-    @Composable get() = if (MikaTheme.colors.isDark) Color.White.copy(alpha = 0.94f) else MikaTheme.colors.ink
+    @Composable get() = if (MaxTheme.colors.isDark) Color.White.copy(alpha = 0.94f) else MaxTheme.colors.ink
 internal val UpdateGlassSecondaryInk: Color
-    @Composable get() = if (MikaTheme.colors.isDark) Color(0xFFEBEBF5).copy(alpha = 0.62f) else MikaTheme.colors.ink2
+    @Composable get() = if (MaxTheme.colors.isDark) Color(0xFFEBEBF5).copy(alpha = 0.62f) else MaxTheme.colors.ink2
 internal val UpdateGlassScrim = Color(0xFF16221B)
 private val NightTint = Color(0xFF0C1028)
 
@@ -67,7 +67,7 @@ internal fun UpdateGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val dark = MikaTheme.colors.isDark
+    val dark = MaxTheme.colors.isDark
     val base = if (dark) material.darkBackdrop else Color(0xFFE9F1E6)
     val tint = if (dark) NightTint else Color.White
     val shape = RoundedCornerShape(material.radius.dp)
@@ -134,7 +134,7 @@ private fun refractedEffect(
         RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP)).asComposeRenderEffect()
 }
 
-// 采样本地聊天绘制层。圆角边缘向内折射，RGB 取不同偏移；中心只做轻微放大。
+// Sample the local chat draw layer. The rounded edges are refracted inward, with RGB taking different offsets; the center is only slightly enlarged.
 private const val GLASS_SHADER = """
     uniform shader image;
     uniform float2 extent;
@@ -168,7 +168,7 @@ private const val GLASS_SHADER = """
         );
         half gray = dot(rgb, half3(0.2126, 0.7152, 0.0722));
         half3 filtered = clamp(mix(half3(gray), rgb, half(filter.x)) * half(filter.y), 0.0, 1.0);
-        // 用对应主题的底色保持可读性，并保留真实聊天纹理和边缘折射。
+        // Use a background color that corresponds to the theme to maintain readability and preserve authentic chat texture and edge refraction.
         return half4(mix(half3(backdropTone.rgb), filtered, half(backdropTone.a)), 1.0);
     }
 """

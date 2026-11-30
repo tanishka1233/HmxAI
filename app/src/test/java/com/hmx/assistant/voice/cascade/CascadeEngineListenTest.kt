@@ -20,7 +20,7 @@ class CascadeEngineListenTest {
         catalog.setPhoneVoice(engine = null, stt = pack, tts = null, ttsVoice = "")
         val engine = CascadeEngine(ContextWrapper(null), voiceTestEnvironment(catalog))
 
-        // 第一版通话不用本机语音包(延迟太高),和只用手机自带识别一样得到「没有听写模型」
+        // The first version of the call does not use the native voice package (the delay is too high), and the result is "no dictation model" just like using the phone's built-in recognition.
         assertNull(engine.listenRef(CallUse.InApp))
         assertNull(engine.listenRef(CallUse.Phone))
         assertEquals(StandardBlocker.NoListenModel, engine.blocker(CallUse.InApp))

@@ -27,10 +27,10 @@ import kotlinx.coroutines.launch
 import com.hmx.assistant.web.WebTakeoverActivity
 
 /**
- * 网页接管界面:主屏全屏,顶部一条「Mika 在等你:<原因>」和按钮,下面是**同一个** WebView(从后台宿主挪过来)。
- * 任务接管:「处理好了」「我自己做完了」「取消任务」;系统返回键 = 先放着(任务仍在等待接管,通知还在)。
- * 设置页登录:只有「完成」,返回键直接关掉。
- * 接管结束([WebHandover.end])时界面自己关掉,视图放回后台宿主。
+ * Web page takeover interface: The main screen is full screen, with a "MAX waiting for you: <reason>" and button at the top, and below it is the **same** WebView (moved from the background host).
+ * Task takeover: "Handed", "I finished it myself", "Cancel task"; system return key = leave it alone (the task is still waiting to be taken over, and the notification is still there).
+ * Settings page login: only "Complete", the return key is turned off directly.
+ * When the takeover ends ([WebHandover.end]), the interface closes itself and the view is returned to the background host.
  */
 open class WebTakeoverPage : Activity() {
     private var session: WebHandover.Session? = null
@@ -46,7 +46,7 @@ open class WebTakeoverPage : Activity() {
         }
     }
 
-    // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
+    // For Android 12 and before, the language selected in App is set; from 13 onwards, the system sets it by itself
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -67,13 +67,13 @@ open class WebTakeoverPage : Activity() {
             addView(header(s), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(container, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         })
-        // 同一个 WebView:从后台宿主摘下,放进本界面
+        // The same WebView: was taken from the background host and put into this interface
         val view = s.tab.view
         (view.parent as? ViewGroup)?.removeView(view)
         container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.requestFocus()
         ticker.post(recordPage)
-        // 接管在别处结束了(通知按钮、超时、取消):关掉本界面,视图由 WebHandover 放回
+        // The takeover ended elsewhere (notification button, timeout, cancellation): close this interface and put the view back by WebHandover
         scope.launch {
             WebHandover.session.collect { now -> if (now !== s) leave() }
         }
@@ -123,7 +123,7 @@ open class WebTakeoverPage : Activity() {
         s.onAction(action)
     }
 
-    // 用户对页面的每一下触摸(按下)和按键都记一次;点顶部按钮不算
+    // Every touch (press) and key press by the user on the page is recorded; clicking on the top button does not count.
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val s = session
         if (s != null && ev.actionMasked == MotionEvent.ACTION_DOWN && ::container.isInitialized) {
@@ -139,7 +139,7 @@ open class WebTakeoverPage : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** 系统返回键:任务接管 = 先放着;设置页登录 = 关掉。 */
+    /** System return key: task takeover = leave it alone; setting page login = turn off. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         val s = session ?: return super.onBackPressed()
@@ -162,9 +162,9 @@ open class WebTakeoverPage : Activity() {
     override fun onDestroy() {
         ticker.removeCallbacks(recordPage)
         scope.cancel()
-        // 视图不能随本界面一起销毁:先摘下,由 WebHandover 放回后台宿主
+        // The view cannot be destroyed along with this interface: take it off first and put it back to the background host by WebHandover
         if (::container.isInitialized) container.removeAllViews()
-        // 界面被划掉、而接管还没结束:任务接管按「先放着」处理,设置页登录直接结束
+        // The interface is crossed out, but the takeover is not over yet: the task takeover is handled as "leave it aside", and the settings page login ends directly.
         session?.let { s ->
             if (WebHandover.session.value === s && isFinishing && !isChangingConfigurations) {
                 if (s.loginMode) WebHandover.end() else s.onAction(WebHandover.Action.PutAside)

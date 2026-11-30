@@ -41,13 +41,13 @@ class CapsuleControlsTest {
     }
 
     @Test fun tuckedWindowKeepsTheHalfCircleOnTheSafeEdge() {
-        // 窗口一直是一颗那么大(56),藏起来时整块往屏幕外挪出宽出来的 36,只留 20 的半圆贴在实边上
+        // The window is always as big as a star (56). When it is hidden, the entire 36 is moved out of the screen, leaving only the 20 semicircle attached to the real edge.
         val area = DockArea.of(com.hmx.assistant.cap.phone.a11y.OverlayArea(1000, 2000, insetLeft = 30, insetRight = 10), 12, 8, 8)
         val extra = 56 - 20
-        // 左:窗口左边在 -6(屏幕外),看得见的半圆仍从实边 30 起
+        // Left: The left side of the window is at -6 (off screen), the visible semicircle still starts at 30 from the real edge
         assertEquals(-6, CapsuleEdge.tuckedOffset(DockSide.Left, area, 8, extra))
         assertEquals(30, CapsuleEdge.tuckedOffset(DockSide.Left, area, 8, extra) + extra)
-        // 右:窗口右边在 1026(屏幕外),看得见的半圆到实边 990 为止
+        // Right: The right side of the window is at 1026 (outside the screen), and the visible semicircle ends at 990 on the real side.
         assertEquals(-26, CapsuleEdge.tuckedOffset(DockSide.Right, area, 8, extra))
         assertEquals(1000 - 10, 1000 - CapsuleEdge.tuckedOffset(DockSide.Right, area, 8, extra) - extra)
     }

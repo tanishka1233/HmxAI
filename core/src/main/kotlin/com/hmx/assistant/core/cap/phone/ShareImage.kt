@@ -3,7 +3,7 @@ package com.hmx.assistant.core.cap.phone
 import com.hmx.assistant.core.tool.ToolContext
 import com.hmx.assistant.core.tool.Verb
 
-/** 把工作区里的一张图片分享给一个 App,只打开分享页,不发出。 */
+/** Share a picture in the workspace to App, which only opens the sharing page and does not send it out. */
 internal object ShareImage : ShareFileTool("phone_share_image", "image", "图片",
     "/workspace/out/images/cat.png or /workspace/inbox/photo.jpg") {
     override val verb = Verb.ShareImage

@@ -1,17 +1,17 @@
 package com.hmx.assistant.core.run.record
 
 /**
- * 一个对话里各轮合起来用了多少 token,按每轮的运行小结([RunMetrics])算,口径和「查看过程」顶上那一行同一个
- * ([RunMetrics.tokens]:主循环每次回复报的输入加输出)。
+ * How many token are used in each round in a conversation, calculated based on the running summary of each round ([RunMetrics]), the caliber is the same as the line at the top of "View Process"
+ * ([RunMetrics.tokens]: The main loop reports the input plus output each time).
  *
- * [missing] 是没算全的轮次:小结还没写好、旧到被清掉了(只留最近 [RunMetricsStore.DEFAULT_KEEP] 份),
- * 或有的回复服务商没报用量;这时界面写「至少」,不估算。
+ * [missing] is an incomplete round: the summary has not been written yet, and it is so old that it has been cleared (only the most recent [RunMetricsStore.DEFAULT_KEEP] copies are left.
+ * Some replies may indicate that the service provider did not report the usage; in this case, the interface says "at least" and no estimate is given.
  */
 data class ConversationTokens(val tokens: Long, val turns: Int, val missing: Int) {
     val partial: Boolean get() = missing > 0
 
     companion object {
-        /** 一轮的 token;没有小结、或一个也没报(全是 0)时为 null,界面不写「0 Token」。 */
+        /** A round of token; when there is no summary or no report (all 0), it is null, and "0 Token" is not written on the interface. */
         fun turn(m: RunMetrics?, includeSideCalls: Boolean = false): Long? {
             m ?: return null
             val input = m.allInputTokens
@@ -20,7 +20,7 @@ data class ConversationTokens(val tokens: Long, val turns: Int, val missing: Int
             return tokens.takeIf { it > 0 }
         }
 
-        /** [runIds] 是这个对话里已经结束的各轮(同一个只算一次);一个数也没有时为 null,界面不显示。 */
+        /** [runIds] are the rounds that have ended in this dialogue (the same one is only counted once); when there is no number, it is null, and the interface is not displayed. */
         fun of(runIds: List<String>, metrics: Map<String, RunMetrics>): ConversationTokens? {
             val ids = runIds.distinct()
             var sum = 0L

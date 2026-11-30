@@ -32,7 +32,7 @@ class ProactiveLockWatchTest {
         }
     }
 
-    // 熄屏时没有轮询,过多久都不读
+    // There is no polling when the screen is turned off, and no reading is done for a long time.
     @Test fun noPollWhileScreenOff() = runTest {
         val w = watch()
         w.start()
@@ -42,14 +42,14 @@ class ProactiveLockWatchTest {
         advanceTimeBy(3_600_000); runCurrent()
         assertEquals(before, reads)
         assertNull(w.pollJob)
-        // 熄屏时锁屏界面不在(刚熄、还没上锁)也一样
+        // The same applies if the lock screen interface is not there when the screen is turned off (just turned off and not yet locked).
         keyguardLocked = false
         w.refresh()
         assertTrue(w.locked.value)
         assertNull(w.pollJob)
     }
 
-    // 亮着但锁屏界面还在:轮询,直到读到解锁就停;之后不再读
+    // It is on but the lock screen interface is still there: polling, stop until reading and unlocking; no longer read after that
     @Test fun pollStopsOnUnlock() = runTest {
         val w = watch()
         w.start()
@@ -67,7 +67,7 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 轮询中熄屏:下一次读到熄屏就停
+    // The screen turns off during polling: the next time it reads, the screen turns off and stops.
     @Test fun pollStopsWhenScreenGoesOff() = runTest {
         val w = watch()
         interactive = true
@@ -79,7 +79,7 @@ class ProactiveLockWatchTest {
         val after = reads
         ticks(20)
         assertEquals(after, reads)
-        // 广播先到也一样立刻停
+        // Even if the broadcast comes first, it will stop immediately.
         interactive = true
         w.refresh()
         assertNotNull(w.pollJob)
@@ -91,7 +91,7 @@ class ProactiveLockWatchTest {
         assertEquals(now, reads)
     }
 
-    // 停止看守就停轮询;停着时广播来了也不开
+    // Stop polling when guarding is stopped; when stopped, the broadcast will not start even if it comes.
     @Test fun stopCancelsAndKeepsPollOff() = runTest {
         val w = watch()
         interactive = true
@@ -106,7 +106,7 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 解锁 → 再锁 → 亮屏:轮询重新开起来
+    // Unlock → Lock → Bright screen: Polling restarts
     @Test fun pollRestartsOnTheNextLockedScreenOn() = runTest {
         val w = watch()
         interactive = true

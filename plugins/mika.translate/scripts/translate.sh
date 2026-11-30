@@ -1,10 +1,10 @@
 #!/system/bin/sh
-# translate —— 调用用户自己配的 OpenAI 兼容接口，把文本翻译成目标语言。
+# translate - Call the OpenAI compatible interface configured by the user to translate the text into the target language.
 #
-# 跑在 Mika 的 App 进程里（没有 python3），所以只用 POSIX sh + 一个极小的 awk-JSON 解析器。
-# 参数从 $MIKA_ARGS_FILE（JSON）读，脚本本身也接受 $1 当参数文件路径。
-# 凭据走环境变量：MIKA_TRANSLATE_BASE / MIKA_TRANSLATE_KEY / MIKA_TRANSLATE_MODEL
-# （Mika 的插件脚本继承 App 进程环境，所以在系统里配好这三个变量，文本就不会经过对话）。
+# Runs in the App process of MAX (without python3), so only POSIX sh + a minimal awk-JSON parser is used.
+# Parameters are read from $MIKA_ARGS_FILE (JSON), and the script itself also accepts $1 as the parameter file path.
+# Enter the environment variable according to the credentials: MIKA_TRANSLATE_BASE / MIKA_TRANSLATE_KEY / MIKA_TRANSLATE_MODEL
+# (The plug-in script of MAX inherits the App process environment, so if these three variables are configured in the system, the text will not go through the dialogue).
 
 set -u
 
@@ -14,8 +14,8 @@ if [ -z "$ARGS" ] || [ ! -f "$ARGS" ]; then
   exit 0
 fi
 
-# ---------- 极简 JSON：取顶层字符串值 ----------
-# json_str <file> <key>：返回已解码的字符串（\\n \\t \\" \\uXXXX 基本覆盖），不存在返回空。
+# ---------- Minimalist JSON: Take the top-level string value ----------
+# json_str <file> <key>: Returns the decoded string (\\n \\t \\" \\uXXXX basic coverage), returns null if not present.
 json_str() {
   awk -v key="$2" '
     { buf = buf $0 "\n" }
@@ -24,7 +24,7 @@ json_str() {
       if (!match(buf, pat)) exit 0
       i = RSTART + RLENGTH
       n = length(buf)
-      # 跳过空白
+      # Skip whitespace
       while (i <= n) { c = substr(buf, i, 1); if (c != " " && c != "\t" && c != "\n" && c != "\r") break; i++ }
       if (substr(buf, i, 1) != "\"") exit 0
       i++
@@ -41,7 +41,7 @@ json_str() {
           else if (d == "/") out = out "/"
           else if (d == "u") {
             hex = substr(buf, i + 2, 4)
-            # 只解 BMP 常用区（中文）；代理对不管，原文里也几乎不会出现
+            # Only the BMP commonly used area (Chinese) is understood; the agent does not care about it, and it almost never appears in the original text.
             code = 0
             for (k = 1; k <= 4; k++) {
               ch = substr(hex, k, 1)
@@ -61,32 +61,32 @@ json_str() {
         out = out c
         i++
       }
-      # 这里解出来的是真正的文本（换行就是换行），不要再转义；转义统一在输出 JSON 的地方做
+      # What is solved here is the real text (line break means line break), no more escaping; the escaping should be done where JSON is output
       printf "%s", out
     }
   ' "$1"
 }
 
 json_num() {
-  # 参数可能是数字也可能是字符串（模型的 JSON 两种都会给）
+  # Parameters may be numbers or strings (the model's JSON will give both)
   sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*"\([0-9][0-9]*\)".*/\1/p' "$1" | head -n 1 > /tmp/.jn1
   sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$1" | head -n 1 > /tmp/.jn2
   A=$(cat /tmp/.jn1); B=$(cat /tmp/.jn2); rm -f /tmp/.jn1 /tmp/.jn2
   [ -n "$A" ] && printf '%s' "$A" || printf '%s' "$B"
 }
 
-# ---------- 输入 ----------
+# ---------- Enter ----------
 TEXT=$(json_str "$ARGS" text)
 TARGET=$(json_str "$ARGS" target)
 SOURCE=$(json_str "$ARGS" source)
 STYLE=$(json_str "$ARGS" style)
 CHUNK=$(json_num "$ARGS" chunk)
-# 目标语言：参数 > 环境变量 MIKA_TRANSLATE_TARGET > 简体中文。
-# 不做白名单——用户说德语、越南语、斯瓦希里语都行，模型自己认。
+# Target language: Parameters > Environment Variables MIKA_TRANSLATE_TARGET > Simplified Chinese.
+# No whitelisting - users can speak German, Vietnamese, or Swahili, and the model will recognize it by itself.
 [ -n "$TARGET" ] || TARGET="${MIKA_TRANSLATE_TARGET:-}"
 [ -n "$TARGET" ] || TARGET="简体中文"
 TARGET_NOTE=""
-# 别名匹配时去掉空格和连字符（"Traditional Chinese"、"zh-tw" 都能认），但保留原始值用于透传
+# Remove spaces and hyphens when matching aliases ("Traditional Chinese" and "zh-tw" are all recognized), but retain the original value for transparent transmission
 NORM=$(printf '%s' "$TARGET" | tr 'A-Z' 'a-z' | tr -d ' _-')
 case "$NORM" in
   zh|zhcn|cn|chinese|中文|简体|简体中文|zhhans)
@@ -102,8 +102,8 @@ case "$NORM" in
   *) TARGET_NOTE="" ;;
 esac
 [ -n "$CHUNK" ] || CHUNK=1800
-# 默认 1800；允许调小到 200，上限 6000（太大的段模型容易漏译）。
-# 小于 200 的不夹到 200，直接回落默认——一段太小只会让切分变碎。
+# The default is 1800; it is allowed to be reduced to 200, with an upper limit of 6000 (segment models that are too large are easy to miss translation).
+# If it is less than 200, it will not be clipped to 200, and it will fall back to the default value - a section that is too small will only cause the segmentation to break into pieces.
 if [ "$CHUNK" -lt 200 ] 2>/dev/null || [ "$CHUNK" -gt 6000 ] 2>/dev/null; then
   CHUNK=1800
 fi
@@ -119,12 +119,12 @@ MODEL="${MIKA_TRANSLATE_MODEL:-}"
 NOTE=""
 case "$BASE" in
   http://*|https://*) ;;
-  *) BASE=""; NOTE="未配置 MIKA_TRANSLATE_BASE，用自己的模型在对话里翻译（不调用接口）。" ;;
+  *) BASE=""; NOTE="Not configured MIKA_TRANSLATE_BASE, use your own model to translate in the conversation (without calling the interface). " ;;
 esac
 
-# ---------- 切段 ----------
-# 按空行 → 换行 → 句末标点 → 硬切，尽量在自然边界断开，减少上下文丢失。
-# 工作目录解析成绝对路径：相对路径（pt/scripts/../work）在 awk 里写文件会失败——awk 的 > 不做父目录解析。
+# ---------- Cut into segments ----------
+# Press Blank Line → Line Break → End of Sentence Punctuation → Hard Cut, try to break at natural boundaries to reduce context loss.
+# The working directory is resolved into an absolute path: relative paths (pt/scripts/../work) will fail to write files in awk - awk's > does not resolve the parent directory.
 SELF="$(cd "$(dirname "$0")" 2>/dev/null && pwd)" || SELF=""
 [ -n "$SELF" ] || SELF="$(dirname "$0")"
 WORK="$SELF/../work"
@@ -133,13 +133,13 @@ WORK="$(cd "$WORK" 2>/dev/null && pwd)" || WORK="/tmp"
 PART="$WORK/rt-$$.txt"
 rm -f "$WORK"/rt-"$$".*.txt 2>/dev/null
 LIST="$WORK/rt-$$.list"
-# awk 的 > 写文件是按行拼的：正文里真正的换行会被当成「新的一行」截断。
-# 所以先编码（换行 → 字面 \n，反斜杠 → \001），awk 只处理单行，落盘后再解码。
+# awk > writes files line-by-line: real line breaks in the text will be truncated as "new lines".
+# So encode it first (line break → literal \n, backslash → \001), awk only processes a single line, and then decode after placement.
 enc() { printf '%s' "$1" | awk '{ if (NR > 1) printf "%sn", "\\"; printf "%s", $0 }'; }
 printf '%s' "$(enc "$TEXT")" | awk -v max="$CHUNK" -v dir="$WORK" -v pid="$$" -v list="$LIST" '
-  # awk 的 length/substr 在 Android 的 awk 上按字节算，一个汉字 3 字节；
-  # 不按字符切会把半个汉字切成乱码。这里按 UTF-8 前导字节（用字符串比较，避开 ord 的坑）建映射，
-  # 长度、截断、取第 k 个字符一律按字符。不是有效 UTF-8 的行退回按字节。
+  # awk's length/substr is calculated in bytes on Android's awk, one Chinese character is 3 bytes;
+  # If you don't cut by characters, half of the Chinese characters will be cut into garbled characters. Here, the mapping is built based on the leading bytes of UTF-8 (use string comparison to avoid the pitfalls of ord),
+  # Length, truncation, and taking the kth character are all based on characters. Rows that are not valid UTF-8 are returned by bytes.
   function buildmap(s,   i, n, c, o, w) {
     split("", CB); split("", CE)
     o = 0; n = length(s)
@@ -170,20 +170,20 @@ printf '%s' "$(enc "$TEXT")" | awk -v max="$CHUNK" -v dir="$WORK" -v pid="$$" -v
     if (k < 1 || k > CLEN) return ""
     return substr(s, CB[k], CE[k] - CB[k] + 1)
   }
-  # 注意：$(...) 会吃掉末尾换行，所以最后一行不追加 \n
+  # Note: $(...) will eat the newline at the end, so the last line is not appended with \n
   { lines[NR] = $0 }
   END {
     buf = ""; n = 0; pending_blank = ""
     for (r = 1; r <= NR; r++) {
       line = lines[(r)]
-      # 空行先记着，等下一行真产出块时再补（否则段落在段尾的空行会丢掉）
+      # Remember the blank lines first, and then fill them in when the next line actually produces a block (otherwise the blank lines at the end of the paragraph will be lost)
       if (line ~ /^[ \t]*$/) { pending_blank = pending_blank "\n"; continue }
-      # 先按句末标点切（中英文都认）；长度一律按字符。
-      # 循环结束时 rest 为空 = 这一行处理完了；在块里另算 eol 标记，
-      # 不另用 cut==0 判行尾（最后一块 cut 也可能 >0，那样就永远不结束）。
+      # First cut according to the punctuation mark at the end of the sentence (recognized in both Chinese and English); the length is always based on characters.
+      # rest is empty at the end of the loop = this line has been processed; additional eol markers are counted in the block,
+      # Do not use cut==0 to determine the end of the line (the last block cut may also be >0, in which case it will never end).
       rest = line
       while (1) {
-        # 注意：不能写 charlen(rest) + charlen(buf)；buildmap 会改全局 CLEN，先后调用会互相盖掉
+        # Note: You cannot write charlen(rest) + charlen(buf); buildmap will change the global CLEN, and calling them successively will cover each other.
         if (!buildmap(rest)) { LEN_REST = length(rest) } else { LEN_REST = CLEN }
         if (!buildmap(buf)) { LEN_BUF = length(buf) } else { LEN_BUF = CLEN }
         eol = 0
@@ -220,7 +220,7 @@ printf '%s' "$(enc "$TEXT")" | awk -v max="$CHUNK" -v dir="$WORK" -v pid="$$" -v
     if (charlen(buf) > 0) { n++; f = sprintf("%s/rt-%s.%04d.txt", dir, pid, n); printf "%s", buf > f; close(f); printf "%s\n", f >> list }
   }
 '
-# 逐段解码回真文本（字面 \n → 换行，\001 → 反斜杠）
+# Decode back to true text piece by piece (literal \n → newline, \001 → backslash)
 if [ -s "$LIST" ]; then
   while IFS= read -r f; do
     [ -f "$f" ] || continue
@@ -236,13 +236,13 @@ if [ "$PARTS" -gt 40 ]; then
   exit 0
 fi
 
-# ---------- JSON 转义 ----------
-# JSON 转义：反斜杠 → 引号 → 换行/制表。换行用 awk 转（多条 sed 的 -e 是按顺序作用的，
-# 用 sed 转完再删 \r 会把刚写进去的 \n 又去掉，实测踩过）。
-# 制表符也一并转掉（裸 \t 在 JSON 字符串里同样非法）
+# ---------- JSON escape ----------
+# JSON Escape: backslash → quote → newline/tab. Use awk to convert newlines (-e for multiple sed are applied in sequence.
+# After using sed to transfer and then delete \r, the \n just written will be removed again. This has been tested in practice).
+# Tab characters are also removed (naked \t is also illegal in JSON strings)
 jesc() { sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | awk 'BEGIN{first=1} { if (!first) printf "\\n"; first=0; gsub(/\t/, "\\t"); printf "%s", $0 }' ; }
 
-# ---------- 没有接口：把切好的段交回去，让模型自己翻 ----------
+# ---------- No interface: hand back the cut segments and let the model translate itself ----------
 if [ -z "$BASE" ]; then
   OUT="$WORK/rt-$$.out.json"
   {
@@ -264,12 +264,12 @@ if [ -z "$BASE" ]; then
   exit 0
 fi
 
-# ---------- 调接口 ----------
+# ---------- Adjust the interface ----------
 STYLE_RULE=""
 case "$STYLE" in
   literal) STYLE_RULE="贴近原文结构，直译为主，术语保持前后一致。" ;;
   polish) STYLE_RULE="可读性优先，允许调整语序，术语保持前后一致。" ;;
-  *) STYLE_RULE="准确、通顺，术语保持前后一致；保留原文的段落与列表结构。" ;;
+  *) STYLE_RULE="Accurate, fluent, and consistent terminology; retain the paragraph and list structure of the original text." ;;
 esac
 SRC_RULE=""
 [ -n "$SOURCE" ] && SRC_RULE="源语言是 $SOURCE。"
@@ -303,7 +303,7 @@ while IFS= read -r f; do
       break ;;
   esac
 
-  # choices[0].message.content（字符串）。reasoning_content 有时排在前面，先切到 message 之后更稳。
+  # choices[0].message.content (string). reasoning_content is sometimes in front, and it is more stable to cut to message first.
   TR=$(awk 'BEGIN { RSTART = 0 }
     {
       buf = buf $0 "\n"
@@ -346,7 +346,7 @@ while IFS= read -r f; do
         out = out c
         i++
       }
-      # 转义：解出来的串里换行是真的换行，这里的 out 只用来拼 JSON 文件（下面再 cat/塞进 JSON）
+      # Escape: The line breaks in the decoded string are real line breaks. The out here is only used to spell JSON files (then cat/ will be inserted into JSON below.
       gsub(/\r/, "", out)
       gsub(/\\n/, "\001", out)   # 已经是字面反斜杠+n 的先占位，别被下面再转一次
       gsub(/\n/, "\\\\n", out)
@@ -357,7 +357,7 @@ while IFS= read -r f; do
   ' "$WORK/rt-$$.resp.json")
 
   if [ -z "$(printf '%s' "$TR" | tr -d ' \t\n\r')" ]; then
-    # 有的兼容接口拒绝 system 消息：直接把指令放进 user，再试一次
+    # Some compatible interfaces reject system message: Put the command directly into user and try again
     BODY2="$WORK/rt-$$.req2.json"
     {
       printf '{"model":"%s","temperature":0.2,"messages":[{"role":"user","content":"'
@@ -394,9 +394,9 @@ while IFS= read -r f; do
   fi
 
   [ -n "$TR" ] || { ERR="empty_translation（接口返回里没有 content）"; break; }
-  # 段与段之间只补一个换行；段内换行保持模型给的样子
+  # Only one line break is added between paragraphs; line breaks within paragraphs remain as given by the model.
   [ "$AI" -gt 1 ] && printf '\n' >> "$OUT"
-  # 模型有时把换行写成字面的反斜杠+n：拼成大段时统一还原成真换行
+  # The model sometimes writes line breaks as literal backslashes + n: when spelled into large paragraphs, they are uniformly restored to true line breaks.
   printf '%s' "$TR" | tr -d '\r' | sed 's/\\n/\n/g' >> "$OUT"
 done < "$LIST"
 
@@ -415,7 +415,7 @@ cat "$OUT.json"
 rm -f "$WORK"/rt-"$$".*
 
 if [ "$AI" -gt 0 ] && [ "$AI" -gt 3 ]; then
-  # 多段全成功才算完整；一段失败上面就 break 了
+  # Success in multiple sections is considered complete; failure in one section is break
   :
 fi
 exit 0

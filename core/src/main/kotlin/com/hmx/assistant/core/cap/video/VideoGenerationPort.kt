@@ -3,7 +3,7 @@ package com.hmx.assistant.core.cap.video
 import com.hmx.assistant.core.model.VideoCapabilities
 import com.hmx.assistant.core.model.VideoJobStage
 
-/** 一段生成好的视频:工作区路径、尺寸/时长、封面(JPEG,可为空)。 */
+/** A generated video: workspace path, size/duration, cover (JPEG, can be empty). */
 class VideoTake(
     val path: String,
     val durationMs: Long?,
@@ -12,7 +12,7 @@ class VideoTake(
     val poster: ByteArray? = null,
 )
 
-/** 一次生成请求;firstFramePath 是工作区路径,由 App 侧读成字节后交给模型。 */
+/** A request is generated once; firstFramePath is the workspace path, which is read into bytes by App and handed to the model. */
 class VideoGenerationRequest(
     val prompt: String,
     val durationSec: Int,
@@ -22,16 +22,16 @@ class VideoGenerationRequest(
 )
 
 /**
- * 生成能力的 App 侧实现:调 VideoModel、下载到工作区、抽一帧当封面;进度由端口自己报给任务卡片。
- * 端口不认服务商:哪家、什么协议由 [com.hmx.assistant.core.model.VideoBackend] 决定。
+ * The App side of the generation capability is implemented: adjust VideoModel, download to the workspace, and extract a frame as the cover; the progress is reported to the task card by the port itself.
+ * The port does not recognize the service provider: which provider and protocol are determined by [com.hmx.assistant.core.model.VideoBackend].
  */
 interface VideoGenerationPort {
     val modelName: String
     val capabilities: VideoCapabilities
 
     /**
-     * 提交、等到可下载、存进工作区。失败抛 ModelError/VideoModelError/VideoError。
-     * 任务每进一步也报给 [onStage]:工具据 [VideoJobStage.Submitted] 知道服务商已经收下(开始计费),之后失败不退额度。
+     * Submit, wait until it can be downloaded, and save it into the workspace. Throw ModelError/VideoModelError/VideoError on failure.
+     * Each step of the task is also reported to [onStage]: The tool knows that the service provider has accepted it (starts billing) according to [VideoJobStage.Submitted], and the credit will not be refunded if it fails after that.
      */
     suspend fun generate(request: VideoGenerationRequest, onStage: suspend (VideoJobStage) -> Unit = {}): VideoTake
 }

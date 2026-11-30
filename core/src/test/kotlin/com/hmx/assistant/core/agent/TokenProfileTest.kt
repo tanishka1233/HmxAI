@@ -19,12 +19,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 剖析工具:用假模型驱动真的 AgentLoop 跑一个典型多步手机任务,逐轮打印发给模型的
- * 输入 token 结构(固定开销 = 系统提示词 + 工具定义;历史 = 消息列表;图片数)。
- * 口径与 ModelCaller 完全一致:overhead = TokenEstimate.of(system) + Σ TokenEstimate.of(name+desc+schema),
+ * Analysis tool: Use the fake model to drive the real AgentLoop to run a typical multi-step mobile phone task and print the information sent to the model round by round.
+ * Input token structure (fixed overhead = system prompt word + tool definition; history = message list; number of pictures).
+ * The caliber is exactly the same as ModelCaller: overhead = TokenEstimate.of(system) + Σ TokenEstimate.of(name+desc+schema),
  * history = TokenEstimate.of(messages)。
- * 注意:假模型无视觉,history 里没有截图图片;实机每看一次屏还附一张 ~1280px 截图(约 983 token),
- * 报告末尾单独估了这块。跑法:./gradlew :core:test --tests '*TokenProfileTest' --info
+ * Note: The fake model has no vision, and there are no screenshots in history; the real machine also comes with a ~1280px screenshot (about 983 token) every time you look at the screen.
+ * This area is estimated separately at the end of the report. Running method: ./gradlew :core:test --tests '*TokenProfileTest' --info
  */
 class TokenProfileTest {
 
@@ -37,7 +37,7 @@ class TokenProfileTest {
         req.messages.sumOf { m -> m.parts.count { it is Part.Image } }
 
     @Test fun profileTypicalPhoneTask() = runTest {
-        // 一个常见的「查 WLAN 连接状态」任务:看屏 → 点 → 看屏 → 点 → 看屏 → 回答(3 次看屏)。
+        // A common "check WLAN connection status" task: look at the screen → click → look at the screen → click → look at the screen → answer (look at the screen 3 times).
         val screen = ScriptedScreen(listOf(
             Screen(SETTINGS, listOf(label("@e1", "设置", 80), button("@e2", "WLAN", 300), button("@e3", "蓝牙", 400))),
             Screen(SETTINGS, listOf(label("@e1", "WLAN", 80), label("@e2", "已开启", 200), label("@e3", "home-5G", 320), label("@e4", "已连接", 360))),
@@ -80,7 +80,7 @@ class TokenProfileTest {
         sb.append("\n合计输入 token: $totalInput(系统 $totalSystem + 工具 $totalTools + 历史 $totalHistory)\n")
         sb.append("固定开销(每轮都重发的 系统+工具): ${totalSystem + totalTools},占 ${"%.1f".format((totalSystem + totalTools) * 100.0 / totalInput)}%%\n")
 
-        // 实机图片:每次 phone_observe 附一张截图,ModelImage 缩到 1280 边、JPEG 80,约 983 token/张。
+        // Actual machine pictures: Each time phone_observe attach a screenshot, ModelImage shrink to 1280 sides, JPEG 80, about 983 token/ pictures.
         val observesReal = main.requests.count { "phone_observe" in it.toolNames }
         val imageEstimate = observesReal * 983
         sb.append("实机看屏 $observesReal 次 ≈ 图片 $imageEstimate token(估,不在上面历史列里)\n")
@@ -90,7 +90,7 @@ class TokenProfileTest {
     }
 
     @Test fun toolCostAudit() {
-        // 纯手机任务(和 simplePhoneTask 同口径)全展开后的工具集 = 第 2 轮起每轮都发给模型的那份。
+        // The fully expanded tool set for the pure mobile phone task (same caliber as simplePhoneTask = the one that is given to the model in every round starting from the second round.
         val dispatcher = toolDispatcher(FakeScreen())
         val specs = dispatcher.offeredNow(all = true)
         data class Row(val name: String, val nameT: Int, val descT: Int, val schemaT: Int, val total: Int)
@@ -112,7 +112,7 @@ class TokenProfileTest {
         sb.append("%-24s %6s %6s %6s %6s\n".format("工具", "名字", "描述", "schema", "合计"))
         rows.take(15).forEach { sb.append("%-24s %6d %6d %6d %6d\n".format(it.name, it.nameT, it.descT, it.schemaT, it.total)) }
 
-        // reason 字段的重复成本:每个非 ownReason 工具都带一段 ~24 token 的说明。
+        // reason Duplicate cost of fields: Each non-ownReason tool comes with a ~24 token description.
         val reasonTokens = TokenEstimate.of(com.hmx.assistant.core.tool.REASON_NOTE)
         val withReason = specs.count { "\"reason\"" in it.parametersJsonSchema }
         sb.append("\n每个工具都重复的 reason 说明:${reasonTokens} token × $withReason 个工具 ≈ ${reasonTokens * withReason} token/轮\n")

@@ -46,7 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,18 +78,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.ui.components.floatShadow
 import androidx.compose.ui.unit.Dp
 
-/** 小窗宽度:收起 / 展开。高度按画面(没有画面时按主屏)的长宽比算,整屏完整显示、不裁底部。 */
+/** Small window width: collapse/expand. The height is calculated based on the aspect ratio of the screen (or the main screen when there is no screen), and the entire screen is displayed completely without cutting off the bottom. */
 private val CollapsedWidth = 96.dp
 private val ExpandedWidth = 220.dp
 
-/** 主屏的高宽比(按真实像素,含系统栏):虚拟屏按主屏尺寸建,还没有画面时小窗先按它定大小。 */
+/** The aspect ratio of the main screen (according to real pixels, including system bars): the virtual screen is built according to the size of the main screen, and the small window is sized according to it when there is no picture yet. */
 private fun mainScreenAspect(context: Context): Float {
     val m = DisplayMetrics()
     context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
@@ -100,26 +100,26 @@ private const val DEFAULT_ASPECT = 2.2f
 private val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
- * 悬浮画中画:盖在对话上,只显示 Agent 虚拟屏的实时画面,只看不点;上面不放文字和按钮,要你做的事都在对话卡片里。
- * 状态只靠边框光:干活中细绿边,需要你时橙色呼吸光晕(接管开始时由 [ChatViewModel] 自动展开)。
- * 平时停在右下角、输入栏上方,不挡顶栏和最新的消息。
- * 拖动 1:1 跟手;松手按速度投射落点吸到最近的角(临界阻尼弹簧,见 [PipPhysics]);
- * 点一下展开,点 × 或外面收起;需要你时点一下交给 [onAttention](收起并滚到那张卡片)。
- * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右下角一个小按钮([PipUi.closed]),
- * 点它再打开([onReopen]);要你处理时小按钮变橙色、呼吸,点它同样交给 [onAttention]。
- * [reduceMotion] 时(系统关了动画)不做弹簧、缩放和呼吸,直接到位。
- * [topInset]/[bottomInset] 是顶栏和输入框占的像素高度,小窗不会停在它们下面。
+ * Floating Picture-in-Picture: Covers the conversation, only displays the real-time picture of the Agent virtual screen, and only looks at it; no text or buttons are placed on it, and everything you are asked to do is in the conversation card.
+ * The status depends only on the border light: a thin green border when working, and an orange breathing halo when you need it (automatically expanded by [ChatViewModel] when the takeover starts).
+ * Usually it stops in the lower right corner, above the input field, and does not block the top bar and the latest news.
+ * Drag 1:1 to follow; let go and project the landing point to the nearest corner according to the speed (critical damping spring, see [PipPhysics]);
+ * Click to expand, click × or outside to collapse; click to hand it over to [onAttention](收起并滚到那张卡片) when you need it.
+ * "Close the small screen" in the upper left corner of the expansion ([onClose]): before the end of this task, there is only a small button in the lower right corner ([PipUi.closed]),
+ * Click it and open it ([onReopen]); when you want to process it, the small button will turn orange and breathe. Click it and give it to [onAttention] as well.
+ * [reduceMotion] (the system turns off the animation) without springing, scaling and breathing, it goes directly to the position.
+ * [topInset]/[bottomInset] is the pixel height occupied by the top bar and input box, and the small window will not stop under them.
  */
 @Composable
 fun AgentPip(
     pip: PipUi,
     frame: Bitmap?,
     webContent: Boolean,
-    /** 小窗直接操作的口子(点/滑/返回注入到虚拟屏);屏没建好或任务结束时为 null。 */
+    /** The opening for direct operation of the small window (click/slide/return to be injected into the virtual screen); when the screen is not built or the task ends, it is null. */
     pipInput: PipInput? = null,
-    /** 目标 App 的声音被用户恢复过:按钮显示「静音」,再按一次静回去;否则「恢复声音」。 */
+    /** The sound of target App has been restored by the user: the button displays "Mute", press it again to mute; otherwise, "Restore Sound". */
     soundOn: Boolean = false,
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
+    /** The user has turned on "Allow me to operate directly in a small window" in the settings. */
     operateEnabled: Boolean = false,
     reduceMotion: Boolean,
     topInset: Float,
@@ -130,12 +130,12 @@ fun AgentPip(
     onClose: () -> Unit = {},
     onReopen: () -> Unit = {},
     onToggleSound: () -> Unit = {},
-    /** 画面左下角写的事情名字(前台同时办着几件时说明这是哪件);为 null 不写。 */
+    /** Write the name of the thing in the lower left corner of the screen (if the front desk is doing several things at the same time, indicate which thing it is); do not write it for null. */
     label: String? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // 关掉了:只留右下角的小按钮(任务做完那几秒不留)
+        // Turned off: Only the small button in the lower right corner is left (the few seconds after the task is completed are not left)
         AnimatedVisibility(
             pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.BottomEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
@@ -144,7 +144,7 @@ fun AgentPip(
             ClosedPip(pip.mode == PipMode.NeedsYou, reduceMotion, Modifier.padding(end = 12.dp, bottom = bottom + 12.dp), onReopen, onAttention)
         }
         AnimatedVisibility(pip.visible && !pip.closed && pip.expanded, enter = fadeIn(fade), exit = fadeOut(fade)) {
-            Box(Modifier.fillMaxSize().background(MikaTheme.colors.floatShadow.copy(alpha = 0.12f)).pointerInput(Unit) { detectTapGestures { onCollapse() } })
+            Box(Modifier.fillMaxSize().background(MaxTheme.colors.floatShadow.copy(alpha = 0.12f)).pointerInput(Unit) { detectTapGestures { onCollapse() } })
         }
         AnimatedVisibility(pip.visible && !pip.closed, enter = fadeIn(fade), exit = fadeOut(if (reduceMotion) tween(150) else tween(500))) {
             PipWindow(
@@ -160,13 +160,13 @@ fun AgentPip(
 }
 
 /**
- * 小画面关掉后剩下的小按钮:平时写「显示画面」,点了再打开;要你处理时橙色呼吸、写「等你处理」,
- * 点了滚到要你处理的那张卡片(小画面关着也不漏掉要你做的事)。
+ * The small button left after the small screen is turned off: usually write "show screen", click it and then open it; when you want to process it, it will breathe orange and write "waiting for you to process".
+ * Click and scroll to the card that you are asked to deal with (the small screen will not be missed without missing what you are asked to do).
  */
 @Composable
 private fun ClosedPip(needsYou: Boolean, reduceMotion: Boolean, modifier: Modifier, onReopen: () -> Unit, onAttention: () -> Unit) {
-    val c = MikaTheme.colors
-    val shape = MikaShapes.Pill
+    val c = MaxTheme.colors
+    val shape = MaxShapes.Pill
     val breath = if (needsYou && !reduceMotion) {
         rememberInfiniteTransition(label = "closedBreathe").animateFloat(
             1f, 0.45f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "closedBreathe",
@@ -184,8 +184,8 @@ private fun ClosedPip(needsYou: Boolean, reduceMotion: Boolean, modifier: Modifi
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (needsYou) Box(Modifier.size(7.dp).alpha(breath).background(c.warnSolid, CircleShape))
-        else Icon(MikaIcons.Screens, null, Modifier.size(14.dp), tint = c.ink2)
-        Text(label, style = MikaType.Hint, color = if (needsYou) c.warn else c.ink2)
+        else Icon(MaxIcons.Screens, null, Modifier.size(14.dp), tint = c.ink2)
+        Text(label, style = MaxType.Hint, color = if (needsYou) c.warn else c.ink2)
     }
 }
 
@@ -213,8 +213,8 @@ private fun PipWindow(
     var expandedScale by rememberSaveable { mutableStateOf(1f) }
     var pinching by remember { mutableStateOf(false) }
     val sizeSpec = if (reduceMotion || pinching) snap() else tween<androidx.compose.ui.unit.Dp>(350, easing = Ease)
-    // 大小跟着画面的长宽比走:手机游戏和桌面网页都可能横向,按固定的宽度定高度,
-    // 画面整张放得下;放不下时按比例整体缩小
+    // The size follows the aspect ratio of the screen: mobile games and desktop web pages can be horizontal, with a fixed width and height.
+    // The whole picture can fit; if it cannot fit, the whole picture will be reduced proportionally.
     val context = LocalContext.current
     val screenAspect = remember { mainScreenAspect(context) }
     val landscapeFrame = frame != null && frame.width > frame.height
@@ -236,8 +236,8 @@ private fun PipWindow(
     val h by animateDpAsState(target.second, sizeSpec, label = "pipH")
     val wPx = with(density) { w.toPx() }
     val hPx = with(density) { h.toPx() }
-    // 收起的小窗让开顶栏和输入栏(别挡住打字和顶栏的按钮);展开时整块背景已经压暗、它们本来也点不到,
-    // 小窗改放到整屏、只让开系统栏,不再挤在中间一小块里挪。展开收起途中按同一个时长插值,跟着大小一起挪,不跳。
+    // The collapsed small window makes way for the top bar and input field (do not block the typing and top bar buttons); when expanded, the entire background is darkened and they cannot be clicked.
+    // The small window is moved to the entire screen and only the system bar is moved out of the way. It is no longer squeezed into a small area in the middle. During expansion and collapse, interpolate according to the same duration, and move along with the size without jumping.
     val collapsedShare by animateFloatAsState(
         if (pip.expanded) 0f else 1f,
         if (reduceMotion) snap() else tween<Float>(350, easing = Ease),
@@ -259,12 +259,12 @@ private fun PipWindow(
     val attend by rememberUpdatedState(onAttention)
 
     var corner by rememberSaveable { mutableStateOf(Corner.BottomEnd) }
-    // 拖动或弹簧途中的位置;为空表示贴在 corner 上(展开收起时跟着大小一起贴角)
+    // The position during dragging or springing; if empty, it means it will be pasted on corner (when expanded and collapsed, the corners will be pasted along with the size)
     var free by remember { mutableStateOf<Offset?>(null) }
     val scope = rememberCoroutineScope()
     var settle by remember { mutableStateOf<Job?>(null) }
 
-    /** 从 [start] 以速度 (vx, vy) 弹到角 [c];关了动画时直接到位。 */
+    /** Bounce from [start] to the corner [c] at speed (vx, vy); directly into position when animation is turned off. */
     fun springTo(c: Corner, start: Offset, vx: Float, vy: Float) {
         settle?.cancel()
         corner = c
@@ -296,7 +296,7 @@ private fun PipWindow(
         springTo(PipPhysics.snapCorner(start.x, start.y, vx, vy, currentBounds), start, vx, vy)
     }
 
-    // 完成时如果停在下方两个角,先挪到同侧上方,免得盖住刚出来的结果卡片
+    // If it stops at the lower two corners when you are done, move it to the top on the same side first so as not to cover the result card that just came out.
     LaunchedEffect(pip.mode) {
         if (pip.mode != PipMode.Done) return@LaunchedEffect
         val up = when (corner) {
@@ -308,10 +308,10 @@ private fun PipWindow(
     }
 
     val pos = free ?: bounds.position(corner).let { (x, y) -> Offset(x, y) }
-    val outer = RoundedCornerShape(if (pip.expanded) MikaRadius.Sheet else MikaRadius.Card)
-    val inner = RoundedCornerShape(if (pip.expanded) MikaRadius.Bubble else MikaRadius.Chip)
+    val outer = RoundedCornerShape(if (pip.expanded) MaxRadius.Sheet else MaxRadius.Card)
+    val inner = RoundedCornerShape(if (pip.expanded) MaxRadius.Bubble else MaxRadius.Chip)
     val insetDp = if (pip.expanded) 4.dp else 3.dp
-    // 直接操作:开了开关、小窗展开、有画面、口子还活着时才把点/滑注入到虚拟屏
+    // Direct operation: Inject the point/swipe into the virtual screen when the switch is turned on, the small window is expanded, there is a picture, and the opening is still alive.
     val operate = operateEnabled && pip.expanded && frame != null && pipInput != null
     val operateInput = pipInput.takeIf { operate }
     val breath = if (pip.mode == PipMode.NeedsYou && !reduceMotion) {
@@ -322,22 +322,22 @@ private fun PipWindow(
 
     Box(Modifier.offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }) {
         if (pip.mode == PipMode.NeedsYou) {
-            // 橙色光晕:比窗口大一圈,模糊后透出边缘(安卓 12 以下不模糊,只是一圈淡橙色)
+            // Orange halo: a circle larger than the window, blurred and revealing the edge (no blur for Android 12 and below, just a circle of light orange)
             Box(
                 Modifier.offset((-5).dp, (-5).dp).size(w + 10.dp, h + 10.dp).alpha(breath)
-                    .blur(10.dp).background(MikaTheme.colors.warnSolid.copy(alpha = 0.55f), outer),
+                    .blur(10.dp).background(MaxTheme.colors.warnSolid.copy(alpha = 0.55f), outer),
             )
         }
         Box(
             Modifier.testTag("pip-window").size(w, h)
                 .alpha(if (pip.mode == PipMode.Done) 0.85f else 1f)
-                .floatShadow(MikaTheme.colors, outer)
-                .background(MikaTheme.colors.glass, outer)
-                .border(0.5.dp, MikaTheme.colors.glassEdge, outer)
+                .floatShadow(MaxTheme.colors, outer)
+                .background(MaxTheme.colors.glass, outer)
+                .border(0.5.dp, MaxTheme.colors.glassEdge, outer)
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) {
                     val tracker = VelocityTracker()
-                    // 自己数位移而不用 detectDragGestures:越过触摸阈值时把阈值内的那段也补上,
-                    // 窗口始终保持按下时的抓取位置,真正 1:1 跟手
+                    // Use your own digital displacement instead of detectDragGestures:. When crossing the touch threshold, add the segment within the threshold as well.
+                    // The window always maintains the grab position when pressed, truly 1:1 tracking.
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val origin = free ?: currentBounds.position(corner).let { (x, y) -> Offset(x, y) }
@@ -386,9 +386,9 @@ private fun PipWindow(
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (needsYou) attend() else if (!expanded) expand() } })
                 .padding(insetDp),
         ) {
-            // 画面按长宽比塞满整个内框;直接操作时把点/滑按内框归一化坐标换算成虚拟屏坐标注入
+            // The screen fills the entire inner frame according to the aspect ratio; during direct operation, the point/slide normalized coordinates of the inner frame are converted into virtual screen coordinates and injected
             Box(
-                Modifier.fillMaxSize().clip(inner).background(MikaTheme.colors.surface),
+                Modifier.fillMaxSize().clip(inner).background(MaxTheme.colors.surface),
                 contentAlignment = Alignment.Center,
             ) {
                 if (frame != null) {
@@ -407,9 +407,9 @@ private fun PipWindow(
                 Text(
                     label,
                     Modifier.align(Alignment.BottomStart).padding(6.dp).widthIn(max = if (pip.expanded) w * 0.5f else w - 12.dp)
-                        .background(MikaTheme.colors.glass, MikaShapes.Pill).padding(horizontal = 7.dp, vertical = 1.dp)
+                        .background(MaxTheme.colors.glass, MaxShapes.Pill).padding(horizontal = 7.dp, vertical = 1.dp)
                         .testTag("pip-label"),
-                    style = MikaType.Micro, color = MikaTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaxType.Micro, color = MaxTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             if (pip.expanded) {
@@ -422,24 +422,24 @@ private fun PipWindow(
                     }
                     PipSizeButton("↺", stringResource(R.string.pip_size_reset), "pip-size-reset") { expandedScale = 1f }
                 }
-                // 左上角:返回(直接操作时)、声音开关(恢复/再静,方向跟着任务里的真实音频记录)、关掉小画面;不伪造与真实音频无关的开关状态
+                // Upper left corner: Return (during direct operation), sound switch (restore/quiet again, the direction follows the real audio recording in the task), turn off the small screen; do not fake switch states that have nothing to do with the real audio
                 Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (operateInput != null) {
                         PipButton(
-                            icon = MikaIcons.Back,
+                            icon = MaxIcons.Back,
                             label = stringResource(R.string.pip_back),
                             onClick = { scope.launch { operateInput.back() } },
                             tag = "pip-back",
                         )
                     }
                     PipButton(
-                        icon = if (soundOn) MikaIcons.Sound else MikaIcons.Mute,
+                        icon = if (soundOn) MaxIcons.Sound else MaxIcons.Mute,
                         label = stringResource(if (soundOn) R.string.pip_mute else R.string.pip_unmute),
                         onClick = onToggleSound,
                         tag = if (soundOn) "pip-mute" else "pip-unmute",
                     )
                     PipButton(
-                        icon = MikaIcons.EyeOff,
+                        icon = MaxIcons.EyeOff,
                         label = stringResource(R.string.pip_close),
                         onClick = onClose,
                         tag = "pip-close",
@@ -447,16 +447,16 @@ private fun PipWindow(
                 }
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp)
-                        .floatShadow(MikaTheme.colors, CircleShape).background(MikaTheme.colors.glass, CircleShape).clip(CircleShape)
+                        .floatShadow(MaxTheme.colors, CircleShape).background(MaxTheme.colors.glass, CircleShape).clip(CircleShape)
                         .clickable(onClickLabel = stringResource(R.string.collapse), onClick = onCollapse),
                     contentAlignment = Alignment.Center,
-                ) { Icon(MikaIcons.Close, stringResource(R.string.collapse), Modifier.size(12.dp), tint = MikaTheme.colors.ink) }
+                ) { Icon(MaxIcons.Close, stringResource(R.string.collapse), Modifier.size(12.dp), tint = MaxTheme.colors.ink) }
             }
         }
-        // 边框光画在玻璃框外沿
+        // The border light is painted on the outer edge of the glass frame
         val glow = when (pip.mode) {
-            PipMode.Running -> MikaTheme.colors.ok to 2.dp
-            PipMode.NeedsYou -> MikaTheme.colors.warnSolid.copy(alpha = breath) to 2.dp
+            PipMode.Running -> MaxTheme.colors.ok to 2.dp
+            PipMode.NeedsYou -> MaxTheme.colors.warnSolid.copy(alpha = breath) to 2.dp
             PipMode.Done -> null
         }
         if (glow != null) Box(Modifier.size(w, h).border(glow.second, glow.first, outer))
@@ -467,14 +467,14 @@ private fun PipWindow(
 private fun PipButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, tag: String) {
     Box(
         Modifier.size(26.dp)
-            .floatShadow(MikaTheme.colors, CircleShape).background(MikaTheme.colors.glass, CircleShape).clip(CircleShape)
+            .floatShadow(MaxTheme.colors, CircleShape).background(MaxTheme.colors.glass, CircleShape).clip(CircleShape)
             .clickable(onClickLabel = label, onClick = onClick)
             .testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, Modifier.size(13.dp), tint = MikaTheme.colors.ink) }
+    ) { Icon(icon, label, Modifier.size(13.dp), tint = MaxTheme.colors.ink) }
 }
 
-/** 画面按长宽比塞进 innerW×innerH 后的尺寸(不裁、不拉伸),没画面或尺寸异常时退回整框。 */
+/** The picture is crammed into the size of innerW×innerH according to the aspect ratio (without cropping or stretching). If there is no picture or the size is abnormal, it will be returned to the full frame. */
 private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<Dp, Dp> {
     if (frameW <= 0 || frameH <= 0) return innerW to innerH
     val a = frameW.toFloat() / frameH
@@ -482,7 +482,7 @@ private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<D
     return w to w / a
 }
 
-/** 直接操作时小窗画面的触摸:按下没动就点一下,动了就按走过的点滑一笔;坐标按这个框归一化到 0..1。 */
+/** Touch on the small window screen during direct operation: click once when pressing and not moving, and slide a stroke when pressing the past point; coordinates are normalized to 0..1 according to this box. */
 private fun operateInputModifier(input: PipInput, scope: CoroutineScope): Modifier = Modifier.pointerInput(input) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
@@ -514,10 +514,10 @@ private fun operateInputModifier(input: PipInput, scope: CoroutineScope): Modifi
 /** Discrete controls also let a screen-reader user resize without a two-finger gesture. */
 @Composable
 private fun PipSizeButton(mark: String, label: String, tag: String, onClick: () -> Unit) {
-    Box(Modifier.size(26.dp).floatShadow(MikaTheme.colors, CircleShape)
-        .background(MikaTheme.colors.glass, CircleShape).clip(CircleShape)
+    Box(Modifier.size(26.dp).floatShadow(MaxTheme.colors, CircleShape)
+        .background(MaxTheme.colors.glass, CircleShape).clip(CircleShape)
         .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center) {
-        Text(mark, style = MikaType.Hint, color = MikaTheme.colors.ink)
+        Text(mark, style = MaxType.Hint, color = MaxTheme.colors.ink)
     }
 }

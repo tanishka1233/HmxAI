@@ -1,25 +1,25 @@
 ---
 name: dianping
-display: 大众点评
+display: Dianping
 packages: ["com.dianping.v1"]
-aliases: ["大众点评", "点评", "Dianping"]
+aliases: ["Dianping", "Dianping", "Dianping"]
 sites: ["dianping.com"]
-open: 大众点评
-description: 查找本地商户、评价、榜单、团购与生活服务内容
+open: Dianping
+description: Find local merchants, reviews, lists, group purchases and lifestyle service content
 ---
-## 是什么
-大众点评是本地生活服务 App,安卓包名 `com.dianping.v1`,覆盖餐饮、休闲娱乐、酒店民宿、景点、丽人及电影演出等商户和内容。
+## what is
+Dianping is a local life service App, Android package name `com.dianping.v1`, covering merchants and content such as catering, leisure and entertainment, hotels and B&Bs, attractions, beauties, and movie performances.
 
-## 界面
-首页顶部有关注、附近、热点等频道,城市选择和搜索框支持商户或地点查询,搜索框旁有扫一扫及拍照入口。业务网格包括美食、休闲玩乐、酒店民宿、景点游玩、美团外卖、医疗口腔、特价团、按摩足疗、丽人美发和电影演出等。底部通常是首页、地图、打卡、消息、我的,首页下部是图文或视频信息流。
+## interface
+At the top of the homepage, there are channels such as Follow, Nearby, and Hotspots. The city selection and search boxes support merchant or location inquiries. There are scan and photo portals next to the search box. The business grid includes food, leisure and entertainment, hotels and B&Bs, tourist attractions, Meituan takeout, medical dental, special price tours, massage and foot therapy, beauty hairdressing and movie performances, etc. The bottom is usually the homepage, map, check-in, message, and mine. The lower part of the homepage is the image, text or video information flow.
 
-## 功能
-- **搜索与附近**:按关键词或当前城市、附近位置找商户和服务。
-- **分类查找**:从业务网格进入对应品类;「美团外卖」是独立业务入口。
-- **点评榜单**:首页榜单区域可按吃喝玩乐指南查看上榜商户及排名等信息。
-- **地图**:底部地图入口按地理位置浏览周边内容。
-- **打卡与内容**:信息流包含用户发布的商户体验、图片和视频,打卡用于发布内容。
-- **优惠**:免费试、特价团等卡片展示活动或套餐价格。
+## Function
+- **Search and Nearby**: Find businesses and services by keywords, current city, and nearby locations.
+- **Category Search**: Enter the corresponding category from the business grid; "Meituan Takeout" is an independent business entrance.
+- **Comment List**: In the list area of ​​the homepage, you can view the merchants on the list and their rankings according to the food, drink and entertainment guide.
+- **Map**: The bottom map entrance allows you to browse surrounding content by geographical location.
+- **Check-in and content**: The information flow contains merchant experiences, pictures and videos posted by users, and check-in is used to publish content.
+- **Discount**: Free trial, special offer group and other card display activities or package prices.
 
-## 已知现象
-首页分类网格可横向翻页,首屏不是全部分类。信息流内容、商户距离、价格和榜单会随城市及位置变化;首页的外卖入口与美团外卖 App 不是同一个应用。
+## Known phenomenon
+The classification grid on the homepage can be turned horizontally, and not all categories are on the first screen. The information flow content, merchant distance, price and list will change with the city and location; the food delivery entrance on the homepage is not the same application as Meituan Food Delivery App.

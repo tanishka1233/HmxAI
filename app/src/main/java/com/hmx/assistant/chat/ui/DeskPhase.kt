@@ -6,14 +6,14 @@ import androidx.compose.ui.res.stringResource
 import com.hmx.assistant.R
 import com.hmx.assistant.core.frontdesk.DeskTaskPhase
 import com.hmx.assistant.core.frontdesk.DeskTaskView
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
-/** 一个阶段的画法:小胶囊里的字、字色、胶囊底色,列表和小标签里的圆点颜色。 */
+/** One-stage drawing method: the words in the small capsule, the color of the words, the background color of the capsule, and the color of the dots in the list and small labels. */
 internal data class DeskPhaseStyle(val label: String, val fg: Color, val bg: Color, val dot: Color)
 
 @Composable
 internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     return when (view.state) {
         DeskTaskPhase.Running -> DeskPhaseStyle(stringResource(R.string.desk_phase_running), c.accent, c.accentSoft, c.accent)
         DeskTaskPhase.Queued -> DeskPhaseStyle(
@@ -27,6 +27,6 @@ internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle {
     }
 }
 
-/** 还算「在办」的阶段:在做、排队、要你处理。 */
+/** It’s still considered a “working in progress” stage: working on it, queuing it up, and asking you to handle it. */
 internal val DeskTaskView.inProgress: Boolean
     get() = state == DeskTaskPhase.Running || state == DeskTaskPhase.Queued || state == DeskTaskPhase.NeedsYou

@@ -25,17 +25,17 @@ internal data class RawResponse(val status: Int, val retryAfter: String?, val bo
     }
 }
 
-/** 各适配器共用的 HTTP 执行(enqueue + 协程取消)与 Retry-After 解析。 */
+/** HTTP execution (enqueue + coroutine cancellation) and Retry-After parsing shared by all adapters. */
 internal object HttpSupport {
     suspend fun execute(http: OkHttpClient, req: Request): RawResponse =
         observe(req) { attempt -> executeRaw(http, req, attempt) }.also(::requireProxyAccepted)
 
-    /** HTTP 407 只会是途中的代理要账号密码(或拒了给的),不是服务商的回复。 */
+    /** HTTP 407 will only be the agent on the way asking for the account password (or refusing to give it), not the service provider's reply. */
     private fun requireProxyAccepted(raw: RawResponse) {
         if (raw.status == 407) throw ModelError.Proxy(ProxyFailure.AuthFailed)
     }
 
-    /** 连接失败:走了代理且错在代理那一段的说成代理的问题,别的照旧算网络失败。 */
+    /** Connection failure: If the proxy is gone and the error is in the proxy section, it is said to be a proxy problem. Otherwise, it is still considered a network failure. */
     fun networkError(http: OkHttpClient, req: Request, e: IOException): ModelError =
         NetProxy.failure(http, req.url, e)?.let { ModelError.Proxy(it, e) } ?: ModelError.Network(e)
 
@@ -85,12 +85,12 @@ internal object HttpSupport {
     }
 
     /**
-     * SSE 按事件交付；取消协程会同时取消 HTTP 请求。[onEvent] 返回 true 表示协议层已到
-     * 终态(如 OpenAI 的 [DONE]、Anthropic 的 message_stop),读循环就此收尾并关闭连接——
-     * 有的服务器发完终态后并不主动关流(经隧道时生成完却静默挂到读超时),
-     * 此时不能干等 EOF。调用者仍按各自协议判断有没有正常收尾,没收尾算 [ModelError.StreamCut]。
-     * 一个事件都没有、又不是事件流格式的成功响应(比如地址指到了网页)算 [ModelError.BadResponse]。
-     * 读超时在这里按数据计:只有保活行(注释、空行、event / id / retry)时最多再等一个读超时,见 [SseStallWatch]。
+     * SSE is delivered by event; canceling the coroutine will also cancel the HTTP request. [onEvent] Return true to indicate that the protocol layer has arrived
+     * Final state (such as OpenAI's [DONE], Anthropic's message_stop), the read loop ends and the connection is closed——
+     * Some servers do not actively shut down the stream after sending the final state (when passing through the tunnel, they silently hang until the read times out).
+     * You cannot wait for EOF at this time. The caller still determines whether there is a normal ending according to the respective agreement, and the ending calculation [ModelError.StreamCut] will be confiscated.
+     * A successful response that does not have an event and is not in event stream format (for example, the address points to a web page) is counted as [ModelError.BadResponse].
+     * The read timeout here is calculated by data: only keep-alive lines (comments, blank lines, event / id / retry will wait for at most one more read timeout, see [SseStallWatch].
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -120,10 +120,10 @@ internal object HttpSupport {
                             }
                             val source = it.body?.source() ?: throw ModelError.BadResponse("流式响应没有内容")
                             val framer = SseFramer()
-                            // 套接字的读超时只看字节;网关在等上游时发 SSE 注释保活,字节不断它就不触发
+                            // The socket's read timeout only looks at bytes; the gateway sends a SSE comment to keep alive while waiting for the upstream, and it will not trigger if the bytes continue.
                             val stall = SseStallWatch(http.readTimeoutMillis.toLong())
                             var events = 0
-                            /** 派发一个事件;返回 true 表示协议层已到终态(如 [DONE]),读循环就此收尾,不再等连接关闭。 */
+                            /** Dispatching an event; returning true indicates that the protocol layer has reached the final state (such as [DONE]), and the reading loop ends here without waiting for the connection to be closed. */
                             fun dispatch(event: String?): Boolean {
                                 if (event == null) return false
                                 events++

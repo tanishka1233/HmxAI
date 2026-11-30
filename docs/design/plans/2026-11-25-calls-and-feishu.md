@@ -35,7 +35,7 @@
 
 **Files:**
 - Create: `app/src/main/java/com/wangzan101/mika/calls/CallStandbyRecoveryJob.kt`
-- Modify: `CallStandbyOps.kt`, `CallRuntime.kt`, `CallStateOps.kt`, `CallStandbyPolicy.kt`, `CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`, `calls/ui/CallSetupChecklist.kt`, `ui/MainActivity.kt`, `MikaQuit.kt`, `AndroidManifest.xml`
+- Modify: `CallStandbyOps.kt`, `CallRuntime.kt`, `CallStateOps.kt`, `CallStandbyPolicy.kt`, `CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`, `calls/ui/CallSetupChecklist.kt`, `ui/MainActivity.kt`, `MaxQuit.kt`, `AndroidManifest.xml`
 - Test: create `CallStandbyRecoveryJobTest.kt`, `calls/ui/CallStandbyNotificationRouteTest.kt`; extend `ManifestProvidersTest.kt`, run existing standby policy/settings tests
 
 **Interfaces:**
@@ -44,7 +44,7 @@
 
 - [ ] **Step 1: Write failing recovery-policy tests.** Cover user-requested exit at/after last open, older exit and low-memory records, temporary capability loss retaining authorization+Job, capability recovery, explicit disable/quit cancellation, reenabled auto-answer not restoring an old grant, stale/null intents, and incoming-only recovery.
 - [ ] **Step 2: Implement the three-state policy.** Keep persistent authorization, persistent recovery intent and temporary resource state distinct. Reconcile registration from authorization/quit/owner-stop only; check notification/background/battery capability immediately before FGS start. Never cancel future recovery merely because this attempt is incapable.
-- [ ] **Step 3: Implement Job/service/manifest boundaries.** Use bounded async `onStartJob`/`jobFinished`, `setPersisted(true)`, `exported=false` and `BIND_JOB_SERVICE`; quit cancels recovery and null-Intent/stale Job recheck all gates. Only user reopen clears quit through existing `MikaQuit.resume` before reconciliation.
+- [ ] **Step 3: Implement Job/service/manifest boundaries.** Use bounded async `onStartJob`/`jobFinished`, `setPersisted(true)`, `exported=false` and `BIND_JOB_SERVICE`; quit cancels recovery and null-Intent/stale Job recheck all gates. Only user reopen clears quit through existing `MaxQuit.resume` before reconciliation.
 - [ ] **Step 4: Write failing notification-route tests then implement.** Assert one-time checklist opening, no rotation repeat, active call/locked dial precedence and back-stack preservation. Use a unique request code/action and consume/remove the extra in both `onCreate` and `onNewIntent`; do not add a second standby UI state machine.
 - [ ] **Step 5: Verify and review.** Run recovery/policy/settings/manifest unit tests and targeted notification instrumentation. Device acceptance covers reboot/Doze, permission and battery changes, explicit stop, task-manager stop, complete quit/reopen and null-Intent; no old number may auto-dial.
 - [ ] **Step 6: Commit.** Run `git add app && git commit -m 'feat(calls): recover authorized incoming standby' -m 'Co-authored-by: 大作手Gatsby <duskhdmi@gmail.com>'`.
@@ -72,7 +72,7 @@
 **Files:**
 - Create core protocol in `core/src/main/kotlin/com/wangzan101/mika/core/cap/feishu/`; corresponding tests under `core/src/test/kotlin/com/wangzan101/mika/core/cap/feishu/`
 - Create app runtime in `app/src/main/java/com/wangzan101/mika/feishu/`: channel, runtime, service, window host and `ui/FeishuScreen.kt`
-- Modify: `TaskService.kt`, `TaskRegistry.kt`, `TaskLaunchOps.kt`, `FollowUpQueue.kt`, `TaskQueueOps.kt`, `SteerCoordinator.kt`, `TaskRunControl.kt`, `ResultDelivery.kt`, `TaskNotifications.kt`, `MikaApp.kt`, `MikaQuit.kt`, `BootRestoreReceiver.kt`, settings/resources
+- Modify: `TaskService.kt`, `TaskRegistry.kt`, `TaskLaunchOps.kt`, `FollowUpQueue.kt`, `TaskQueueOps.kt`, `SteerCoordinator.kt`, `TaskRunControl.kt`, `ResultDelivery.kt`, `TaskNotifications.kt`, `MaxApp.kt`, `MaxQuit.kt`, `BootRestoreReceiver.kt`, settings/resources
 - Modify: `docs/feishu.md`, `docs/feishu.en.md`; add focused Feishu settings/steering/recovery tests
 
 **Interfaces:**

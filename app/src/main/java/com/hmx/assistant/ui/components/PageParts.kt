@@ -33,14 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * 二级页的骨架:页面底 + 顶栏(左上角返回)+ 下面可滚动的内容(左右各 16)。
- * 内容很长、要懒加载的页面不用它,自己在 [TopBar] 下面放 LazyColumn。
+ * The skeleton of the second-level page: bottom of the page + top bar (return to the upper left corner) + scrollable content below (16 on the left and right).
+ * Don’t use it for pages with long content and lazy loading. Put LazyColumn under [TopBar] yourself.
  */
 @Composable
 fun SubPage(
@@ -52,7 +52,7 @@ fun SubPage(
 ) {
     PageBackground {
         Column(Modifier.fillMaxSize()) {
-            TopBar(title, MikaIcons.Back, onBack, stringResource(R.string.back), right = right)
+            TopBar(title, MaxIcons.Back, onBack, stringResource(R.string.back), right = right)
             Column(
                 modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -62,7 +62,7 @@ fun SubPage(
     }
 }
 
-/** 行下面的一排操作按钮(小号胶囊),和行的文字对齐。 */
+/** A row of action buttons (small capsules) below the row, aligned with the text of the row. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -74,8 +74,8 @@ fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * 搜索框:浅填充底、圆角 14、高 40,左边放大镜。给了 [onSubmit] 时键盘上是「前往」,按下交给它。
- * 给了 [onClear] 时,有字就在右边放一个清除按钮([clearTag] 是它的测试标签)。
+ * Search box: shallow filled bottom, rounded corners 14, height 40, magnifying glass on the left. When [onSubmit] is given, the keyboard is "Go", press it to hand it over.
+ * When [onClear] is given, put a clear button on the right if there is a word ([clearTag] is its test label).
  */
 @Composable
 fun SearchField(
@@ -87,18 +87,18 @@ fun SearchField(
     onClear: (() -> Unit)? = null,
     clearTag: String? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
-        Modifier.fillMaxWidth().height(40.dp).keepsKeyboard().background(if (LocalPlainList.current) c.surface else c.fill, MikaShapes.Button).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().height(40.dp).keepsKeyboard().background(if (LocalPlainList.current) c.surface else c.fill, MaxShapes.Button).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(MikaIcons.Search, null, Modifier.size(18.dp), tint = c.ink3)
+        Icon(MaxIcons.Search, null, Modifier.size(18.dp), tint = c.ink3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(placeholder, style = MikaType.Body, color = c.ink3)
+            if (value.isEmpty()) Text(placeholder, style = MaxType.Body, color = c.ink3)
             BasicTextField(
                 value, onValueChange, modifier.fillMaxWidth(), singleLine = true,
-                textStyle = MikaType.Body.copy(color = c.ink, textDirection = androidx.compose.ui.text.style.TextDirection.Content), cursorBrush = SolidColor(c.accent),
+                textStyle = MaxType.Body.copy(color = c.ink, textDirection = androidx.compose.ui.text.style.TextDirection.Content), cursorBrush = SolidColor(c.accent),
                 keyboardOptions = if (onSubmit != null) KeyboardOptions(imeAction = ImeAction.Go) else KeyboardOptions.Default,
                 keyboardActions = KeyboardActions(onGo = { onSubmit?.invoke() }),
             )
@@ -106,17 +106,17 @@ fun SearchField(
         if (onClear != null && value.isNotEmpty()) {
             // IconButton keeps the 48dp touch target even though the field itself is only 40dp tall.
             IconButton(onClick = onClear, modifier = if (clearTag != null) Modifier.testTag(clearTag) else Modifier) {
-                Icon(MikaIcons.Close, stringResource(R.string.clear), Modifier.size(18.dp), tint = c.ink3)
+                Icon(MaxIcons.Close, stringResource(R.string.clear), Modifier.size(18.dp), tint = c.ink3)
             }
         }
     }
 }
 
-/** 空状态:一两句居中的说明。 */
+/** Empty state: One or two sentences of centered instructions. */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text, modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
-        style = MikaType.Body, color = MikaTheme.colors.ink3, textAlign = TextAlign.Center,
+        style = MaxType.Body, color = MaxTheme.colors.ink3, textAlign = TextAlign.Center,
     )
 }

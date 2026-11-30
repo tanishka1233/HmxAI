@@ -17,12 +17,12 @@ class HttpServerStopTest {
         socket.getOutputStream().write(
             "GET /api/v1 HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n".toByteArray(Charsets.US_ASCII),
         )
-        // 收到响应后,服务端已经把这个连接登记到正在处理的集合中。
+        // After receiving the response, the server has registered the connection in the collection being processed.
         assertEquals('H'.code, socket.getInputStream().read())
     }
 
     @Test fun stoppingWhileClientsDisconnectDoesNotThrow() {
-        // 客户端关闭后,连接线程移除登记与 stop 同时执行;重复实际连接以覆盖这个交错。
+        // After the client closes, the connection thread removes the registration and stop is executed simultaneously; the actual connection is repeated to cover this interleaving.
         repeat(2_000) {
             val server = server()
             server.start()

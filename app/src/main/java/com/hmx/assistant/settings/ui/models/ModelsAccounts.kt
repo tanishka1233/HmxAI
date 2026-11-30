@@ -14,15 +14,15 @@ import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
 /**
- * ChatGPT 的连接:账号(邮箱)、退出登录或再登录、管理用量(打开 ChatGPT 的用量页)。
- * 退出登录只清这台手机上的令牌,服务商、模型和用途都留着。
+ * ChatGPT connection: account (email), log out or log in again, manage usage (open the usage page of ChatGPT).
+ * After logging out, only the token on this phone will be cleared, and the service provider, model and purpose will be retained.
  */
 @Composable
 internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: ProviderDetailActions) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val account = ui.chatGptAccount
     val signedIn = account?.signedIn == true
     GroupCard {
@@ -51,12 +51,12 @@ internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: Pro
 }
 
 /**
- * 用 xAI 或 OpenRouter 账号登录的连接:账号、状态、设为主模型、打开对方的账号页(OpenRouter 是 Keys 页面)、退出或再登录。
- * 退出只清这台手机上的登录信息(xAI 的令牌、OpenRouter 换来的 Key),服务商、模型和用途都留着。
+ * Connections logged in with xAI or OpenRouter accounts: account, status, set as main model, open the other party's account page (OpenRouter is the Keys page), log out or log in again.
+ * Exiting only clears the login information on this phone (xAI's token, Key exchanged for Key), and the service provider, model, and purpose are all retained.
  */
 @Composable
 internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?, actions: ProviderDetailActions) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val kind = if (p.kind == ProviderConfig.Kind.Xai) SignInKind.Xai else SignInKind.OpenRouter
     val account = if (kind == SignInKind.Xai) ui.xaiAccount else ui.openRouterAccount
     val signedIn = account?.signedIn == true
@@ -73,10 +73,10 @@ internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?,
         }
     }
     GroupCard {
-        // 主模型已经在这家就不放这一行
+        // If the main model is already here, this line will not be included.
         val isMain = ui.configFor(ModelRole.Main)?.providerId == p.id
         if (signedIn && !isMain && ui.options(p).isNotEmpty()) {
-            // 设主模型先试调用一次(见 ModelSetupViewModel.useAsMain)
+            // Assume that the main model is called once (see ModelSetupViewModel.useAsMain)
             val pick = ui.manualPick[p.id]
             ListRow(
                 null, ModelsCopy.SET_MAIN, if (pick == ListState.Running) ModelSetupCopy.TESTING else ModelsCopy.SET_MAIN_NOTE,

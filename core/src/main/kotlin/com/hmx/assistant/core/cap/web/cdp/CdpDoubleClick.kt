@@ -4,8 +4,8 @@ import com.hmx.assistant.core.screen.uistate.DOUBLE_TAP_GAP_MS
 import kotlinx.coroutines.delay
 
 /**
- * 双击:同一点上两次按下抬起,第二次的 clickCount 是 2,页面收到 click、click、dblclick(和真人双击一样)。
- * 两次之间隔 [gapMs],在浏览器认双击的时限内。
+ * Double-click: Press and lift twice on the same point. The second clickCount is 2, and the page receives click, click, dblclick (same as a real double-click).
+ * The interval between two times is [gapMs], within the time limit for the browser to recognize a double click.
  */
 suspend fun InputTrack.mouseDoubleClick(x: Double, y: Double, gapMs: Long = DOUBLE_TAP_GAP_MS) {
     mouse("mouseMoved", x, y, "none", 0, 0)

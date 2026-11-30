@@ -7,7 +7,7 @@ import com.hmx.assistant.core.screen.uistate.ActionResult
 import com.hmx.assistant.shell.IMikaShell
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 返回 false 时任务仍在但挪不动，可以重试；恢复不了时把原因交给 Agent。 */
+/** When returning to false, the task is still there but cannot be moved. You can try again; when it cannot be restored, give the reason to Agent. */
 internal suspend fun restoreTargetApp(
     target: MutableStateFlow<TargetApp?>,
     shell: IMikaShell,
@@ -22,7 +22,7 @@ internal suspend fun restoreTargetApp(
         if (display >= 0) {
             if (display == agentDisplay || (fromMainOnly && display != Display.DEFAULT_DISPLAY)) return true
             if (moveBack(app.taskId)) return true
-            // App 可能恰好在查询与挪动之间重启。只在旧任务确实消失时按包名找。
+            // App may be restarted right between query and move. Only search by package name if the old task has indeed disappeared.
             val after = shell.displayOfTask(app.taskId)
             if (after >= 0) return after == agentDisplay
         }
@@ -50,6 +50,6 @@ internal suspend fun restoreTargetApp(
     ) return true
     val reason = (result as? ActionResult.Failed)?.reason?.let { " ($it)" }.orEmpty()
     throw TargetAppRestoreFailed(
-        app.packageName, "Couldn't reopen ${app.packageName} on Mika's screen$reason. Open it before continuing or choose another way.",
+        app.packageName, "Couldn't reopen ${app.packageName} on MAX's screen$reason. Open it before continuing or choose another way.",
     )
 }

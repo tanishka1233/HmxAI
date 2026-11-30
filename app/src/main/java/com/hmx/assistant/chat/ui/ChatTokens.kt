@@ -9,9 +9,9 @@ import java.text.NumberFormat
 import java.util.Currency
 import com.hmx.assistant.settings.ui.UsageCopy
 
-/** 对话页上的 token 用量:每轮结束那一行显示这一轮的用量。 */
+/** token Usage on the dialogue page: The line at the end of each round displays the usage for this round. */
 object ChatTokensCopy {
-    /** 「1.2 万 Token」,写法和 Token 用量页同一个。 */
+    /** "12,000 Token" is written in the same way as the Token usage page. */
     fun amount(n: Long): String = "${UsageCopy.tokens(n)} ${UsageCopy.UNIT}"
 
     fun cost(estimate: DeepSeekCost): String {

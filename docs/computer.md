@@ -1,75 +1,75 @@
-# 从电脑使用 Mika
+# Use MAX from your computer
 
-简体中文 | [English](computer.en.md)
+Simplified Chinese | [English](computer.en.md)
 
-电脑上的 AI 工具（或者你自己在终端里）可以把一件事交给手机上的 Mika，查进度、回答追问，拿回结果。电脑说「要办成什么」，怎么做由手机上的 Mika 决定。这一页帮你选入口、选连法，然后指向具体的步骤。
+The AI tool on the computer (or you yourself in the terminal) can hand over a task to MAX on the mobile phone, check the progress, answer questions, and get the results back. The computer says "what needs to be done", and how to do it is decided by MAX on the mobile phone. This page helps you choose the entrance, choose the connection method, and then points you to the specific steps.
 
 AI Agent 请直接看 [Agent 快速路径](agent-quickstart.md)。
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 Mika、配好模型。只让 Mika 聊天、上网、处理文件时，安卓 11 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
+手机端的前提：装好 APK（[Releases](https://github.com/tanishka1233/HmxAI/releases/latest)）、打开过一次 MAX、配好模型。只让 MAX 聊天、上网、处理文件时，安卓 11 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
 
-## 第一步：选入口（CLI + Skill 或 MCP）
+## Step 1: Select the entry (CLI + Skill or MCP)
 
-两种入口接的是手机上同一份任务服务，**通常选一种就够了**；要同时接入不同的客户端时，也可以并用。
+The two entrances connect to the same task service on the mobile phone. It is usually enough to choose one. When you want to access different clients at the same time, you can also use them together.
 
-| 你的情况 | 选 | 去看 |
+| Your situation | Choose | Go and see |
 | --- | --- | --- |
 | 电脑上的 Agent 能执行命令、支持 Skill | **Skill**：自带 CLI 脚本，不用另装 CLI，也不用配 MCP | [安装 Skill](computer-install.md#skill安装) |
 | 想在终端或脚本里派任务 | **CLI**：`mika` 命令 | [安装 CLI](computer-install.md#cli安装)，[连接与任务命令](cli.md) |
-| 用的是支持 MCP 的客户端 | **MCP**：Mika 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
+| 用的是支持 MCP 的客户端 | **MCP**：MAX 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
 
-拿不准时：Agent 支持 Skill 就用 Skill，否则用 MCP。
+When in doubt: If Agent supports Skill, use Skill, otherwise use MCP.
 
-## 第二步：选连法（USB 或 Wi-Fi / VPN）
+## Step 2: Select the connection method (USB or Wi-Fi / VPN)
 
-两种入口都能用这两种连法。在手机的 设置 › 连接电脑 里，「CLI / Skill」和「MCP」共用同一个连接方式选择。
+These two connection methods can be used for both entrances. In the phone's Settings › Connect to Computer, "CLI / Skill" and "MCP" share the same connection method selection.
 
-| | USB（推荐） | Wi-Fi / 私有 VPN |
+| | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
-| 什么时候用 | 手机用数据线连着电脑 | 不想插线，或者人不在手机旁边（远程用） |
-| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机的 设置 › 连接电脑 里打开「网络访问」，默认关着 |
-| 电脑上要有 | adb（Android platform-tools），手机在 `adb devices` 里显示为 `device` | 和手机在同一个 Wi-Fi，或同一个私有 VPN 网络里 |
-| 监听在哪 | 只在手机本机上，Wi-Fi 上连不到 | 只接受局域网、私有 VPN 网络的地址，公网和移动数据不接受 |
+| When to use | The mobile phone is connected to the computer with a data cable | Don’t want to plug in the wire, or no one is next to the mobile phone (remote use) |
+| How to open | A command on the computer without touching the phone; CLI and `connect` will open it for you | Turn on "Network Access" in the phone's Settings › Connect to Computer, it is off by default |
+| There must be | adb (Android platform-tools) on the computer, and the mobile phone will be displayed as `device` in `adb devices` | and the mobile phone must be in the same Wi-Fi, or the same private VPN network |
+| Where to monitor | Only on the mobile phone, Wi-Fi cannot be connected | Only accept addresses of LAN and private VPN networks, public network and mobile data are not accepted |
 
-两种连法各有自己的开关和令牌，可以都开。连接是明文 HTTP，只在自己信任的网络里用；令牌别发给别人。付款、需要你同意的操作只能在手机上处理，电脑交来的任务不会替你点。
+Each of the two linking methods has its own switch and token, and both can be turned on. The connection is plain text HTTP and should only be used in networks you trust; do not send the token to others. Payments and operations that require your consent can only be processed on your mobile phone. Tasks assigned by the computer will not be ordered for you.
 
-## 第三步：照着做
+## Step 3: Follow the instructions
 
 - **CLI 或 Skill**：先按[安装、升级和卸载](computer-install.md)装好，再看[连接与任务命令](cli.md)。
 - **MCP**：按[电脑连接（MCP）](mcp.md)，USB 和 Wi-Fi / VPN 两种连法都有一步步的说明。
-- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 Mika 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
+- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 MAX 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
 
-## 电脑任务台（`mika ui`）
+## Computer workbench (`mika ui`)
 
 也可以通过可选的[飞书连接器](feishu.md)扫码创建或关联机器人，在飞书私聊中派任务和接收结果；电脑仍需保持在线。
 
-不想敲命令时，连好手机后运行 `mika ui`，电脑浏览器会打开一个任务台：派任务、看步骤进度、回答追问、追加要求、取消任务，其他入口派的近期任务也会列出来。页面在后台时默认暂停读取，切回来再更新；需要接管的步骤要在手机上处理。界面按浏览器语言显示简体中文或英文。
+When you don’t want to type commands, connect your phone and run `mika ui`, and your computer browser will open a task console: assign tasks, check step progress, answer follow-up questions, add requirements, cancel tasks, and recent tasks assigned by other portals will also be listed. When the page is in the background, reading is paused by default, and it is switched back and updated again; the steps that need to be taken over must be processed on the mobile phone. The interface displays Simplified Chinese or English according to the browser language.
 
-左侧把最近 50 个远程任务按对话归组。中央按轮次显示要求和答复。一轮结束后，在底部继续输入会沿用同一对话。点某一轮的「查看过程」，手机状态和本页观察到的进展会在这一轮的答复上方展开。点「收起过程」即可合上。底部输入框保留当前草稿。需要另起一段时，点「新对话」。
+The last 50 remote tasks are grouped by conversations on the left. The center displays requests and responses in rounds. After a round, continuing to type at the bottom will continue with the same dialogue. Click "View Process" for a certain round, and the phone status and progress observed on this page will be displayed above the responses for this round. Click "Collapse Process" to close it. The bottom input box retains the current draft. When you need to start a new conversation, click "New Conversation".
 
-在手机「设置 → 连接电脑 → 高级设置」打开「允许电脑查看历史记录」后，左侧还会列出手机保存的对话，包括直接在手机上发起的对话。用「加载更多对话」和「加载更早的轮次」继续翻阅。手机发起的任务可在这里查看，在手机上继续或处理追问。此开关默认关闭，授权范围包含所有对话、运行记录和已录制的 Trace 正文，USB 与私有网络连接共用。
+After turning on "Allow computer to view history" in "Settings → Connect to Computer → Advanced Settings" on your phone, conversations saved on your phone will also be listed on the left, including conversations initiated directly on your phone. Use "Load more conversations" and "Load earlier rounds" to continue scrolling. Tasks initiated by mobile phones can be viewed here, and continued or handled on the mobile phone. This switch is off by default and the authorization scope includes all conversations, run logs, and recorded Trace bodies, USB shared with private network connections.
 
-展开某一轮的「查看过程」，可读手机保存的运行事件及详细 Trace。Trace 按步骤列出模型请求、工具调用、耗时、输入与缓存用量以及首处变化的块；点「查看请求与回复」按页读取已脱敏正文。录制中的内容随当前页面更新，切换轮次保留输入草稿。详细录制需要事先在调试版或性能测试版的开发者选项里开启。未录制、记录被清理或只录到一部分时，页面会说明当前可用情况。
+Expand a certain round of "View Process" to read the running events and details Trace saved on the phone. Trace List model requests, tool calls, time consumption, input and cache usage, and the first changed block step by step; click "View Requests and Replies" to read the desensitized text page by page. The content being recorded is updated with the current page, and the input draft is retained when switching rounds. Detailed recording needs to be enabled in the developer options of the debug version or performance test version in advance. When there is no recording, the recording is cleared, or only part of the recording is recorded, the page will indicate the current availability.
 
-想在别的窗口工作时收到提醒，点左下角的手机连接状态，开启「电脑提醒」，并在浏览器中允许通知。任务台只在发现需要回答、需要手机接管、完成或失败时提醒。点击通知会回到对应对话的那一轮。首次开启时已显示的任务状态和普通步骤更新都保持安静。
+If you want to receive reminders while working in another window, click the phone connection status in the lower left corner, turn on "Computer Reminders", and allow notifications in the browser. The task desk only reminds when it finds that it needs to be answered, needs to be taken over by the mobile phone, completed or failed. Clicking on a notification will return you to the corresponding round of conversation. Displayed task status and normal step updates remain silent when first launched.
 
-默认关闭提醒。开启后，同一浏览器里只需留一个任务台标签页，切到后台也能收到通知，开多个标签页也只提醒一次。电脑系统需要允许浏览器显示通知。电脑休眠、浏览器挂起页面或手机断线时，要等恢复连接后才能读到最新状态。关闭所有任务台标签页或退出浏览器后，提醒会暂停，重新打开时不会补发关闭期间的通知。
+Reminders are turned off by default. After turning it on, you only need to leave one taskbar tab in the same browser. You can also receive notifications when you switch to the background. If you open multiple tabs, you will only be reminded once. The computer system needs to allow the browser to display notifications. When the computer sleeps, the browser hangs the page, or the phone is disconnected, the latest status cannot be read until the connection is restored. After closing all taskbench tabs or exiting the browser, the reminder will be paused, and notifications during the shutdown period will not be reissued when reopened.
 
-支持任务恢复的手机会记住每次提交的编号。如果断线时没有收到回执，重新连接后任务台会按编号核对近期任务。原任务没出现在近期列表时，可以点「查找原任务」。找不到时可点「用同一编号重试」。刷新同一标签页后仍可核对，任务台会保留待核对的原始要求，直到找回、重试成功或手动放弃核对。
+Phones that support task recovery will remember the number of each submission. If no acknowledgment is received when disconnected, the task desk will check recent tasks by number after reconnecting. If the original task does not appear in the recent list, you can click "Find Original Task". If you can't find it, you can click "Retry with the same number". Verification is still possible after refreshing the same tab, and the taskbench will retain the original requirements to be verified until they are retrieved, retried successfully, or the verification is manually abandoned.
 
-- 多台 ADB 设备时，在页面里选一台，或启动时用 `mika ui --device SERIAL` 指定；Wi-Fi / 私有 VPN 连接沿用 `--url` 和 `--token-file`。
+- When there are multiple ADB devices, select one in the page, or specify it with `mika ui --device SERIAL` at startup; Wi-Fi / private VPN connections follow `--url` and `--token-file`.
 - 只装了 Skill 时用 `python3 <技能目录>/mika/scripts/mika_cli.py ui`（Windows 用 `py -3`）。
-- 浏览器没自动打开时加 `--no-open`，把终端打出的链接复制到本机浏览器。
-- 任务台只监听本机 `127.0.0.1` 的随机端口，每次启动生成新的链接；链接里的密钥就是使用权，不要发给别人。终端按 Ctrl+C 关掉任务台，已经交给手机的任务照常运行。
+- If the browser does not open automatically, add `--no-open` to copy the link typed from the terminal to the local browser.
+- The taskbench only listens to the random port of the local machine `127.0.0.1`, and generates a new link every time it is started; the key in the link is the right to use, do not send it to others. Press Ctrl+C on the terminal to close the task console, and the tasks that have been assigned to the mobile phone will run as usual.
 
-## 导出运行记录
+## Export running records
 
-任务卡住、结果不对，或要交给电脑上的另一个工具排障时，用同一套连接把手机上这一轮的脱敏记录拉下来。它和手机里「查看过程」是同一份事件，再过一遍脱敏；默认不带截图文件。
+When a task is stuck, the result is wrong, or it needs to be handed over to another tool on the computer to troubleshoot, use the same set of connections to pull down the current round of desensitization records on the phone. It is the same event as the "viewing process" on the mobile phone, and has been desensitized again; no screenshot file is included by default.
 
 ```bash
 mika task export TASK_OR_RUN_ID --json
 ```
 
-返回的 JSON 里 `exportFormat` 为 1，并写明 `task_id`、`conversation_id`、run_id（和 `task status` 里的 `conversation` 是同一个对话编号）。`partial` 为 true 表示这一轮还在进行，内容是到目前为止的事件。编号不存在时命令会失败并给出明确错误。只要事件、一行一个：`mika task export ID --events`。
+`exportFormat` in the returned JSON is 1, and `task_id`, `conversation_id`, run_id are written (it is the same conversation number as `conversation` in `task status`). `partial` is true to indicate that this round is still in progress and the content is the events so far. The command will fail with an explicit error if the number does not exist. Just events, one per line: `mika task export ID --events`.
 
-任务台里的「查看过程」仍是本页观察到的进度，不是这份完整事件流。在任务台上下载同一份 JSON、附带 OTLP Trace 或截图，留作后续。
+The "View Process" in the taskbench is still the progress observed on this page, not the complete event flow. Download the same JSON, attached OTLP Trace or screenshot on the mission table for future reference.

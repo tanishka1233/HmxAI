@@ -108,7 +108,7 @@ class VoiceCallSessionTest {
         }
         var acceptsText = false
         val texts = mutableListOf<String>()
-        /** 能让模型接着回话的提示(标准模式、能加 system 项的实时协议)收不收;不收时会话改成照念 [notices]。 */
+        /** Whether to accept prompts that allow the model to continue talking (standard mode, real-time protocols that can add system items); if not, the conversation will be changed to [notices]. */
         var acceptsCue = true
         val cues = mutableListOf<String>()
         val notices = mutableListOf<String>()
@@ -206,7 +206,7 @@ class VoiceCallSessionTest {
         assertEquals(listOf(GREETING), h.rt.greetings)
         assertEquals(1, h.audio.playbackStarts)
         assertEquals(listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION), h.audio.attemptedSources)
-        // 起播后第一笔写入是本地提示音,先于任何云端音频
+        // The first write after the broadcast is started is the local prompt sound, before any cloud audio
         assertTrue(h.audio.written.single().contentEquals(VoiceCallTone.connectTonePcm()))
         assertEquals(0f, h.session.speakerLevel.value, 0.001f)
     }
@@ -291,7 +291,7 @@ class VoiceCallSessionTest {
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })
         runCurrent()
-        // 刚切通话模式时有的音频硬件先吐几块全零,这是预热,不是麦克风坏了
+        // When you first switch to call mode, some audio hardware spits out a few zeros. This is a warm-up, not a broken microphone.
         repeat(3) { h.audio.offerChunk(ShortArray(320)) }
         runCurrent()
         assertTrue(h.session.state.value is VoiceCallState.MicCheck)
@@ -446,7 +446,7 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Ended(EndReason.IncomingCall), h.session.state.value)
     }
 
-    /** 静了这么久挂断;两分钟,提醒在第 90 秒。 */
+    /** Hang up after being silent for so long; for two minutes, the reminder is at the 90th second. */
     private fun quietCall(scope: kotlinx.coroutines.test.TestScope, idleMs: Long? = 120_000L): Harness {
         lateinit var h: Harness
         h = harness(scope.backgroundScope, idleMs = idleMs, clockNanos = { scope.currentTime * 1_000_000L }, nowMillis = { scope.currentTime }, connect = { h.rt })
@@ -602,7 +602,7 @@ class VoiceCallSessionTest {
         runCurrent()
         h.rt.emit(VolcRealtimeEvent.Audio(pcm3))
         runCurrent()
-        // 提示音 + 打断瞬间已在写入的 pcm1 + 新代次 pcm3;被打断时仍在队列里的 pcm2 绝不入耳
+        // Prompt sound + pcm1 that was already being written at the moment of interruption + new generation pcm3; pcm2 that was still in the queue when interrupted will never be heard.
         val bodies = h.audio.written.drop(1)
         assertEquals(2, bodies.size)
         assertTrue(bodies[0].contentEquals(pcm1))
@@ -710,7 +710,7 @@ class VoiceCallSessionTest {
         h.rt.emit(requestCall("c2", "再叫个车"))
         runCurrent()
         assertEquals(listOf("c1" to "帮我订晚饭,再叫个车", "c2" to "帮我订晚饭,再叫个车"), requests)
-        // 用户又开口了:上一句不再能授权
+        // The user spoke again: the previous sentence can no longer be authorized.
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
         h.rt.emit(requestCall("c3", "再叫个车"))
         runCurrent()
@@ -798,10 +798,10 @@ class VoiceCallSessionTest {
         h.audio.offerChunk()
         runCurrent()
         assertTrue(h.session.state.value is VoiceCallState.Active)
-        // 问候语每会话只播一次;提示音每次接通都播
+        // The greeting is only played once per session; the prompt tone is played every time the connection is connected.
         assertEquals(1, h.rt.greetings.size)
         assertEquals(2, h.audio.written.count { it.contentEquals(VoiceCallTone.connectTonePcm()) })
-        // 重连后同一 callId 重放依旧拒绝
+        // After reconnecting, the same callId replay is still rejected.
         h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = true))
         h.rt.emit(requestCall("c9", "打开微信"))
         runCurrent()
@@ -813,7 +813,7 @@ class VoiceCallSessionTest {
         val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH) })
         runCurrent()
         assertEquals(VoiceCallState.Failed(VoiceCallError.Auth, 1), h.session.state.value)
-        // 用户不重试、直接离开:通话页负责把 Failed 落进 Ended,前台服务据此收工
+        // The user does not retry and leaves directly: the call page is responsible for dropping Failed into Ended, and the front-end service ends accordingly.
         h.session.end(EndReason.Hangup)
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
         h.session.retry() // 落了 Ended 之后重试不再有效
@@ -828,13 +828,13 @@ class VoiceCallSessionTest {
         runCurrent()
         reachActive(h, this)
         h.session.sendUserText(" 查一下天气 ")
-        // 会话不收文字(实时模式):交给装配方直接派单
+        // The conversation does not accept text (real-time mode): leave it to the assembly party to dispatch the order directly
         assertEquals(listOf("查一下天气"), typed)
         assertEquals(listOf("查一下天气" to true), h.userTranscripts)
         h.session.sendUserText("   ")
         h.session.sendUserText("")
         assertEquals("空白不派发", listOf("查一下天气"), typed)
-        // 会话收文字(标准模式):当一句话交给它回,不走兜底
+        // Conversation text collection (standard mode): When you give it a sentence, it will reply without going through the details.
         h.rt.acceptsText = true
         h.session.sendUserText("再定个闹钟")
         assertEquals(listOf("再定个闹钟"), h.rt.texts)
@@ -851,7 +851,7 @@ class VoiceCallSessionTest {
         h.session.sendUserText("帮我订明晚的日料")
         h.rt.emit(requestCall("c1", "订明晚的日料"))
         runCurrent()
-        // 放行后原话换成当轮完整的话
+        // After release, the original words will be replaced with the complete words of the current round.
         assertEquals(listOf("c1" to "帮我订明晚的日料"), requests)
     }
 
@@ -921,7 +921,7 @@ class VoiceCallSessionTest {
         runCurrent()
         port.states.getValue("t1").value = TaskState.WaitingInput("七点还是八点?")
         runCurrent()
-        // 问题念出来了(进回声窗),用户挑了一个选项回答
+        // The question is read out (enters the echo window), and the user selects an option to answer.
         h.rt.emit(VolcRealtimeEvent.AssistantTranscript("订日料那件,在问你:七点还是八点?"))
         h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)

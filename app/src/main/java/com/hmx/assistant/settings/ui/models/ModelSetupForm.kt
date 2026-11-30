@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,30 +47,30 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.Hairline
 import com.hmx.assistant.ui.components.InputRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.SelectChip
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.ui.openInBrowser
 
-/** 添加服务商:先是「用账号登录」一组(不用填 Key),再是填 Key 的:预设胶囊 → (自定义时)接口类型和地址 → API Key →「测试并保存」。 */
+/** Add a service provider: First, fill in the "Log in with account" group (no need to fill in Key), then fill in Key: Default capsule → (when customizing) interface type and address → API Key → "Test and save". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, standalone: Boolean = false) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val f = ui.form
     var showKey by remember { mutableStateOf(false) }
     var confirmUntested by remember { mutableStateOf(false) }
     if (!standalone) {
         Text(
             ModelsCopy.ADD_PROVIDER, Modifier.padding(top = 16.dp, bottom = 8.dp),
-            style = MikaType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            style = MaxType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
     }
     // Sign-in options (ChatGPT, xAI, OpenRouter)
     AccountSignInGroup(ui, actions.openSignIn, actions.openProvider)
-    // 填 Key 的一组:预设胶囊
+    // Fill in a group of Key: default capsules
     GroupLabel(ModelsCopy.KEY_GROUP)
     FlowRow(
         Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -86,8 +86,8 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(ModelSetupCopy.KIND, Modifier.padding(end = 12.dp), style = MikaType.Body, color = c.ink)
-                // 四种接口一行放不下时折到下一行
+                Text(ModelSetupCopy.KIND, Modifier.padding(end = 12.dp), style = MaxType.Body, color = c.ink)
+                // If the four interfaces cannot fit in one row, fold them to the next row.
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ProviderConfig.Kind.withApiKey.forEach { k -> SelectChip(ModelsCopy.kindLabel(k), f.kind == k, { actions.setKind(k) }, small = true) }
                 }
@@ -102,19 +102,19 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             ) {
                 Text(
                     stringResource(R.string.model_setup_account_id),
-                    style = MikaType.Body, color = c.ink,
+                    style = MaxType.Body, color = c.ink,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .background(c.fill, MikaShapes.Button)
+                        .background(c.fill, MaxShapes.Button)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     if (f.accountId.isEmpty()) {
                         Text(
                             stringResource(R.string.model_setup_account_id_placeholder),
-                            style = MikaType.Body, color = c.ink3,
+                            style = MaxType.Body, color = c.ink3,
                         )
                     }
                     androidx.compose.foundation.text.BasicTextField(
@@ -122,7 +122,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                         onValueChange = actions.setAccountId,
                         modifier = Modifier.fillMaxWidth().testTag("setup-account-id"),
                         singleLine = true,
-                        textStyle = MikaType.Body.copy(
+                        textStyle = MaxType.Body.copy(
                             color = c.ink,
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         ),
@@ -141,7 +141,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             )
         }
         if (f.isCustom) {
-            // 可不填:提示里直接写出不填时用的名字(地址的主机名)
+            // You can leave it blank: directly write the name (the host name of the address) in the prompt if you leave it blank.
             InputRow(
                 ModelSetupCopy.NAME, f.name, actions.setName,
                 if (f.urlProblem == null) f.defaultName else ModelSetupCopy.NAME_HINT,
@@ -173,7 +173,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             ) {
                 Text(
                     ModelSetupCopy.API_KEY,
-                    style = MikaType.Body, color = c.ink,
+                    style = MaxType.Body, color = c.ink,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -186,14 +186,14 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .background(c.fill, MikaShapes.Button)
+                    .background(c.fill, MaxShapes.Button)
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 if (f.apiKey.isEmpty()) {
                     Text(
                         if (f.keyRequired) ModelSetupCopy.KEY_POOL_HINT
                         else ModelSetupCopy.KEY_OPTIONAL,
-                        style = MikaType.Body, color = c.ink3, lineHeight = 20.sp,
+                        style = MaxType.Body, color = c.ink3, lineHeight = 20.sp,
                     )
                 }
                 androidx.compose.foundation.text.BasicTextField(
@@ -205,7 +205,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                     modifier = Modifier.fillMaxWidth().testTag("setup-api-key"),
                     minLines = 2,
                     maxLines = 5,
-                    textStyle = MikaType.Body.copy(
+                    textStyle = MaxType.Body.copy(
                         color = c.ink,
                         fontFamily = if (!showKey) null else androidx.compose.ui.text.font.FontFamily.Monospace,
                     ),
@@ -219,31 +219,31 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                 poolActive -> Text(
                     KeyPoolCopy.detectedSetup(parsedKeys.size),
                     Modifier.padding(top = 6.dp).testTag("setup-key-notice"),
-                    style = MikaType.Caption, color = c.ok,
+                    style = MaxType.Caption, color = c.ok,
                 )
                 f.keyNotice == com.hmx.assistant.core.model.ApiKeyText.Notice.IllegalCharacters -> Text(
                     ModelSetupCopy.KEY_ILLEGAL,
                     Modifier.padding(top = 6.dp).testTag("setup-key-notice-illegal"),
-                    style = MikaType.Caption, color = c.bad,
+                    style = MaxType.Caption, color = c.bad,
                 )
                 f.keyNotice == com.hmx.assistant.core.model.ApiKeyText.Notice.InvisibleRemoved -> Text(
                     ModelSetupCopy.KEY_INVISIBLE_REMOVED,
                     Modifier.padding(top = 6.dp).testTag("setup-key-notice"),
-                    style = MikaType.Caption, color = c.ink2,
+                    style = MaxType.Caption, color = c.ink2,
                 )
                 f.apiKey.isNotBlank() -> Text(
                     stringResource(R.string.model_key_one_ready),
                     Modifier.padding(top = 6.dp),
-                    style = MikaType.Caption, color = c.ok,
+                    style = MaxType.Caption, color = c.ok,
                 )
             }
-            // 按地址认得出服务商时,给官方 Key 申请页的直达链接;认不出不显示
+            // When the service provider is recognized by its address, give the official Key a direct link to the application page; if it is not recognized, it will not be displayed.
             ProviderKeySites.forBaseUrl(f.baseUrl)?.let { url ->
                 val context = LocalContext.current
                 Text(
                     ModelSetupCopy.KEY_WEBSITE,
                     Modifier.padding(top = 6.dp).clickable { openInBrowser(context, url) }.testTag("setup-key-website"),
-                    style = MikaType.Caption, color = c.accent,
+                    style = MaxType.Caption, color = c.accent,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -255,12 +255,12 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             )
         }
     }
-    // 列表里没有要的模型、或这家不提供列表时,随时可以自己填(没列出模型时那一栏已经在了)
+    // If the model you want is not in the list, or the company does not provide a list, you can fill it in at any time (the column is already there when the model is not listed)
     if (!f.noList) {
         Text(
             if (f.manual) ModelSetupCopy.MANUAL_OFF else ModelSetupCopy.MANUAL_ON,
             Modifier.padding(start = 16.dp, top = 8.dp).clickable { actions.setManual(!f.manual) }.padding(vertical = 4.dp).testTag("setup-manual-model"),
-            style = MikaType.Caption, color = c.accent,
+            style = MaxType.Caption, color = c.accent,
         )
     }
     if (f.manual && !f.noList) {
@@ -273,7 +273,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
     }
     if (f.isSelfHosted) FooterNote(ModelSetupCopy.SELF_HOSTED_NOTE, Modifier.testTag("setup-self-hosted"))
     f.unencryptedWarning?.let { FooterNote(it, Modifier.testTag("setup-url-unencrypted"), color = c.warn) }
-    MikaButton(
+    MaxButton(
         if (f.test == ListState.Running) ModelSetupCopy.TESTING else ModelSetupCopy.TEST_AND_SAVE,
         actions.testAndSave, Modifier.fillMaxWidth().padding(top = 2.dp).testTag("setup-test"),
         kind = ButtonKind.Secondary, size = ButtonSize.Medium, enabled = f.canTest,
@@ -281,16 +281,16 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
     (f.test as? ListState.Failed)?.let { failed ->
         Text(
             ModelSetupCopy.failed(failed.message), Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).testTag("setup-test-failed"),
-            style = MikaType.Caption, color = c.bad,
+            style = MaxType.Caption, color = c.bad,
         )
     }
-    // 试不成又想先存下的:做成按钮,不要藏成一行小字——它是个真实的动作,不是说明
-    MikaButton(
+    // What I want to save first after trying it out: make it a button, don’t hide it in a line of small words - it is a real action, not an explanation
+    MaxButton(
         ModelSetupCopy.SAVE_UNTESTED, { confirmUntested = true },
         Modifier.fillMaxWidth().padding(top = 6.dp).testTag("setup-save-untested"),
         kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = f.canSaveUntested,
     )
-    if (confirmUntested) MikaDialog(
+    if (confirmUntested) MaxDialog(
         onDismissRequest = { confirmUntested = false },
         title = { Text(ModelSetupCopy.SAVE_UNTESTED_TITLE) },
         text = { Text(ModelSetupCopy.SAVE_UNTESTED_BODY) },
@@ -308,12 +308,12 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
 }
 
 /**
- * API Key 这一栏下面的一句:零宽被去掉时用次要文字色,换行或其它放不进请求头的字符用错误色。
- * 和表单上其它 [FooterNote] 同一套字号。
+ * API Key The sentence below this column: Use the secondary text color when zero width is removed, use the error color for line breaks or other characters that cannot fit into the request header.
+ * The same font size as other [FooterNote] on the form.
  */
 @Composable
 internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-key-notice") {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     when (notice) {
         ApiKeyText.Notice.None -> Unit
         ApiKeyText.Notice.InvisibleRemoved ->
@@ -323,14 +323,14 @@ internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-ke
     }
 }
 
-/** 自定义填的是某家的官方地址:建议改用那家的预设(不拦着),接口类型对不上时一并说;点一下就换过去,Key 留着。 */
+/** The custom address is a certain company's official address: it is recommended to use that company's default (without blocking), and if the interface type does not match, tell it as well; click to change it, Key and keep it. */
 @Composable
 private fun PresetSuggestion(f: AddForm, label: String, onUse: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     FooterNote(ModelSetupCopy.presetSuggestion(f), Modifier.padding(top = 2.dp).testTag("setup-preset-hint"), color = c.warn)
     Text(
         ModelSetupCopy.usePreset(label),
         Modifier.padding(start = 16.dp, bottom = 12.dp).clickable(onClick = onUse).testTag("setup-use-preset").padding(vertical = 4.dp),
-        style = MikaType.Label, color = c.accent,
+        style = MaxType.Label, color = c.accent,
     )
 }

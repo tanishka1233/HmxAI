@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.foundation.text.KeyboardOptions
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.KeyboardType
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,15 +29,15 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.StatusPill
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.voice.model.CallEngine
 import com.hmx.assistant.voice.model.SttSelection
 import com.hmx.assistant.voice.model.SttSelectionController
@@ -88,7 +88,7 @@ internal fun callModeLine(snapshot: VoiceCatalogSnapshot, engine: CallEngine): S
     )
 }
 
-/** 「想」那一行的提示:选了轻模型时说明没配轻模型会用主模型([deskModel] 就是这样退的);选主模型或自定模型不用提示。 */
+/** Tips for the "Think" line: When a light model is selected, it means that if there is no light model, the main model will be used ([deskModel] This is how to exit); there is no prompt when selecting a main model or a custom model. */
 internal fun thinkFallbackHint(think: ThinkModel): Int? = when (think) {
     ThinkModel.Light -> R.string.call_mode_think_light_note
     ThinkModel.Main, ThinkModel.Own -> null
@@ -135,7 +135,7 @@ internal fun callThinkSummary(
 internal fun silenceSeconds(ms: Int): String = String.format(Locale.getDefault(), "%.1f", ms / 1000f)
 
 /**
- * 「通话方式」: standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
+ * "Call method": standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
  * Applies to in-app voice calls, and to phone calls unless they have their own setting.
  */
 @Composable
@@ -156,9 +156,9 @@ fun CallModeScreen(
     val roles by store.roles.collectAsState()
     val s = snapshot.selections
     val engine = s.resolvedEngine
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Page(stringResource(R.string.voice_hub_call_mode), onBack) {
-        Text(stringResource(R.string.call_mode_lead), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2)
+        Text(stringResource(R.string.call_mode_lead), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaxType.Body, color = c.ink2)
         GroupCard {
             RadioRow(
                 stringResource(R.string.call_mode_standard), engine == CallEngine.Standard,
@@ -178,7 +178,7 @@ fun CallModeScreen(
             GroupLabel(stringResource(R.string.call_mode_steps))
             GroupCard {
                 ListRow(
-                    MikaIcons.Mic, stringResource(R.string.call_mode_listen),
+                    MaxIcons.Mic, stringResource(R.string.call_mode_listen),
                     (s.stt as? SttSelection.Model)?.let { snapshot.nameOf(it.ref) } ?: stringResource(R.string.voice_source_device),
                     first = true, onClick = onOpenStt,
                     detail = if (listenBad) stringResource(R.string.call_mode_listen_device) else null, detailColor = c.warn,
@@ -189,7 +189,7 @@ fun CallModeScreen(
                     com.hmx.assistant.frontdesk.resolveDeskModelList(store, s).isNotEmpty()
                 }
                 ListRow(
-                    MikaIcons.Spark,
+                    MaxIcons.Spark,
                     stringResource(R.string.call_mode_think),
                     subtitle = thinkSummary.first,
                     detail = thinkSummary.second,
@@ -201,7 +201,7 @@ fun CallModeScreen(
                 }
                 val speakName = snapshot.nameOf(s.tts) ?: stringResource(R.string.voice_hub_none)
                 ListRow(
-                    MikaIcons.Sound, stringResource(R.string.call_mode_speak),
+                    MaxIcons.Sound, stringResource(R.string.call_mode_speak),
                     if (s.tts != null && voice.voice.isNotBlank()) "$speakName · ${VoiceVoices.label(voice.voice)}" else speakName,
                     onClick = onOpenTts, modifier = Modifier.testTag("call-mode-speak"),
                 ) {
@@ -211,7 +211,7 @@ fun CallModeScreen(
             }
             GroupLabel(stringResource(R.string.call_mode_rhythm))
             GroupCard {
-                // 拖动时只改本地值,松手才写进目录,免得每一帧都落盘
+                // When dragging, only the local value is changed, and it is written to the directory only when you let go, so as not to lose every frame.
                 var dragging by remember(s.silenceMs) { mutableFloatStateOf(s.silenceMs.toFloat()) }
                 ListRow(null, stringResource(R.string.call_mode_silence),
                     stringResource(R.string.call_mode_silence_sub, silenceSeconds(dragging.roundToInt())), first = true)
@@ -225,14 +225,14 @@ fun CallModeScreen(
                     )
                 }
                 ListRow(null, stringResource(R.string.call_mode_barge), note = stringResource(R.string.call_mode_barge_sub)) {
-                    MikaSwitch(s.bargeIn, { catalog.setCallStyle(bargeIn = it) }, Modifier.testTag("call-barge-in"))
+                    MaxSwitch(s.bargeIn, { catalog.setCallStyle(bargeIn = it) }, Modifier.testTag("call-barge-in"))
                 }
             }
         } else {
             GroupLabel(stringResource(R.string.call_mode_realtime_model))
             GroupCard {
                 val name = snapshot.nameOf(s.realtime)
-                ListRow(MikaIcons.Handset, stringResource(R.string.call_mode_realtime_model), name ?: stringResource(R.string.voice_hub_none),
+                ListRow(MaxIcons.Handset, stringResource(R.string.call_mode_realtime_model), name ?: stringResource(R.string.voice_hub_none),
                     first = true, onClick = onOpenRealtime, modifier = Modifier.testTag("call-mode-realtime-model")) {
                     if (name == null) StatusPill(stringResource(R.string.voice_hub_setup), PillTone.Warn)
                     RowChevron()
@@ -244,7 +244,7 @@ fun CallModeScreen(
     }
 }
 
-/** 「自动挂断」里选中的是哪一行:现成的分钟数、自定义、或不自动挂。 */
+/** Which line is selected in "Automatically hang up": ready-made minutes, customized, or not to automatically hang up. */
 internal sealed interface IdleChoice {
     data class Preset(val minutes: Int) : IdleChoice
     data class Custom(val minutes: Int) : IdleChoice
@@ -257,11 +257,11 @@ internal fun idleChoiceOf(minutes: Int): IdleChoice = when {
     else -> IdleChoice.Custom(minutes)
 }
 
-/** 自定义时长框里的字能不能存:1 到 120 分钟的整数。 */
+/** Can the words in the custom duration box be stored: an integer from 1 to 120 minutes. */
 internal fun customIdleMinutes(text: String): Int? =
     text.trim().toIntOrNull()?.takeIf { it in VoiceSelections.MIN_IDLE_MINUTES..VoiceSelections.MAX_IDLE_MINUTES }
 
-/** 通话里多久没有新内容就挂断(标准、实时两种通话都用;AI 电话不受它管)。 */
+/** The length of time when there is no new content in the call before hanging up (used for both standard and real-time calls; AI calls are not controlled by it). */
 @Composable
 private fun IdleHangup(minutes: Int, onChange: (Int) -> Unit) {
     val choice = idleChoiceOf(minutes)
@@ -299,11 +299,11 @@ private fun IdleHangup(minutes: Int, onChange: (Int) -> Unit) {
 private fun CustomIdleDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial.toString()) }
     val value = customIdleMinutes(text)
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.call_mode_idle_dialog_title)) },
         text = {
-            MikaTextField(
+            MaxTextField(
                 text, { text = it.filter(Char::isDigit).take(3) },
                 modifier = Modifier.fillMaxWidth().testTag("call-idle-custom-input"),
                 singleLine = true,

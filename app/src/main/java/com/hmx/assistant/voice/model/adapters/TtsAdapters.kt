@@ -106,8 +106,8 @@ class OpenAiSpeechTtsAdapter(
 }
 
 /**
- * 请求里没带音色时,用 [voice]:一般是这个模型自己记着的那个(接入时填的)。自己部署的服务各有各的音色名,不带就被拒;
- * 用户在朗读页选过音色的,请求里带着,照用户选的。[voice] 为空时原样不动。
+ * When there is no timbre in the request, use [voice]: usually the one remembered by the model itself (filled in when accessing). The services you deploy each have their own timbre names, and they will be rejected if you do not include them;
+ * If the user has selected the timbre on the reading page, it will be included in the request and the user's selection will be used. [voice] remains unchanged when empty.
  */
 internal fun withDefaultVoice(delegate: TtsModel, voice: String): TtsModel {
     val default = voice.trim()
@@ -148,7 +148,7 @@ class GeminiTtsAdapter(
                 headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
             )
         }
-        // 这个协议的请求必须带音色。模型没记音色的(从对话账号接入的),用它音色表的第一个
+        // Requests for this protocol must have a timbre. If the model does not remember the timbre (accessed from the dialogue account), use the first one in its timbre list.
         val voice = binding.voice.ifBlank { VoiceVoices.tts(model.model).firstOrNull().orEmpty() }
         return categorized(withDefaultVoice(delegate, voice))
     }

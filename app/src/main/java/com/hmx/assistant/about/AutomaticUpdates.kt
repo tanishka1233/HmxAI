@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/** 自动下载复用更新任务；进程存活时离开前台仍继续，回来再看结果。 */
+/** Automatically download and reuse update tasks; when the process is alive, it will continue after leaving the foreground, and come back to see the results. */
 internal class AutomaticUpdates(context: Context, private val updater: ApkUpdater) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val prefs = context.getSharedPreferences("automatic-updates", Context.MODE_PRIVATE)
@@ -62,7 +62,7 @@ internal class AutomaticUpdates(context: Context, private val updater: ApkUpdate
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("MikaAutoUpdate", "Could not download update ${release.version}", e)
+                Log.w("MaxAutoUpdate", "Could not download update ${release.version}", e)
             }
         }
     }

@@ -1,29 +1,29 @@
-# 操作节奏支持按应用单独设置（#574）
+# Operation rhythm supports setting individually by application (#574)
 
 ## Why
 
-「操作节奏」只有全局一档（快/标准/像人），而 App 知识里另有一份用户看不见、改不了的 `pace: careful` 名单（8 个内置 App）：风控严的 App 在全局「快」下反而被放快，用户也无法给某个 App 单独放慢或放快。issue #574 要求把这份隐藏判定变成可见、可编辑、可撤销的按应用列表，未列入的 App 跟随全局。
+"Operation rhythm" only has one global level (fast/standard/human-like), and App knowledge also has a list of `pace: careful` that users cannot see and cannot change (8 built-in App): App with strict risk control are speeded up under the global "fast", and users cannot individually slow down or speed up a certain App. issue #574 requires that this hidden judgment be turned into a visible, editable, and revocable per-application list, and the unlisted App will follow the global list.
 
 ## What Changes
 
-- 新增按应用操作节奏覆盖：每个 App 可单独设「快 / 标准 / 像人」，未覆盖的 App 跟随全局档位；生效档位 = 覆盖值 ?: 全局（任务开始时快照，与现有「下一个任务起生效」一致）。
-- 内置 `pace: careful` 的 8 个 App 在列表首次初始化时预置为「像人」，之后运行时不再查 App 知识的 pace（删掉预置项即回到跟随全局，不再有用户覆盖不了的例外）；站点知识（网页）的 pace 判定不变。
-- 设置 › 干活时 › 操作节奏下新增「按应用设置」入口：列表展示各 App 当前档位，可增（从已安装 App 里选，带搜索）、可改档、可删。
-- core 节奏引擎支持按应用三态：快 = 该 App 不停留、打字一次写入、无屏数上限；标准/像人 = 现有正常/careful 停留与打字。屏数上限（page_limit 闸）只跟「覆盖为像人」走——全局像人不再隐式给所有 App 加上限（保持现状：上限只给限制浏览快慢的 App）。
-- 评测钩子设置了操作节奏时保持确定性：忽略按应用覆盖，全部按钩子档位执行。
+- Added coverage based on application operation rhythm: each App can be independently set to "Fast/Standard/Human", and the uncovered App follows the global gear; effective gear = coverage value ?: global (snapshot at the start of the task, consistent with the existing "effective from the next task").
+- The 8 App built-in `pace: careful` are preset to "like people" when the list is first initialized. Afterwards, the App knowledge pace will no longer be checked when running (deleting the preset item will return to following the global, and there will no longer be exceptions that cannot be overridden by users); the pace judgment of site knowledge (web pages) remains unchanged.
+- Settings › While working › A new "Settings by application" entry is added under the operating rhythm: the list displays the current gears of each App, which can be added (selected from the installed App, with search), can be changed, and can be deleted.
+- core The rhythm engine supports three states by application: fast = the App does not stay, type once and write, no upper screen limit; standard/human = existing normal/careful stay and type. The upper limit on the number of screens (page_limit gate) only follows "cover as icon" - the global icon no longer implicitly adds an upper limit to all App (maintaining the status quo: the upper limit is only for App that limits browsing speed).
+- The evaluation hook maintains determinism when setting the operating rhythm: ignore overrides by application and execute everything by hook gear.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `per-app-pace`: 按应用解析操作节奏——覆盖存储与初始化、生效档位/上限判定、与全局档位及评测钩子的合成规则。
+- `per-app-pace`: According to the application analysis operation rhythm - covering storage and initialization, effective gear/upper limit determination, synthesis rules with global gears and evaluation hooks.
 
 ### Modified Capabilities
 
-（无现有规格目录，不适用。）
+(No existing specification catalog, not applicable.)
 
 ## Impact
 
-- core：`AppPacing`/`AppDwell` 的 pace 入参从 `PlacePace` 换为按应用三态 + 上限判定分离（`PlacePace` 本身不动，网页侧不受影响）；`PhoneCapability`/`TaskTools` 增加对应透传参数；`GuideCatalog` 增加 careful App 清单查询；`OperatingPace` 增加按档位的打字节奏辅助。
-- app：新增覆盖存储（SharedPreferences）、`TaskRun` 三处接线改为按应用解析、设置页新增入口与按应用子页、新字符串 ×11 语言。
-- 行为变化：全局「快」下覆盖为「像人」的 App 会被放慢（正是 issue 要的）；App 知识新增 careful App 不再自动进已有用户的列表（issue 明确接受）。
+- core: The pace input parameters of `AppPacing`/`AppDwell` are changed from `PlacePace` to separated by application three-state + upper limit judgment (`PlacePace` itself does not move, and the web page side is not affected); `PhoneCapability`/`TaskTools` adds corresponding transparent transmission parameters; `GuideCatalog` adds careful App List query; `OperatingPace` Added typing rhythm assistance by gear.
+- app: New overlay storage (SharedPreferences), `TaskRun` three connections are changed to parsing by application, new entry in the settings page and sub-page by application, new string ×11 languages.
+- Behavior changes: App covered with "Like a person" under global "Fast" will be slowed down (exactly what issue wants); App New knowledge careful App will no longer automatically enter the list of existing users (issue explicitly accepts it).

@@ -18,8 +18,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 个人技能 `skills/personal/<name>/`、待收下草稿 `skills/pending/<id>/`,各含 `SKILL.md` + `meta.json`,明文
- * (沉淀时已去掉个人信息,便于查看与调试)。SKILL.md 读不出或缺失时照样列出,由技能目录报「坏了」,不静默消失。
+ * Personal skills `skills/personal/<name>/`, draft to be accepted `skills/pending/<id>/`, each contains `SKILL.md` + `meta.json`, plain text
+ * (Personal information has been removed during precipitation to facilitate viewing and debugging). SKILL.md If it cannot be read or is missing, it will still be listed. It will report "broken" in the skill directory and will not disappear silently.
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val personalDir = File(dir, "skills/personal")
@@ -69,11 +69,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         if (!ID.matches(id)) return null
         val draftDir = File(pendingDir, id)
         val draft = read(draftDir, null) ?: return null
-        // 更新草稿收下后覆盖它指向的那份已有技能
+        // After the update draft is accepted, it overwrites the existing skill it points to.
         val name = draft.replacesDraftOf?.takeIf { PersonalSkills.NAME.matches(it) } ?: draft.name
         if (draft.replacesDraftOf != null && draft.baseHash != null &&
             get(name)?.markdown?.let { PersonalSkills.fingerprint(it) } != draft.baseHash) return null
-        // 头部名字跟存放的名字走:更新草稿、用户改过的全文都可能对不上
+        // The header name is different from the stored name: the updated draft or the full text modified by the user may not match.
         val markdown = PersonalSkills.withName(editedMarkdown ?: draft.markdown, name)
         val skill = draft.copy(name = name, markdown = markdown, status = SkillStatus.trial, replacesDraftOf = null, baseHash = null)
         archive(name, "approve")
@@ -94,7 +94,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** 撤销一次删除或覆盖：只接受本地改动日志中的旧版本，不从外部路径读。 */
+    /** Undo a deletion or overwrite: only accept old versions in the local change log and do not read from external paths. */
     @Synchronized override fun revisions(name: String): List<SkillRevision> {
         if (!PersonalSkills.NAME.matches(name)) return emptyList()
         return journal.takeIf { it.exists() }?.useLines { lines -> lines.mapNotNull { line ->
@@ -140,7 +140,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private fun readAll(root: File): List<PersonalSkill> =
         root.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }.mapNotNull { read(it, null) }
 
-    /** [expectedName] 为 null 时名字取 meta.json(草稿目录名是编号),缺了就用目录名。 */
+    /** When [expectedName] is null, the name is meta.json (the draft directory name is the number). If it is missing, use the directory name. */
     private fun read(d: File, expectedName: String?): PersonalSkill? {
         if (!d.isDirectory) return null
         val meta = try {

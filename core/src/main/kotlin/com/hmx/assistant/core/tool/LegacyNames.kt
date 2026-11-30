@@ -4,15 +4,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 改名前的工具名 → 现在的名字,按规则从登记的工具生成(不手写对照表):
+ * The tool name before the name change → the current name, generated from the registered tool according to the rules (no handwritten comparison table):
  * 能力的工具名是 `<能力>_<其余>`;几块屏都有的动词以前只有一个不带前缀的名字(`tap`),现在每块屏一个;
- * 只有一块屏有的,以前的名字是 [formerPrefix] 里那个能力的旧前缀加其余(手机没有前缀,`launch_app`;网页是 `browser_`);
- * 其余部分也改过的写在 [renamed] 里(现在的名字 → 以前的名字);
- * [retired] 是去掉了、没有替代工具的旧名(旧名 → 现在该怎么做的说法),改写成那句说法。
- * [moved] 是不按上面规则、整个换了名字的(旧名 → 现在的名字;一个拆成几个的有几个)。
+ * There is only one screen, and the previous name is the old prefix of the capability in [formerPrefix] plus the rest (the mobile phone has no prefix, `launch_app`; the web page is `browser_`);
+ * The rest of the part is also changed and written in [renamed] (current name → previous name);
+ * [retired] is the old name that has been removed and there is no replacement tool (old name → what to do now), rewritten into that sentence.
+ * [moved] did not follow the above rules and changed the entire name (old name → current name; one is divided into several).
  *
- * 只用于读旧东西:存下的经验路线、运行记录的显示、载入上下文的个人技能与做法、模型调用旧名时的提示。
- * 调用旧名的工具不会被悄悄换成新名执行。
+ * Only used to read old things: saved experience routes, display of running records, personal skills and practices of loading context, and prompts when the model calls the old name.
+ * Tools called with the old name will not be quietly executed under the new name.
  */
 class LegacyNames(
     private val index: ToolIndex,
@@ -27,14 +27,14 @@ class LegacyNames(
         val infos = index.names.mapNotNull { index[it] }
         val out = LinkedHashMap<String, MutableList<String>>()
         for (t in infos) {
-            // 新增的手机命令没有无前缀的历史名称。
+            // The new mobile phone commands do not have unprefixed historical names.
             if (t.verb in setOf(Verb.Query, Verb.Collect, Verb.PhoneRun, Verb.PhoneFind, Verb.PhoneExtract,
                     Verb.PhoneDialog, Verb.PhoneEvent, Verb.PhoneGesture, Verb.PhoneCommand)) continue
             val cap = t.capability ?: continue
             val prefix = formerPrefix[cap] ?: continue
             if (!t.name.startsWith("${cap}_")) continue
             val rest = t.name.removePrefix("${cap}_")
-            // 别的屏也有同一个动词、同样的其余部分:以前是一个不带前缀的共用名字
+            // Other screens have the same verb, the same rest: what used to be a common name without a prefix
             val shared = infos.any { o -> o !== t && o.capability != cap && o.capability in formerPrefix && o.verb == t.verb && o.name == "${o.capability}_$rest" }
             val old = renamed[t.name] ?: if (shared) rest else prefix + rest
             if (old != t.name && old !in index.names) out.getOrPut(old) { mutableListOf() } += t.name
@@ -43,13 +43,13 @@ class LegacyNames(
         table = out
     }
 
-    /** 旧名对应的现在的名字(几块屏都有的动词有几个);不是旧名为空。 */
+    /** The old name corresponds to the current name (how many verbs are available on several screens); the old name is not empty. */
     fun replacements(old: String): List<String> =
         table[old].orEmpty()
 
     /**
-     * 模型调用旧名 [old] 时该提示的新名:一个拆成知识、技能两个的,按参数里的 kind(或 name 的 `kind:` 前缀)挑出对应的那个,
-     * 看不出来时两个都给。
+     * The new name that should be prompted when the model calls the old name [old]: One is split into two parts: knowledge and skills. Select the corresponding one according to kind (or the `kind:` prefix of name in the parameter.
+     * If you can't tell, give both.
      */
     fun replacements(old: String, args: JsonObject): List<String> {
         val all = replacements(old)
@@ -65,24 +65,24 @@ class LegacyNames(
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    /** 去掉了、没有替代工具的旧名现在该怎么做;不是这种旧名为 null。 */
+    /** What to do now with the old name that has been removed and has no replacement tool; not this old name null. */
     fun retiredAs(old: String): String? = retired[old]
 
-    /** 按名字一一登记的旧名。 */
+    /** Old names registered one by one. */
     val names: Set<String> get() = table.keys
 
-    /** 旧名在 [accept] 里的那个新名(例如只认能记进路线的);不是旧名、或没有合适的为 null。 */
+    /** The new name whose old name is in [accept] (for example, only the one that can be entered into the route); it is not the old name, or there is no suitable one null. */
     fun resolve(old: String, accept: (String) -> Boolean = { true }): String? = replacements(old).firstOrNull(accept)
 
     /**
-     * 文字里提到的旧工具名换成现在的:带下划线的旧名(`launch_app`、`browser_navigate`)在哪都换;
-     * 本身是英文词的(`tap`、`back`)只换反引号里的。几块屏都有的写成「`phone_tap` / `web_tap`」。
+     * The old tool names mentioned in the text are replaced with the current ones: the old underlined names (`launch_app`, `browser_navigate`) are replaced everywhere;
+     * If the words themselves are English words (`tap`, `back`), only the words in backticks are replaced. Some screens have several screens and are written as "`phone_tap` / `web_tap`".
      */
     fun rewrite(text: String): String = renamedIn(retiredIn(text))
 
     /**
-     * 去掉了的旧名换成现在该怎么做的那句话,连同前面「调用 / call」这个动作一起换:反引号里的在哪都换;
-     * 不带反引号的(本身可能是英文词)只在它是工具名的位置换:紧跟在「调用 / call」后面,或夹在中文里。
+     * Replace the removed old name with the sentence of what to do now, together with the previous action of "calling / call": Replace everything in the backtick;
+     * Without backticks (itself may be an English word), it is only replaced where it is the tool name: immediately after "call / call", or sandwiched in Chinese.
      */
     private fun retiredIn(text: String): String {
         var out = text

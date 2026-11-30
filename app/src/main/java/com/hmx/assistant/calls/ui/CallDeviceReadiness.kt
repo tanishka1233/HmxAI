@@ -41,9 +41,9 @@ import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaSpace
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxSpace
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.launch
 import com.hmx.assistant.chat.ui.readiness
 import com.hmx.assistant.settings.ui.models.Page
@@ -210,11 +210,11 @@ internal fun CallBackgroundStandbyRow(
     val canAct = stopped && config.autoAnswer
     val action = if (canAct && canStart) onStart else onBlocked.takeIf { canAct }
     ListRow(
-        MikaIcons.Shield, stringResource(R.string.calls_background_service),
+        MaxIcons.Shield, stringResource(R.string.calls_background_service),
         stringResource(backgroundStandbyStatus(config, state)),
         tone = if (state.backgroundStandbyRunning) TileTone.Ok else TileTone.Neutral,
         detail = action?.let { stringResource(if (canStart) R.string.calls_background_start else R.string.calls_device_and_permissions) },
-        detailColor = MikaTheme.colors.accent, onClick = action,
+        detailColor = MaxTheme.colors.accent, onClick = action,
     ) { if (action != null) RowChevron() }
 }
 
@@ -222,7 +222,7 @@ internal fun CallBackgroundStandbyRow(
 internal fun CallBatterySettingsRow(device: CallDeviceControls, enabled: Boolean) {
     val battery = device.readiness.batteryPolicy
     ListRow(
-        MikaIcons.Gear, stringResource(R.string.calls_background_battery),
+        MaxIcons.Gear, stringResource(R.string.calls_background_battery),
         stringResource(when (battery) {
             CallBatteryPolicy.Restricted -> R.string.calls_background_battery_restricted
             CallBatteryPolicy.Managed -> R.string.calls_background_battery_managed
@@ -231,7 +231,7 @@ internal fun CallBatterySettingsRow(device: CallDeviceControls, enabled: Boolean
         }),
         tone = if (battery == CallBatteryPolicy.Restricted) TileTone.Warn else TileTone.Neutral,
         detail = if (enabled) stringResource(R.string.calls_background_open_battery) else null,
-        detailColor = MikaTheme.colors.accent, onClick = device.batteryAction.takeIf { enabled },
+        detailColor = MaxTheme.colors.accent, onClick = device.batteryAction.takeIf { enabled },
     ) { if (enabled) RowChevron() }
 }
 
@@ -244,8 +244,8 @@ internal fun CallLockedDialPendingRow(state: CallRuntimeState, enabled: Boolean,
         )
         else -> null
     }
-    GroupCard(Modifier.padding(horizontal = MikaSpace.Page).testTag("call-locked-dial-pending")) {
-        ListRow(MikaIcons.Phone, stringResource(R.string.calls_device_locked_dial_pending), status, first = true) {
+    GroupCard(Modifier.padding(horizontal = MaxSpace.Page).testTag("call-locked-dial-pending")) {
+        ListRow(MaxIcons.Phone, stringResource(R.string.calls_device_locked_dial_pending), status, first = true) {
             TextButton(onClick = onCancel, enabled = enabled, modifier = Modifier.testTag("call-locked-dial-cancel")) {
                 Text(stringResource(R.string.calls_device_locked_dial_cancel))
             }

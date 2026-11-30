@@ -41,7 +41,7 @@ class PhoneHistoryTest {
     }
 
     @Test fun deskRepliesAndReportsReachTheRemoteHistoryAsDone() {
-        // 前台回的话、前台的汇报都是办完了的回话;汇报那一轮没有用户的话;前台没回出来的一轮报没办成,原因是记下的 note
+        // If the front desk responds, the report from the front desk will be a completed response; if there are no users in the reporting round; the round of reporting that the front desk did not respond to will not be completed, because the reason is written down note
         val store = conversations()
         store.append("chat", Turn("帮我查下天气", "好,我让后台去查", DeskTurn.STATUS, runId = "desk:1"))
         store.append("chat", Turn("", "天气查好了", DeskTurn.REPORT_STATUS, runId = "desk:2"))
@@ -222,7 +222,7 @@ class PhoneHistoryTest {
         assertFalse(record.getValue("trace_available").jsonPrimitive.boolean)
     }
 
-    // 通知提醒那一轮列的是别的 App 的通知:经电脑端读历史时不给出这些字
+    // The notification reminds that the round of notifications lists other App notifications: these words will not be displayed when reading the history through the computer.
     @Test fun noticeTurnTextIsNotExported() {
         val store = conversations()
         store.append("talk", Turn("", "1. 微信 张三:明天来吗", "succeeded", runId = "notice:n1"))

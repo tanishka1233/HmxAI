@@ -12,18 +12,18 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.task.ui.RunMetricsCopy
 import com.hmx.assistant.task.ui.TraceSettingsRows
 
-/** 一个工程开关:[id] 用作测试标签,[change] 算出改过这一项之后的整组开关。 */
+/** An engineering switch: [id] is used as a test label, [change] to calculate the entire set of switches after changing this item. */
 data class DevSwitch(
     val id: String, val title: String, val subtitle: String, val checked: Boolean, val change: (Boolean) -> SpeedFlags,
 )
 
-/** 开发者选项的两组:速度(已验证、默认多半开着)和实验(默认关)。开关的值与存储([SpeedFlags])不变。 */
+/** Two groups of developer options: speed (verified, mostly on by default) and experimental (off by default). The value of the switch is unchanged from storage ([SpeedFlags]). */
 object DeveloperSwitches {
     fun speed(flags: SpeedFlags): List<DevSwitch> = listOf(
         DevSwitch("adaptive-vision", tr(R.string.dev_adaptive), tr(R.string.dev_adaptive_sub), flags.adaptiveVision) { flags.copy(adaptiveVision = it) },
@@ -40,7 +40,7 @@ object DeveloperSwitches {
     )
 }
 
-/** 「做事方式」一组:任务运行页里的询问 / 自主全局开关。 */
+/** "How to do things" group: the query/autonomous global switch in the task running page. */
 object AutonomyCopy {
     val GROUP: String get() = tr(R.string.dev_group)
     val TITLE: String get() = tr(R.string.dev_autonomy)
@@ -49,7 +49,7 @@ object AutonomyCopy {
 
 val DEVELOPER_NOTE: String get() = tr(R.string.dev_note)
 
-/** 当前看图模型的「看图定位已验证」:[model] 是它的模型名。 */
+/** "Viewing positioning verified" of the current viewing model: [model] is its model name. */
 data class GroundingSetting(val model: String, val verified: Boolean)
 
 object GroundingCopy {
@@ -60,9 +60,9 @@ object GroundingCopy {
 }
 
 /**
- * 设置 › 高级与其他 › 开发者选项:速度和实验两组开关;
- * 有看图模型时另有它的「看图定位已验证」([grounding] 为 null 时不显示);最后是「运行统计」的入口([onOpenRunStats] 为 null 时不显示)。
- * [scrollState] 由切页的一方给进来,从「运行统计」「设备目录」回来才停在原来的位置。
+ * Settings › Advanced & Others › Developer Options: Speed and Experiments two sets of switches;
+ * When there is a viewing model, there is also its "Viewing positioning verified" (not displayed when [grounding] is null; finally, there is the entry of "Running Statistics" (not displayed when [onOpenRunStats] is null.
+ * [scrollState] comes in from the page cutting side, and stops at the original position after returning from "Operational Statistics" and "Device Catalog".
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -83,7 +83,7 @@ fun DeveloperOptionsScreen(
         GroupLabel(tr(R.string.dev_experiments))
         SwitchGroup(DeveloperSwitches.experimental(speed), onSpeed) {
             ListRow(null, tr(R.string.dev_device_files), note = tr(R.string.dev_device_files_sub), onClick = { onDeviceFiles(!deviceFiles) }) {
-                MikaSwitch(deviceFiles, onDeviceFiles, Modifier.testTag("dev-device-files"))
+                MaxSwitch(deviceFiles, onDeviceFiles, Modifier.testTag("dev-device-files"))
             }
             if (onDeviceDirectories != null) {
                 ListRow(null, tr(R.string.device_dirs_entry), onClick = onDeviceDirectories) { RowChevron() }
@@ -93,7 +93,7 @@ fun DeveloperOptionsScreen(
             GroupLabel(GroundingCopy.GROUP)
             GroupCard {
                 ListRow(null, GroundingCopy.TITLE, GroundingCopy.subtitle(grounding.model), first = true, onClick = { onGrounding(!grounding.verified) }) {
-                    MikaSwitch(grounding.verified, onGrounding, Modifier.testTag("dev-grounding-verified"))
+                    MaxSwitch(grounding.verified, onGrounding, Modifier.testTag("dev-grounding-verified"))
                 }
             }
         }
@@ -112,9 +112,9 @@ fun DeveloperOptionsScreen(
 private fun SwitchGroup(switches: List<DevSwitch>, onSpeed: (SpeedFlags) -> Unit, extra: @Composable () -> Unit = {}) {
     GroupCard {
         switches.forEachIndexed { i, s ->
-            // 整行都能点:开关小,行大
+            // The entire row can be clicked: the switch is small, the row is large
             ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
-                MikaSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
+                MaxSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
             }
         }
         extra()

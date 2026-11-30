@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 import com.hmx.assistant.chat.ui.AgentPip
 import com.hmx.assistant.chat.ui.PipUi
 
-/** 小窗按画面比例定大小:横向网页看得到左右两端,长屏手机的画面看得到最底下。 */
+/** The size of the small window is determined according to the screen ratio: the left and right ends of the horizontal web page can be seen, and the bottom of the screen of the long-screen mobile phone can be seen. */
 @RunWith(AndroidJUnit4::class)
 class AgentPipWebFrameTest {
     @get:Rule val compose = createComposeRule()
@@ -56,7 +56,7 @@ class AgentPipWebFrameTest {
 
     @Test fun tallPhoneFrameShowsItsBottom() {
         compose.mainClock.autoAdvance = false
-        // 长屏手机的画面(高约为宽的 2.2 倍):最底下一截涂成绿色,小窗按画面比例定高,底部不能被裁掉
+        // The screen of a long-screen mobile phone (height is about 2.2 times the width): the bottom section is painted green, the height of the small window is determined according to the screen ratio, and the bottom cannot be cropped
         val frame = Bitmap.createBitmap(360, 794, Bitmap.Config.ARGB_8888)
         Canvas(frame).apply {
             drawColor(Color.WHITE)

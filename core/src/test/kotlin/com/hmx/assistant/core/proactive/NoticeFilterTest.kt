@@ -26,7 +26,7 @@ class NoticeFilterTest {
     @Test fun emptyWhitelistDropsEverything() = assertEquals(NoticeDecision.NotWhitelisted, decide(base, emptySet()))
 
     @Test fun whitelistIsCheckedFirst() {
-        // 不在白名单里的,哪怕同时也是空的、常驻的,结论都是「不在白名单」
+        // If it is not in the whitelist, even if it is empty and permanent at the same time, the conclusion is "not in the whitelist".
         val r = base.copy(packageName = "com.other", ongoing = true, title = "", text = "")
         assertEquals(NoticeDecision.NotWhitelisted, decide(r))
         assertEquals(NoticeDecision.NotWhitelisted, NoticeFilter.decidePackage("com.other", white, setOf("com.other")))
@@ -62,7 +62,7 @@ class NoticeFilterTest {
         assertEquals(NoticeDecision.Blank, decide(base.copy(title = " ", text = "")))
         assertEquals(NoticeDecision.Keep, decide(base.copy(title = "", text = "x")))
         assertEquals(NoticeDecision.Keep, decide(base.copy(title = "x", text = "")))
-        // 只有控制字符的,清洗之后就是空的
+        // There are only control characters, and they will be empty after cleaning.
         assertEquals(NoticeDecision.Blank, decide(NoticeFilter.sanitize(base.copy(title = "\u0000\u0007", text = "\n\t‮"))))
     }
 
@@ -72,8 +72,8 @@ class NoticeFilterTest {
         assertEquals("x y z", r.text)
     }
 
-    // 看不见的格式字符(软连字符、蒙古文元音分隔符、词连接符到不可见运算符)去掉,不变成空格;
-    // 零宽不连字 / 连字(U+200C / U+200D)留着:emoji 和一些文字里要用
+    // Invisible format characters (soft hyphens, Mongolian vowel separators, word connectors to invisible operators) are removed and do not become spaces;
+    // Zero-width non-ligatures / ligatures (U+200C / U+200D) are reserved for: emoji and used in some text
     @Test fun cleanDropsInvisibleFormatCharacters() {
         assertEquals("untrusted", NoticeFilter.clean("un­tr᠎us⁠t⁡e⁢d⁣⁤", 100))
         assertEquals("a‍b‌c", NoticeFilter.clean("a‍b‌c", 100))
@@ -103,7 +103,7 @@ class NoticeFilterTest {
         assertNull(r.messages.single().sender)
     }
 
-    // App 的显示名是那个 App 自己写的,却写在不可信标记外面:收一遍——搭不出标记和我们输入里的格式,也不会很长
+    // The display name of App is that App wrote it by himself, but it was written outside the untrusted mark: Take it all - you can't match the mark with the format in our input, and it won't be very long.
     @Test fun appNamesCannotCarryMarkupOrStructure() {
         assertEquals("微信", NoticeFilter.appName("微信"))
         assertEquals("Shop Plus", NoticeFilter.appName("  Shop\nPlus  "))

@@ -75,8 +75,8 @@ class PackageTest(unittest.TestCase):
         self.assertEqual([], left_overs)
 
     def test_windows_separators_never_reach_the_zip(self):
-        # 安装器拒收含反斜杠的条目,而 Windows 上 os.path.relpath 给的就是反斜杠。
-        # 这里把它打桩成 Windows 的返回值,让真正的打包路径自己走一遍。
+        # The installer rejects entries containing backslashes, and Windows on Windows gives you backslashes.
+        # Here, it is piled into the return value of Windows, so that the real packaging path can be walked by itself.
         real = build.os.path.relpath
 
         def windows_relpath(path, start):
@@ -90,7 +90,7 @@ class PackageTest(unittest.TestCase):
         self.assertIn("scripts/run.sh", names)
 
     def test_every_entry_is_a_relative_slash_path(self):
-        # checkName 拒收绝对路径、反斜杠、冒号和 `..` 段
+        # checkName rejects absolute paths, backslashes, colons, and `..` segments
         self.assertEqual(0, build.build())
         for name in self._names():
             self.assertNotIn("\\", name)

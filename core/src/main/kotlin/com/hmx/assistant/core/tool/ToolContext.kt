@@ -17,124 +17,124 @@ import com.hmx.assistant.core.trigger.ScheduleAdmin
 import com.hmx.assistant.core.run.ChildRunHost
 import com.hmx.assistant.core.run.RunSpec
 
-/** 本任务的配置(模型、技能、记忆、开关);能力各自的端口与开关在能力里。 */
+/** The configuration of this task (model, skills, memory, switches); the respective ports and switches of the abilities are in the abilities. */
 internal class ToolConfig(
     val visionEnabled: Boolean,
     val skills: GuideCatalog?,
     val recordFrames: Boolean,
     val vision: VisionService?,
     val inlineScreen: Boolean,
-    /** 元素优先:可读页面不把截图送给主模型,读不到时自动补图。 */
+    /** Element priority: readable pages do not send screenshots to the main model, and automatically add pictures when they cannot be read. */
     val adaptiveVision: Boolean,
     val memory: MemoryStore?,
     val profile: ProfileStore?,
     val utterances: UserUtterances?,
     val conversationId: String?,
     val imageOps: ImageOps?,
-    /** 存下一个定时任务,并说明能不能准时(见 [Scheduled])。 */
+    /** Save a scheduled task and indicate whether it can be on time (see [Scheduled]). */
     val scheduleTrigger: ((TriggerDefinition) -> Scheduled)? = null,
     val scheduleAdmin: ScheduleAdmin? = null,
     val runSpec: RunSpec? = null,
     val childHost: ChildRunHost? = null,
-    /** 这个对话里用户发来的屏幕;没有时不提供 view_user_screen。 */
+    /** The screen sent by the user in this conversation; view_user_screen will not be provided if there is none. */
     val userScreens: com.hmx.assistant.core.screen.user.UserScreenSource? = null,
-    /** 用户的个人技能;给了(且有技能目录、用户本次说的话)才提供 skill_save。 */
+    /** The user's personal skills; skill_save will only be provided if given (and there is a skill catalog and what the user said this time). */
     val personalSkills: com.hmx.assistant.core.learn.skills.PersonalSkills? = null,
-    /** 改 Mika 自己设置的白名单入口;为空(用户没允许)时不提供 settings_list、settings_set。 */
+    /** Change MAX to the whitelist entry set by yourself; when it is empty (the user does not allow it), settings_list and settings_set will not be provided. */
     val selfConfig: com.hmx.assistant.core.self.SelfConfig? = null,
-    /** 存下的运行记录;给了、而这个对话之前有记过运行的轮次时提供 history_read。 */
+    /** Saved run record; provided history_read when this conversation has previously recorded a run. */
     val runRecords: com.hmx.assistant.core.run.record.RunRecords? = null,
-    /** 用户配置并启用的网页搜索;为空时不提供 web_search。 */
+    /** Web search configured and enabled by the user; does not provide web_search when empty. */
     val webSearch: com.hmx.assistant.core.search.WebSearch? = null,
-    /** 读 Mika 自己的状态;只对手机上、有用户的 UI 主任务给。 */
+    /** Read MAX own status; only for mobile phones with user UI main tasks. */
     val self: com.hmx.assistant.core.self.SelfPort? = null,
-    /** 操作 Mika 自己的界面/文件/通知/剪贴板;用户打开「允许 Mika 操作自己的界面」时才给。 */
+    /** Operate MAX own interface/files/notifications/clipboard; only given when the user turns on "Allow MAX to operate own interface". */
     val selfOperate: com.hmx.assistant.core.self.SelfPort? = null,
     /** Save a captured PNG in this task's workspace; screen tools do not depend on the sandbox capability. */
     val saveScreenshot: (suspend (String, ByteArray) -> String)? = null,
-    /** 跨会话任务摘要;给了才提供 task_memory_search / task_memory_timeline / task_memory_step。 */
+    /** Cross-session task summary; provided only if given task_memory_search / task_memory_timeline / task_memory_step. */
     val taskMemory: com.hmx.assistant.core.learn.memory.TaskMemoryStore? = null,
-    /** 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的);给了才提供 notices_read。 */
+    /** The original notices of these two days and the saved summaries of each day, week, and month (saved by the initiative) will be provided upon request notices_read. */
     val notices: com.hmx.assistant.core.proactive.NoticeSource? = null,
 )
 
-/** 一个任务里按规矩不收的记忆写入,到这么多条为止不计入连续失败;再多就照常计(见 [ToolContext.noteMemoryRefusal])。 */
+/** Memory writes that are not accepted according to the rules in a task will not be counted as consecutive failures until this many; any more will be counted as normal (see [ToolContext.noteMemoryRefusal]). */
 internal const val MAX_QUIET_MEMORY_REFUSALS = 12
 
 /**
- * 工具执行时共用的东西:配置、核查材料、能力放进来的东西([get]),以及跨工具的少量状态(被拒的付款申报、允许打开的链接……)。
- * 工具本身无状态,都从这里取。有界面的能力的读屏状态也是放进来的一份,由界面状态一侧取用。
+ * Things shared when the tool is executed: configuration, verification materials, things put in by capabilities ([get]), and a small amount of status across tools (rejected payment declarations, allowed links to be opened...).
+ * The tool itself is stateless, everything is taken from here. The screen reading status with the interface capability is also put in and is accessed from the interface status side.
  */
 internal class ToolContext(
     val config: ToolConfig,
     val evidence: EvidenceLog,
-    /** 本任务可能提供的全部工具的声明(页面脚本按动作找工具)。 */
+    /** A statement of all tools that may be provided by this task (the page script looks for tools by action). */
     val tools: ToolIndex,
-    /** 能跑技能脚本的能力;没有为 null。 */
+    /** The ability to run skill scripts; not available for null. */
     val scripts: BundledScripts?,
     val shots: Shots,
 ) {
     private val parts = HashMap<CapabilityKey<*>, Any>()
 
-    /** 能力在任务开始时放进来的东西;没放为 null。 */
+    /** The ability is what is put in at the beginning of the mission; not put in as null. */
     @Suppress("UNCHECKED_CAST")
     operator fun <T : Any> get(key: CapabilityKey<T>): T? = parts[key] as T?
 
     operator fun <T : Any> set(key: CapabilityKey<T>, value: T) { parts[key] = value }
 
-    /** 最近一次被拒的付款申报;接管付款时补上模型没写的商品和金额。 */
+    /** The latest rejected payment declaration; when taking over the payment, make up for the goods and amounts not written in the model. */
     var refusedPay: ConfirmationRequest? = null
-    /** 本次任务有没有成功打开过 App;没有时核查器知道没有屏幕可对照。 */
+    /** Whether this task has been successfully opened App; if not, the checker knows that there is no screen to compare. */
     var appOpened = false
-    /** 本次调用的编号;页面脚本里的动作按它编号。 */
+    /** The number of this call; the actions in the page script are numbered according to this number. */
     var callId = ""
-    /** 这次调用走到了哪个外部 MCP 连接器(配置里的名字);只在分发进入 MCP 操作期间非空,进运行记录。 */
+    /** Which external MCP connector (the name in the configuration) went to this call; only when the distribution enters the MCP operation, it is not empty, and the running record is entered. */
     var mcpConnector: String? = null
-    /** MCP 调用开始时通知一次(界面把任务标成「正在调用 X MCP」);返回的闭包在调用结束时收回。 */
+    /** MCP is notified once at the beginning of the call (the interface marks the task as "Calling X MCP"); the returned closure is recovered at the end of the call. */
     var onMcpCallStarted: ((String) -> (() -> Unit))? = null
-    /** 自己不动界面的工具(页面脚本)里的动作经它回到执行入口;只读调用、测试里不给时里面的动作一律不做。 */
+    /** The actions in the tools (page scripts) that do not move the interface are returned to the execution entrance through it; if the read-only call is not given in the test, the actions in it will not be executed. */
     var sub: SubActions? = null
-    /** 自身工具的当次同意;由 AgentLoop 把等用户回答的那条路接进来,测试里换成假实现。 */
+    /** The current consent of the own tool; use AgentLoop to connect the path waiting for the user's answer, and replace it with a fake implementation in the test. */
     var ask: AskPort? = null
-    /** 本任务已经发过几条自身通知(每任务限 3 条)。 */
+    /** This task has sent several self-notifications (limit 3 per task). */
     var selfNotifies = 0
-    /** 本任务已经做过几次用户浏览器动作(打开/搜索/代登录,每任务限 5 次)。 */
+    /** This task has been completed several times with user browser actions (open/search/log in, each task is limited to 5 times). */
     var selfBrowserOps = 0
-    /** 本次调用所在的轮次(循环的「第 N 步」)。 */
+    /** The round in which this call is made (the "N step" of the loop). */
     var currentStep: Int
         get() = shots.step
         set(v) { shots.step = v }
 
-    /** 参考资料里给过模型的链接;不带 action 的 open_link 只能开这些(uri 与包名都要一致)。 */
+    /** The links to the models are given in the reference materials; open_link without action can only open these (uri must be consistent with the package name). */
     val allowedLinks = mutableSetOf<Pair<String, String?>>()
 
     private val saved = mutableListOf<Change>()
     val savedChanges: List<Change> get() = synchronized(saved) { saved.toList() }
     fun noteSaved(c: Change) = synchronized(saved) { saved += c }
 
-    /** 最近一次 memory_search 返回的稳定编号;null 表示本任务还没搜过,空列表表示最近搜不到。 */
+    /** The most recent stable number returned by memory_search; null means that this task has not been searched yet, and an empty list means that it cannot be searched recently. */
     @Volatile private var memoryCandidates: List<String>? = null
     fun noteMemorySearch(ids: List<String>) { memoryCandidates = ids }
     fun memorySearchCandidates(): List<String>? = memoryCandidates
 
     private val memoryRefusals = mutableSetOf<String>()
     /**
-     * 记一次按规矩不收的记忆写入;返回这一次还算不算「只是答复、不计入连续失败」:头一回不收这一条,
-     * 而且本任务不收的还没超过 [MAX_QUIET_MEMORY_REFUSALS] 条。同一条被原样再提(答复里说了别再试)、或者不收的攒得太多,
-     * 就照常计失败,交给连续失败的守卫去停——手机上默认不限步数,不能指望步数上限兜底。
+     * Remember to write a memory that is not accepted according to the rules; returning this time does not count as "just a reply, not counted as a continuous failure": do not accept this item for the first time,
+     * And there are not more than [MAX_QUIET_MEMORY_REFUSALS] items that are not accepted for this task. The same item is mentioned again as it is (I said in the reply not to try again), or the person who did not accept it saved too much,
+     * Just count failures as usual and leave it to the guard who has failed continuously to stop - there is no limit on the number of steps by default on the mobile phone, so you can't expect to cover the upper limit of steps.
      */
     fun noteMemoryRefusal(key: String): Boolean =
         synchronized(memoryRefusals) { memoryRefusals.add(key) && memoryRefusals.size <= MAX_QUIET_MEMORY_REFUSALS }
 
-    /** 这次调用的工具会由分发器报实际效果(effect):「没变化」由效果来说,这里不另提示。 */
+    /** The actual effect of the tool called this time will be reported by the distributor (effect): "No change". In terms of effect, there is no further prompt here. */
     var reportsEffect = false
 
-    /** 这次调用里能力为节奏有意停下的时间(见 [ToolExecution.waitMs]);能力在停下时往上加,分发器每次调用清零后交进结果。 */
+    /** The ability in this call is the time when the rhythm is intentionally stopped (see [ToolExecution.waitMs]); the ability is incremented when it stops, and the result is handed in after each clearing of the dispatcher call. */
     var pacedWaitMs = 0L
 
-    /** 这次调用里停留时轻轻滚了几下页面(见 [com.hmx.assistant.core.screen.uistate.IdleScroll]);和 [pacedWaitMs] 一样每次调用清零,只进运行记录。 */
+    /** When staying in this call, the page scrolled a few times (see [com.hmx.assistant.core.screen.uistate.IdleScroll]); like [pacedWaitMs], it is cleared every time it is called and only the running record is entered. */
     var idleScrolls = 0
 }
 
-/** 模型写的申报字段截短到界面原样显示得下。 */
+/** The declaration fields written by the model are truncated so that they can be displayed as they are on the interface. */
 internal fun capField(s: String): String = s.trim().let { if (it.length <= CONFIRM_FIELD_MAX) it else it.take(CONFIRM_FIELD_MAX - 1) + "…" }

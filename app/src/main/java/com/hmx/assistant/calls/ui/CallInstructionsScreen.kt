@@ -61,7 +61,7 @@ internal fun CallInstructionsScreen(runtime: CallRuntime, onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.call_instructions_title), onBack,
         Modifier.testTag("call-instructions").imePadding()) {
         FooterNote(stringResource(R.string.call_instructions_intro))
-        MikaButton(stringResource(R.string.call_instructions_add), {
+        MaxButton(stringResource(R.string.call_instructions_add), {
             draft = CallInstruction("", "", "", "")
         }, Modifier.fillMaxWidth().testTag("call-instruction-add"))
         if (rules.isEmpty()) {
@@ -73,7 +73,7 @@ internal fun CallInstructionsScreen(runtime: CallRuntime, onBack: () -> Unit) {
             }
         }
         rules.forEach { rule ->
-            MikaCard(Modifier.fillMaxWidth()) {
+            MaxCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(rule.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Switch(rule.enabled, { value -> mutate { store.setEnabled(rule.id, value) } })
@@ -127,10 +127,10 @@ private fun InstructionEditor(row: CallInstruction, saveError: String?, onDismis
                 keyboard?.show()
             }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaTextField(title, { title = it.take(64) }, label = { Text(stringResource(R.string.call_instructions_heading)) },
+                MaxTextField(title, { title = it.take(64) }, label = { Text(stringResource(R.string.call_instructions_heading)) },
                     modifier = Modifier.focusRequester(titleFocus).testTag("call-instruction-title-input"), singleLine = true)
-                MikaTextField(situation, { situation = it.take(200) }, label = { Text(stringResource(R.string.call_instructions_situation)) }, maxLines = 3)
-                MikaTextField(response, { response = it }, label = { Text(stringResource(R.string.call_instructions_response)) },
+                MaxTextField(situation, { situation = it.take(200) }, label = { Text(stringResource(R.string.call_instructions_situation)) }, maxLines = 3)
+                MaxTextField(response, { response = it }, label = { Text(stringResource(R.string.call_instructions_response)) },
                     supportingText = { Text(response.length.toString() + " / 800") }, isError = response.length > 800, minLines = 3, maxLines = 7)
                 Text(stringResource(R.string.call_instructions_expiry), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProactiveRuntimeGateTest {
-    // 读通知的工具:主动能力、「当日消息归纳」都开着,激进程度不是最保守的一档,才给任务
+    // Tools for reading notifications: Active ability and "News summary of the day" are both turned on. Only if the aggressiveness is not the most conservative level, the task will be given.
     @Test fun tasksReadNoticesOnlyWhenEverySwitchIsOnAndTheLevelAllowsIt() {
         for (proactive in listOf(true, false)) for (digest in listOf(true, false)) for (level in LearnLevel.entries) {
             val expected = proactive && digest && level != LearnLevel.Conservative

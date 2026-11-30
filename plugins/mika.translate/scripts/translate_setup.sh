@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# doc —— 给插件的技能用：把插件目录下的说明文档打印出来（App 里没有 cat 之外的读物，统一走这里）。
-# 本来想用 cat，留着这个占位是为了以后文档变多时能按章节取；现在只支持整篇。
+# doc - For plug-in skills: print out the documentation in the plug-in directory (there are no reading materials other than cat in App, please go here).
+# Originally I wanted to use cat, but I kept this placeholder so that I could retrieve it by chapter when the number of documents increases; now only the entire document is supported.
 set -u
 ARGS="${1:-${MIKA_ARGS_FILE:-}}"
 NAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([a-z_]*\)".*/\1/p' "$ARGS" 2>/dev/null | head -n 1)

@@ -24,25 +24,25 @@ import java.io.Reader
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/** 一条长驻的 stdio 进程;由宿主(手机的 Linux 沙箱)启动,不是 App 直接 exec。 */
+/** A persistent stdio process; started by the host (mobile phone's Linux sandbox), not App directly exec. */
 interface McpStdioProcess : Closeable {
     val stdin: OutputStream
     val stdout: InputStream
     val stderr: InputStream
 }
 
-/** 启动 stdio server;[workspace] 是沙箱里的对话工作区,[environment] 是解析出的显式环境(秘密经这里进进程,不进 argv)。 */
+/** Start stdio server; [workspace] is the conversation workspace in the sandbox, [environment] is the parsed explicit environment (the secret is passed here to enter the process, not argv). */
 fun interface McpStdioLauncher {
     suspend fun launch(workspace: String, argv: List<String>, environment: Map<String, String>): McpStdioProcess
 }
 
 /**
- * MCP 的 stdio 传输(换行分隔的 JSON-RPC):stdin 写请求,stdout 读响应,stderr 只读不解析。
+ * MCP of stdio transfers (newline-delimited JSON-RPC): stdin write request, stdout read response, stderr read-only without parsing.
  *
- * 进程必须在 Linux 沙箱里启动,而不是 App 进程直接 exec:stdio server 是用户装的第三方程序,
- * 不应该拿到 App 私有目录(令牌、对话)的读取权限。这里的 [McpStdioLauncher] 由 App 的沙箱实现。
+ * The process must be started in the Linux sandbox, instead of the App process directly exec:stdio server is a third-party program installed by the user.
+ * Should not have read access to App private directories (tokens, conversations). Here [McpStdioLauncher] is implemented by the sandbox of App.
  *
- * 和别的传输一样:目录在连接时冻结,`tools/call` 不自动重试,关闭时杀掉整条进程树。
+ * Like other transfers: the directory is frozen on connection, `tools/call` does not automatically retry, and the entire process tree is killed on shutdown.
  */
 class StdioMcpEndpoint private constructor(
     override val serverId: String,
@@ -142,8 +142,8 @@ class StdioMcpEndpoint private constructor(
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * 启动并完成 initialize / tools/list 等握手。命令按 argv 直接执行(不经过 shell),
-         * 由 [launcher] 在沙箱里启动;[workspace] 是沙箱里的对话 ID。
+         * Initiates and completes the initialize / tools/list etc. handshakes. The command is executed directly by argv (without going through shell),
+         * Started in the sandbox by [launcher]; [workspace] is the conversation ID in the sandbox.
          */
         suspend fun connect(
             serverId: String,
@@ -152,7 +152,7 @@ class StdioMcpEndpoint private constructor(
             workspace: String,
             environment: Map<String, String> = emptyMap(),
             timeoutSec: Int = 60,
-            clientName: String = "Mika",
+            clientName: String = "MAX",
             clientVersion: String = "1",
             protocolVersion: String = PROTOCOL_VERSION,
         ): Result<StdioMcpEndpoint> {
@@ -274,7 +274,7 @@ class StdioMcpEndpoint private constructor(
             }
         }
 
-        /** 读一行,最多 [MAX_LINE_CHARS];超过就报错,避免恶意 server 用一条超长行撑爆内存。 */
+        /** Read one line, up to [MAX_LINE_CHARS]; if it exceeds, an error will be reported to avoid malicious server using an extremely long line to burst the memory. */
         private fun readLine(reader: Reader): String? {
             val out = StringBuilder()
             var any = false
@@ -293,8 +293,8 @@ class StdioMcpEndpoint private constructor(
 }
 
 /**
- * 把命令字符串拆成 argv:支持单/双引号与反斜杠转义,不做变量展开,也不经过 shell。
- * 引号没闭合时抛 [McpClientException]。
+ * Splitting the command string into argv: supports single/double quotation marks and backslash escaping, without variable expansion or going through shell.
+ * If the quotation mark is not closed, [McpClientException] is thrown.
  */
 fun parseStdioCommand(line: String): List<String> {
     val out = mutableListOf<String>()

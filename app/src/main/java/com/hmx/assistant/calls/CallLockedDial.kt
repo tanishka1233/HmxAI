@@ -12,7 +12,7 @@ import com.hmx.assistant.calls.CallRuntime.CallProblem
 import com.hmx.assistant.calls.CallRuntime.PendingLockedDial
 import com.hmx.assistant.calls.CallRuntime.Work
 
-// 电话运行时:锁屏时排队拨出
+// While the phone is running: Queue outgoing calls while the screen is locked
 /** Takes effect only after the owner confirms this specific task while the app is visible. */
 suspend fun CallRuntime.queueLockedDial(number: String, simId: String? = null, task: CallTaskBrief): CallActionResult = onMain {
     if (!interactiveForeground() || !userUnlocked()) return@onMain fail("Unlock the phone and confirm this dial on the phone screen")
@@ -45,7 +45,7 @@ suspend fun CallRuntime.queueLockedDial(number: String, simId: String? = null, t
     // A short one-shot lock keeps the confirmation window ticking as the screen turns off.
     // There is no indefinite standby wake lock and no attempt to wake or unlock the display.
     pending.wakeLock = runCatching {
-        app.timedPartialWakeLock("Mika:LockedDial", (ticket.expiresAtMs - SystemClock.elapsedRealtime() + 1_000L).coerceIn(1L, 46_000L))
+        app.timedPartialWakeLock("MAX:LockedDial", (ticket.expiresAtMs - SystemClock.elapsedRealtime() + 1_000L).coerceIn(1L, 46_000L))
     }.getOrNull()
     if (pending.wakeLock == null) {
         finishLockedDial(pending, "Could not keep the locked-dial confirmation window open; dial not scheduled")

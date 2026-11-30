@@ -2,7 +2,7 @@
 
 Date: 2026-11-29
 Repository: <https://github.com/tanishka1233/HmxAI>
-Project: Mika source tree (`com.hmx.assistant`, version 0.1.52 / versionCode 53)
+Project: MAX source tree (`com.hmx.assistant`, version 0.1.52 / versionCode 53)
 
 ## 1. Repository state
 

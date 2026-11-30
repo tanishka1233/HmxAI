@@ -1,9 +1,9 @@
-# 缓存命中率的分母
+# Denominator of cache hit rate
 
-如果全局 Token 能对上，但混用服务商的会话命中率偏低，先检查模型适配器是否还保留了缓存字段的上报状态。有些响应只提供输入与输出，另一些会明确返回缓存读取量为零。两者转换成同一个整数后，旧运行小结无法区分。
+If the global Token can be matched, but the session hit rate of the mixed service provider is low, first check whether the model adapter still retains the reported status of the cache field. Some responses only provide input and output, others explicitly return zero cache reads. After converting the two to the same integer, the old running summary is indistinguishable.
 
-会话面板按请求累加命中 Token，并且只把显式上报缓存的请求输入计入分母。检查时混合三种回复：命中、明确零命中、未上报。未上报的输入仍应增加会话消耗。旧小结可以补累计用量下限；无法确认覆盖范围时保留未知。
+The session panel accumulates hits Token on a per-request basis, and only counts in the denominator the request inputs that were explicitly reported to the cache. Three responses are mixed during inspection: hit, definite zero hit, and not reported. Unreported input should still increase session consumption. The old summary can supplement the lower limit of cumulative usage; if the coverage cannot be confirmed, it will remain unknown.
 
-回归入口为 `MeteredModelTest.conversationUsesReportedCacheDenominatorAndLatestMainContext` 和 `StreamingModelsTest.anthropicStreamTakesCumulativeUsageFromMessageDelta`。前者检查不同输入长度的加权和旁路调用，后者检查流式协议对零命中和字段缺失的区分。该结论适用于会话内已计量的推理请求。
+The return entries are `MeteredModelTest.conversationUsesReportedCacheDenominatorAndLatestMainContext` and `StreamingModelsTest.anthropicStreamTakesCumulativeUsageFromMessageDelta`. The former examines weighted and bypass calls for different input lengths, and the latter examines the streaming protocol's discrimination of zero hits and field misses. This conclusion applies to metered inference requests within a session.
 
-验证一次：混合上报的单测得到 1,300 个输入 Token，缓存覆盖其中 400 个，命中 80 个，命中率为 20%。一加手机上的两轮脚本对话另验证了运行中刷新和结束后重开；该真机用例使用固定用量，未连接在线服务商。
+Verify once: The single test of mixed reporting obtained 1,300 inputs Token, of which 400 were covered by the cache, 80 were hit, and the hit rate was 20%. The two rounds of script dialogue on the OnePlus phone also verified the refresh during operation and restart after completion; the real phone use case uses a fixed usage and is not connected to an online service provider.

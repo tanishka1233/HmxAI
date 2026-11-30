@@ -2,17 +2,17 @@
 name: telegram
 display: Telegram
 packages: ["org.telegram.messenger"]
-aliases: ["Telegram", "电报", "TG"]
+aliases: ["Telegram", "Telegram", "TG"]
 sites: ["telegram.org"]
 open: Telegram
-description: 聊天、群和频道
+description: Chats, Groups and Channels
 ---
-## 是什么
-Telegram 是即时通讯 App,包名 `org.telegram.messenger`。网站知识见 `telegram.org`。
+## what is
+Telegram is instant messaging App, package name `org.telegram.messenger`. For website knowledge, see `telegram.org`.
 
-## 界面
-有 Chats(会话列表)、Contacts(联系人)和新消息入口,新消息可以从联系人或搜索里选人。进入后默认停留的页面不一定是 Chats。
+## interface
+There are Chats (conversation list), Contacts (contacts) and new message entries. For new messages, you can select people from contacts or search. The page you stay on by default after entering is not necessarily Chats.
 
-## 功能
-- **读消息**:在会话列表找到目标进入,滚动查看历史,每条有发送人和时间。群、频道、联系人是不同的对象。
-- **发消息**:在已有会话中输入,或从 Contacts、新消息入口选择收件人。发出后会话里出现新的消息气泡。联系人页可查看联系人资料。
+## Function
+- **Read message**: Find the target in the conversation list and scroll through the history. Each message has the sender and time. Groups, channels, and contacts are different objects.
+- **Send a message**: Enter in an existing conversation, or select the recipient from Contacts or the new message entry. After sending, a new message bubble appears in the conversation. Contact information can be viewed on the Contact page.

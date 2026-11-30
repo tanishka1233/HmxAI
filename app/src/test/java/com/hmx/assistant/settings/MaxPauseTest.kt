@@ -10,30 +10,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「暂停 Mika」:持久标记是唯一的真相来源,写盘成功才算数;恢复步骤按真实状态算。
- * 暂停/恢复本身要读系统(无障碍列表、无线调试开关),不在 JVM 单测里跑;助手的投影由 core 的
- * BuiltinShellEnginePauseTest 覆盖。
+ * "Pause MAX": The persistent mark is the only source of truth, and only successful disk writing counts; recovery steps are counted according to the true state.
+ * Pause/resume itself requires reading the system (accessibility list, wireless debugging switch), and is not run in the JVM single test; the assistant's projection is done by core
+ * BuiltinShellEnginePauseTest override.
  */
-class MikaPauseTest {
+class MaxPauseTest {
     @Test
     fun setWritesToDiskBeforeTheValueChanges() {
         val disk = mutableListOf<Boolean>()
-        val pause = MikaPause(false) { disk += it; true }
+        val pause = MaxPause(false) { disk += it; true }
         assertTrue(pause.set(true))
         assertTrue(pause.paused())
         assertTrue(pause.state.value)
         assertEquals(listOf(true), disk)
-        // 同一个值不再写盘。
+        // The same value is no longer written to disk.
         assertTrue(pause.set(true))
         assertEquals(listOf(true), disk)
     }
 
     @Test
     fun failedWriteLeavesTheFlagUnchanged() {
-        val pause = MikaPause(false) { false }
+        val pause = MaxPause(false) { false }
         assertFalse(pause.set(true))
         assertFalse(pause.paused())
-        val paused = MikaPause(true) { false }
+        val paused = MaxPause(true) { false }
         assertFalse(paused.set(false))
         assertTrue(paused.paused())
     }
@@ -41,8 +41,8 @@ class MikaPauseTest {
     @Test
     fun restartReadsThePersistedFlag() {
         var disk = false
-        MikaPause(disk) { disk = it; true }.set(true)
-        assertTrue(MikaPause(disk) { disk = it; true }.paused())
+        MaxPause(disk) { disk = it; true }.set(true)
+        assertTrue(MaxPause(disk) { disk = it; true }.paused())
     }
 
     private fun state(
@@ -66,7 +66,7 @@ class MikaPauseTest {
     @Test
     fun accessibilityOffNeedsTheSettingsStep() {
         assertEquals(listOf(ResumeStep.OpenAccessibilitySettings), planResumeSteps(state(accessibility = AccessibilityState.Off)))
-        // 服务在列表里却没在跑也一样:用户得去系统设置里亲手打开。
+        // The same is true if the service is in the list but not running: the user has to go to the system settings to turn it on manually.
         assertEquals(
             listOf(ResumeStep.OpenAccessibilitySettings),
             planResumeSteps(state(accessibility = AccessibilityState.EnabledNotRunning)),
@@ -76,7 +76,7 @@ class MikaPauseTest {
     @Test
     fun wirelessOffNeedsTheDeveloperOptionsStepOnlyForAPairedHelper() {
         assertEquals(listOf(ResumeStep.OpenWirelessDebuggingPage), planResumeSteps(state(wirelessDebugging = false)))
-        // 经 Shizuku 或 root 起助手、从没配对过无线调试:不要求打开它。
+        // Started Assistant via Shizuku or root, never paired Wireless Debugging: Not required to turn it on.
         assertTrue(planResumeSteps(state(wirelessDebugging = false, helperPaired = false)).isEmpty())
     }
 
@@ -90,7 +90,7 @@ class MikaPauseTest {
 
     @Test
     fun pausedHelperWithSavedPairingNeedsNoRePairing() {
-        // 暂停后恢复:助手还是 Paused、配对还在,不用重新配对。
+        // Resume after pause: Assistant is still Paused, pairing is still there, no need to re-pair.
         assertTrue(planResumeSteps(state(helper = BuiltinShellStatus.Paused)).isEmpty())
     }
 }

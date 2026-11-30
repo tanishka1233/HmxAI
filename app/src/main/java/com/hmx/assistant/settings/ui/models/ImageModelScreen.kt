@@ -30,15 +30,15 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.RadioRow
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.launch
 
 /**
- * 设置 › 模型 › 图片模型:选服务商、模型、接口,打开总开关;保存到相册另有开关和每次询问。
- * 不在 [com.hmx.assistant.core.model.ModelRole] 里:图片模型不参与对话、工具调用和上下文。
+ * Settings › Model › Picture model: Select the service provider, model, interface, and turn on the main switch; save to the album with additional switches and ask each time.
+ * Not in [com.hmx.assistant.core.model.ModelRole]: The image model does not participate in dialogue, tool calls, and context.
  */
 @Composable
 fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
@@ -47,7 +47,7 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
     val state by settings.state.collectAsState()
     val providers by store.providers.collectAsState()
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var model by remember { mutableStateOf(state.choice?.model.orEmpty()) }
     var test by remember { mutableStateOf<String?>(null) }
     val eligibleProviders = providers
@@ -58,7 +58,7 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
         GroupCard {
             ListRow(
                 null, tr(R.string.image_enable), note = tr(R.string.image_enable_note), first = true,
-                trailing = { MikaSwitch(state.enabled, settings::setEnabled) },
+                trailing = { MaxSwitch(state.enabled, settings::setEnabled) },
             )
         }
 
@@ -107,7 +107,7 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
             GroupCard {
                 ListRow(
                     null, tr(R.string.image_supports_edit), first = true,
-                    trailing = { MikaSwitch(state.supportsEdit, settings::setSupportsEdit) },
+                    trailing = { MaxSwitch(state.supportsEdit, settings::setSupportsEdit) },
                 )
             }
         }
@@ -121,24 +121,24 @@ fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {
             )
             ListRow(
                 null, tr(R.string.image_save_enabled), note = tr(R.string.image_save_enabled_note),
-                trailing = { MikaSwitch(state.saveEnabled, settings::setSaveEnabled) },
+                trailing = { MaxSwitch(state.saveEnabled, settings::setSaveEnabled) },
             )
             ListRow(
                 null, tr(R.string.image_ask_before_save),
-                trailing = { MikaSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
+                trailing = { MaxSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
             )
             ListRow(
                 null, tr(R.string.image_ask_before_generate),
-                trailing = { MikaSwitch(state.askBeforeGenerate, settings::setAskBeforeGenerate) },
+                trailing = { MaxSwitch(state.askBeforeGenerate, settings::setAskBeforeGenerate) },
             )
         }
 
-        MikaButton(
+        MaxButton(
             tr(R.string.image_test),
             onClick = {
-                val choice = choice ?: return@MikaButton
-                val caps = settings.capabilities() ?: return@MikaButton
-                val port = store.imageModel(choice, caps) ?: return@MikaButton
+                val choice = choice ?: return@MaxButton
+                val caps = settings.capabilities() ?: return@MaxButton
+                val port = store.imageModel(choice, caps) ?: return@MaxButton
                 scope.launch {
                     test = tr(R.string.image_testing)
                     test = try {

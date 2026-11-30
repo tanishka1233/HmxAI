@@ -113,7 +113,7 @@ class MainModelCatalogTest {
         assertEquals(3, catalog.options().size)
         s.deleteGroup("g")
         assertTrue(catalog.options().none { it.group })
-        // 删组会 prune 不再被引用的成员配置；重新加回后同一目录实例也要立刻看到。
+        // Deleting the group will prune delete the member configuration that is no longer referenced; instances in the same directory will be visible immediately after re-adding it.
         s.ensureConfig(p.id, "m1", cap())
         s.ensureConfig(p.id, "m2", cap())
         assertEquals(listOf("m1", "m2"), catalog.options().map { it.title })

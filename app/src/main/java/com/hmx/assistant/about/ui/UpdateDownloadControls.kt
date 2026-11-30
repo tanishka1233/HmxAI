@@ -20,16 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.about.ApkDownloadState
 import com.hmx.assistant.about.ApkRejected
 import com.hmx.assistant.about.DownloadPhase
 import com.hmx.assistant.about.ReleaseInfo
 import com.hmx.assistant.ui.components.ButtonKind
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -40,7 +40,7 @@ import com.hmx.assistant.settings.ui.models.refresh
 @Composable
 internal fun UpdateDownloadControls(release: ReleaseInfo) {
     val context = LocalContext.current
-    val app = context.applicationContext as MikaApp
+    val app = context.applicationContext as MaxApp
     val updater = app.apkUpdater
     val scope = rememberCoroutineScope()
     var state by remember(release.apkUrl) { mutableStateOf(ApkDownloadState()) }
@@ -117,7 +117,7 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
 internal fun UpdateDownloadActions(
     state: ApkDownloadState,
     busy: Boolean,
-    /** 上次操作没成时的说明;为空时显示安装提示。 */
+    /** Instructions when the last operation failed; when empty, the installation prompt is displayed. */
     error: Int?,
     onDownload: () -> Unit,
     onInstall: () -> Unit,
@@ -133,13 +133,13 @@ internal fun UpdateDownloadActions(
         state.phase == DownloadPhase.Paused || state.phase == DownloadPhase.Failed -> stringResource(R.string.about_update_retry)
         else -> stringResource(R.string.about_update_download_in_app)
     }
-    MikaButton(text, if (state.phase == DownloadPhase.Ready) onInstall else onDownload,
+    MaxButton(text, if (state.phase == DownloadPhase.Ready) onInstall else onDownload,
         Modifier.fillMaxWidth().padding(top = 14.dp), enabled = !busy && !downloading)
     if (active || state.phase == DownloadPhase.Ready) {
-        MikaButton(stringResource(R.string.about_update_cancel), onCancel,
+        MaxButton(stringResource(R.string.about_update_cancel), onCancel,
             Modifier.fillMaxWidth().padding(top = 10.dp), kind = ButtonKind.Tonal, enabled = !busy)
     }
     val note = error ?: if (state.phase == DownloadPhase.Failed) R.string.about_update_error else R.string.about_update_install_hint
     Text(stringResource(note),
-        Modifier.padding(top = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
+        Modifier.padding(top = 8.dp), style = MaxType.Caption, color = MaxTheme.colors.ink3)
 }

@@ -81,7 +81,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {
-        // 打招呼也说的(buen día、ciao、пока、失礼します),光一个挂断动词(可能在问或转述),都不当成要挂
+        // It is also said to say hello (buen día, ciao, пока, rude します), and the mere verb to hang up (which may be asking or paraphrasing) does not mean that you want to hang up.
         listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
         }

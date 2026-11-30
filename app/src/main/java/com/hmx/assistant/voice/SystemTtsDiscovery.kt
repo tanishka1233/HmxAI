@@ -12,14 +12,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
-/** 手机上登记的一个语音合成引擎。 */
+/** A speech synthesis engine registered on the mobile phone. */
 data class SystemTtsEngineInfo(
     val packageName: String,
     val label: String,
     val isDefault: Boolean = false,
 )
 
-/** 引擎提供的一个音色;[name] 是 [android.speech.tts.Voice.getName],存进设置的就是它。 */
+/** A tone provided by the engine; [name] is [android.speech.tts.Voice.getName], and it is the one that is saved in the settings. */
 data class SystemTtsVoiceInfo(
     val name: String,
     val locale: Locale? = null,
@@ -27,14 +27,14 @@ data class SystemTtsVoiceInfo(
 )
 
 /**
- * 列出手机上的语音合成引擎和某个引擎的音色,只用公开接口:引擎按 [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
- * 查服务(清单的 `<queries>` 里登记了这个 action),音色用 [TextToSpeech.getVoices]。不认任何具体厂商的包名。
+ * List the speech synthesis engines on the mobile phone and the timbres of a certain engine, only use the public interface: engine press [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
+ * Check the service (this action is registered in `<queries>` in the list), and use [TextToSpeech.getVoices] for the timbre. Does not recognize any specific manufacturer's package name.
  */
 object SystemTtsDiscovery {
-    /** 等引擎初始化的上限;冷启动的引擎要先拉起进程。 */
+    /** The upper limit of waiting for engine initialization; the cold-started engine must start the process first. */
     const val VOICES_TIMEOUT_MS = 5_000L
 
-    /** 已装的引擎,默认引擎在前,其余按名字排。查不到时为空。 */
+    /** For installed engines, the default engine comes first, and the others are arranged by name. Empty if not found. */
     suspend fun engines(context: Context): List<SystemTtsEngineInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
@@ -65,8 +65,8 @@ object SystemTtsDiscovery {
         engines.sortedWith(compareByDescending<SystemTtsEngineInfo> { it.isDefault }.thenBy { it.label.lowercase() })
 
     /**
-     * [enginePackage] 的音色(空 = 默认引擎);只列已经装好数据的,和 [preferred] 同语言的在前。
-     * 引擎没装、初始化失败或超时都返回空表,查完一定 shutdown。
+     * [enginePackage] timbres (empty = default engine); only those with installed data are listed, and those with the same language as [preferred] are listed first.
+     * If the engine is not installed, initialization fails or times out, an empty table will be returned, and shutdown will be returned after checking.
      */
     suspend fun voices(context: Context, enginePackage: String, preferred: Locale?): List<SystemTtsVoiceInfo> =
         withContext(Dispatchers.Main) {

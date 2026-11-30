@@ -47,7 +47,7 @@ class GrantedFolderFilesDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val folders = GrantedFolderFiles(context)
-    private val testName = "MikaFolderTest645"
+    private val testName = "MaxFolderTest645"
 
     @Test fun pickerIntersectsRequestedAndReturnedAccess() {
         val read = Intent.FLAG_GRANT_READ_URI_PERMISSION

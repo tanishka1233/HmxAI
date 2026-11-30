@@ -1,6 +1,6 @@
 package com.hmx.assistant.core.run
 
-/** 运行状态的最小持久化记录。运行中断后只告知并允许重跑，不从屏幕中途续跑。 */
+/** Minimal persistent record of running status. After the operation is interrupted, you will only be notified and allowed to rerun, and will not resume running from the screen. */
 data class StoredRun(
     val id: RunId,
     val threadId: String,
@@ -11,14 +11,14 @@ data class StoredRun(
     val roundInProgress: Boolean = false,
     val triggerWindowKey: String? = null,
     val runSucceeded: Boolean? = null,
-    /** 非本机任务的回复地址与入站编号；旧记录缺省时仍按本机任务恢复。 */
+    /** The reply address and inbound number of non-local tasks; old records will still be restored as local tasks by default. */
     val channelPeer: ChannelPeer? = null,
     val channelMessageId: String? = null,
-    /** 给人看、记进对话的原话;条件检查运行的 [goal] 是生成的检查目标,这里存用户写的条件原文。 */
+    /** The original words of the conversation are shown to others and recorded; [goal] of the condition check operation is the generated check target, and the original text of the condition written by the user is stored here. */
     val userText: String? = null,
-    /** 持久排队项的编号;恢复时据此防止已登记的运行被再次入队执行。 */
+    /** The number of the persistent queue entry; this is used to prevent registered runs from being requeued for execution during recovery. */
     val followUpId: String? = null,
-    /** 详细运行记录的编号;进程中断后只读它生成交代,不据此重放工具调用。 */
+    /** The number of the detailed running record; after the process is interrupted, it is only read to generate instructions, and tool calls are not replayed accordingly. */
     val recordId: String? = null,
 )
 
@@ -27,7 +27,7 @@ interface RunStore {
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
 
-    /** 重启时逐个标记中断，不能静默把工具调用再跑一遍。[live] 里是此刻还在跑的运行,不动它们。 */
+    /** When restarting, interrupts are marked one by one, and the tool call cannot be run silently again. [live] contains the operations that are still running at the moment, so don’t move them. */
     fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
         val interrupted = all().filter { it.phase != RunPhase.Ended && it.phase != RunPhase.Interrupted && it.id !in live }
         interrupted.forEach { save(it.copy(phase = RunPhase.Interrupted)) }

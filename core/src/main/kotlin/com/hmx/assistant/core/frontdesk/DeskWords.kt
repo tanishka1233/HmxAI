@@ -1,19 +1,19 @@
 package com.hmx.assistant.core.frontdesk
 
 /**
- * 前台工具里用户原话(words)的核对,由入口(聊天页、通话)给。前台给的那段只用来核对:落在用户亲口说过的哪一句里,
- * 交给后台的就是那一整句——摘片段改不了用户的意思(「不要删除那些照片」摘成「删除那些照片」也还是交整句)。
- * 一句话可以办几件事:各件都带整句,各办哪部分由前台的标题、备注说明。
+ * The verification of the user's original words (words) in the front-end tool is provided by the entrance (chat page, call). The paragraph given by the front desk is only used to check: which sentence it falls in the user's own words,
+ * What is left to the backend is the entire sentence - excerpting the fragment cannot change the user's meaning ("Don't delete those photos" is still the entire sentence if it is translated into "Delete those photos").
+ * One sentence can do several things: each item has a complete sentence, and which part to do is explained by the title and remarks at the front desk.
  */
 interface DeskWords {
-    /** [fragment] 落在用户说过的哪一句里(这一轮的或之前的),返回那整句;对不上为 null。派单、补话、回答用。 */
+    /** [fragment] falls in which sentence the user said (this round or the previous one), return the entire sentence; if it does not match, it is null. Used for dispatching orders, adding words, and answering questions. */
     fun said(fragment: String): String?
 
-    /** 只认用户这一轮说的:[fragment] 落在这一轮的话里时返回那整句,否则为 null。取消用:停一件任务得是用户此刻要停。 */
+    /** Only recognize what the user said in this round: [fragment] If it falls within the words in this round, return the entire sentence, otherwise it will be null. Cancel: The user must stop a task at the moment. */
     fun saidNow(fragment: String): String?
 
     companion object {
-        /** 这一轮不是用户开的口(前台说汇报):什么话都不认,用户的旧话不能拿来派单、补话、回答或取消。 */
+        /** This round is not the user's mouth (the front desk said the report): nothing is acknowledged, and the user's old words cannot be used to dispatch orders, add words, answer or cancel. */
         val None: DeskWords = object : DeskWords {
             override fun said(fragment: String): String? = null
             override fun saidNow(fragment: String): String? = null

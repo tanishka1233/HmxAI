@@ -3,8 +3,8 @@ package com.hmx.assistant.core.agent
 import com.hmx.assistant.core.tool.Verb
 
 /**
- * 逐条干活的识别:最近动词序列里「开详情→动作→返回」的 motif 完整重复 [REPEATS] 次时提醒一次 do_each。
- * 只看形状不看内容;失败、非屏动词都打断;模型自己用了 do_each 就解除武装。纯状态机,每任务一个实例。
+ * Recognition of work-by-item: When motif in the recent verb sequence "Open Details→Action→Return" is repeated completely [REPEATS] times, you will be reminded do_each.
+ * Only look at the shape but not the content; failure and non-screen verbs are interrupted; the model itself is disarmed when it uses do_each. Pure state machine, one instance per task.
  */
 internal class EachLoopDetector {
     private val seq = ArrayDeque<Verb>()
@@ -13,7 +13,7 @@ internal class EachLoopDetector {
 
     fun reset() = seq.clear()
 
-    /** 喂一轮的动词([ok] 为这轮成功);该提醒返回 true(每任务最多一次)。 */
+    /** The verb that feeds a round ([ok] for a successful round; the reminder returns true (at most once per task). */
     fun feed(verb: Verb?, ok: Boolean): Boolean {
         if (verb == Verb.DoEach) disarmed = true
         if (verb == null || !ok || verb !in COUNTED) { reset(); return false }
@@ -25,7 +25,7 @@ internal class EachLoopDetector {
         return true
     }
 
-    /** 最近 [REPEATS]×l 个动词呈 l 周期,motif 恰含一个 Back 且至少一个 Tap(开详情→动作→返回的签名)。 */
+    /** The most recent [REPEATS]×l verbs are in the l cycle, and motif contains exactly one Back and at least one Tap (open details → action → return signature). */
     private fun repeating(): Boolean {
         for (l in 2..MAX_MOTIF) {
             if (seq.size < REPEATS * l) continue

@@ -1,6 +1,6 @@
 package com.hmx.assistant.core.screen.uistate
 
-/** 把屏幕元素渲成一行一个的纯文本;只有测试在用。 */
+/** Renders screen elements as plain text one line at a time; only used for testing. */
 object ScreenText {
     /** 一行一个元素:`@e3 button "搜索" (500,50)`,中心点与点按坐标同为 0–999;超预算时截断并在末尾说明剩余数量。 */
     fun render(s: ScreenSnapshot, maxChars: Int = 6000): String {
@@ -9,7 +9,7 @@ object ScreenText {
         var shown = 0
         for (l in lines) {
             val remaining = lines.size - shown - 1
-            // 预留页脚空间,保证整体不超预算
+            // Reserve footer space to ensure the overall budget is within budget
             val reserve = if (remaining > 0) footer(remaining).length + 1 else 0
             if (out.length + l.length + 1 + reserve > maxChars) break
             out.append(l).append('\n')

@@ -5,23 +5,23 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * 折叠掉的步骤的结构化摘要:目标 / 已确认的事实 / 进展 / 下一步。每折一轮就在上一份的基础上更新([next])。
- * 内容全从任务原话、工具结果和模型自己说的话里确定性地取,不另调模型:每次压缩都要重算摘要,
- * 调模型既多一次往返,同样的历史也可能得出不同的摘要,请求前缀就不稳了。
- * 各段都有上限(事实每种 [MAX_FACT_VALUES] 个、进展 [MAX_PROGRESS] 行、更早的结局 [MAX_EARLIER_KINDS] 种,每项截到 [CLIP] 字),
- * 步数再多摘要也不会无限变长。
+ * Structured summary of collapsed steps: Goal/Confirmed Facts/Progress/Next Steps. Each round of folding is updated based on the previous one ([next]).
+ * The content is deterministically taken from the original words of the task, the tool results and the words of the model itself. No additional adjustments to the model are made: the summary must be recalculated for each compression.
+ * Tuning the model requires one more round trip, and different summaries may be obtained for the same history, making the request prefix unstable.
+ * Each paragraph has a maximum limit ([MAX_FACT_VALUES] facts each, [MAX_PROGRESS] lines of progression, [MAX_EARLIER_KINDS] earlier endings, [CLIP] words each),
+ * No matter how many steps there are, the summary will not grow indefinitely.
  */
 data class StepSummary(
     val goal: String,
-    /** 事实种类 → 值(去重,新的在后)。 */
+    /** fact type → value (remove duplicates, new ones last). */
     val facts: Map<String, List<String>> = emptyMap(),
     val progress: List<String> = emptyList(),
-    /** 并成计数的更早步骤:结局 → 步数。 */
+    /** Combined into earlier steps of counting: ending → number of steps. */
     val earlier: Map<String, Int> = emptyMap(),
-    /** 模型在折叠段里最后说的打算。 */
+    /** The model’s last stated plan in the folding section. */
     val intent: String? = null,
 ) {
-    /** 折进一轮:[line] 是这一步的进展行(以「→ 结局」结尾),[results] 是这一轮成功的工具结果,[said] 是模型这一轮说的话。 */
+    /** Fold into one round: [line] is the progress line of this step (ending with "→ Ending"), [results] is the successful tool result of this round, [said] is what the model said this round. */
     fun next(line: String, results: List<JsonObject>, said: String?): StepSummary {
         val f = facts.toMutableMap()
         for (r in results) for ((key, kind) in FACT_KEYS) {
@@ -32,7 +32,7 @@ data class StepSummary(
         var e = earlier
         while (p.size > MAX_PROGRESS) {
             val kind = p.first().substringAfterLast("→ ").trim()
-            // 超出种类上限的新结局都并进 OTHER,而 OTHER 自己也要占一格:先给它留好位置,不然会多出第 6 种
+            // New endings that exceed the upper limit of types are included in OTHER, and OTHER also has to occupy its own space: leave a place for it first, otherwise there will be a sixth type.
             val outcome = when {
                 kind in e -> kind
                 e.size + 1 < MAX_EARLIER_KINDS -> kind
@@ -60,7 +60,7 @@ data class StepSummary(
     }
 
     private companion object {
-        /** 结果里能当事实记下的短字段 → 事实种类。 */
+        /** A short field in the result that can be recorded as a fact → fact type. */
         val FACT_KEYS = linkedMapOf("currentApp" to "apps visited", "url" to "pages opened", "path" to "files read or written")
         const val MAX_FACT_VALUES = 4
         const val MAX_PROGRESS = 15

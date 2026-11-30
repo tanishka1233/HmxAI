@@ -16,26 +16,26 @@ import java.nio.file.LinkOption
 import java.security.MessageDigest
 
 /**
- * 把随 App 打包的技能脚本(清单 + 清单列出的文件)同步到 `files/sandbox/skills/`,沙箱里是 `/opt/mika/skills`。
- * 这个目录在沙箱里写得动(PRoot 的绑定是可写的),所以每次都按磁盘上实际的内容核对:和打包的一模一样才不动;
- * 多出、缺少、改过的文件,或出现链接等非普通文件,都先在旁边写一份新的再整体换上。
+ * Synchronize the skill script (list + files listed in the list) packaged with App to `files/sandbox/skills/`, which is `/opt/mika/skills` in the sandbox.
+ * This directory can be written in the sandbox (the binding of PRoot is writable), so every time it is checked against the actual content on the disk: it will not be moved unless it is exactly the same as the packaged one;
+ * For extra, missing, modified files, or for non-ordinary files such as links, write a new one next to it and then replace it as a whole.
  *
- * 并行任务:同步由 [lock] 串行;换目录的那一刻,另一个任务里正在启动的脚本可能找不到文件而报错(照实返回),
- * 已经在跑的解释器早把脚本读进去了,不受影响。run_bundled_script 跑之前还会再逐字节核对一次([matches])。
+ * Parallel tasks: synchronization is performed serially by [lock]; at the moment when the directory is changed, the script being started in another task may not be able to find the file and report an error (returning truthfully).
+ * The interpreter that is already running has already read the script and is not affected. run_bundled_script will be checked byte by byte again before running ([matches]).
  */
 object SkillsSync {
     private val lock = Mutex()
     private val packaged by lazy { GuideCatalog.loadBundled().scriptFiles() }
 
-    /** 只给真机测试用:临时加一个测试技能。正式代码不设它。 */
+    /** Only for real machine testing: temporarily add a test skill. The official code does not set it. */
     @VisibleForTesting
     @Volatile var extraForTests: Map<String, ByteArray> = emptyMap()
 
     val bundled: Map<String, ByteArray> get() = if (extraForTests.isEmpty()) packaged else packaged + extraForTests
 
     /**
-     * 和安装、重置经 [SandboxTree] 互斥(安装里的这一步就在安装持有的许可里跑);[proceed] 在拿到许可后再看一次:
-     * 等许可期间运行环境被重置了(不再就绪)就不写,免得在刚删空的目录里又建出技能目录。
+     * Mutually exclusive with installation and reset via [SandboxTree] (this step in the installation is run within the permission held by the installation); [proceed] Look again after getting the permission:
+     * Do not write until the operating environment is reset (no longer ready) during the licensing period, so as not to create a new skills directory in the newly deleted directory.
      */
     suspend fun sync(dirs: SandboxDirs, files: Map<String, ByteArray> = bundled, proceed: () -> Boolean = { true }) = dirs.tree.shared { lock.withLock {
         withContext(Dispatchers.IO) {
@@ -45,20 +45,20 @@ object SkillsSync {
             RootfsExtractor.deleteTree(staging)
             staging.mkdirs()
             for ((rel, bytes) in files) {
-                // 路径来自打包的清单;照样按规则解析,不让它写到目录外面
+                // The path comes from the packaged list; it is still parsed according to the rules and is not written outside the directory.
                 val f = SandboxPaths.resolveHost(staging, rel) ?: continue
                 f.parentFile?.mkdirs()
                 f.writeBytes(bytes)
             }
-            // 技能目录沙箱写得动:整棵删要按句柄走,中途被换成链接的目录不跟进去
+            // The skill directory sandbox can be written easily: the entire tree must be deleted according to the handle, and the directory that is changed to a link in the middle will not be followed.
             dirs.gate.deleteTree(dirs.root, dirs.skills.name)
             check(staging.renameTo(dirs.skills)) { "could not move synced skills into place" }
-            // 旧版本按标记文件判断,已不再使用
+            // Old versions are judged by marked files and are no longer used.
             File(dirs.root, "skills.sha256").delete()
         }
     } }
 
-    /** [rel] 在磁盘上(经关口读,不跟随链接)与打包的 [expected] 逐字节相同。 */
+    /** [rel] is byte-for-byte identical to the packed [expected] on disk (read through the gate, not following the link). */
     internal fun matches(dirs: SandboxDirs, rel: String, expected: ByteArray): Boolean = try {
         dirs.gate.openRead(dirs.skills, rel).use { g -> g.size == expected.size.toLong() && g.read(0, expected.size).contentEquals(expected) }
     } catch (e: SandboxError) {
@@ -67,7 +67,7 @@ object SkillsSync {
         false
     }
 
-    /** 目录里所有文件(相对路径 → 内容);有链接、特殊文件、过大或读不了时为 null(一律当作不一致)。列目录只为找名字,内容经关口读。 */
+    /** All files in the directory (relative path → content); when there are links, special files, too large or cannot be read, null (will be treated as inconsistent). The directory is listed just to find the name, and the content is read through the pass. */
     private fun onDisk(dirs: SandboxDirs): Map<String, ByteArray>? {
         val base = dirs.skills.toPath()
         if (!Files.isDirectory(base, LinkOption.NOFOLLOW_LINKS)) return null
@@ -96,7 +96,7 @@ object SkillsSync {
         }
     }
 
-    /** 打包的技能脚本远小于此;沙箱里塞进来的大文件不读进内存,直接当不一致重新同步。 */
+    /** The packaged skill script is much smaller than this; the large files stuffed into the sandbox are not read into the memory and are directly treated as inconsistent and resynchronized. */
     private const val MAX_ON_DISK = 64L shl 20
 
     internal fun hashOf(files: Map<String, ByteArray>): String {

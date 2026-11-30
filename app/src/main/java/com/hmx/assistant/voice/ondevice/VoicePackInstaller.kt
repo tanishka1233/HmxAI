@@ -2,7 +2,7 @@ package com.hmx.assistant.voice.ondevice
 
 import android.content.Context
 import android.net.ConnectivityManager
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.about.ApkIntegrity
 import com.hmx.assistant.about.MirrorSettings
 import com.hmx.assistant.about.UpdateMirrors
@@ -31,66 +31,66 @@ import java.util.zip.ZipInputStream
 import kotlin.coroutines.coroutineContext
 
 /**
- * 语音包的下载、手动导入和删除,设置页的语音包卡片调它(本身没有界面)。
+ * To download, manually import and delete voice packs, adjust it through the voice pack card on the settings page (it has no interface itself).
  *
- * - **同一个包同时只有一个操作**:下载和导入互斥,第二个请求不排队,`download` 返回 false、`import` 返回 [ImportResult.Busy];
- *   [busy] 可以给界面判断。删除不算第二个请求:它先取消正在跑的下载,等任务彻底结束(或等正在进行的导入做完),再删。
- * - 下载和导入都经 [VoicePackStore] 建 staging、全部通过后 [VoicePackStore.commit] 一次生效,再把模型写进语音目录
- *   ([VoiceCatalogStore.installVoicePack])。失败、取消都 [VoicePackStore.abandon],staging 不留;提交失败时旧版本照用、目录不变。
- *   `commit` 在新版本改名生效后删旧版本时也可能抛错,这时重新看一眼 [VoicePackStore.installed]:装上了就算成功
- *   (残留的旧版本由下次启动的 `cleanup` 清掉)。
- * - 下载只在用户点按时开始([download] 不会被别处自动调用);走应用代理,不绑定 Wi-Fi。开始前界面先调 [preflight]。
- * - 哈希和文件读写都在 [io] 上。
+ * - **There is only one operation for the same package at the same time**: download and import are mutually exclusive, the second request is not queued, `download` returns false, `import` returns [ImportResult.Busy];
+ * [busy] can be used to judge the interface. Deletion is not considered a second request: it first cancels the running download, waits for the task to be completely completed (or waits for the ongoing import to complete), and then deletes it.
+ * - Both downloading and importing have gone through [VoicePackStore] to create staging, and after all passes [VoicePackStore.commit] it will take effect once, and then write the model into the voice directory
+ * ([VoiceCatalogStore.installVoicePack]). [VoicePackStore.abandon],staging will not be retained in case of failure or cancellation; when the submission fails, the old version will be used and the directory will remain unchanged.
+ * `commit` An error may occur when deleting the old version after the new version has been renamed. In this case, take a look again. [VoicePackStore.installed]: Even if it is installed, it is successful.
+ * (The remaining old versions will be cleared by `cleanup` at the next startup).
+ * - The download only starts when the user clicks ([download] will not be automatically called elsewhere); it uses the application proxy and does not bind Wi-Fi. Before starting, adjust the interface to [preflight].
+ * - Hashes and file reads and writes are on [io].
  */
 class VoicePackInstaller(
     private val catalog: VoicePackCatalog,
     private val store: VoicePackStore,
     private val download: VerifiedDownload,
     private val mirrors: () -> MirrorSettings,
-    /** 当前网络是否按流量计费;产品里是 `ConnectivityManager.isActiveNetworkMetered()`。 */
+    /** Whether the current network is billed by traffic; in the product, it is `ConnectivityManager.isActiveNetworkMetered()`. */
     private val metered: () -> Boolean,
     private val voiceCatalog: VoiceCatalogStore,
     private val engines: OnDeviceEngines,
     private val backends: OnDeviceBackends = OnDeviceBackends(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** 下载前检查的结果;顺序是设备不支持 → 空间不够 → 按流量计费要确认。 */
+    /** The results of the pre-download check; the order is not supported by the device → not enough space → billing by traffic needs to be confirmed. */
     sealed interface Preflight {
         data object Ready : Preflight
-        /** 按流量计费的网络:先告诉用户要下 [bytes] 字节,确认后再 [download]。 */
+        /** Pay-per-traffic network: first tell the user to download [bytes] bytes, and then [download] after confirmation. */
         data class ConfirmMetered(val bytes: Long) : Preflight
         data class NoSpace(val needed: Long, val free: Long) : Preflight
         data object UnsupportedDevice : Preflight
     }
 
-    /** 导入的一个输入:用户选的一个文件(单个模型文件,或整包 zip)。[name] 是显示名,[open] 每次调都从头读。 */
+    /** An input for import: a file selected by the user (single model file, or the entire package zip). [name] is the display name, [open] is read from the beginning every time it is called. */
     data class ImportInput(val name: String, val open: () -> InputStream)
 
     sealed interface ImportResult {
         data object Installed : ImportResult
-        /** 选的文件里没有清单里的这些文件。 */
+        /** The files in the list are not among the selected files. */
         data class Missing(val files: List<String>) : ImportResult
-        /** 这个文件大小或 SHA-256 和清单对不上。 */
+        /** The file size or SHA-256 does not match the manifest. */
         data class Mismatch(val file: String) : ImportResult
-        /** 这个包正在下载或导入。 */
+        /** This package is being downloaded or imported. */
         data object Busy : ImportResult
         data class NoSpace(val needed: Long, val free: Long) : ImportResult
         data object UnsupportedDevice : ImportResult
-        /** 读不出来(文件打不开、zip 坏了)或写不进去。 */
+        /** Unable to read (the file cannot be opened, zip is broken) or cannot be written. */
         data class Failed(val error: Throwable) : ImportResult
     }
 
-    /** 每个包一把锁:下载从开始到任务彻底结束、导入从头到尾、删除时都拿着它。 */
+    /** One lock for each package: hold it from the beginning of the download to the end of the task, from the beginning to the end of the import, and when deleting. */
     private val locks = ConcurrentHashMap<String, Mutex>()
 
     private fun lock(entry: VoicePackEntry) = locks.getOrPut(entry.id) { Mutex() }
 
-    /** 这个包有下载或导入在进行。 */
+    /** This package is being downloaded or imported. */
     fun busy(entry: VoicePackEntry): Boolean = lock(entry).isLocked
 
     /**
-     * 一个文件的下载来源,按顺序:用户的镜像(开着时,用户排的顺序)+ Release 地址、官方 Release 地址、上游固定提交地址。
-     * 每个都过 [DownloadUrls.requireTrusted];不合格的(比如用户填了个不是 HTTPS 的镜像)直接不用。
+     * The download source of a file, in order: user's mirror (the order of users when it is on) + Release address, official Release address, upstream fixed submission address.
+     * Each one has passed [DownloadUrls.requireTrusted]; if it is unqualified (for example, the user filled in a mirror that is not HTTPS), do not use it.
      */
     fun sources(entry: VoicePackEntry, file: VoicePackFile): List<String> {
         val settings = mirrors()
@@ -107,7 +107,7 @@ class VoicePackInstaller(
         }.map { it.first }.distinct()
     }
 
-    /** 「复制下载地址」:每个文件的官方 Release 地址,一行一个。 */
+    /** "Copy download address": The official Release address of each file, one per line. */
     fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") { catalog.releaseUrl(entry, it) }
 
     fun preflight(entry: VoicePackEntry): Preflight {
@@ -118,12 +118,12 @@ class VoicePackInstaller(
     }
 
     /**
-     * 开始下载(用户点「下载」,[preflight] 之后)。这个包已经有下载或导入在进行时什么都不做,返回 false;
-     * 一个可用的来源都没有时也返回 false。进度看 [progress]。
+     * Start downloading (after the user clicks "Download", [preflight]. This package has already been downloaded or imported. Do nothing while in progress and return false;
+     * Also returns false when there is no available source. See [progress] for progress.
      *
-     * 在调用线程上只拿这个包的锁、算地址(第一次会读镜像设置),不碰 staging:建 staging(会删上次的残留)在下载任务里、
-     * 后台线程上做。锁一直拿到任务彻底结束;放弃 staging、放开锁挂在任务自己的结束上([VerifiedDownload.start] 的 onEnd),
-     * 不靠另起的协程,所以 scope 被取消也不会漏掉。
+     * On the calling thread, only take the lock and calculate the address of this package (the mirror settings will be read for the first time), and do not touch staging: to create staging (the last remnant will be deleted) in the download task.
+     * Do it on a background thread. The lock is held until the task is completely completed; give up staging, release the lock and hang it on the end of the task itself ([VerifiedDownload.start]'s onEnd),
+     * It does not rely on a new coroutine, so scope will not be missed even if it is canceled.
      */
     fun download(entry: VoicePackEntry): Boolean {
         val lock = lock(entry)
@@ -139,11 +139,11 @@ class VoicePackInstaller(
             started = download.start(
                 key(entry), files,
                 prepare = {
-                    // 空的新目录,登记为正在用;只有锁住的这一个操作会碰它
+                    // An empty new directory is registered as in use; only the locked operation will touch it.
                     check(store.stagingDir(entry) == staging) { "unexpected staging dir" }
                 },
                 onEnd = {
-                    // 成功时 staging 已改名走,这一步什么都不做;失败、取消时清掉 staging、撤销登记。
+                    // When successful, staging has been renamed, and this step does nothing; when failed, staging is cleared and registration is cancelled.
                     try {
                         store.abandon(entry)
                     } finally {
@@ -152,7 +152,7 @@ class VoicePackInstaller(
                 },
             ) { install(entry, staging) }
         } finally {
-            // 没开始(没来源、key 被占、start 抛错):staging 还没建,只放开锁
+            // Not started (no source, key occupied, start error thrown): staging Not built yet, only unlocked
             if (!started) lock.unlock()
         }
         return started
@@ -160,14 +160,14 @@ class VoicePackInstaller(
 
     fun progress(entry: VoicePackEntry): StateFlow<DownloadProgress> = download.progress(key(entry))
 
-    /** 取消下载;staging 在任务彻底停下后清掉,之后 [busy] 变回 false。 */
+    /** Cancel the download; staging is cleared after the task is completely stopped, and then [busy] changes back to false. */
     fun cancel(entry: VoicePackEntry) = download.cancel(key(entry))
 
     /**
-     * 从用户选的文件导入:[inputs] 可以是几个单独的文件,也可以是 zip(条目可以带一层 `<包id>/` 目录),混着也行。
-     * 文件名按清单名对,Release 附件名 `<包id>--<文件名>` 也认;清单里没有的文件不管。
-     * zip 条目只认「文件名」或「`<包id>/`文件名」两种,`..`、绝对路径、别的子目录一律跳过,写入的只会是 staging 里的清单文件名。
-     * 每个文件最多写到清单大小,再多就停下报 [ImportResult.Mismatch](防 zip 炸弹)。全部大小和 SHA-256 对上才提交。
+     * Import from the file selected by the user: [inputs] It can be several separate files, or it can be zip (the entry can have a layer of `<包id>/` directories), or a mixture of them.
+     * File names are matched according to list names, Release and attachment names `<包id>--<文件名>` are also recognized; files that are not in the list are ignored.
+     * zip entries only recognize "file name" or "`<包id>/`file name". `..`, absolute paths, and other subdirectories will be skipped, and only the list file names in staging will be written.
+     * Each file can be written up to the list size, and will stop reporting [ImportResult.Mismatch](防 zip 炸弹) if it exceeds the size of the list. Submit only if all sizes match SHA-256.
      */
     suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>): ImportResult {
         val lock = lock(entry)
@@ -182,10 +182,10 @@ class VoicePackInstaller(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // 打不开(文件没了、没权限)、zip 坏了、条目名编码不对、写不进去
+                    // Can't open (the file is gone, no permissions), zip is broken, the entry name is not encoded correctly, and cannot be written in
                     ImportResult.Failed(e)
                 } finally {
-                    // 成功时 staging 已改名走,这里什么都不做
+                    // When successful, staging has been renamed and nothing is done here.
                     runCatching { store.abandon(entry) }
                 }
             }
@@ -195,8 +195,8 @@ class VoicePackInstaller(
     }
 
     /**
-     * 删掉这个包:有下载先取消并等它彻底停下,正在导入的等它做完;再释放加载的模型、删文件、从语音目录去掉
-     * (选中的是它时语音输入回到「自动」)。删文件出错照样从目录去掉,错误再往外抛。
+     * Delete this package: cancel the download first and wait for it to stop completely, and wait for it to finish importing; then release the loaded model, delete the file, and remove it from the voice directory
+     * (Voice input returns to "Auto" when it is selected). If there is an error in deleting the file, it will still be removed from the directory, and the error will be thrown out.
      */
     suspend fun delete(entry: VoicePackEntry) {
         download.cancel(key(entry))
@@ -223,7 +223,7 @@ class VoicePackInstaller(
         val written = HashSet<String>()
         val mismatched = HashSet<String>()
 
-        /** 把一个流写成清单里的 [file];已经有一份对上的就跳过。 */
+        /** Write a stream as [file] in the list; if there is already a matching stream, skip it. */
         fun accept(file: VoicePackFile, input: InputStream) {
             if (file.name in written) return
             val target = File(staging, file.name)
@@ -262,10 +262,10 @@ class VoicePackInstaller(
     }
 
     /**
-     * 提交 staging 并写进语音目录,再释放这个包已加载的模型(换了版本时旧模型不留在内存里,下次用到加载新的)。
-     * 提交抛错时,staging 已经不在(改名生效了)且新版本装全,说明是之后删旧版本出错,算成功;
-     * 否则往外抛,旧版本和目录不动。同一版本重新下载时改名失败,旧的那份会被挪回原处,`installed` 也不为空,
-     * 所以只看 `installed` 不够,要看 staging 还在不在。
+     * Submit staging and write it into the voice directory, and then release the loaded model of this package (the old model will not remain in the memory when the version is changed, and the new one will be loaded next time).
+     * When submitting an error, staging is no longer there (the name change has taken effect) and the new version is fully installed. This means that an error occurred after deleting the old version, and it is considered a success;
+     * Otherwise, it will be thrown out, and the old version and directory will not be moved. When the same version is re-downloaded, the name change fails. The old copy will be moved back to its original place. `installed` is not empty either.
+     * So just looking at `installed` is not enough, you need to see whether staging is still there.
      */
     private fun install(entry: VoicePackEntry, staging: File) {
         try {
@@ -277,7 +277,7 @@ class VoicePackInstaller(
         engines.release(entry.id)
     }
 
-    /** 流的内容写进 [target],最多写清单大小加一个字节就停;大小和 SHA-256 都对上返回 true。 */
+    /** The content of the stream is written into [target], and the maximum write list size plus one byte stops; the size and SHA-256 are both matched and return true. */
     private fun copyVerified(input: InputStream, target: File, file: VoicePackFile): Boolean {
         val sha = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -312,7 +312,7 @@ class VoicePackInstaller(
     private fun supported(entry: VoicePackEntry): Boolean =
         backends.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
 
-    /** 空间不够时返回(需要, 可用)。 */
+    /** Returns (required, available) when there is not enough space. */
     private fun space(entry: VoicePackEntry): Pair<Long, Long>? {
         val needed = entry.totalBytes + VoicePackStore.SPACE_MARGIN
         val free = store.freeBytes()
@@ -325,8 +325,8 @@ class VoicePackInstaller(
         fun key(entry: VoicePackEntry) = "voice-pack:${entry.id}"
 
         /**
-         * 用户给的名字对应清单里的哪个文件名:去掉一层 `<包id>/` 目录([allowDir],zip 条目才有)或 Release 附件的
-         * `<包id>--` 前缀。别的路径(`..`、绝对路径、更深的目录、反斜杠)一律返回 null。
+         * Which file name in the list corresponds to the name given by the user: remove the `<包id>/` directory (only for [allowDir], zip entries) or Release attachments
+         * `<包id>--` prefix. Other paths (`..`, absolute paths, deeper directories, backslashes) always return null.
          */
         internal fun packFileName(name: String, id: String, allowDir: Boolean): String? {
             val parts = name.split('/')
@@ -340,8 +340,8 @@ class VoicePackInstaller(
         }
 
         /**
-         * App 启动时、[VoicePackStore.cleanup] 之后调(后台线程):文件装着(哪个版本都行)、语音目录里却没有模型的包补登记。
-         * 提交把新版本改名生效后、写进语音目录前进程被杀,就会是这样;不补的话包装着却选不了。已登记的不动、不写。
+         * App When starting, [VoicePackStore.cleanup] and then adjust (background thread): the file is installed (any version will work), but there is no package registration of the model in the voice directory.
+         * This will happen if the process is killed after the new version is submitted and the rename takes effect but before it is written into the voice directory; if you do not fix it, it will be packaged but cannot be selected. The registered ones do not move or write.
          */
         fun restoreInstalled(catalog: VoicePackCatalog, store: VoicePackStore, voiceCatalog: VoiceCatalogStore) {
             voiceCatalog.restoreVoicePacks(catalog.packs.filter { store.installedAny(it) != null })
@@ -350,22 +350,22 @@ class VoicePackInstaller(
         @Volatile
         private var shared: VoicePackInstaller? = null
 
-        /** App 里共用的一份(和 [VoiceModelEnvironment] 共用同一个 [VoicePackStore]、清单和语音目录)。 */
+        /** App (shares the same [VoicePackStore], list and voice directory as [VoiceModelEnvironment]. */
         fun get(context: Context): VoicePackInstaller = shared ?: synchronized(this) {
             shared ?: create(context.applicationContext).also { shared = it }
         }
 
         private fun create(context: Context): VoicePackInstaller {
             val env = VoiceModelEnvironment.get(context)
-            val app = context as MikaApp
+            val app = context as MaxApp
             val connectivity = context.getSystemService(ConnectivityManager::class.java)
             return VoicePackInstaller(
                 catalog = env.voicePackCatalog!!(),
                 store = env.voicePacks!!,
-                // 走应用代理(含 SOCKS),不绑定 Wi-Fi:下载只在用户点按时开始
+                // Use application proxy (including SOCKS), do not bind Wi-Fi: and the download will only start when the user clicks
                 download = VerifiedDownload(NetProxy.shared.client(OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS))),
                 mirrors = app.updateMirrors::snapshot,
-                // 拿不到网络信息时按计费处理,宁可多问一次
+                // If you can't get the network information, it will be handled as billed. I'd rather ask one more time.
                 metered = { connectivity?.isActiveNetworkMetered ?: true },
                 voiceCatalog = env.catalog,
                 engines = OnDeviceEngines.shared,

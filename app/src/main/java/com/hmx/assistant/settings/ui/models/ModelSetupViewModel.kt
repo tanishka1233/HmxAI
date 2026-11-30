@@ -27,23 +27,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 配置模型的状态与动作。添加服务商时「测试并保存」列出模型就存下这家;还没有主模型时再让推荐的一个试调用,通了才当主模型。
- * 改了服务商、地址或 Key,进行中的测试作废。用途:从所有已连接服务商记住的模型里选;主模型要先试调用通过
- * (试通过过的不再试),看图、轻量、备援选中即生效;看图还可以「用主模型」「不用」,轻量可以「用主模型」。
- * 首次上手和设置 › 模型共用。
+ * Configure the state and actions of the model. When adding a service provider, "Test and Save" lists the models and save this one; if there is no main model yet, let the recommended one be tried and called, and it will become the main model after it succeeds.
+ * If the service provider, address or Key is changed, the ongoing test will be invalidated. Purpose: Select from the models remembered by all connected service providers; the main model must be tried and passed first
+ * (Those who have passed the test will not try again). When viewing pictures, lightweight, and backup are selected, they will take effect immediately. You can also "use the main model" or "not use" for viewing pictures, and you can "use the main model" for lightweight.
+ * Getting started and setting up › Model sharing.
  */
 class ModelSetupViewModel(
     internal val store: ProviderStore,
     internal val scope: CoroutineScope,
     internal val io: CoroutineDispatcher = Dispatchers.IO,
     internal val browser: SignInBrowser? = null,
-    /** 登录跑在哪:界面给的是 App 那一份(退到后台、界面重建都不断,期间开前台服务);测试里就用 [scope]。 */
+    /** Where to log in: The interface gives you the App share (it goes back to the background and the interface is rebuilt continuously, and the front-end service is turned on during this period); use [scope] in the test. */
     internal val signIns: ChatGptSignIns = ChatGptSignIns(scope),
-    /** 语音转文字的选择;测试和上手流程不传,卡片就不出现。 */
+    /** Speech-to-text option; if the testing and getting started process is not transmitted, the card will not appear. */
     internal val speech: SpeechSettings? = null,
     internal val systemSpeech: () -> SystemCapability = { SystemCapability(available = false, onDevice = false) },
     internal val stt: SttSelectionController? = null,
-    /** 统一语音目录的账号管理:删除服务商时一并清掉依赖它的语音模型;测试和上手流程可不传。 */
+    /** Unified voice directory account management: When deleting a service provider, clear the voice models that rely on it as well; the testing and start-up process does not need to be uploaded. */
     internal val voiceAccounts: com.hmx.assistant.voice.model.VoiceAccountManager? = null,
 ) {
     internal val _state = MutableStateFlow(snapshot(ModelSetupUi(AddForm.of(ProviderPresets.all.first()))))
@@ -51,18 +51,18 @@ class ModelSetupViewModel(
 
     internal val _speechProbe = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    /** 服务商 id -> 选它的语音模型时试转没通过的原因(用现有的说法);选通了或重新选时清掉。 */
+    /** Service provider id -> The reason why the trial transfer failed when selecting its voice model (using the current term); it is cleared when it is selected or re-selected. */
     val speechProbe: StateFlow<Map<String, String>> = _speechProbe.asStateFlow()
 
     internal var testJob: Job? = null
     internal val refreshJobs = mutableMapOf<String, Job>()
 
     init {
-        // 别处(开发者选项等)改了存储时跟着更新
+        // Update when storage is changed elsewhere (developer options, etc.)
         scope.launch { merge(store.providers, store.configs, store.roles, store.groups).collect { sync() } }
         speech?.let { s -> scope.launch { s.choice.collect { sync() } } }
         stt?.let { controller -> scope.launch { controller.catalog.state.collect { sync() } } }
-        // 登录在别处结束(通知上取消了)或界面重建前就开始了:跟着它的进度
+        // Login ended elsewhere (cancelled on notification) or started before the interface was rebuilt: follow its progress
         scope.launch {
             signIns.running.collect { running ->
                 val prompt = signIns.devicePrompt
@@ -87,7 +87,7 @@ class ModelSetupViewModel(
                 }
             }
         }
-        // 设备码的短码可能在界面重建之后才来
+        // The short code of the device code may come after the interface is rebuilt.
         scope.launch {
             signIns.device.collect { prompt ->
                 if (prompt == null) return@collect
@@ -100,7 +100,7 @@ class ModelSetupViewModel(
                 }
             }
         }
-        // 账号登录的结果交给现在这个界面(登录可能是重建前的那个界面开始的)
+        // The result of account login is handed over to the current interface (the login may be started from the interface before reconstruction)
         scope.launch {
             signIns.outcome.collect { o ->
                 if (o == null) return@collect
@@ -135,10 +135,10 @@ class ModelSetupViewModel(
 
     internal fun sync() = _state.update(::snapshot)
 
-    // ---------- 添加服务商 ----------
+    // ---------- Add service provider ----------
 
     /**
-     * 试调用的结论:通过、[model] 没调用工具、失败([message] 是给人看的原因)。
+     * The conclusion of the trial call: passed, [model] did not call the tool, failed ([message] is the reason for people to see).
      */
     internal sealed interface ProbeOutcome {
         data object Passed : ProbeOutcome
@@ -147,10 +147,10 @@ class ModelSetupViewModel(
     }
 
     companion object {
-        /** 用户指定模型的试调用最多等多久。 */
+        /** The user specifies how long to wait for a trial call of the model. */
         const val PROBE_TIMEOUT_MS = 20_000L
 
-        /** 自定义服务商的名字最多几个字(服务商列表一行放得下)。 */
+        /** The name of the customized service provider can be up to a few words (the service provider list can fit in one line). */
         const val MAX_NAME = 32
     }
 }

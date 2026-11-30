@@ -1,26 +1,26 @@
-# 内置知识与技能的格式
+# Format with built-in knowledge and skills
 
-简体中文 | [English](knowledge-format.en.md)
+Simplified Chinese | [English](knowledge-format.en.md)
 
-知识与技能随 App 发布,放在 `core/src/main/resources/` 下的 `knowledge/apps/`、`knowledge/sites/`、`skills/`;用户自己的个人技能由 Mika 在手机上自学起草;App 知识也会在手机上自学补充,补充是一份只写事实的清单(每条「- 」开头),同样只写事实、不写做法和规定,附在内置 APP.md 后面(见 `docs/dev/architecture.md`「知识与技能」)。
+Knowledge and skills are released with `core/src/main/resources/` and placed in `knowledge/apps/`, `knowledge/sites/`, `skills/` under `core/src/main/resources/`; the user's own personal skills are drafted by MAX through self-study on the mobile phone; App knowledge will also be supplemented by self-study on the mobile phone. The supplement is a list of only facts (each "- ” at the beginning), it also only writes facts, not practices and regulations, and is attached after the built-in APP.md (see `docs/dev/architecture.md` "Knowledge and Skills").
 
-三种文件,各管一件事:
+Three types of files, each responsible for one thing:
 
-| 文件 | 管什么 | 不管什么 |
+| File | Whatever | Whatever |
 |---|---|---|
-| `knowledge/apps/<id>/APP.md` | 这个 App 是什么、界面怎么组织、有哪些功能、能看到什么 | 行为规定、做事方法 |
+| `knowledge/apps/<id>/APP.md` | What is this App, how is the interface organized, what functions are there, what can be seen | Behavior regulations, methods of doing things |
 | `knowledge/sites/<主域名>/SITE.md` | 这个网站是什么、页面和网址怎么组织、有哪些功能、公开接口 | 行为规定、做事方法 |
-| `skills/<id>/SKILL.md` | 一类事怎么做(可复用的方法,可跨 App/网站) | 某个行业、某个品类的专门做法 |
+| `skills/<id>/SKILL.md` | How to do one type of thing (reusable method, can cross App/ websites) | Specialized practices of a certain industry or category |
 
-## 共同要求
+## Common requirements
 
-- **只写事实**。授权、确认、停止条件、「不要编造」「交给用户」这类规定归通用准则和审批层,知识里不写。
-- **用 Mika 自己的话写**。这类格式词都不要:「本批」「证据」「总则」「通道」「scope/stops/features」。
+- **Just write facts**. Authorization, confirmation, stop conditions, "don't make it up" and "leave it to the user" and other regulations belong to the general standards and approval level and are not written in the knowledge.
+- **Write in MAX’s own words**. Do not use these format words: "this batch", "evidence", "general provisions", "channel", "scope/stops/features".
 - **说明不引用技能**。技能可以点名 App/网站(`app:<id>`、`site:<域名>`),App/网站说明里不出现「按 XX 技能」。
-- **现象写成现象**。「首页网格里的『外卖』和底部标签的『外卖』是两个入口,前者进外卖频道」,而不是「勿点底部标签」。
-- 讲界面时说「界面」「页面」「入口」「按钮」,不说「看屏幕」。
-- 正文不超过 2500 字;大段资料(站名代码表、网址格式、搜索语法)放 `references/`,正文里写清什么时候去读哪个附件。
-- 包名、域名、网址、接口地址、字段名这些事实原样保留;拿不准的事实宁可不写。
+- **Phenomena is written as phenomenon**. "The "Takeout" in the homepage grid and the "Takeout" on the bottom label are two entrances. The former enters the takeout channel," rather than "Don't click on the bottom label."
+- When talking about interface, we talk about "interface", "page", "entry" and "button", but not "looking at the screen".
+- The main text should not exceed 2500 words; large sections of information (site name code table, URL format, search syntax) should be placed in `references/`, and clearly indicate when to read which attachment in the main text.
+- Keep facts such as package names, domain names, URLs, interface addresses, and field names as they are; it is better not to write down uncertain facts.
 
 ## APP.md
 
@@ -83,15 +83,15 @@ links: ["..."]                     # 可选
 可选。
 ```
 
-`pace` 是这个网站的一条事实,不是给模型的规定:只能写 `careful`,表示这个网站限制一个访客浏览的快慢(翻页、点开详情太快或太多会被拦、要验证);不写就是没有这种限制。写了 `careful` 的网站,Mika 在同一个网站上换页之前停得更久(约 10–22 秒,看得越多越久,至多 30 秒),但默认不限一个任务里看几页(硬停下来问人会让读、汇总一类的任务和没人在旁边的任务做不完;页数上限的机制还在,`PagePacing.Limits.pageCap` 给了值才生效)。构建时校验:App 和网站能写(技能不能写),值写错构建失败。
+`pace` is a fact of this website, not a rule for the model: you can only write `careful`, which means that this website limits the browsing speed of a visitor (turning pages, clicking on details too quickly or too many will be blocked and requires verification); if you don't write it, there is no such restriction. I wrote a website called `careful`. MAX pauses longer before changing pages on the same website (about 10-22 seconds, the more you look at it, the longer it takes, up to 30 seconds), but by default there is no limit on how many pages you can read in a task (stopping hard to ask someone will make tasks such as reading and summarizing and tasks with no one around you unfinished; the page limit mechanism is still there, and `PagePacing.Limits.pageCap` will only take effect after a value is given). Verification during build: App and the website can be written (skills cannot be written), but the value is written incorrectly and the build fails.
 
-App 的 `pace` 是同样的事实:写了 `careful` 的 App 限制一个账号操作的快慢(点得太快、翻得太多会被拦、要验证,甚至退出登录)。Mika 在这个 App 里按包名认出它(`packages` 里的哪一个都算),每一步之前停得更久(新的一屏约 2.5–5 秒,另按这一屏的字数加一段读的时间,至多 15 秒;同一屏上接着做约 1–2 秒),停留里偶尔轻轻往下划一点,打字也更慢;默认不限一个任务里换几屏(屏数上限的机制还在,`AppPacing.screenCap` 给了值才生效)。设置里操作节奏选「快」时这些都不做。
+App's `pace` is the same fact: `careful`'s App is written to limit the speed of an account's operation (clicking too fast or scrolling too much will result in being blocked, requiring verification, or even logging out). MAX Recognize it by the package name in this App (any one in `packages` counts), pause longer before each step (about 2.5-5 seconds for a new screen, press the number of words on this screen plus a reading time, at most 15 seconds; continue to do about 1-2 seconds on the same screen seconds), occasionally swipe down a little while staying, and typing becomes slower; by default, there is no limit on how many screens can be changed in a task (the mechanism of upper limit of the number of screens is still there, and it will only take effect after `AppPacing.screenCap` is given a value). None of these will be done when "Fast" is selected for the operating rhythm in the settings.
 
-网站目录下可以有 `scripts/`:站点命令(带 `/* mika-command` 头部的 .js)或沙箱脚本(列在 `scripts/manifest.json` 里)。
+There can be `scripts/` in the website directory: site commands (.js with `/* mika-command` header) or sandbox scripts (listed in `scripts/manifest.json`).
 
 ## SKILL.md
 
-和自学沉淀的个人技能同一种格式(见 `prompts/roles/skill_draft.md`):
+The same format as self-study personal skills (see `prompts/roles/skill_draft.md`):
 
 ```markdown
 ---
@@ -109,26 +109,26 @@ sites: []                          # 可选:用到的网站知识名
 ## 什么时候停下交给用户
 ```
 
-技能写「这类事」怎么做,不分行业和品类;可以带 `references/` 附件和 `scripts/` 脚本。
+The skill is about how to do "this kind of thing", regardless of industry or category; you can bring `references/` attachments and `scripts/` scripts.
 
-## 头部字段的去留
+## Retention and removal of header fields
 
-去掉:`risk`、`status`、`updated`、`verified_on`(运行时不用的元数据)。
-`terms` 只留给技能用;App 和网站靠 `aliases`。
+Remove: `risk`, `status`, `updated`, `verified_on` (metadata not used at runtime).
+`terms` is only reserved for skills; App and websites rely on `aliases`.
 
-## Agent 怎么用这些文件
+## Agent How to use these files
 
-知识(App、网站)和技能各有一对「查找 / 阅读」工具:
+Knowledge (App, website) and skills each have a pair of "find/read" tools:
 
-| 工具 | 查什么 | 参数 |
+| Tools | What to look for | Parameters |
 |---|---|---|
-| `knowledge_search` | App 与网站知识,最多 10 条 `{name, display, kind, description}` | `query`;可选 `kind`(`app` / `site`) |
+| `knowledge_search` | App and website knowledge, up to 10 items `{name, display, kind, description}` | `query`; optional `kind`(`app` / `site`) |
 | `knowledge_read` | 读一份 App 或网站知识,或它的附件 | `name`(可写成 `app:<id>`、`site:<域名>`);可选 `file_path`(`references/` 里的附件) |
-| `skill_search` | 技能,内置的和用户的个人技能一起查,最多 10 条 | `query` |
-| `skill_read` | 读一份技能全文,或它的附件 | `name`(可写成 `skill:<id>`、个人技能 `personal:<id>`);可选 `file_path` |
+| `skill_search` | Skills, built-in and user's personal skills are checked together, up to 10 items | `query` |
+| `skill_read` | Read the full text of a skill, or its attachment | `name` (can be written as `skill:<id>`, personal skill `personal:<id>`); optional `file_path` |
 
-- 进入某个 App 或网站时,它的知识正文已经自动给了模型,`knowledge_read` 主要用来读附件,或读还没进入的 App/网站。
-- `knowledge_read`、`skill_read` 的结果会列出可运行的脚本和它们的 `scriptSource`;用 `run_bundled_script`(`source`、`script`、`args`)在沙箱里运行,见 `docs/dev/skill-scripts.md`。
-- 网站的站点命令用 `web_run_site_command` 按名字运行,和 `web_evaluate_js` 一样只读。
-- 知识、技能、提示词里出现的工具名必须是现在登记的工具,由测试检查。
+- When you enter a certain App or website, its knowledge text has been automatically given to the model. `knowledge_read` is mainly used to read attachments or read App/ websites that have not yet been entered.
+- The results of `knowledge_read`, `skill_read` will list runnable scripts and their `scriptSource`; use `run_bundled_script`(`source`, `script`, `args`) to run in the sandbox, see `docs/dev/skill-scripts.md`.
+- The site command of the website is run by name with `web_run_site_command`, which is read-only like `web_evaluate_js`.
+- The tool name appearing in the knowledge, skills, and prompt words must be the currently registered tool and will be checked by the test.
 

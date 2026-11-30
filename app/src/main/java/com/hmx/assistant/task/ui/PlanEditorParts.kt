@@ -36,11 +36,11 @@ import com.hmx.assistant.core.trigger.PlanValidation
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -48,7 +48,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 
-/** 编辑器里正在选哪个钟点。 */
+/** Which hour is being selected in the editor. */
 internal sealed interface TimeTarget {
     data class FirstRun(val date: LocalDate) : TimeTarget
     data class Clock(val index: Int?) : TimeTarget
@@ -56,7 +56,7 @@ internal sealed interface TimeTarget {
     data object WindowEnd : TimeTarget
 }
 
-/** 一段时长的本地化写法(「15 分钟」「2 hr, 30 min」),交给 ICU 按语言拼。 */
+/** The localized writing of a period of time ("15 minutes" "2 hr, 30 min") is given to ICU to spell it out by language. */
 internal fun formatDuration(deltaMs: Long, locale: Locale): String {
     val parts = PlanTimeFormat.durationParts(deltaMs)
     val measures = buildList {
@@ -68,7 +68,7 @@ internal fun formatDuration(deltaMs: Long, locale: Locale): String {
         .formatMeasures(*measures.toTypedArray())
 }
 
-/** 日期、钟点那样的大块点按区:整块可点,至少 48dp 高。 */
+/** Large click area such as date and hour: the whole area can be clicked, at least 48dp high. */
 @Composable
 internal fun PickerTapTile(
     icon: ImageVector,
@@ -78,11 +78,11 @@ internal fun PickerTapTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         modifier
             .heightIn(min = 48.dp)
-            .clip(MikaShapes.Card)
+            .clip(MaxShapes.Card)
             .background(c.fill)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp)
@@ -92,13 +92,13 @@ internal fun PickerTapTile(
         Icon(icon, null, Modifier.size(18.dp), tint = c.ink2)
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(label, style = MikaType.Caption, color = c.ink3)
-            Text(value, style = MikaType.Body, fontWeight = FontWeight.Medium, color = c.ink)
+            Text(label, style = MaxType.Caption, color = c.ink3)
+            Text(value, style = MaxType.Body, fontWeight = FontWeight.Medium, color = c.ink)
         }
     }
 }
 
-/** 一排小按钮:按钮本身 32dp 高,外面各留出 48dp 的触控区。 */
+/** A row of small buttons: The buttons themselves are 32dp high, with 48dp of touch area left on the outside. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChipRow(content: @Composable () -> Unit) {
@@ -107,7 +107,7 @@ internal fun ChipRow(content: @Composable () -> Unit) {
 
 @Composable
 internal fun Chip(text: String, selected: Boolean = false, tag: String? = null, onClick: () -> Unit) {
-    MikaButton(
+    MaxButton(
         text, onClick,
         modifier = Modifier.minimumInteractiveComponentSize().then(if (tag != null) Modifier.testTag(tag) else Modifier),
         kind = if (selected) ButtonKind.Primary else ButtonKind.Tonal,
@@ -116,8 +116,8 @@ internal fun Chip(text: String, selected: Boolean = false, tag: String? = null, 
 }
 
 /**
- * 快捷时间:「15 分钟后」「1 小时后」「今晚 9 点」「明早 9 点」。现在几点在点下去那一刻再取,
- * 不用编辑器打开时的时间(开着编辑器放一会儿再点,也是从点的那一刻往后算)。
+ * Quick time: "15 minutes later", "1 hour later", "9 o'clock tonight", "9 o'clock tomorrow morning". What time is it now? Pick it up at the moment you click on it.
+ * The time when the editor is opened is not used (leave the editor open for a while and then click it, it is also calculated from the moment of clicking).
  */
 @Composable
 internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, onPick: (LocalDateTime) -> Unit) {
@@ -135,7 +135,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
         if (showTonight) {
             Chip(tr(R.string.plans_quick_tonight, PlanTimeFormat.formatTime(tonight, use24Hour, locale)), tag = "plan-quick-tonight") {
                 val at = now()
-                // 编辑器开着过了 21 点再点:改成明晚,不给出一个已经过去的时间
+                // Open the editor after 21 o'clock and click again: change it to tomorrow night without giving a past time.
                 val day = if (at.toLocalTime().isBefore(tonight)) at.toLocalDate() else at.toLocalDate().plusDays(1)
                 onPick(day.atTime(tonight))
             }
@@ -146,7 +146,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
     }
 }
 
-/** 每天/每周的钟点:一个钟点一块,点钟点改、点叉删;每个点按区至少 48dp。 */
+/** Daily/weekly hours: one hour per hour, hour to change, cross to delete; each click area is at least 48dp. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClockChips(
@@ -157,14 +157,14 @@ internal fun ClockChips(
     onRemove: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         entries.forEachIndexed { index, time ->
             Row(
-                Modifier.height(48.dp).clip(MikaShapes.Card).background(c.fill),
+                Modifier.height(48.dp).clip(MaxShapes.Card).background(c.fill),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -172,19 +172,19 @@ internal fun ClockChips(
                         .padding(start = 14.dp, end = 4.dp).testTag("plan-editor-clock-$index"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(MikaIcons.Clock, null, Modifier.size(14.dp), tint = c.ink3)
+                    Icon(MaxIcons.Clock, null, Modifier.size(14.dp), tint = c.ink3)
                     Spacer(Modifier.width(6.dp))
-                    Text(PlanTimeFormat.formatTime(time, use24Hour, locale), style = MikaType.Body, color = c.ink2)
+                    Text(PlanTimeFormat.formatTime(time, use24Hour, locale), style = MaxType.Body, color = c.ink2)
                 }
                 Box(
                     Modifier.fillMaxHeight().width(48.dp).clickable(role = Role.Button) { onRemove(index) }
                         .testTag("plan-editor-clock-remove-$index"),
                     contentAlignment = Alignment.Center,
-                ) { Icon(MikaIcons.Close, tr(R.string.plans_remove_time), Modifier.size(14.dp), tint = c.ink3) }
+                ) { Icon(MaxIcons.Close, tr(R.string.plans_remove_time), Modifier.size(14.dp), tint = c.ink3) }
             }
         }
         Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
-            MikaButton(
+            MaxButton(
                 "＋ " + tr(R.string.plans_add_time),
                 onAdd,
                 modifier = Modifier.testTag("plan-editor-clock-add"),

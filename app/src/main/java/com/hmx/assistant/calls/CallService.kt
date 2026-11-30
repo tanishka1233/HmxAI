@@ -8,7 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +39,8 @@ internal class CallNotifications(private val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * 电话里请示主人用的频道:对方在电话那头等,要弹出来(高重要性)。
-     * 用户关了这个频道或整个通知时返回 false,调用方改成只写进会话,并在会话里提醒去打开。
+     * Ask the owner for the channel on the phone: The other party is waiting on the other side of the phone and wants to pop up (high importance).
+     * When the user closes the channel or the entire notification, false is returned. The caller changes it to only write to the session and reminds to open it in the session.
      */
     fun ownerAskReady(): Boolean = runCatching {
         val notificationManager = manager ?: return false
@@ -166,7 +166,7 @@ class CallNotificationAction : BroadcastReceiver() {
         if (!((action == CallNotifications.ACTION && uri.scheme == "mika-call") ||
                 (action == CallNotifications.ACTION_CANCEL_LOCKED_DIAL && uri.scheme == CallNotifications.LOCKED_DIAL_SCHEME))) return
         val id = uri.schemeSpecificPart ?: return
-        val app = context.applicationContext as? MikaApp ?: return
+        val app = context.applicationContext as? MaxApp ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.Main).launch {
             try {

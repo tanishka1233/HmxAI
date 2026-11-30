@@ -24,8 +24,8 @@ import java.util.Collections
 import java.util.UUID
 
 /**
- * 桥的真机用例:沙箱里的 `mika` 命令经抽象套接字回调 Mika。用装好的沙箱(python3 与 mika 客户端都是安装时放的);
- * 没装好就跳过。
+ * Real-machine use case of the bridge: `mika` command in the sandbox is called back MAX via abstract socket. Use the installed sandbox (python3 and mika clients are installed during installation);
+ * Skip if not installed.
  */
 @RunWith(AndroidJUnit4::class)
 class BridgeDeviceTest {
@@ -36,14 +36,14 @@ class BridgeDeviceTest {
     private fun sh(command: String): CommandResult =
         runBlocking { sb.run("bridge-ws", listOf("/bin/sh", "-lc", command), null, 30_000) { progress += it } }
 
-    // 用装好的沙箱(装的时候装了 python3 和 mika 客户端);没装好就跳过,测试不自己解根文件系统
+    // Use the installed sandbox (the python3 and mika clients were installed during installation); skip if not installed, and do not uninstall the root file system by yourself when testing.
     @Before fun needsInstalledSandbox() {
         assumeTrue("sandbox not installed", SandboxState.get(context).status.value is SandboxStatus.Ready)
         assumeTrue("python3 not installed in the rootfs",
             Files.exists(File(SandboxDirs(context).rootfs, "usr/bin/python3").toPath(), LinkOption.NOFOLLOW_LINKS))
     }
 
-    // 导出到「下载/Mika」的测试文件删掉,不留在用户的下载目录里
+    // Test files exported to "Downloads/MAX" are deleted and are not left in the user's download directory.
     @After fun deleteExported() {
         for (f in shared) runCatching { context.contentResolver.delete(Uri.parse(f.uri), null, null) }
         SandboxDirs(context).workspace(WorkspaceKey.Conversation("bridge-ws")).deleteRecursively()
@@ -56,14 +56,14 @@ class BridgeDeviceTest {
     }
 
     @Test fun shareCallsExporter() {
-        // 名字带随机串,下载目录里不会撞名;工作区外的文件先被路径规则拒掉
+        // The name contains a random string, and there will be no name collision in the download directory; files outside the workspace are first rejected by path rules.
         val name = "mika-bridge-test-${UUID.randomUUID().toString().take(8)}.txt"
         val r = sh("echo hi > $name; mika share $name; echo rc=$?; mika share /etc/passwd; echo rc=$?")
-        assertTrue(r.output, r.output.contains("\"savedAs\":\"Download/Mika/$name\""))
+        assertTrue(r.output, r.output.contains("\"savedAs\":\"Download/MAX/$name\""))
         assertTrue(r.output, r.output.contains("rc=0"))
         assertTrue(r.output, r.output.contains("path_outside_workspace"))
         assertEquals(r.output, 1, Regex("rc=1").findAll(r.output).count())
-        assertEquals(listOf("Download/Mika/$name"), shared.map { it.savedAs })
+        assertEquals(listOf("Download/MAX/$name"), shared.map { it.savedAs })
     }
 
     @Test fun bridgeWorksWithNetOff() {

@@ -73,19 +73,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 
-/** 按 Markdown 显示一段回答；流式草稿用临时闭合的语法预览。 */
+/** Press Markdown to display a response; streaming drafts preview with temporarily closed syntax. */
 private val LocalReportStyle = staticCompositionLocalOf { false }
 
 /**
- * 页内查找要在 Markdown 里标出的词:命中的字都标 [soft]。
- * [focus] 指向的那一段文字(按对象本身认)里的第 [focusIndex] 处标 [strong];其余命中不受影响。
- * 为 null 时和平常一样,所以对话里显示回答不会多花一点力气。
+ * Search the page for words to be marked in Markdown: the hit words are marked [soft].
+ * The [focusIndex] position in the text pointed to by [focus] is marked [strong]; other hits are not affected.
+ * When it is null, it is the same as usual, so it will not take any extra effort to display the answer in the dialogue.
  */
 internal class FindHighlight(
     val query: String,
@@ -98,24 +98,24 @@ internal class FindHighlight(
 internal val LocalFindHighlight = compositionLocalOf<FindHighlight?> { null }
 
 /**
- * 某一处界面里 Markdown 的排版口味;不提供时就是各处通用的默认样子。
- * 聊天页的回答用它:正文深灰、加粗纯黑,标题不放大,列表点淡,引用是浅色底块而不是竖线。
+ * The layout style of Markdown in a certain interface; when not provided, it is the default style that is common everywhere.
+ * Use this for answers on the chat page: the main text is dark gray, bold and pure black, the title is not enlarged, the list point is light, and the quotation is a light-colored bottom block instead of a vertical line.
  */
 @Immutable
 data class MarkdownLook(
-    /** 段与段之间的距离(dp)。 */
+    /** The distance between segments (dp). */
     val gap: Int = 8,
-    /** 标题和正文差不多大,只靠加粗区分。 */
+    /** The title is about the same size as the text, distinguished only by bold. */
     val flatHeadings: Boolean = false,
-    /** 正文颜色:给了就替换掉调用方给的主文字色。 */
+    /** Text color: If given, it will replace the main text color given by the caller. */
     val bodyInk: Color = Color.Unspecified,
-    /** 加粗字的颜色。 */
+    /** The color of bold text. */
     val strongInk: Color = Color.Unspecified,
-    /** 列表点、序号的颜色。 */
+    /** The color of list points and serial numbers. */
     val markerInk: Color = Color.Unspecified,
-    /** 引用的底色;给了就画成浅色底块,不画左边竖线。 */
+    /** The quoted background color; if given, draw a light-colored base block without drawing a vertical line on the left. */
     val quoteFill: Color = Color.Unspecified,
-    /** 行内代码的底色。 */
+    /** The background color of inline code. */
     val codeFill: Color = Color.Unspecified,
 )
 
@@ -124,7 +124,7 @@ val LocalMarkdownLook = staticCompositionLocalOf { MarkdownLook() }
 @Composable
 fun MarkdownText(markdown: String, style: TextStyle, modifier: Modifier = Modifier, streaming: Boolean = false, reportStyle: Boolean = false) {
     val look = LocalMarkdownLook.current
-    val colors = MikaTheme.colors
+    val colors = MaxTheme.colors
     val body = if (look.bodyInk.isSpecified && style.color == colors.ink) style.copy(color = look.bodyInk) else style
     MarkdownDocument(markdown, streaming, reportStyle) { blocks ->
         MarkdownBlocks(blocks, body, modifier, gap = if (reportStyle) 16 else look.gap)
@@ -133,8 +133,8 @@ fun MarkdownText(markdown: String, style: TextStyle, modifier: Modifier = Modifi
 
 @Composable
 internal fun MarkdownDocument(markdown: String, streaming: Boolean = false, reportStyle: Boolean = false, content: @Composable (List<MdBlock>) -> Unit) {
-    // 流式片段更新频繁，在后台解析；上一帧保留到新片段准备好，避免主线程卡顿和文字闪空。
-    val colors = MikaTheme.colors
+    // Streaming clips are frequently updated and parsed in the background; the previous frame is retained until the new clip is ready to avoid main thread lags and text flashes.
+    val colors = MaxTheme.colors
     val look = LocalMarkdownLook.current
     val styles = remember(colors, reportStyle, look) {
         MarkdownModel.Styles.of(
@@ -152,7 +152,7 @@ internal fun MarkdownDocument(markdown: String, streaming: Boolean = false, repo
     val uriHandler = remember(context) {
         object : UriHandler {
             override fun openUri(uri: String) {
-                // 网页链接进内置浏览器
+                // Web link into built-in browser
                 if ((uri.startsWith("https://", true) || uri.startsWith("http://", true)) && InAppLinks.open?.invoke(uri) == true) return
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -174,13 +174,13 @@ internal fun MarkdownBlocks(blocks: List<MdBlock>, style: TextStyle, modifier: M
     }
 }
 
-/** 单独一块 Markdown:给要按块懒加载的地方(文件查看页)用,块里的样式和 [MarkdownText] 一样。 */
+/** A separate block of Markdown: is used for lazy loading in blocks (file viewing page). The style in the block is the same as [MarkdownText]. */
 @Composable
 internal fun MarkdownBlock(b: MdBlock, style: TextStyle) {
     Block(b, style, depth = 0)
 }
 
-/** 命中处标底色;[FindHighlight.focus] 那一处用更深的颜色,好让人一眼看到「下一处」跳到了哪里。 */
+/** The background color of the hit point mark; [FindHighlight.focus] Use a darker color for that point so that people can see where the "next point" jumps at a glance. */
 private fun CharSequence.withFind(find: FindHighlight?): AnnotatedString {
     val base = this as? AnnotatedString ?: AnnotatedString(toString())
     if (find == null || find.query.isEmpty()) return base
@@ -195,7 +195,7 @@ private fun CharSequence.withFind(find: FindHighlight?): AnnotatedString {
     }
 }
 
-// CJK 表意文字、假名。标点(、。：等全角符号)不算,间距只在字与字之间拉。
+// CJK Ideograph, kana. Punctuation marks (full-width symbols such as, .: and so on) are not counted, and the spacing is only between words.
 private fun isCjkLetter(cp: Int) =
     cp in 0x3040..0x30FF || cp in 0x3400..0x4DBF || cp in 0x4E00..0x9FFF ||
         cp in 0xF900..0xFAFF || cp in 0x20000..0x3FFFF
@@ -203,8 +203,8 @@ private fun isCjkLetter(cp: Int) =
 private val TextStyle.justified: Boolean get() = textAlign == TextAlign.Justify
 
 /**
- * 行内可以摊开的位置:相邻两个汉字(或假名)之间,返回前一个字的区间。
- * 标点、拉丁字母、数字旁边不摊——那是排版里最不该拉宽的地方。
+ * The position within the line that can be spread: between two adjacent Chinese characters (or kana), return the interval of the previous character.
+ * Punctuation marks, Latin letters, and numbers should not be widened next to each other—those are the places that should not be widened in typesetting.
  */
 internal fun cjkGapRanges(text: String, start: Int, end: Int): List<IntRange> {
     val out = ArrayList<IntRange>()
@@ -220,19 +220,19 @@ internal fun cjkGapRanges(text: String, start: Int, end: Int): List<IntRange> {
 }
 
 /**
- * 中文两端对齐。
+ * Chinese justified.
  *
- * 为什么不用 `TextAlign.Justify`:Android 35 之前它只拉词与词之间的空格,中文整行没有空格,
- * 行尾依旧参差不齐,只有夹着英文的那行被硬生生拉开。
+ * Why not use `TextAlign.Justify`:Android 35 Before, it only pulled the spaces between words. There were no spaces in the entire Chinese line.
+ * The ends of the lines are still uneven, and only the line containing English is forcibly opened.
  *
- * 做法:先按同样的宽度量一遍,拿到每一行离右边还差多少,把余量摊到这一行相邻汉字的字距上;
- * 再让 [Text] 用同一宽度排版。文案本身不动(不插字符、不加换行),选中、复制、查找、朗读都不受影响。
+ * Method: First measure the same width, find out how far each line is from the right side, and spread the remainder to the character spacing of adjacent Chinese characters in this line;
+ * Then let [Text] typeset with the same width. The copy itself remains unchanged (no characters are inserted, no line breaks are added), and selection, copying, searching, and reading aloud are not affected.
  */
 @Composable
 private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val dense = LocalDensity.current
-    // 宽度从文字自己的排版里拿:不能包 BoxWithConstraints,引用块外面是按内容量高的 Row,子组合量不了 intrinsic。
+    // The width is taken from the typesetting of the text itself: it cannot include BoxWithConstraints, the outside of the quotation block is based on the content Row, and the sub-combination cannot be measured intrinsic.
     var widthPx by remember { mutableIntStateOf(0) }
     val spaced = remember(text, style, widthPx, measurer) {
         if (widthPx <= 0) return@remember text
@@ -249,16 +249,16 @@ private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Mod
         val plain = text.text
         val out = AnnotatedString.Builder(text)
         for (line in 0 until probe.lineCount - 1) {
-            // 最后一行不拉:和书上的段落一样,末行保持自然长度
+            // Do not stretch the last line: Just like the paragraph in the book, the last line remains at its natural length
             val start = probe.getLineStart(line)
             val end = probe.getLineEnd(line, visibleEnd = true)
             val used = probe.getLineRight(line) - probe.getLineLeft(line)
-            // 留一成余量,免得四舍五入把行尾的字挤到下一行
+            // Leave a margin of 10% to avoid rounding and pushing the words at the end of the line to the next line
             val slack = (widthPx - used) * 0.9f
             if (slack < 0.5f) continue
             val gaps = cjkGapRanges(plain, start, end)
             if (gaps.isEmpty()) continue
-            // 每处最多拉到 0.25 字,太宽反而难看
+            // Maximum length of each paragraph is 0.25 characters. Too wide will make it ugly.
             val em = (slack / gaps.size / fontPx).coerceAtMost(0.25f)
             if (em <= 0f) continue
             gaps.forEach { out.addStyle(SpanStyle(letterSpacing = em.em), it.first, it.last + 1) }
@@ -291,55 +291,55 @@ private fun Block(b: MdBlock, style: TextStyle, depth: Int) {
                 lineHeight = if (look.flatHeadings) style.lineHeight
                     else when (b.level) { 1 -> 25.sp; 2 -> 23.sp; else -> style.lineHeight },
                 fontWeight = if (LocalReportStyle.current) FontWeight.Bold else FontWeight.SemiBold,
-                // 标题保持左对齐:两端对齐会把两行以上的标题也拉满,标题不该被撑开
+                // Keep the title aligned to the left: Aligning both ends will fill the title of more than two lines, and the title should not be stretched.
                 textAlign = TextAlign.Start,
             ),
         )
         is MdBlock.Code -> CodeBlock(b, style)
         is MdBlock.Quote -> if (look.quoteFill.isSpecified) {
             MarkdownBlocks(
-                b.blocks, style.copy(color = MikaTheme.colors.ink2),
-                Modifier.fillMaxWidth().background(look.quoteFill, MikaShapes.Button).padding(horizontal = 11.dp, vertical = 7.dp), depth + 1, look.gap,
+                b.blocks, style.copy(color = MaxTheme.colors.ink2),
+                Modifier.fillMaxWidth().background(look.quoteFill, MaxShapes.Button).padding(horizontal = 11.dp, vertical = 7.dp), depth + 1, look.gap,
             )
         } else Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(3.dp).fillMaxHeight().background(MikaTheme.colors.hair, MikaShapes.Micro))
-            MarkdownBlocks(b.blocks, style.copy(color = MikaTheme.colors.ink2), Modifier.padding(start = 10.dp), depth + 1)
+            Box(Modifier.width(3.dp).fillMaxHeight().background(MaxTheme.colors.hair, MaxShapes.Micro))
+            MarkdownBlocks(b.blocks, style.copy(color = MaxTheme.colors.ink2), Modifier.padding(start = 10.dp), depth + 1)
         }
         is MdBlock.ListBlock -> Column(verticalArrangement = Arrangement.spacedBy(if (b.tight) (if (look.flatHeadings) 4.dp else 3.dp) else look.gap.dp)) {
             b.items.forEachIndexed { i, item ->
                 val reportItem = LocalReportStyle.current && depth == 0
-                Row(Modifier.then(if (reportItem) Modifier.fillMaxWidth().clip(MikaShapes.Button)
-                    .background(MikaTheme.colors.bg).padding(14.dp) else Modifier)) {
+                Row(Modifier.then(if (reportItem) Modifier.fillMaxWidth().clip(MaxShapes.Button)
+                    .background(MaxTheme.colors.bg).padding(14.dp) else Modifier)) {
                     val marker = if (b.start != null) "${b.start + i}." else if (depth % 2 == 0) "•" else "◦"
-                    Text(marker, Modifier.widthIn(min = 18.dp).padding(end = 6.dp), style = style.copy(color = if (reportItem) MikaTheme.colors.accent else look.markerInk.takeOrElse { MikaTheme.colors.ink2 }))
+                    Text(marker, Modifier.widthIn(min = 18.dp).padding(end = 6.dp), style = style.copy(color = if (reportItem) MaxTheme.colors.accent else look.markerInk.takeOrElse { MaxTheme.colors.ink2 }))
                     MarkdownBlocks(item, style, depth = depth + 1, gap = if (b.tight) 3 else 8)
                 }
             }
         }
         is MdBlock.Table -> TableBlock(b, style)
-        MdBlock.Rule -> Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(0.5.dp).background(MikaTheme.colors.hair))
+        MdBlock.Rule -> Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(0.5.dp).background(MaxTheme.colors.hair))
     }
 }
 
-/** 表格:各列取本列最宽的格(有上限,超了换行),各行取本行最高的格;整张表可左右滑动。 */
+/** Table: Each column takes the widest cell in the column (there is an upper limit, and if it exceeds the line break), each row takes the highest cell in the row; the entire table can be slid left or right. */
 @Composable
 private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
     val report = LocalReportStyle.current
     val find = LocalFindHighlight.current
     val cols = t.header.size
     if (cols == 0) return
-    // 单元格按左对齐:表格列宽本来就是定的,两端对齐只会把短句也拉满
+    // Align cells to the left: table column widths are inherently fixed, and aligning both ends will only fill up short sentences.
     val cellStyle = style.copy(fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Start)
     val rows = listOf(t.header) + t.rows
-    Box(Modifier.then(if (report) Modifier.clip(MikaShapes.Card).background(MikaTheme.colors.surface) else Modifier)
+    Box(Modifier.then(if (report) Modifier.clip(MaxShapes.Card).background(MaxTheme.colors.surface) else Modifier)
         .horizontalScroll(rememberScrollState())) {
         Layout(
             content = {
                 rows.forEachIndexed { r, row ->
                     row.forEach { cell ->
                         Box(
-                            Modifier.then(if (report) Modifier else Modifier.border(0.5.dp, MikaTheme.colors.hair))
-                                .then(if (r == 0) Modifier.background(MikaTheme.colors.fill) else Modifier)
+                            Modifier.then(if (report) Modifier else Modifier.border(0.5.dp, MaxTheme.colors.hair))
+                                .then(if (r == 0) Modifier.background(MaxTheme.colors.fill) else Modifier)
                                 .padding(horizontal = if (report) 12.dp else 9.dp, vertical = if (report) 12.dp else 6.dp),
                         ) {
                             Text(
@@ -350,7 +350,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
                     }
                 }
             },
-            modifier = if (report) Modifier else Modifier.border(0.5.dp, MikaTheme.colors.hair, MikaShapes.Micro),
+            modifier = if (report) Modifier else Modifier.border(0.5.dp, MaxTheme.colors.hair, MaxShapes.Micro),
         ) { measurables, _ ->
             val maxCol = 240.dp.roundToPx()
             val minCol = 48.dp.roundToPx()
@@ -360,7 +360,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
                 widths[c] = maxOf(widths[c], m.maxIntrinsicWidth(Constraints.Infinity).coerceIn(minCol, maxCol))
             }
             val heights = measurables.chunked(cols).map { row -> row.withIndex().maxOf { (c, m) -> m.minIntrinsicHeight(widths[c]) } }
-            // 同一行的格一样高,边框和表头底色才对齐
+            // The cells in the same row must be of the same height, and the border and header background must be aligned
             val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(widths[i % cols], heights[i / cols])) }
             layout(widths.sum(), heights.sum()) {
                 var y = 0
@@ -377,10 +377,10 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
     }
 }
 
-/** 代码块:顶部一条轻量顶栏(左显示语言标签,右放「复制 / 已复制」按钮),下面横向滚动显示代码正文。 */
+/** Code block: A lightweight top bar at the top (the language label is displayed on the left, and the "Copy/Copied" button is placed on the right), and the code text is scrolled horizontally below. */
 @Composable
 private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val find = LocalFindHighlight.current
     val context = LocalContext.current
     var copyVersion by remember(b.code) { mutableIntStateOf(0) }
@@ -391,10 +391,10 @@ private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
             copyVersion = 0
         }
     }
-    val shape = MikaShapes.Tile
+    val shape = MaxShapes.Tile
     val language = b.language
     Column(Modifier.fillMaxWidth().clip(shape).background(c.fill)) {
-        // 包进 SelectionContainer(如「选择文字」模式或个人助理回答)时,顶栏标签和按钮不参与拖选。
+        // When wrapping SelectionContainer (such as "select text" mode or personal assistant answer), the top bar labels and buttons do not participate in drag selection.
         DisableSelection {
             Row(
                 Modifier.fillMaxWidth().padding(start = 11.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -404,7 +404,7 @@ private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
                     Text(
                         text = language,
                         modifier = Modifier.weight(1f).padding(end = 8.dp).testTag("code-block-language"),
-                        style = MikaType.Hint.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium),
+                        style = MaxType.Hint.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium),
                         color = c.ink2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -416,7 +416,7 @@ private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
                 val tint = if (copied) c.ok else c.ink2
                 Row(
                     Modifier
-                        .clip(RoundedCornerShape(MikaRadius.BubbleTail))
+                        .clip(RoundedCornerShape(MaxRadius.BubbleTail))
                         .alpha(if (b.code.isNotEmpty()) 1f else 0.4f)
                         .clickable(
                             enabled = b.code.isNotEmpty(),
@@ -432,8 +432,8 @@ private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(if (copied) MikaIcons.Check else MikaIcons.Copy, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
-                    Text(label, style = MikaType.Hint.copy(fontWeight = FontWeight.Medium), color = tint, maxLines = 1)
+                    Icon(if (copied) MaxIcons.Check else MaxIcons.Copy, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
+                    Text(label, style = MaxType.Hint.copy(fontWeight = FontWeight.Medium), color = tint, maxLines = 1)
                 }
             }
         }

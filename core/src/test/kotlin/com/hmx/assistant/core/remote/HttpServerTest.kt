@@ -89,7 +89,7 @@ class HttpServerTest {
                 socket.connect(InetSocketAddress(loopback, server.port), 2_000)
                 socket.soTimeout = 2_000
                 socket.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
-                // 读取到服务端关闭连接;忽略 close 时会超时,不能只检查响应头。
+                // Read that the server closes the connection; it will time out when close is ignored, and you cannot just check the response header.
                 socket.getInputStream().bufferedReader().readText()
             } finally {
                 server.stop()

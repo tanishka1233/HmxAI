@@ -1,11 +1,11 @@
 package com.hmx.assistant.core.frontdesk
 
-/** 前台派出去的一件任务:[words] 是派单时的用户原话,[at] 是派单时刻。 */
+/** A task sent by the front desk: [words] is the user's original words when dispatching the order, [at] is the time when the order is dispatched. */
 data class DeskTaskEntry(val taskId: String, val title: String, val words: String, val at: Long)
 
-/** 这次对话里前台派过的任务,按派单先后;防重复派单、核对任务编号都看它。线程安全。 */
+/** In this dialogue, the tasks assigned by the front desk are arranged in order of dispatch; check it to prevent duplicate orders and check task numbers. Thread safe. */
 class DeskLedger {
-    /** 每件和它的查重键(前台要的是哪件;默认就是原话)。 */
+    /** Each item and its duplicate check key (which item the front desk wants; the default is the original word). */
     private val entries = mutableListOf<Pair<DeskTaskEntry, String>>()
 
     @Synchronized
@@ -19,7 +19,7 @@ class DeskLedger {
     @Synchronized
     fun get(taskId: String): DeskTaskEntry? = entries.firstOrNull { it.first.taskId == taskId }?.first
 
-    /** [since] 及之后派过的、查重键相同(忽略首尾空白)的最近一件;没有时为 null。 */
+    /** [since] and the latest one sent after that with the same duplicate check key (ignoring leading and trailing blanks); if not, it is null. */
     @Synchronized
     fun find(asked: String, since: Long): DeskTaskEntry? {
         val key = asked.trim()

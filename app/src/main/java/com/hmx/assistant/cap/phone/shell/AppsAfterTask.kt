@@ -1,36 +1,36 @@
 package com.hmx.assistant.cap.phone.shell
 
 /**
- * 任务结束时 Mika 屏上的 App 怎么办(外壳一侧的规则,不碰系统接口,单元测试直接测)。
+ * What should I do if MAX displays App on the screen at the end of the task (rules on the shell side, do not touch the system interface, unit test directly measures).
  *
- * 默认留下:挪到主屏、排在最后面,用户在最近任务里看得到它停在 Mika 做完的那一页,下次 Mika 打开它也接着这一页。
- * 此刻正在出声(播放音视频)的默认关掉,免得任务结束、静音还原时突然响起来。模型按用户的话标过的([keep] / [close])
- * 优先于默认。Mika 自己的页面、不是普通 App 页面的(桌面、最近任务一类)一律随屏关掉。
+ * Leave it by default: moved to the home screen and placed at the end. In recent tasks, the user can see that it stops on the page where MAX is completed. Next time MAX opens it, it will also continue to this page.
+ * The current sound (playing audio and video) is turned off by default to prevent it from suddenly sounding when the task is completed and the mute is restored. The model is labeled according to the user's words ([keep] / [close])
+ * Takes precedence over default. MAX Your own pages and those that are not ordinary App pages (desktop, recent tasks, etc.) will be closed with the screen.
  */
 object AppsAfterTask {
-    /** 一个任务的去留为什么这样定;[wire] 写进结果和运行记录。 */
+    /** Why is a task determined in this way? [wire] Write the results and running records. */
     enum class Why(val wire: String) {
-        /** 模型标过。 */
+        /** Model marked. */
         Marked("marked"),
-        /** 此刻正在出声。 */
+        /** Making a sound now. */
         Playing("playing"),
-        /** 读不到在不在出声,而它正被 Mika 静着:还原静音时可能突然响,按出声算。 */
+        /** It cannot be read whether it is making a sound, and it is being muted by MAX: it may suddenly sound when it is restored to mute, and it counts as making a sound. */
         PlaybackUnknown("playback_unknown"),
-        /** 默认:留下。 */
+        /** Default: Leave. */
         Default("default"),
-        /** Mika 自己的页面。 */
+        /** MAX own page. */
         Own("mika"),
-        /** 不是普通 App 的页面。 */
+        /** Not a normal App page. */
         NotApp("not_app"),
-        /** 这台系统挪不了任务,照旧随屏关掉。 */
+        /** This system cannot move tasks and is still turned off with the screen. */
         MoveUnsupported("move_not_supported"),
-        /** 挪到主屏后等到超时还看得见:不能留在用户眼前,挪回 Mika 的屏随屏关掉。 */
+        /** After moving to the home screen, it can still be seen after timeout: it cannot stay in front of the user's eyes, and the screen moved back to MAX will be turned off with the screen. */
         StillInFront("still_in_front"),
     }
 
     /**
-     * 屏上的一个任务:[keys] 是它的页面所属的包换成的键(见 [keyOf]),[playing] 读不到时为 null,
-     * [muted] 是它此刻正被 Mika 静着(收尾时会还原)。
+     * A task on the screen: [keys] is the key replaced by the package to which its page belongs (see [keyOf]), [playing] when it cannot be read, it is null,
+     * [muted] is that it is currently being quieted by MAX (it will be restored at the end).
      */
     data class Task(val id: Int, val keys: List<String>, val standard: Boolean, val own: Boolean, val playing: Boolean?, val muted: Boolean = false)
 
@@ -38,11 +38,11 @@ object AppsAfterTask {
         val key: String get() = task.keys.firstOrNull().orEmpty()
     }
 
-    /** 键:本来那份(Mika 所在的用户)就是包名,另一份是 包名@用户,和静音记录同一种写法([AppAudioKey])。 */
+    /** Key: The original copy (the user where MAX is located) is the package name, and the other copy is package name@user, which is written in the same way as the silent record ([AppAudioKey]). */
     fun keyOf(packageName: String, userId: Int, myUser: Int): String =
         AppAudioKey.of(packageName, userId.takeIf { it != myUser && it >= 0 })
 
-    /** 模型标的键换成同一种写法:写成 Mika 所在用户的另一份等于本来那份;不合格式的丢掉。 */
+    /** The model object key is written in the same way: written as MAX, the other copy of the user is equal to the original copy; the inappropriate format is discarded. */
     fun normalize(keys: Array<String>?, myUser: Int): Set<String> = keys.orEmpty().mapNotNull { k ->
         AppAudioKey.parse(k)?.let { (pkg, user) -> AppAudioKey.of(pkg, user?.takeIf { it != myUser }) }
     }.toSet()
@@ -54,21 +54,21 @@ object AppsAfterTask {
             t.keys.any { it in close } -> Fate(t, false, Why.Marked)
             t.keys.any { it in keep } -> Fate(t, true, Why.Marked)
             t.playing == true -> Fate(t, false, Why.Playing)
-            // 读不到在不在出声:没被静着的留下(它要出声早就有声了,收尾不改变什么);静着的按出声算,免得还原时突然响
+            // It cannot be read whether it is making a sound or not: it is not left silently (it has already made a sound if it wants to make a sound, and the ending does not change anything); it counts if it is pressed silently to avoid a sudden sound when restoring.
             t.playing == null && t.muted -> Fate(t, false, Why.PlaybackUnknown)
             else -> Fate(t, true, Why.Default)
         }
     }
 
     /**
-     * 挪过去之后再看一眼:没标过 keep、这会儿开始出声的,改成关掉(静音一还原就会响)。标过 keep 的照留。
+     * After moving over, take another look: it is not marked keep, and if it starts making sound now, change it to off (it will sound as soon as the mute is restored). Photos tagged keep.
      */
     fun recheck(fate: Fate, playingNow: Boolean?): Fate =
         if (fate.keep && fate.why != Why.Marked && playingNow == true) fate.copy(keep = false, why = Why.Playing) else fate
 
     /**
-     * `dumpsys audio` 里正在播放的那些 uid:每个播放器一行 `AudioPlaybackConfiguration piid:.. u/pid:<uid>/<pid> state:started ..`。
-     * 认不出是音频服务的输出(没有播放记录那一段)时为 null,调用方按「读不到」处理。
+     * `dumpsys audio` One line per player `AudioPlaybackConfiguration piid:.. u/pid:<uid>/<pid> state:started ..` for those currently playing uid:.
+     * If the output of the audio service cannot be recognized (the segment that is not played and recorded) is null, the caller will treat it as "cannot read".
      */
     fun playingUids(dumpsys: String): Set<Int>? {
         if (!dumpsys.contains(PLAYBACK_SECTION)) return null
@@ -80,12 +80,12 @@ object AppsAfterTask {
             .toSet()
     }
 
-    /** 结果里关掉的那一项:键:原因。 */
+    /** The item turned off in the result: key: reason. */
     fun closedEntry(f: Fate): String = "${f.key}:${f.why.wire}"
 
     /**
-     * 诊断信息里的一行:只数个数,不列包名(诊断信息不写装了什么、开过什么)。
-     * 如「kept 1, closed 1 (playing 1)」「closed 2 (move not supported)」「none」。
+     * One line in the diagnostic information: only counts the number, does not list the package name (the diagnostic information does not include what is installed or opened).
+     * For example, "kept 1, closed 1 (playing 1)" "closed 2 (move not supported)" "none".
      */
     fun diagnosticsLine(kept: Int, closed: List<String>, note: String?): String {
         if (kept == 0 && closed.isEmpty()) return note?.let { "none ($it)" } ?: "none"
@@ -98,19 +98,19 @@ object AppsAfterTask {
         return parts.joinToString(", ") + (note?.let { "; $it" } ?: "")
     }
 
-    // finishDisplay 的 Bundle
+    // finishDisplay of Bundle
     const val KEY_KEPT = "kept"
     const val KEY_CLOSED = "closed"
     const val KEY_NOTE = "note"
 
-    /** 挪不了时写进 note 的话。 */
+    /** If it cannot be moved, write note. */
     const val NOTE_MOVE_UNSUPPORTED = "move not supported"
     const val NOTE_PLAYBACK_UNKNOWN = "playback unknown"
-    /** 有任务挪过去以后一直看得见,没留下。 */
+    /** After the tasks were moved, they were always visible and were not left behind. */
     const val NOTE_STILL_IN_FRONT = "still visible on main, closed"
-    /** 前面带个数:挪过去了却没能取消隐藏,最近任务里看不见,下次打开同一份时挪回来补上。 */
+    /** There is a number in front: I moved it but failed to unhide it. It cannot be seen in the recent tasks. I will move it back and make up for it the next time I open the same copy. */
     const val NOTE_LEFT_HIDDEN = "left hidden on main"
-    /** 读不了主屏的任务列表,没核对上留下的是不是已退到后面。 */
+    /** I can't read the task list on the home screen, and I haven't checked whether the tasks left on it have been moved to the back. */
     const val NOTE_SETTLE_UNKNOWN = "behind check unavailable"
 
     // AudioPlaybackConfiguration.PLAYER_STATE_STARTED

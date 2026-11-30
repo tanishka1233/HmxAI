@@ -42,7 +42,7 @@ class ModelRouterTest {
             ModelHealthRegistry(), StickyTable(), null,
         )
         val r = ModelRouter(main, pool)
-        // 只要有一个成员支持工具就启用 lightSteps;具体到需要工具的步再按成员过滤
+        // As long as one member supports the tool, enable lightSteps; filter by member when you specify the step where the tool is needed.
         assertTrue(r.active)
         assertSame(pool, r.pick(clean(2)))
         assertTrue(r.isLight(pool))
@@ -53,7 +53,7 @@ class ModelRouterTest {
         val r = ModelRouter(main, light)
         assertSame(light, r.pick(clean(2)))
         assertSame(light, r.pick(clean(3)))
-        // 读屏一类不报画面变化,不算没变
+        // Screen reading does not report screen changes and does not count as unchanged.
         assertSame(light, r.pick(clean(4).copy(lastChanged = null)))
     }
 
@@ -61,7 +61,7 @@ class ModelRouterTest {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(lastWasRecovery = true)))
         assertSame(main, r.pick(clean(5).copy(sameAppAsLast = false)))
-        // 不看图的轻量模型收不了截图
+        // Screenshots of lightweight models that don’t look at pictures cannot be collected
         assertSame(main, r.pick(clean(5).copy(hasImages = true)))
         val seeing = NamedModel("seeing", vision = true)
         assertSame(seeing, ModelRouter(main, seeing).pick(clean(5).copy(hasImages = true)))
@@ -70,7 +70,7 @@ class ModelRouterTest {
     @Test fun userSteerKeepsThatStepOnMainOnly() {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(userSpoke = true)))
-        // 不算出状况:下一步照常给轻量模型
+        // Not counting the situation: the next step is to give the lightweight model as usual
         assertSame(light, r.pick(clean(6)))
     }
 
@@ -110,7 +110,7 @@ class ModelRouterTest {
         assertSame(main, ModelRouter(main, null).pick(clean(2)))
     }
 
-    // root 下跑的命令是模型写的,和 phone_system_command 一样只让主模型给
+    // The command run under root is written by the model. Like phone_system_command, only the main model is given.
     @Test fun rootCommandIsMainOnly() {
         assertTrue(ModelRouter.mainOnly("root_run_command", com.hmx.assistant.core.tool.Verb.RootCommand))
         assertTrue(ModelRouter.mainOnly("phone_system_command", com.hmx.assistant.core.tool.Verb.PhoneCommand))
@@ -122,7 +122,7 @@ class ModelRouterTest {
     }
 }
 
-/** 「在哪」分手机 App 与网站:换到网页、打开网址都算换了地方。 */
+/** "Where" is divided into mobile phone App and website: switching to the web page and opening the URL are considered to have changed places. */
 class PlaceTrackingTest {
     @Test fun placeOfSeparatesAppsAndSites() {
         fun o(s: String) = kotlinx.serialization.json.Json.parseToJsonElement(s) as kotlinx.serialization.json.JsonObject

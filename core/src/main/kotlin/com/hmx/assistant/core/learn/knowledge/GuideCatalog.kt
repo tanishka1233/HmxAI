@@ -6,7 +6,7 @@ import com.hmx.assistant.core.learn.skills.PluginSkills
 import com.hmx.assistant.core.learn.skills.SkillStatus
 import com.hmx.assistant.core.learn.teach.TeachSkill
 
-/** 内置的 App 知识(kind `app`)、站点知识(`site`)、技能(`skill`),用户的个人技能(`personal`),或插件技能(`plugin`);[files] 是可读的文件(主文件在前,其余是附件)。 */
+/** Built-in App knowledge (kind `app`), site knowledge (`site`), skills (`skill`), user's personal skills (`personal`), or plug-in skills (`plugin`); [files] are readable files (main file first, the rest are attachments). */
 data class GuideInfo(
     val kind: String,
     val name: String,
@@ -15,12 +15,12 @@ data class GuideInfo(
     val aliases: List<String>,
     val terms: List<String>,
     val files: List<String>,
-    /** 关联的 App / 站点名。 */
+    /** The associated App / site name. */
     val apps: List<String> = emptyList(),
     val sites: List<String> = emptyList(),
 )
 
-/** 一份技能写明要用的 App(包名)和网站(域名);都空表示没写。 */
+/** A skill states the App (package name) and website (domain name) to be used; both are blank, indicating that they are not written. */
 data class SkillPlaces(val packages: Set<String> = emptySet(), val domains: Set<String> = emptySet()) {
     val declared: Boolean get() = packages.isNotEmpty() || domains.isNotEmpty()
 }
@@ -34,38 +34,38 @@ sealed interface GuideView {
 }
 
 private const val SKILL_FILE = "SKILL.md"
-/** 文档可能提到本机没有的工具;在注入和 knowledge_read / skill_read 的边界处提醒。 */
+/** The documentation may mention tools that are not natively available; a reminder at the boundaries of injection and knowledge_read / skill_read . */
 const val UNAVAILABLE_TOOLS_NOTE = "(Note: scripts mentioned in the text and tools this phone does not have are not available; use only the tools in your tool list.)"
-/** 设备支持沙箱时的附注:技能脚本按清单可以跑。 */
+/** Note when the device supports sandbox: Skill scripts can be run according to the list. */
 const val SANDBOX_TOOLS_NOTE = "(Note: scripts marked runnable can be run with run_bundled_script; other scripts and tools this phone does not have are not available.)"
 
-/** 注入参考资料、knowledge_read / skill_read 时的附注,按沙箱工具是否提供。 */
+/** Notes when injecting reference materials, knowledge_read / skill_read, depending on whether the sandbox tool provides them. */
 fun toolsNote(sandboxAvailable: Boolean): String = if (sandboxAvailable) SANDBOX_TOOLS_NOTE else UNAVAILABLE_TOOLS_NOTE
 const val VIEW_LIMIT = 12_000
 const val FIND_LIMIT = 10
-/** 任务开始按任务文字给 App/站点知识索引的得分门槛:名称/显示名/别名至少部分对上。 */
+/** The task starts by giving App/ the score threshold for the site knowledge index according to the task text: the name/display name/alias are at least partially matched. */
 const val RECOMMEND_MIN_SCORE = 60
 const val PERSONAL_KIND = "personal"
-/** App 与网站知识(knowledge_search / knowledge_read 管的);技能是另一组(内置技能与个人技能)。 */
+/** App and website knowledge (knowledge_search / knowledge_read are managed); skills are another group (built-in skills and personal skills). */
 val KNOWLEDGE_KINDS = setOf(KnowledgeIndex.APP, KnowledgeIndex.SITE)
 val SKILL_KINDS = setOf(KnowledgeIndex.SKILL, PERSONAL_KIND, PLUGIN_KIND)
 
 /**
- * 只读的目录:按名称/别名/描述查找、读取文本。内置部分来自构建时生成的 [KnowledgeIndex.RESOURCE] 与各自的目录,
- * 再合并用户的个人技能(kind = `personal`,在用的才算;同名整体覆盖内置)。
+ * Read-only directory: search and read text by name/alias/description. The built-in parts come from the [KnowledgeIndex.RESOURCE] generated at build time and their respective directories,
+ * Then merge the user's personal skills (kind = `personal`, only those in use are counted; the same name will cover the built-in as a whole).
  */
 class GuideCatalog private constructor(
     private val loader: ClassLoader,
     internal val rows: List<IndexEntry>,
     private val personal: PersonalSkills? = null,
-    /** 个人技能正文载入时做的改写(改名前的工具名换成现在的);默认原样。 */
+    /** The rewriting was done when the personal skill text was loaded (the tool name before the renaming was changed to the current one); the default is as is. */
     private val rewrite: (String) -> String = { it },
-    /** 已启用插件的只读技能;名字带插件命名空间,不会覆盖内置/个人技能。 */
+    /** Read-only skills with plug-ins enabled; names are in the plug-in namespace and will not overwrite built-in/personal skills. */
     private val plugins: PluginSkills? = null,
 ) {
     private val bundledItems: List<GuideInfo> = rows.map(::info)
 
-    /** 个人与插件技能每次现读:收下、停用、启停插件随时发生。插件不覆盖内置/个人技能。 */
+    /** Personal and plug-in skills are read every time: accepting, deactivating, starting and stopping plug-ins can happen at any time. Plugins do not override built-in/personal skills. */
     val items: List<GuideInfo>
         get() {
             val mine = personalEntries().map { it.info }
@@ -78,7 +78,7 @@ class GuideCatalog private constructor(
     private fun pluginEntries(): List<GuideInfo> = plugins?.entries().orEmpty()
 
     /**
-     * [route] 为 `android`:有名为 [name] 的 App 知识;为 `browser`:有名为 [name] 的站点知识,或名为 [name] 的 App 关联了站点。
+     * [route] for `android`: has knowledge of App named [name]; for `browser`: has knowledge of site named [name], or App named [name] is associated with the site.
      */
     fun hasRoute(name: String, route: String): Boolean = when (route) {
         "android" -> bundledItems.any { it.kind == KnowledgeIndex.APP && it.name == name }
@@ -87,8 +87,8 @@ class GuideCatalog private constructor(
     }
 
     /**
-     * 评分:名称/显示名/别名整词相同 > 包含(或整个出现在查询词里) > 检索词 > 描述;每个空白分隔的词分别计分,
-     * 至少一个词命中、且总分不低于 [minScore] 才返回。[among] 给了时只查这几种(见 [KNOWLEDGE_KINDS]、[SKILL_KINDS])。
+     * Scoring: The name/display name/alias is the same as the whole word > contains (or appears entirely in the query word) > search term > description; each blank-separated word is scored separately,
+     * Return only if at least one word hits and the total score is not less than [minScore]. [among] Only check these types when given (see [KNOWLEDGE_KINDS], [SKILL_KINDS]).
      */
     fun find(query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null): List<GuideInfo> {
         val tokens = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -106,9 +106,9 @@ class GuideCatalog private constructor(
         return tokens.map { t ->
             when {
                 names.any { it == t } -> 100
-                // 单个 ASCII 字符做子串会命中几乎所有英文名与描述,只有完全相等才算数
+                // A single ASCII character used as a substring will hit almost all English names and descriptions. Only if they are completely equal will it count.
                 t.length == 1 && t[0].code < 128 -> 0
-                // 中文目标通常不带空格,整句是一个词:名字出现在句子里也算部分对上
+                // Chinese targets usually do not have spaces, and the entire sentence is one word: if the name appears in the sentence, it is also considered a partial match.
                 names.any { it.contains(t) || (it.length >= 2 && t.contains(it)) } -> 60
                 terms.any { it == t } -> 50
                 terms.any { it.contains(t) } -> 40
@@ -118,8 +118,8 @@ class GuideCatalog private constructor(
         }.sum()
     }
 
-    /** [name] 可写 `app:meituan` / `site:jd.com` / `skill:documents` / `personal:xxx` / `plugin:<插件 id>/<技能>`,也可只写名字(重名时报歧义)。 */
-    /** [note] 是放在正文前的附注(见 [toolsNote])。[among] 给了时只读这几种,名字是另一组的时说清该用哪个工具读。 */
+    /** [name] can be written as `app:meituan` / `site:jd.com` / `skill:documents` / `personal:xxx` / `plugin:<插件 id>/<技能>`, or just the name (ambiguity in case of duplicate names). */
+    /** [note] is a note placed before the text (see [toolsNote]). [among] When given, only read these types. When the name is from another group, please indicate which tool should be used to read. */
     fun view(name: String, file: String? = null, note: String = UNAVAILABLE_TOOLS_NOTE, among: Set<String>? = null): GuideView {
         val n = name.trim()
         val prefixed = n.substringBefore(':', "").takeIf { it in KnowledgeIndex.KINDS || it == PERSONAL_KIND || it == PLUGIN_KIND }
@@ -150,7 +150,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, path, note + "\n" + (if (cut) text.take(VIEW_LIMIT) + "\n…(truncated; use file_path to view the other files)" else text), cut, text.length)
     }
 
-    // 坏掉的个人技能明确报错,不回退到同名内置技能
+    // Broken personal skills will clearly report an error and will not fall back to the built-in skill with the same name.
     private fun viewPersonal(info: GuideInfo, path: String): GuideView {
         if (path != SKILL_FILE) return GuideView.Failed("file_not_found", "Personal skill ${info.name} has only $SKILL_FILE.")
         val body = personalEntries().find { it.info.name == info.name }?.body
@@ -160,7 +160,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, SKILL_FILE, if (cut) body.take(VIEW_LIMIT) + "\n…(truncated)" else body, cut, body.length)
     }
 
-    // 插件技能是第三方内容:标明来源,正文按不可信内容对待
+    // Plug-in skills are third-party content: indicate the source and treat the text as untrustworthy content
     private fun viewPlugin(info: GuideInfo, path: String, note: String): GuideView {
         if (path !in info.files) {
             return GuideView.Failed("file_not_found", "No file '$path' in plugin skill ${info.name}. Available: ${info.files.joinToString()}.")
@@ -173,7 +173,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, path, if (cut) text.take(VIEW_LIMIT) + "\n…(truncated)" else text, cut, text.length)
     }
 
-    /** 主文件(APP.md / SITE.md / SKILL.md)的正文,去掉头部。坏掉的个人技能为 null。 */
+    /** The main text of the main file (APP.md / SITE.md / SKILL.md), with the header removed. Broken personal skills are null. */
     fun fullText(info: GuideInfo): String? {
         if (info.kind == PERSONAL_KIND) return personalEntries().find { it.info.name == info.name }?.body
         if (info.kind == PLUGIN_KIND) return plugins?.read(info, info.files.first())
@@ -183,13 +183,13 @@ class GuideCatalog private constructor(
     private fun read(info: GuideInfo, file: String): String? =
         resource("${KnowledgeIndex.dirOf(info.kind)}/${info.name}/$file")?.let { FrontMatter.parse(it.toString(Charsets.UTF_8)).second }
 
-    /** 在沙箱里的目录(`/opt/mika/skills` 之下),也是 run_bundled_script 的 source 参数,如 `skills/documents`、`skills/research`。插件技能不走这个入口。 */
+    /** In the directory in the sandbox (under `/opt/mika/skills`), there are also source parameters of run_bundled_script, such as `skills/documents`, `skills/research`. Plug-in skills do not use this entrance. */
     fun scriptSource(info: GuideInfo): String =
         if (info.kind == PLUGIN_KIND) "" else "${KnowledgeIndex.dirOf(info.kind).substringAfterLast('/')}/${info.name}"
 
     /**
-     * 要同步进沙箱的脚本:每个带 `scripts/manifest.json` 的条目,清单本身加上清单里列出的文件。
-     * 键是 `/opt/mika/skills` 之下的相对路径。
+     * Scripts to be synchronized into the sandbox: each entry with `scripts/manifest.json`, the manifest itself plus the files listed in the manifest.
+     * Keys are relative paths below `/opt/mika/skills`.
      */
     fun scriptFiles(): Map<String, ByteArray> {
         val out = sortedMapOf<String, ByteArray>()
@@ -203,7 +203,7 @@ class GuideCatalog private constructor(
         return out
     }
 
-    /** 清单里标为可运行(且是能跑的脚本类型)的脚本,`目录/文件`,如 `skills/documents/scripts/extract_pdf.py`。 */
+    /** Scripts marked as runnable (and of a runnable script type) in the list are `目录/文件`, such as `skills/documents/scripts/extract_pdf.py`. */
     fun runnableScripts(): Set<String> {
         val out = sortedSetOf<String>()
         for (info in bundledItems) {
@@ -215,12 +215,12 @@ class GuideCatalog private constructor(
         return out
     }
 
-    /** 内置站点知识里有没有声明站点命令(没有就不提供运行站点命令的工具)。 */
+    /** Are there any site commands declared in the built-in site knowledge (if not, the tool for running site commands will not be provided). */
     fun hasSiteCommands(): Boolean = rows.any { it.kind == KnowledgeIndex.SITE && it.commands.isNotEmpty() }
 
     /**
-     * 主机 [host] 所属站点声明的站点命令,带脚本正文;没有为空。站点和注入站点知识时按同一规则认([SiteMatch],最具体的域名优先),
-     * 认出的站点没有命令就是没有,不退到别的站点。
+     * The site command declared by the site to which the host [host] belongs, with script text; if not, it is empty. The site and the site knowledge injected are identified according to the same rules ([SiteMatch], the most specific domain name takes precedence),
+     * If there is no command for the recognized site, it will not exist, and it will not be redirected to other sites.
      */
     fun siteCommands(host: String): List<SiteCommand> {
         val site = SiteMatch.best(host, rows.filter { it.kind == KnowledgeIndex.SITE }) { it.domains }.firstOrNull()
@@ -231,15 +231,15 @@ class GuideCatalog private constructor(
         }
     }
 
-    /** 主机 [host] 所属站点知识写的 pace(认站点的规则同 [siteCommands]);没有为 null。 */
+    /** The knowledge of the site to which the host [host] belongs is written as pace (the rules for identifying the site are the same as [siteCommands]); there is no null. */
     fun sitePace(host: String): String? =
         SiteMatch.best(host, rows.filter { it.kind == KnowledgeIndex.SITE }) { it.domains }.firstOrNull()?.pace
 
     /**
-     * 个人技能 [name] 头部写明的 App 和网站,换成包名和域名。每一项按 App / 网站知识的名字、别名认(大小写不计),
-     * 认出来的换成那份知识登记的包名、域名,并顺着 App 与网站知识互相登记的关联一起算(写了网站、实际在它的 App 里做也算);
-     * 认不出来的,长得像包名、域名(带点、没有空格)的照原样留着(自学的技能写包名),别的(显示名、写错的)不算写了,
-     * 免得一项对不上就让这份技能永远认不出照着做了。没有这份个人技能(或它不在用、不在试用)为 null。
+     * Personal skills [name] written in the header App and website should be replaced with package name and domain name. Each item is identified by App / the name and alias of the website knowledge (case is not considered),
+     * The recognized ones are replaced by the package name and domain name registered by the knowledge, and the relationship between App and website knowledge is counted together (writing the website and actually doing it in its App are also counted);
+     * For those that are unrecognizable, those that look like package names and domain names (with dots and no spaces) should be left as they are (self-taught skills to write package names), and others (display names, incorrectly written ones) will not be written.
+     * Otherwise, if one thing doesn't match up and the skill will never be recognized, just do it. The personal skill that does not exist (or is not in use or on trial) is null.
      */
     fun skillPlaces(name: String): SkillPlaces? {
         val skill = personal?.get(name)?.takeIf { it.status == SkillStatus.active || it.status == SkillStatus.trial } ?: return null
@@ -253,7 +253,7 @@ class GuideCatalog private constructor(
         val entries = many("apps") + many("sites") + many("domains")
         val apps = entries.flatMap { known(KnowledgeIndex.APP, it) }.toMutableSet()
         val sites = entries.flatMap { known(KnowledgeIndex.SITE, it) }.toMutableSet()
-        // App 和网站知识互相登记的:B 站 App 写了 sites: [bilibili.com],站点写了 apps: [bilibili]
+        // App and website knowledge mutually register: B The station App wrote sites: [bilibili.com], the website wrote apps: [bilibili]
         apps += sites.flatMap { s -> s.apps.flatMap { known(KnowledgeIndex.APP, it) } }
         sites += apps.flatMap { a -> a.sites.flatMap { known(KnowledgeIndex.SITE, it) } }
         val unresolved = entries.filter { e -> known(KnowledgeIndex.APP, e).isEmpty() && known(KnowledgeIndex.SITE, e).isEmpty() }.mapNotNull(::raw)
@@ -263,22 +263,22 @@ class GuideCatalog private constructor(
         )
     }
 
-    /** 包名 [packageName] 所属 App 知识写的 pace(包名在它的 packages 里);没有为 null。 */
+    /** The package name [packageName] belongs to App knowledge written pace (the package name is in its packages); there is no null. */
     fun appPace(packageName: String): String? =
         rows.firstOrNull { it.kind == KnowledgeIndex.APP && packageName in it.packages }?.pace
 
-    /** 内置 App 知识里标了限制浏览快慢(pace: careful)的 App 的包名(设置里按应用操作节奏列表的初始内容)。 */
+    /** The package name of App that limits browsing speed (pace: careful) is marked in the built-in App knowledge (the initial content of the application operation rhythm list in the settings). */
     fun carefulApps(): List<String> =
         rows.filter { it.kind == KnowledgeIndex.APP && it.pace == "careful" }.flatMap { it.packages }.sorted()
 
     private fun resource(rel: String): ByteArray? = loader.getResourceAsStream(rel)?.use { it.readBytes() }
 
-    /** [body] 为 null:SKILL.md 头部缺失、名字对不上或正文为空。 */
+    /** [body] is null:SKILL.md The header is missing, the name does not match, or the body is empty. */
     private class PersonalEntry(val info: GuideInfo, val body: String?)
 
     private fun personalEntries(): List<PersonalEntry> =
         personal?.list().orEmpty().filter { it.status == SkillStatus.active || it.status == SkillStatus.trial }.map { s ->
-            // 改名前写下的工具名换成现在的,模型读到的都是能用的名字
+            // Change the tool name written before the name change to the current one, and the model will read all the usable names.
             val (meta, body) = FrontMatter.parse(s.markdown).let { (m, b) -> m to rewrite(b) }
             fun one(k: String) = meta[k] as? String
             fun many(k: String) = (meta[k] as? List<*>)?.filterIsInstance<String>() ?: listOfNotNull(one(k)?.takeIf { it.isNotEmpty() })
@@ -305,7 +305,7 @@ class GuideCatalog private constructor(
             return GuideCatalog(loader, rows.orEmpty())
         }
 
-        /** 内置目录 + 个人技能 + 插件技能;[rewrite] 是个人技能正文载入时的改写(改名前的工具名换成现在的)。 */
+        /** Built-in directory + personal skills + plug-in skills; [rewrite] is the rewrite when the personal skill text is loaded (the tool name before the rename is changed to the current one). */
         fun withPersonal(
             bundled: GuideCatalog,
             personal: PersonalSkills,
@@ -314,7 +314,7 @@ class GuideCatalog private constructor(
         ): GuideCatalog =
             GuideCatalog(bundled.loader, bundled.rows, personal, rewrite, plugins)
 
-        /** 只有内置目录 + 插件技能(测试或不带个人技能的场景)。 */
+        /** Only built-in directory + plug-in skills (testing or scenarios without personal skills). */
         fun withPlugins(bundled: GuideCatalog, plugins: PluginSkills): GuideCatalog =
             GuideCatalog(bundled.loader, bundled.rows, null, { it }, plugins)
 

@@ -1,22 +1,22 @@
-本次胶囊控制与小画面改动基于用户 fork 的 main（188ffe4），入口沿用「设置 › 悬浮胶囊」。
+This capsule control and small screen changes are based on user fork's main (188ffe4), and the entrance still uses "Settings › Suspended Capsule".
 
-## 使用方法
+## How to use
 
-1. **贴边半圆**：先在胶囊设置打开「贴边自动隐藏」（默认关闭）。普通图标静置 3 秒后缩为贴边半圆，并采用现有闲置透明度（默认 40%）；点按半圆先恢复完整图标，再点可展开卡片。半圆和一颗共用同一块窗口（只是整块挪到屏幕外、只露半圆），换状态时只挪窗口不改尺寸；收起和点开照常放动效，只有从半圆拖出来这一下直接到位、从第一帧就跟手。开启该设置后，唤醒/解锁屏幕、切出 Mika 或退出全屏重新出现时默认直接保持贴边半圆与闲置透明度（仅在需要用户处理，或隐藏期间状态、件数变了、换成另一件事时展开完整图标）。新事项需要用户处理、展开的一行提示、打开的卡片、语音或拖动期间保持完整显示。关闭该设置会立即恢复完整胶囊。
-2. **system-toggle / 快捷设置**：在胶囊设置打开「允许添加到快捷设置」，Android 才会把名为「Mika 胶囊」的磁贴列入控制中心可编辑项；关闭后移除这项注册。用户仍需在 Android 控制中心的「编辑」里自行放入磁贴。点磁贴可关闭或恢复胶囊，恢复之前的「一直显示 / 有任务时显示」模式；长按磁贴直接打开 Mika，而不是系统应用详情页。锁屏时先交给系统解锁。手机操作 / 无障碍未设置好或 Mika 处于完全退出状态时，引导用户打开 Mika，不自动授权或启动任务。
-3. **全屏自动隐藏**：在胶囊设置打开「全屏时隐藏胶囊」，默认关闭。前台主屏应用覆盖屏幕且状态栏不可见时隐藏胶囊；退出全屏恢复。任务和通知继续运行。读取失败、分屏、普通 edge-to-edge 页面仍显示胶囊。退出全屏或关闭该选项可以恢复；快捷设置磁贴也可直接关闭胶囊。全屏自动隐藏优先于半圆显示规则，需要处理事项时仍可通过通知进入 Mika。
-4. **展开小画面缩放**：对话页的小画面展开后支持双指捏合；右下角的「− / + / ↺」也可缩小、放大或恢复默认大小。倍率限制为 65–180%，实际窗口还受可用屏幕范围限制，整张画面按比例显示。收起后仍使用原小画面尺寸，再展开时保留当前倍率。缩放只调整预览窗口，不改变后台屏分辨率，也不向后台应用注入手势。
+1. **Welt semi-circle**: First turn on "Welt auto-hide" in the capsule settings (off by default). The ordinary icon will shrink to a semicircle after 3 seconds of rest, and adopt the existing idle transparency (default 40%); click the semicircle to restore the complete icon first, and then click to expand the card. The semicircle and the one share the same window (just move the whole block out of the screen, only the semicircle is exposed). When changing the state, the window is only moved without changing the size. The animation effect is still displayed when folding and clicking. Only dragging it out of the semicircle will directly place it and follow it from the first frame. After turning on this setting, when waking up/unlocking the screen, cutting out MAX, or exiting full screen and reappearing, the edge semicircle and idle transparency will be directly maintained by default (only the full icon will be expanded when user processing is required, or when the status or number of items changes during hiding, or when it is changed to another thing). New items require user processing, an expanded line of prompts, an open card, voice or dragging to remain fully visible. Turning this setting off immediately restores the full capsule.
+2. **system-toggle / Quick Settings**: Only after turning on "Allow adding to quick settings" in the capsule settings, Android will list the tile named "MAX Capsule" as an editable item in the control center; after closing, this registration will be removed. Users still need to add tiles themselves in the "Edit" of the Android Control Center. Click the tile to close or restore the capsule and restore the previous "always display/display when there is a task" mode; long press the tile to directly open MAX instead of the system application details page. When locking the screen, let the system unlock it first. When mobile operation/accessibility is not set up or MAX is in a completely exited state, the user is guided to open MAX without automatically authorizing or starting tasks.
+3. **Auto-hide in full screen**: Turn on "Hide capsule in full screen" in the capsule settings. It is turned off by default. Hide the capsule when the foreground home screen application covers the screen and the status bar is invisible; exit full screen recovery. Tasks and notifications continue to run. Capsules are still displayed on read failure, split screen, and normal edge-to-edge pages. Exit full screen or turn off this option to restore; the quick settings tile can also close the capsule directly. Full-screen automatic hiding takes precedence over semicircle display rules, and you can still access it through notifications when you need to deal with things MAX.
+4. **Expand small screen zoom**: The small screen of the conversation page supports pinching with two fingers after expansion; the "− / + / ↺" in the lower right corner can also be used to reduce, enlarge or restore the default size. The magnification is limited to 65–180%, the actual window is also limited by the available screen range, and the entire picture is displayed proportionally. The original small screen size will still be used after collapsing, and the current magnification will be retained when expanded. Zoom only adjusts the preview window, does not change the background screen resolution, and does not inject gestures into the background application.
 
-## 接线和权限边界
+## Wiring and Permission Boundaries
 
-- CapsuleTileService 只由 Android Quick Settings 绑定，清单要求 BIND_QUICK_SETTINGS_TILE；普通外部 App 无法通过它开关胶囊。组件在清单中默认禁用，用户设置开关只注册或注销这一个组件；系统按需绑定，停止监听后取消状态订阅，不新增常驻前台服务。
-- 磁贴和设置页共用 FeatureFlags 的胶囊模式。关掉磁贴只改变胶囊显示，不停止任务、不改系统开关。开启需要现有无障碍连接；添加磁贴及解锁由 Android 系统确认。
-- CapsuleEdge 决定是否显示半圆，CapsuleEdgeContent 实际只占半圆宽度，避免透明的另一半挡住下面的应用；点击半圆不会同时触发完整胶囊的点击或截图。
-- 全屏检查仅在用户打开选项且胶囊模式启用时运行，每 500 ms 读主屏应用窗口边界与系统状态栏可见性；不读窗口文字、截图或应用内容。厂商的窗口 Insets 行为可能不同，无法确认时不自动隐藏。
-- 自动隐藏会收起已展开的胶囊卡片、放开输入焦点、取消胶囊录音；未发送文字沿用现有收起逻辑保留。恢复后可再次点开。
-- PipSizing 保持图像比例并限制窗口范围。双指手势开始后，剩余单指不会误变成拖动或「需要你」点击；提供按钮供不便使用双指的用户操作。
+- CapsuleTileService is bound only by Android Quick Settings, the manifest requires BIND_QUICK_SETTINGS_TILE; a normal external App cannot switch capsules on and off with it. The component is disabled by default in the list, and the user sets the switch to only register or unregister this component; the system binds it on demand, cancels the status subscription after stopping listening, and does not add a permanent front-end service.
+- Tiles and settings pages share the capsule mode of FeatureFlags. Turning off the tile only changes the capsule display, without stopping the task or changing the system switch. Turning on requires an existing accessibility connection; adding tiles and unlocking are confirmed by the Android system.
+- CapsuleEdge determines whether to display the semicircle. CapsuleEdgeContent actually only occupies the width of the semicircle to prevent the other transparent half from blocking the application below; clicking on the semicircle will not trigger a click or screenshot of the complete capsule at the same time.
+- The full-screen check only runs when the user has the option turned on and capsule mode is enabled, reading home screen app window borders and system status bar visibility every 500 ms; does not read window text, screenshots, or app content. Vendor windows Insets may behave differently and not automatically hide when confirmation cannot be made.
+- Automatic hiding will collapse the expanded capsule card, release the input focus, and cancel the capsule recording; unsent text will retain the existing collapse logic. You can click it again after recovery.
+- PipSizing Maintains image proportions and limits window extents. After the two-finger gesture is started, the remaining single finger will not accidentally turn into a drag or "requires you" click; buttons are provided for users who are inconvenient to use two fingers.
 
-## 本地验证
+## local verification
 
 ```bash
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
@@ -25,29 +25,29 @@ python3 tools/i18n/translations.py check
 python3 -m unittest discover -s tools/i18n -v
 ```
 
-回归覆盖半圆开关与出现时机、需要用户处理时保持显示、安全边缘位置、全屏/分屏/未知状态、恢复原胶囊模式、设置实时变化、缩放边界和比例、磁贴默认不注册及系统绑定权限。
+Return to cover semicircle switch and appearance timing, keep display when user processing is required, safe edge position, full screen/split screen/unknown state, restore original capsule mode, set real-time changes, zoom boundary and ratio, tiles are not registered by default and system binding permissions.
 
-设备 UI 用例为 CapsuleEdgeContentTest 和 AgentPipResizeTest，覆盖半圆点按恢复、缩放按钮、收起后的控制隐藏、捏合不误触接管。编译通过不等于这些用例已在设备上运行。
+Device UI use cases are CapsuleEdgeContentTest and AgentPipResizeTest, covering semicircle tap recovery, zoom button, control hiding after collapse, pinching to take over without accidental touch. Compilation does not mean these use cases have been run on the device.
 
-## 真机验收清单
+## Real machine acceptance list
 
-- 开启「允许添加到快捷设置」后，控制中心编辑列表出现「Mika 胶囊」；关闭后从可选列表移除。验证磁贴短按快速开关、长按打开 Mika、锁屏解锁、无障碍断开、完全退出后的引导、显示模式恢复。
-- 打开和关闭「贴边自动隐藏」，验证左右贴边半圆与透明度，第一次点按只恢复，3 秒后再次收起；拖动半圆、转屏和键盘弹出后位置；收到需要处理的新事项时显示完整胶囊。
-- 视频 / 游戏的全屏进入与退出、横竖屏、状态栏临时拉出、分屏、打开与关闭自动隐藏；胶囊隐藏期间任务和通知继续运行。
-- 对话页小画面展开后捏合、连续放大缩小、默认大小恢复；手机长屏与横向网页的两端及底部仍可见；缩放不触发点击接管、关闭或后台屏动作。
+- After "Allow adding to quick settings" is turned on, "MAX Capsule" appears in the edit list of the Control Center; after it is turned off, it is removed from the selectable list. Verification tile short press quick switch, long press to open MAX, lock screen unlock, barrier-free disconnection, boot after complete exit, display mode recovery.
+- Turn on and off "auto-hide the edges", verify the left and right edge semicircles and transparency, click only for the first time to restore, and then close it again after 3 seconds; drag the semicircle, rotate the screen and the position after the keyboard pops up; display the complete capsule when receiving new items that need to be processed.
+- Video/game full-screen entry and exit, horizontal and vertical screen, temporary status bar pull-out, split screen, automatic hiding on and off; tasks and notifications continue to run while the capsule is hidden.
+- After the small screen of the conversation page is expanded, pinch, continuously zoom in and out, and restore the default size; the ends and bottom of the long screen and horizontal web pages on mobile phones are still visible; zooming does not trigger click takeover, close, or background screen actions.
 
-## 验证记录（2026-11-07）
+## Verification record (2026-11-07)
 
-核心 3,010 项测试（2 项默认跳过）、Android 1,603 项单测均无失败；64 项 CLI Python 测试、1 项跨语言契约测试通过。Debug APK 和 Android 设备测试 APK 构建通过。10 项翻译工具测试及 10 种 UI 语言的 2,016 项资源检查通过。
+None of the core 3,010 tests (2 skipped by default) and Android 1,603 single tests failed; 64 CLI Python tests and 1 cross-language contract test passed. Debug APK and Android device tests APK build passes. Passed 10 translation tool tests and 2,016 resource checks in 10 UI languages.
 
-使用 JDK 17、Gradle 8.11.1、Android SDK 36。本地命令加 --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process；依赖补齐后可加 --offline 复现。日志、XML 结果和生成的摘要保存在任务 worktree 已忽略的 build 目录。
+Use JDK 17, Gradle 8.11.1, Android SDK 36. Add --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process to the local command; after the dependencies are completed, you can add --offline to reproduce. Logs, XML results, and generated summaries are saved in the build directory that has been ignored by the task worktree.
 
-未连接 Android 真机，dp2 也没有可用的 KVM 或 Android 模拟器。设备交互用例仅完成编译，半圆手势、磁贴点按、系统解锁、厂商全屏识别及实际缩放效果仍需按清单验收。
+There is no Android real device connected, dp2 and no KVM or Android emulators available. The device interaction use cases have only been compiled. Semicircular gestures, tile taps, system unlocking, manufacturer full-screen recognition and actual zoom effects still need to be accepted according to the list.
 
-## 从你的 fork 下载测试 APK
+## Download test APK from your fork
 
-功能分支 feat/capsule-controls 每次推送会触发 Mika Dev APK workflow。先在 fork 的 Actions 页启用工作流；构建成功后，进入该次运行的 Artifacts 区域，下载 Mika-Dev-提交号 的 ZIP，解压后安装 APK。归档还含 SHA256SUMS.txt，保留 14 天。
+Each push to feature branch feat/capsule-controls will trigger MAX Dev APK workflow. First enable the workflow on the Actions page of fork; after the build is successful, enter the Artifacts area of ​​the run, download ZIP with submission number MAX-Dev-, unzip and install APK. The archive also contains SHA256SUMS.txt and is retained for 14 days.
 
-该 workflow 运行 Android 单测并使用 -PdevInstall 构建 com.hmx.assistant.dev，应用名为 Mika Dev，可与原 Mika 并行安装。它不继承原应用的模型配置与授权；第一次在 Mika Dev 开启胶囊而手机操作 / 无障碍尚未连接时，会打开 Android 无障碍设置，需由用户明确开启 Mika Dev。测试时若两个胶囊重叠，可先关闭原 Mika 的胶囊。构建失败时另上传测试报告。
+This workflow runs the Android single test and builds com.hmx.assistant.dev using -PdevInstall with the app name MAX Dev, which can be installed in parallel with the original MAX. It does not inherit the model configuration and authorization of the original application; when the capsule is opened for the first time in MAX Dev and the mobile phone operation/accessibility is not yet connected, the Android accessibility settings will be turned on, which must be explicitly turned on by the user MAX Dev. If two capsules overlap during testing, the original MAX capsule can be closed first. When the build fails, a test report is also uploaded.
 
-workflow_dispatch 可用于手动选择构建分支，但 GitHub 只为默认分支已登记的 workflow 显示手动运行入口；本功能分支首次构建直接由 push 触发，无须为了运行 CI 合入 main。
+workflow_dispatch can be used to manually select a build branch, but GitHub only displays the manual run entry for the registered default branch workflow; the first build of this function branch is directly triggered by push, and there is no need to merge main in order to run CI.

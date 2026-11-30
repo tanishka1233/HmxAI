@@ -26,17 +26,17 @@ import java.lang.reflect.Proxy
 import kotlin.system.exitProcess
 
 /**
- * 内置助手进程的入口。Mika 经本机无线调试(adbd 的 exec: 服务)以 shell 身份启动它:
- * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<包名>:helper com.hmx.assistant.shell.HelperMain <包名> <Mika 的 uid> <签名指纹>`,
- * 一次性口令从标准输入读一行(见 [HelperHandoff.command])。电脑经 USB 调试跑「用电脑启动」脚本时起的也是它,命令和参数相同
- * (见 [HelperHandoff.usbScript]);已 root 的手机上经 `su 2000 -c` 以 shell 身份起的也是它(见 [HelperHandoff.rootCommand])。
+ * Entry point to the built-in helper process. MAX Start it as shell via native wireless debugging (adbd's exec: service):
+ * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<包名>:helper com.hmx.assistant.shell.HelperMain <包名> <MAX 的 uid> <签名指纹>`,
+ * The one-time password reads one line from standard input (see [HelperHandoff.command]). It is also the one that starts when the computer is debugged and run by USB and runs the "Start with Computer" script. The commands and parameters are the same.
+ * (See [HelperHandoff.usbScript]); It is also the mobile phone that has been root with the identity of shell by `su 2000 -c` (see [HelperHandoff.rootCommand]).
  *
- * 特权逻辑全在 [ShellService];这里只负责把它的 Binder 交给 Mika,并且在 Mika 进程结束后不退出:
- * 撤掉 Mika 留下的改动,等 Mika 再起来时重新交接。Mika 死后一会儿还没回来、而它交来的心愿([RestoreWish])要拉起来时,
- * 把它的无障碍服务写回系统列表,再经交接用的 provider 把它的进程拉起来(见 [HelperRestorePolicy])。
+ * The privilege logic is all in [ShellService]; here it is only responsible for handing over its Binder to MAX and not exiting after the MAX process ends:
+ * Undo the changes left by MAX and transfer them again when MAX comes up again. MAX has not come back for a while after death, and the wish it gave ([RestoreWish]) is about to come back,
+ * Write its accessibility service back to the system list, and then pull up its process via the handover provider (see [HelperRestorePolicy]).
  */
 object HelperProcess {
-    private const val TAG = "MikaHelper"
+    private const val TAG = "MaxHelper"
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -47,17 +47,17 @@ object HelperProcess {
         val packageName = args[0]
         val appUid = args[1].toIntOrNull() ?: exitProcess(2)
         val certPin = args[2]
-        // 读完就关:标准输入只用来递口令
+        // Close after reading: standard input is only used to pass passwords
         val launchNonce = runCatching { System.`in`.bufferedReader().readLine()?.trim() }.getOrNull()
         runCatching { System.`in`.close() }
         if (launchNonce.isNullOrEmpty()) {
             Log.e(TAG, "no nonce on stdin")
             exitProcess(2)
         }
-        // ShellContext 自建 ActivityThread 时要有主线程 Looper
+        // ShellContext When building your own ActivityThread, you must have the main thread Looper
         Looper.prepareMainLooper()
         val service = ShellService(allowedUid = appUid)
-        // 上次在静音中被杀、没来得及恢复的 App,先把声音还回去
+        // App who was killed in silence last time and didn’t have time to recover, please give your voice back first
         service.recoverMuted()
         val helper = Helper(service, packageName, appUid, certPin)
         helper.start(launchNonce)
@@ -73,17 +73,17 @@ object HelperProcess {
         private val context: Context = ShellContext.create()
         private val authority = HelperHandoff.authority(packageName)
         private val userId = appUid / PER_USER_RANGE
-        /** 交接、Mika 死亡处理都排在这一条线程上,彼此不交错,也不堵主线程。 */
+        /** Handover, MAX death processing are all arranged on this thread, without interleaving with each other or blocking the main thread. */
         private val worker = Handler(HandlerThread("helper-handoff").apply { start() }.looper)
-        /** 下次交接用的口令(Mika 上次收下时换发的)。 */
+        /** The password for the next handover (MAX was changed when the last transfer was received). */
         private var nonce: String? = null
-        /** Mika 进程交给我们的令牌;为 null 表示 Mika 现在不在。 */
+        /** MAX The token handed to us by the process; null means MAX is not present. */
         private var appToken: IBinder? = null
         private var retrying = false
-        /** Mika 最后交来的心愿;助手刚起来时什么都不做。 */
+        /** MAX The last wish handed in; the assistant does nothing when he first wakes up. */
         private var wish = RestoreWish.NONE
         private val restorePolicy = HelperRestorePolicy()
-        /** 每次 Mika 死去加一:等的这一会儿里 Mika 回来又死了,前一次的等待作废。 */
+        /** Every time MAX dies, one will be added: while waiting for a while, MAX comes back and dies again, and the previous wait is invalid. */
         private var deaths = 0
 
         init {
@@ -99,7 +99,7 @@ object HelperProcess {
         fun start(launchNonce: String) = worker.post {
             when (deliver(launchNonce)) {
                 Outcome.Accepted -> {
-                    // Mika 收下了这一个:之前起的(或残留的)助手实例都该走了
+                    // MAX Accepted this one: All previous (or remaining) helper instances should be gone
                     killOtherInstances()
                     watchUid()
                 }
@@ -110,11 +110,11 @@ object HelperProcess {
 
         private enum class Outcome { Accepted, Rejected, Failed }
 
-        /** 经 ActivityManager 拿 Mika 的 provider(同 `content call` 的做法),把 Binder 和自报的 uid/pid 交过去。 */
+        /** After ActivityManager take MAX's provider (same as `content call`), hand over Binder and self-reported uid/pid. */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun deliver(n: String?): Outcome {
             if (n == null) return Outcome.Rejected
-            // 包名和 uid 可能被重装的别的 App 占用:签名对不上就不交 Binder,撤掉改动退出
+            // The package name and uid may be occupied by other reinstalled App: If the signature does not match, please do not submit Binder, undo the changes and exit
             if (!signedAsPinned()) {
                 Log.e(TAG, "$packageName is missing or not signed with the pinned certificate; exiting")
                 runCatching { service.releaseAll() }
@@ -132,7 +132,7 @@ object HelperProcess {
                 return Outcome.Failed
             } ?: return Outcome.Failed
             try {
-                // 同名 authority 只可能属于一个包;还是核对一下,不把 Binder 交给 Mika 以外的 App
+                // authority with the same name can only belong to one package; it is better to check and do not give Binder to App other than MAX
                 val info = holder.javaClass.getField("info").get(holder) as? ProviderInfo
                 if (info == null || info.packageName != packageName || info.applicationInfo?.uid != appUid) {
                     Log.e(TAG, "provider $authority does not belong to $packageName/$appUid")
@@ -151,7 +151,7 @@ object HelperProcess {
                         putLong(HelperHandoff.KEY_GAVE_UP_AT, r.gaveUpAtMs)
                     }
                 }
-                // 带 AttributionSource 的 provider 调用从 Android 12 起才有;更早的系统交接不了
+                // The provider call with AttributionSource is only available from Android 12 onwards; earlier systems cannot be handed over
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     Log.w(TAG, "handoff needs Android 12+")
                     return Outcome.Failed
@@ -187,7 +187,7 @@ object HelperProcess {
             }
         }
 
-        /** Mika 进程没了:它建的屏、静音、剪贴板改动跟着撤掉(和服务结束时一样),助手本身留着。 */
+        /** MAX The process is gone: the screen, mute, and clipboard changes it created are removed (the same as when the service ended), and the assistant itself remains. */
         private fun onAppDied(token: IBinder) {
             if (appToken !== token) return
             appToken = null
@@ -202,9 +202,9 @@ object HelperProcess {
         }
 
         /**
-         * Mika 死了一会儿还没回来:按它最后交来的心愿决定拉不拉。拉的话先写回无障碍服务(被强行停止时系统会把它拿掉),
-         * 再重新交接:拿 Mika 的 provider 时系统会把它的进程起来(provider 不受后台启动限制,也不显示界面),
-         * Application 照常创建,胶囊和别的服务跟着起来。shell 能拿任意 App 的 provider(`content` 命令用的同一条路)。
+         * MAX It's been dead for a while and hasn't come back yet: it decides whether to pull or not according to its last wish. If you pull it, write it back to the accessibility service first (the system will remove it when it is forcibly stopped),
+         * Then re-handover: when you take MAX's provider, the system will start its process (provider is not subject to background startup restrictions and does not display the interface).
+         * Application Create as usual, capsules and other services follow. shell can take any App of provider (the same path used by the `content` command.
          */
         private fun maybeRestore() {
             val now = System.currentTimeMillis()
@@ -222,7 +222,7 @@ object HelperProcess {
             redeliver(0)
         }
 
-        /** 强行停止会由系统记下 stopped 标记;读取失败时不猜,维持原有的异常恢复路径。 */
+        /** A forced stop will be marked by stopped by the system; no guessing will be made when the read fails, and the original exception recovery path will be maintained. */
         private fun forceStopped(): Boolean = runCatching {
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             info.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED != 0
@@ -231,7 +231,7 @@ object HelperProcess {
             false
         }
 
-        /** 把 Mika 的无障碍服务追加回系统列表、打开总开关;别的服务不动。失败只记日志,照样去拉 Mika(它起来后自己还会修)。 */
+        /** Add the MAX accessibility service back to the system list and turn on the main switch; other services will remain unchanged. If it fails, just keep the log and pull MAX as usual (it will fix it after it gets up). */
         private fun restoreAccessibility() {
             val me = PermissionCommands.accessibilityService(packageName)
             val current = service.runCommand(PermissionCommands.READ_ACCESSIBILITY).getString("output")
@@ -251,20 +251,20 @@ object HelperProcess {
                 .invoke(context.packageManager, packageName, 0, userId)
             true
         }.getOrElse { t ->
-            // 包不在了才退出;反射不可用时看不清,当作还在
+            // Exit only when the package is no longer available; when reflection is unavailable and cannot be seen clearly, it is treated as if it is still there.
             val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
             cause !is android.content.pm.PackageManager.NameNotFoundException
         }
 
         /**
-         * 盯着 Mika 的 uid:进程重新起来时(从不存在变成任一状态)系统会报一次,这时把 Binder 再交过去。
-         * 用的是 ActivityManager 的 uid 重要性监听(要 PACKAGE_USAGE_STATS,shell 有),回调在 binder 线程。
-         * 注册不上时由 Mika 那边兜底:等不到交接就经 adbd 另起一个助手,新的收下后会结束这个。
+         * When the uid: process staring at MAX restarts (from non-existence to any state), the system will report once, and then hand over Binder again.
+         * The ActivityManager importance monitor of uid is used (PACKAGE_USAGE_STATS, shell must be present), and the callback is in the binder thread.
+         * When the registration fails, MAX will take care of the situation: before the handover, adbd will create another assistant. This will end after the new one is accepted.
          */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun watchUid() {
             runCatching {
-                // 用 shell 包名的上下文建 ActivityManager:注册时系统按调用方包名核对权限
+                // Use the context of the shell package name to create ActivityManager:. When registering, the system checks permissions based on the caller's package name.
                 val manager = ActivityManager::class.java.getDeclaredConstructor(Context::class.java, Handler::class.java)
                     .apply { isAccessible = true }.newInstance(context, worker)
                 val listenerClass = Class.forName("android.app.ActivityManager\$OnUidImportanceListener")
@@ -273,7 +273,7 @@ object HelperProcess {
                         "onUidImportance" -> { onUidImportance(a[0] as Int, a[1] as Int); null }
                         "hashCode" -> System.identityHashCode(proxy)
                         "equals" -> proxy === a?.getOrNull(0)
-                        "toString" -> "MikaHelperUidListener"
+                        "toString" -> "MaxHelperUidListener"
                         else -> null
                     }
                 }
@@ -287,12 +287,12 @@ object HelperProcess {
             worker.post { if (appToken == null && !retrying) redeliver(0) }
         }
 
-        /** 重新交接;provider 暂时不可用时隔一会儿再试几次,还不行就等下一次 Mika 起来。 */
+        /** Re-handover;provider If it is temporarily unavailable, try again after a while. If it still doesn't work, wait until the next time MAX. */
         private fun redeliver(attempt: Int) {
             if (appToken != null) return
             when (deliver(nonce)) {
                 Outcome.Accepted -> retrying = false
-                // Mika 不认这个助手了(重装过、解除了配对、或者已经换了新的):退出
+                // MAX Don’t recognize this assistant (reinstalled, unpaired, or changed to a new one): Exit
                 Outcome.Rejected -> exitProcess(0)
                 Outcome.Failed -> {
                     retrying = attempt + 1 < RETRY_DELAYS_MS.size
@@ -301,7 +301,7 @@ object HelperProcess {
             }
         }
 
-        /** 现在装着的 [packageName] 仍是这个 uid、签名证书指纹与启动时 Mika 给的一致。看不清一律当不一致。 */
+        /** The currently installed [packageName] is still this uid, and the signature certificate fingerprint is consistent with the MAX given at startup. If you can't see clearly, it will be regarded as inconsistent. */
         @SuppressLint("DiscouragedPrivateApi")
         private fun signedAsPinned(): Boolean = runCatching {
             val pm = context.packageManager
@@ -316,7 +316,7 @@ object HelperProcess {
             false
         }
 
-        /** 只认进程名完全相同的同 uid 进程:别的 app_process 不能误伤。 */
+        /** Only recognize the same uid process with the same process name: other app_process cannot be accidentally damaged. */
         private fun killOtherInstances() {
             val me = Process.myPid()
             val name = HelperHandoff.processName(packageName)

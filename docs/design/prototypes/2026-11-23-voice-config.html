@@ -175,23 +175,23 @@ const ICON = {
   phoneDevice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
 };
 
-/* ---------- 演示数据:用户已有的账号,以及它们能提供的语音 ---------- */
+/* ---------- Demo data: the accounts the user has and the voices they can provide ---------- */
 const state = {
   volcStt: false, volcRt: false, bailian: false,
   stt: 'system', tts: 'system', rt: null,
-  autoRead: false, streamRead: true, speed: 1.0, voice: '默认',
+  autoRead: false, streamRead: true, speed: 1.0, voice: 'Default',
   volcPlan: 'duration',
-  rtVoice: '温柔女声',
-  /* AI 接打电话 */
-  callFollow: true, callRt: null, callVoice: '沉稳男声',
+  rtVoice: 'Gentle female voice',
+  /* AI Make and receive calls */
+  callFollow: true, callRt: null, callVoice: 'Steady male voice',
   audioMode: 'auto', audioVerified: false, autoAnswer: false, summary: true,
   taskRt: 'follow',
 };
 const RT_VOICES = {
-  'volc-rt': ['温柔女声', '沉稳男声', '活泼少女', '播音男声'],
+  'volc-rt': ['gentle female voice', 'calm male voice', 'lively girl', 'broadcasting male voice'],
   'openai-rt': ['marin', 'cedar', 'alloy'],
 };
-/* 电话实际用的实时模型和音色:默认跟随「语音通话」 */
+/* The actual real-time model and tone used by the phone: follow "voice call" by default */
 const callRtId = () => state.callFollow ? state.rt : state.callRt;
 const callVoiceName = () => state.callFollow ? state.rtVoice : state.callVoice;
 
@@ -222,14 +222,14 @@ function rtOptions() {
   return list;
 }
 const VOICES = {
-  system: ['默认'],
+  system: ['default'],
   'openai-tts': ['alloy', 'nova', 'shimmer', 'verse'],
   'gemini-tts': ['Kore', 'Puck', 'Charon'],
-  'bailian-tts': ['芊悦', '晨煦', '知性女声'],
+  'bailian-tts': ['Qianyue', 'Chenxu', 'Intellectual Female Voice'],
 };
 const nameOf = (list, id) => (list.find(o => o.id === id) || {}).name;
 
-/* ---------- 屏幕 ---------- */
+/* ---------- screen ---------- */
 const SCREENS = {
   home: { title: '模型', back: false, tab: '① 总入口' },
   stt: { title: '语音输入', tab: '② 语音输入' },
@@ -242,7 +242,7 @@ const SCREENS = {
   call: { title: 'AI 接打电话', tab: '⑨ 电话设置' },
   callVoicePick: { title: '电话用的语音', tab: '⑩ 电话语音' },
   callAudio: { title: '手机通话音频', tab: '⑪ 通话音频' },
-  callTask: { title: '让 Mika 打个电话', tab: '⑫ 单次拨打' },
+  callTask: { title: '让 MAX 打个电话', tab: '⑫ 单次拨打' },
 };
 let current = 'home';
 const navStack = [];
@@ -283,20 +283,20 @@ function pick(kind, id) {
   if (kind === 'tts') state.voice = VOICES[id][0];
   if (kind === 'rt') state.rtVoice = RT_VOICES[id][0];
   render();
-  toast(kind === 'rt' ? '语音通话已改用 ' + nameOf(rtOptions(), id) : '已选用');
+  toast(kind === 'rt' ? 'Voice calls have been switched to ' + nameOf(rtOptions(), id) : 'Selected');
 }
 
 function probe(kind, id) {
   const el = document.getElementById(`probe-${kind}-${id}`);
   el.className = 'probe show';
   if (kind === 'stt') {
-    el.textContent = '正在听，请说一句…';
+    el.textContent = 'Listening, please say something...';
     setTimeout(() => { el.className = 'probe show ok'; el.textContent = '✓ 识别到「明天早上八点提醒我开会」· 首字 0.6 秒'; }, 1300);
   } else if (kind === 'tts') {
-    el.textContent = '▶ 正在播放「你好，我是 Mika。」';
+    el.textContent = '▶ Now playing "Hello, I am MAX."';
     setTimeout(() => { el.className = 'probe show ok'; el.textContent = '✓ 播放正常 · 首声 0.4 秒'; }, 1300);
   } else {
-    el.textContent = '正在连接…';
+    el.textContent = 'Connecting...';
     setTimeout(() => { el.className = 'probe show ok'; el.textContent = '✓ 连接成功，能收发语音'; }, 1300);
   }
 }
@@ -372,9 +372,9 @@ function screenRt() {
     ${state.rt ? '' : `<div class="empty"><div class="big">还没选实时语音模型</div><p>下面任选一个即可开始语音通话。</p></div>`}
     <div class="label">可选</div>
     <div class="card">${optionList('rt', opts, state.rt, '连接')}</div>
-    ${state.volcRt ? '' : `<div class="label">还能接入</div>
+    ${state.volcRt ? '' : `<div class="label"> can also access </div>
     <div class="card">${row({ icon: 'plus', title: '火山引擎 · 豆包实时语音', sub: '中文对话自然 · 填方舟 API Key', right: chev, tap: "go('volc')" })}</div>`}
-    ${state.rt ? `<div class="label">${nameOf(opts, state.rt)} 的设置</div>
+    ${state.rt ? `<div class="label">${nameOf(opts, state.rt)} Settings</div>
     <div class="card">
       ${row({ title: '音色', right: `<select class="sel" onchange="state.rtVoice=this.value">${RT_VOICES[state.rt].map(v => `<option ${v === state.rtVoice ? 'selected' : ''}>${v}</option>`).join('')}</select>` })}
     </div>` : ''}
@@ -387,7 +387,7 @@ function screenRt() {
 
 function screenServices() {
   const volcLine = state.volcStt || state.volcRt
-    ? [state.volcStt ? '语音识别 ✓' : '语音识别 未填', state.volcRt ? '实时语音 ✓' : '实时语音 未填'].join(' · ')
+    ? [state.volcStt ? 'Speech recognition ✓' : 'Speech recognition not filled', state.volcRt ? 'Real-time voice ✓' : 'Real-time voice not filled'].join(' · ')
     : null;
   return `
     <p class="lead">语音用到的账号都在这里。聊天账号能做的语音会自动带出，不用再填一遍。</p>
@@ -463,16 +463,16 @@ function screenVolcDone() {
     <div class="foot">测试没通过时，这里写明是哪一项、什么原因（Key 不对 / 没开通 / 地域不符），并给出处理办法。</div>`;
 }
 
-/* ---------- AI 接打电话 ---------- */
+/* ---------- AI Make and receive calls ---------- */
 function callVoicePill() {
-  if (!callRtId()) return '<span class="pill warn">去设置</span>';
-  return '<span class="pill ok">可用</span>';
+  if (!callRtId()) return '<span class="pill warn"> to set </span>';
+  return '<span class="pill ok">Available</span>';
 }
 function screenCall() {
   const rt = callRtId();
   const audioSub = { auto: '自动选择', direct: '直连电话音频', redirect: '重定向电话音频' }[state.audioMode];
   return `
-    <p class="lead">Mika 替你接听或拨出电话。这一页只管电话自己的事；模型和账号用「语音」里配好的。</p>
+    <p class="lead">MAX 替你接听或拨出电话。这一页只管电话自己的事；模型和账号用「语音」里配好的。</p>
     <div class="card">
       ${row({ icon: 'phone', title: '启用 AI 接打电话', right: '<div class="switch on"></div>' })}
     </div>
@@ -482,14 +482,14 @@ function screenCall() {
     </div>
     <div class="label">电话里说什么</div>
     <div class="card">
-      ${row({ title: '开场白', sub: '您好，我是机主的助理 Mika，请问有什么事？', right: chev })}
+      ${row({ title: '开场白', sub: '您好，我是机主的助理 MAX，请问有什么事？', right: chev })}
       ${row({ title: '接听时的默认说明', sub: '问清来意，记下要点，不替机主做决定', right: chev })}
       ${row({ title: '单通最长时长', right: '<select class="sel"><option>3 分钟</option><option>5 分钟</option><option>10 分钟</option><option>不限</option></select>' })}
     </div>
     <div class="label">这台手机</div>
     <div class="card">
       ${row({ icon: 'phoneDevice', title: '手机通话音频', sub: audioSub + ' · ' + (state.audioVerified ? '双向声音已实测 ✓' : '还没实测双向声音'), right: (state.audioVerified ? '<span class="pill ok">已实测</span>' : '<span class="pill warn">待实测</span>') + chev, tap: "go('callAudio')" })}
-      ${row({ title: '自动接听', sub: state.audioVerified ? '来电时 Mika 先接' : '先完成一次双向声音实测才能开', right: `<div class="switch ${state.autoAnswer ? 'on' : ''}" style="${state.audioVerified ? '' : 'opacity:.4'}" onclick="if(!state.audioVerified){toast('先实测一次双向声音');go('callAudio')}else{state.autoAnswer=!state.autoAnswer;render()}"></div>` })}
+      ${row({ title: '自动接听', sub: state.audioVerified ? '来电时 MAX 先接' : '先完成一次双向声音实测才能开', right: `<div class="switch ${state.autoAnswer ? 'on' : ''}" style="${state.audioVerified ? '' : 'opacity:.4'}" onclick="if(!state.audioVerified){toast('先实测一次双向声音');go('callAudio')}else{state.autoAnswer=!state.autoAnswer;render()}"></div>` })}
       ${row({ title: '默认 SIM 卡', sub: '每次询问', right: chev })}
       ${row({ title: '后台待命与通知', right: chev })}
     </div>
@@ -498,14 +498,14 @@ function screenCall() {
       ${row({ title: '通话摘要', sub: '挂断后用主模型整理要点（会把转写文字发给模型）', right: `<div class="switch ${state.summary ? 'on' : ''}" onclick="state.summary=!state.summary;render()"></div>` })}
       ${row({ title: '通话记录', right: chev })}
     </div>
-    <button class="btn ghost" onclick="go('callTask')">试试：让 Mika 打个电话</button>`;
+    <button class="btn ghost" onclick="go('callTask')">试试：让 MAX 打个电话</button>`;
 }
 function screenCallVoicePick() {
   const opts = rtOptions();
-  const followName = state.rt ? `${nameOf(opts, state.rt)} · ${state.rtVoice}` : '语音通话还没选模型';
+  const followName = state.rt ? `${nameOf(opts, state.rt)} · ${state.rtVoice}` : 'The model has not been selected for voice calls';
   const sel = state.callRt || (opts[0] && opts[0].id);
   return `
-    <p class="lead">电话里 Mika 用的实时语音。默认和应用里的语音通话一样，想让电话里换个更正式的声音时再单独指定。</p>
+    <p class="lead">电话里 MAX 用的实时语音。默认和应用里的语音通话一样，想让电话里换个更正式的声音时再单独指定。</p>
     <div class="card">
       <div class="row tap" onclick="state.callFollow=true;render()"><div class="radio ${state.callFollow ? 'on' : ''}"></div>
         <div class="txt"><div class="t">跟随「语音通话」</div><div class="s">${followName}</div></div>
@@ -525,7 +525,7 @@ function screenCallAudio() {
   const m = (id, t, sub) => `<div class="row tap" onclick="state.audioMode='${id}';state.audioVerified=false;state.autoAnswer=false;render()">
     <div class="radio ${state.audioMode === id ? 'on' : ''}"></div><div class="txt"><div class="t">${t}</div><div class="s">${sub}</div></div></div>`;
   return `
-    <p class="lead">这一项和选哪个模型无关，是这台手机能不能把电话里的声音交给 Mika、再把 Mika 的声音送进电话。</p>
+    <p class="lead">这一项和选哪个模型无关，是这台手机能不能把电话里的声音交给 MAX、再把 MAX 的声音送进电话。</p>
     <div class="label">音频通道</div>
     <div class="card">
       ${m('auto', '自动选择（推荐）', '按这台手机的系统能力检测，选能用的那种')}
@@ -535,7 +535,7 @@ function screenCallAudio() {
     <div class="label">双向声音实测</div>
     <div class="card">
       <div class="result"><div class="mark ${state.audioVerified ? 'ok' : ''}" style="${state.audioVerified ? '' : 'background:var(--warn-soft);color:var(--warn)'}">${state.audioVerified ? '✓' : '!'}</div>
-        <div class="txt"><div class="t">${state.audioVerified ? '对方能听到 Mika，Mika 能听到对方' : '还没实测'}</div>
+        <div class="txt"><div class="t">${state.audioVerified ? '对方能听到 MAX，MAX 能听到对方' : '还没实测'}</div>
         <div class="s">打一通真实电话（比如打给自己的另一部手机），通话结束后确认两边都听得到。</div></div></div>
       <div style="padding:0 14px 12px"><button class="mini" onclick="state.audioVerified=true;toast('原型：假设测试通话两边都听得到');render()">${state.audioVerified ? '重新实测' : '打一通测试电话'}</button></div>
     </div>
@@ -552,7 +552,7 @@ function screenCallTask() {
       ${row({ title: 'SIM 卡', sub: '卡 1', right: chev })}
       ${row({ title: '这一通的语音', right: `<select class="sel" onchange="state.taskRt=this.value;render()"><option value="follow" ${cur ? '' : 'selected'}>默认（${callRtId() ? nameOf(opts, callRtId()) + ' · ' + callVoiceName() : '未设置'}）</option>${opts.map(o => `<option value="${o.id}" ${cur === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select>` })}
     </div>
-    <button class="btn ghost" onclick="toast('用同一个实时语音模型，先跟你口头对一遍要办的事')">先用语音跟 Mika 说一遍</button>
+    <button class="btn ghost" onclick="toast('用同一个实时语音模型，先跟你口头对一遍要办的事')">先用语音跟 MAX 说一遍</button>
     <button class="btn primary" style="margin-top:10px" onclick="toast('原型：开始拨打')">核对后拨打</button>
     <div class="foot">临时换的语音只用于这一通，不改设置。</div>`;
 }
@@ -563,9 +563,9 @@ function addBailian() { state.bailian = true; toast('原型：假设已填好百
 const RENDER = { home: screenHome, stt: screenStt, tts: screenTts, rt: screenRt, services: screenServices, add: screenAdd, volc: screenVolc, volcDone: screenVolcDone,
   call: screenCall, callVoicePick: screenCallVoicePick, callAudio: screenCallAudio, callTask: screenCallTask };
 
-/* ---------- 右侧说明 ---------- */
+/* ---------- Description on the right side ---------- */
 const NOTES = {
-  home: `<div class="note"><h3>① 总入口：模型页里的「语音」组</h3>
+  home: `<div class="note"><h3>① Main entrance: "Voice" group in the model page </h3>
     <ul><li>语音只占一组，<b>三行对应三个用途</b>，每行直接写当前用的是谁、能不能用。</li>
     <li>用不了的那一行显示「去设置」，点进去就是解决办法，不会只是灰掉。</li>
     <li>「语音服务」单独一行，只管账号。用户的思路是先选用途、需要时再去补账号，不用先学会怎么配。</li></ul></div>
@@ -577,43 +577,43 @@ const NOTES = {
       <tr><td>协议</td><td>用户要选「音频转写 / 聊天语音输入 / Gemini 内联…」</td><td>不出现，由预设决定</td></tr>
       <tr><td>火山的两套凭据</td><td>分在语音输入页和电话页</td><td>同一张卡片分两栏，写明各自解锁什么</td></tr>
       <tr><td>测试</td><td>只在目录页能测</td><td>每个选项旁边直接试</td></tr></table></div>`,
-  stt: `<div class="note"><h3>② 语音输入</h3>
+  stt: `<div class="note"><h3>② Voice input </h3>
     <ul><li>选项来自三处：<b>手机自带</b>、<b>聊天账号自动带出</b>（比如 OpenAI 账号带出它的转写模型）、<b>已接入的语音服务</b>。</li>
     <li>每项用标签说清用户在意的差别：<b>边说边出字 / 说完再转</b>、免费 / 计费，不写协议名。</li>
     <li>「试一句」就地验证，显示识别到的字和首字延迟。</li>
     <li>「还能接入」列出没接的常用服务，点进去就是预设表单，不用先绕去别的页面。</li>
     <li>识别语言是使用偏好，跟模型选择分开放。</li></ul>
     <p>可以点「阿里云百炼 · 实时识别」，看它接入后自动出现在可选列表里。</p></div>`,
-  tts: `<div class="note"><h3>③ 朗读回答</h3>
+  tts: `<div class="note"><h3>③ Read the answer aloud </h3>
     <ul><li>选模型 → 下面立刻出现<b>这个模型自己的</b>音色列表和能力（能不能边生成边读）。现在是一个通用的「音色」文本框，要用户自己知道填什么。</li>
     <li>「自动朗读」放在单独的「什么时候读」组，和「用谁读」分开。</li>
     <li>聊天账号上不再有「仅用于朗读」这类全局标记，不会影响聊天和备援。</li></ul></div>`,
-  rt: `<div class="note"><h3>④ 语音通话</h3>
+  rt: `<div class="note"><h3>④ Voice call </h3>
     <ul><li>补上现在<b>缺的选择入口</b>：目录里任何能做实时语音的模型都能在这里选。</li>
     <li>没有可用模型时，用一句话说明「为什么需要」，并直接列出能接的服务，而不是一个门禁页。</li>
     <li>应用内语音通话和 AI 接打电话<b>共用这一个选择</b>，单次拨打可以临时换。</li>
-    <li>通话里 Mika 怎么回答（同一会话、闲聊不起任务）是功能设计问题，不在这个原型里。</li></ul></div>`,
-  services: `<div class="note"><h3>⑤ 语音服务（账号）</h3>
+    <li>通话里 MAX 怎么回答（同一会话、闲聊不起任务）是功能设计问题，不在这个原型里。</li></ul></div>`,
+  services: `<div class="note"><h3>⑤ Voice Service (Account) </h3>
     <ul><li>按来源分两组：<b>来自聊天账号</b>（只读、自动，标出能提供哪些语音）和<b>语音专用</b>（手机自带 + 用户接入的）。</li>
     <li>每个服务一行写清提供哪几种能力、哪部分已填。</li>
     <li>删除聊天账号时，先说明会影响哪些语音用途（现在已有这个逻辑，保留）。</li>
     <li>聊天账号怎么判断能做什么语音：按服务商地址和类型匹配内置的能力表（OpenAI 官方、Gemini、阿里 DashScope 等），匹配不上就不自动带出，用户可以走「自定义」。</li></ul></div>`,
-  add: `<div class="note"><h3>⑥ 添加语音服务：预设卡片</h3>
+  add: `<div class="note"><h3>⑥ Add voice service: Default card </h3>
     <ul><li>和刚做完的 MCP 服务目录同一个模式：<b>选一家 → 只填这家要的东西 → 自动测试</b>。</li>
     <li>每张卡片副标题写「能提供什么 + 要填几样东西」，用户进去之前就知道成本。</li>
     <li>现在的目录表单（账号来源 / 服务商 ID / 协议 / 地址）不删，挪到<b>高级 → 自定义</b>，给懂行的人接非标准服务。</li>
     <li>底层仍用今天做好的语音目录数据结构；预设只是生成目录条目的模板。</li></ul></div>`,
-  volc: `<div class="note"><h3>⑦ 预设表单：火山引擎</h3>
+  volc: `<div class="note"><h3>⑦ Default form: Volcano Engine </h3>
     <ul><li>火山的语音识别和实时语音确实是<b>两套凭据</b>，合不掉，那就在一张卡片里分两栏，每栏写明<b>解锁什么</b>、在控制台哪里找。</li>
     <li>两栏都可选填：只要语音输入就只填上半。</li>
     <li>计费方式（现在目录表单里根本没有这个字段）作为预设字段出现。</li>
     <li>阿里云百炼的预设只要 1 个 API Key + 地域：识别、合成、实时用的是同一个 Key，现在却要分开存。</li></ul>
     <p>点「保存并测试」看结果页。</p></div>`,
-  volcDone: `<div class="note"><h3>⑧ 测试结果 → 直接用上</h3>
+  volcDone: `<div class="note"><h3>⑧ Test results → Use </h3> directly
     <ul><li>测试按能力逐项出结果，每项旁边直接「用于语音输入 / 用于语音通话」，<b>配完当场就能用</b>，不用再回到别的页面去选。</li>
     <li>失败时写明是哪一项、什么原因（Key 不对、没开通、地域不符），给出下一步。</li>
     <li>点「完成」回到总入口，看三行状态的变化。</li></ul></div>`,
-  call: `<div class="note"><h3>⑨ AI 接打电话：只管电话自己的事</h3>
+  call: `<div class="note"><h3>⑨ AI Answering the phone: Just mind your own business on the phone </h3>
     <ul><li>现在电话页的「语音与模型」组里有<b>两行</b>：「语音服务」（选一套实时语音配置）和「通话配置」（副标题写的是模型名，点开却是开场白 + 目的 + 时长 + <b>音色编号</b> + <b>音频通道</b>）。音频通道在「高级」里又出现一次，打开的还是同一个对话框。</li>
     <li>原型把它拆成按用户问题分的四组：
       <br><b>用谁来说</b>：一行，指向「语音」里的实时语音选择，默认跟随；
@@ -630,19 +630,19 @@ const NOTES = {
       <tr><td>音频通道</td><td>「通话配置」+「高级」两处</td><td>这台手机 → 手机通话音频</td></tr>
       <tr><td>音频实测</td><td>折叠在「设备与权限」里</td><td>和音频通道同一页，挡自动接听时可直达</td></tr>
       <tr><td>开场白/说明/时长</td><td>「通话配置」对话框，和音色、通道混在一起</td><td>电话里说什么</td></tr></table></div>`,
-  callVoicePick: `<div class="note"><h3>⑩ 电话语音：跟随 or 单独指定</h3>
+  callVoicePick: `<div class="note"><h3>⑩ Telephone voice: Follow or Specify individually </h3>
     <ul><li>默认<b>跟随「语音通话」</b>：用户配一次，应用内通话和电话都能用。</li>
     <li>确实有人想要电话里换个正式的声音，所以保留「电话单独指定」，但只能从已有的实时语音模型里挑，<b>不在这里接新账号</b>。</li>
     <li>这替代现在的「多套实时语音配置」列表：那套列表本质就是「模型 + 音色 + 凭据」，模型和凭据已经归语音目录管，剩下的只有音色。</li>
     <li>换模型会关掉自动接听（今天修的 bug 里已经是这个行为），提示用户重新实测。</li></ul></div>`,
-  callAudio: `<div class="note"><h3>⑪ 手机通话音频</h3>
+  callAudio: `<div class="note"><h3>⑪ Mobile phone call audio </h3>
     <ul><li>把「这台手机行不行」和「模型账号行不行」<b>明确分开</b>：现在两个都叫「测试」，状态混在一起。</li>
     <li>音频通道加一个<b>自动选择</b>：按系统公开能力检测，检测不到退回重定向；直连/重定向留给手动兜底。</li>
     <li>换通道 → 实测作废 → 自动接听关闭，和现在的规则一致，只是写在同一页上。</li></ul></div>`,
-  callTask: `<div class="note"><h3>⑫ 单次拨打</h3>
+  callTask: `<div class="note"><h3>⑫ Single dial </h3>
     <ul><li>「这一通的语音」默认显示电话设置里的选择，临时换只影响这一通。</li>
-    <li>「先用语音跟 Mika 说一遍」就是现在的通话前语音口述，用的是同一个实时模型，不另配。</li>
-    <li>电话里 Mika 具体怎么说、怎么判断挂断，是功能设计，不在这个原型里。</li></ul></div>`,
+    <li>「先用语音跟 MAX 说一遍」就是现在的通话前语音口述，用的是同一个实时模型，不另配。</li>
+    <li>电话里 MAX 具体怎么说、怎么判断挂断，是功能设计，不在这个原型里。</li></ul></div>`,
 };
 
 function render() {

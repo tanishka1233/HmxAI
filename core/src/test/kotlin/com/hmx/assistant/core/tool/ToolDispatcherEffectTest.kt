@@ -17,7 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 分发器判动作效果:异步更新再看一次、端口等过就不再等、多花的时间有上限、changed 跟着效果走。 */
+/** The distributor determines the effect of the action: watch the asynchronous update again, wait no longer after the port has waited, there is an upper limit on the extra time, changed and follow the effect. */
 class ToolDispatcherEffectTest {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("c1", name, args)
     private fun JsonObject.kind() = this["effect"]!!.jsonObject["kind"]!!.jsonPrimitive.content
@@ -56,7 +56,7 @@ class ToolDispatcherEffectTest {
         assertEquals(null, r.content["actionApp"])
     }
 
-    // 动作之后新出现「到上限了」的提示:结果里写 limitReached 和停下的提示;动作前就在屏上的说明文字不算
+    // A new prompt "The limit has been reached" appears after the action: limitReached and a stop prompt are written in the result; the description text on the screen before the action is not counted.
     @Test fun limitNoticeAfterTheActionIsReported() = runTest {
         val s = LateScreen({ currentTime }, page("职位详情", "立即沟通"), page("职位详情", "立即沟通", "今日沟通次数已用完，明天再来吧"), afterMs = 0)
         val c = toolDispatcher(s).execute(call("phone_tap", """{"x":500,"y":500}""")).content
@@ -66,7 +66,7 @@ class ToolDispatcherEffectTest {
         assertEquals(null, toolDispatcher(faq).execute(call("phone_tap", """{"x":500,"y":500}""")).content["limitReached"])
     }
 
-    // 提示条来得晚一点(第一次看没有、重看时才有)也算
+    // The reminder bar comes later (it doesn’t appear when you watch it the first time, it only appears when you watch it again).
     @Test fun lateLimitToastIsCaughtByTheRecheck() = runTest {
         val s = LateScreen({ currentTime }, page("列表"), page("列表", "操作过于频繁，请稍后再试"), afterMs = EffectTuning.RECHECK_MS / 2)
         val c = toolDispatcher(s).execute(call("phone_tap", """{"x":500,"y":500}""")).content
@@ -119,13 +119,13 @@ class ToolDispatcherEffectTest {
     }
 
     @Test fun extraTimePerActionIsBounded() = runTest {
-        // 看一眼要 2 秒的慢端口:判效果最多多花 BUDGET_MS,到了就按端口的事实下结论
+        // Take a look at the slow port that takes 2 seconds: it will take more than BUDGET_MS to judge the effect. When it comes to it, draw conclusions based on the facts of the port.
         val s = LateScreen({ currentTime }, page("列表"), page("列表"), afterMs = 0, peekMs = 2_000, result = ActionResult.Ok(changed = true))
         val d = toolDispatcher(s)
         val start = currentTime
         val c = d.execute(call("phone_back")).content
         val spent = currentTime - start
-        // 动作前看一眼、动作后的判断各有上限
+        // There are upper limits for one glance before action and for judgment after action.
         assertTrue("spent $spent", spent <= EffectTuning.PROBE_MS + EffectTuning.BUDGET_MS)
         assertEquals("small_change", c.kind())
     }

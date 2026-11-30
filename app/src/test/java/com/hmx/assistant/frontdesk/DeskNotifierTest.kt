@@ -30,7 +30,7 @@ class DeskNotifierTest {
         assertEquals(DeskNotifier.STATUS, last.status)
         assertEquals("", last.userText)
         assertEquals(listOf("c1"), last.deskTasks)
-        // 办好了写后台给的结果原文,不加任务名、不截断
+        // Once done, write the original text of the result given by the background, without adding the task name or truncation.
         assertEquals("订好了明早 8 点的票", last.outcome)
         val notice = notices.single()
         assertEquals("p", notice.conversationId)
@@ -38,7 +38,7 @@ class DeskNotifierTest {
         assertFalse(notice.needsYou)
     }
 
-    // 要用户回答、确认、接管的:任务自己发带按钮的「需要你处理」通知;前台兜底不写行(聊天页对话末尾有问题卡),也不发第二条。
+    // Users are required to answer, confirm, and take over: the task itself sends a "need you to handle" notification with a button; the front desk does not write a line (there is a question card at the end of the chat page conversation), and does not send a second message.
     @Test fun needsYouWritesNoRowAndNoSecondNotification() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -50,7 +50,7 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 前置条件不满足:任务不另发提醒,前台这一条就是「需要你处理」。
+    // The prerequisites are not met: no additional reminder will be sent for the task, and the front desk item will say "you need to handle it".
     @Test fun prerequisiteStillNotifiesAsNeedsYou() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -58,7 +58,7 @@ class DeskNotifierTest {
         assertTrue(notices.single().needsYou)
     }
 
-    // 每种事件都有一句非空的话(包括排队位置)。
+    // Each event has a non-empty sentence (including queue position).
     @Test fun everyEventHasCopy() {
         val events = listOf(
             DeskEvent.Started("c"), DeskEvent.Queued("c", 2), DeskEvent.Progress("c", "打开日历"),
@@ -74,7 +74,7 @@ class DeskNotifierTest {
         assertEquals(events.size, lines.toSet().size)
     }
 
-    // 页面不在时:排队、开始、进度都不写行也不发通知(聊天页的进度条看任务的实时状态)。
+    // When the page is not available: Queue, start, and progress are not entered and notifications are not sent (the progress bar on the chat page shows the real-time status of the task).
     @Test fun queueStartAndProgressWriteNothing() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -86,7 +86,7 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 一件事从开始到收尾,会话里只留收尾那一行:办好了是原文,没办成是「这件:…」一句。
+    // From the beginning to the end of a thing, only the closing line is left in the conversation: if it is done, it is the original text, and if it is not done, it is "this thing:...".
     @Test fun onlyTheEndingIsWritten() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notifier = DeskNotifier(store) { }
@@ -101,7 +101,7 @@ class DeskNotifierTest {
         assertTrue(rows[1], rows[1].contains("查汇率") && rows[1].contains("没网"))
     }
 
-    // 通知正文是纯文字:任务回答里的 Markdown 记号不原样出现在通知里;写回会话的那行照旧保留(聊天页会渲染)。
+    // The text of the notification is plain text: the Markdown mark in the task answer does not appear in the notification as it is; the line written back to the conversation remains (the chat page will be rendered).
     @Test fun notificationTextHasNoMarkdown() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()

@@ -8,7 +8,7 @@ import com.hmx.assistant.core.prompt.Prompts
 import com.hmx.assistant.core.tool.AgentTool
 import com.hmx.assistant.core.tool.ToolContext
 
-/** 转写能力:把工作区里的音频文件转成文字;动态端口由目录和执行按当前选择过滤。 */
+/** Transcription capabilities: Convert audio files in the workspace to text; dynamic ports are filtered by directory and execution by current selection. */
 const val TRANSCRIBE = "transcribe"
 
 internal class TranscribeCapability(

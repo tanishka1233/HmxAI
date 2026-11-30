@@ -34,22 +34,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 备援链里的一项:[name] 是模型名(等宽显示),[detail] 是它属于哪家/哪个服务;[missing] 为 true 时变淡。 */
+/** One item in the backup chain: [name] is the model name (displayed with equal width), [detail] is which company/service it belongs to; [missing] becomes dimmed when it is true. */
 data class FallbackChainItem(val name: String, val detail: String = "", val missing: Boolean = false)
 
 /**
- * 「主模型 ➔ 备援 1 ➔ 备援 2 …」这张可折叠的卡片:对话模型的备援链和语音的备援链共用。
- * 点一行换模型,右边上移/下移/移除(点按区 48dp),读屏在行上就有这三个动作;移除先确认。
- * 测试标签是 `[tagPrefix]-<位>`、`-up`、`-down`、`-remove`,末尾的「添加」是 `[tagPrefix]-<链长>`。
+ * "Main Model ➔ Backup 1 ➔ Backup 2..." This foldable card: The backup chain of the dialogue model and the backup chain of the voice are shared.
+ * Click a row to change the model, move up/down/remove on the right (click area 48dp), there are these three actions on the row when reading the screen; confirm before removing.
+ * The test tags are `[tagPrefix]-<位>`, `-up`, `-down`, `-remove`, and the "add" at the end is `[tagPrefix]-<链长>`.
  *
- * @param title 卡片标题(一般是 `model_fallback_chain_title` 套上角色名)。
- * @param removeBody 确认移除的正文,参数是要移除的模型名。
- * @param footer 展开且有备援时卡片下面的说明。
+ * @param title Card title (usually `model_fallback_chain_title` followed by the character name).
+ * @param removeBody Confirm the text to be removed, and the parameter is the name of the model to be removed.
+ * @param footer Explanation below the card when it is expanded and has backup.
  */
 @Composable
 fun FallbackChainCard(
@@ -68,7 +68,7 @@ fun FallbackChainCard(
     val hasAny = fallbacks.isNotEmpty()
     var expanded by rememberSaveable(tagPrefix) { mutableStateOf(false) }
     var removingSlot by rememberSaveable(tagPrefix) { mutableStateOf<Int?>(null) }
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
 
     GroupCard {
         Row(
@@ -83,7 +83,7 @@ fun FallbackChainCard(
             Box(
                 Modifier
                     .size(36.dp)
-                    .background(if (hasAny) c.accent.copy(alpha = 0.12f) else c.neutralSoft, MikaShapes.Tile),
+                    .background(if (hasAny) c.accent.copy(alpha = 0.12f) else c.neutralSoft, MaxShapes.Tile),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = if (hasAny) c.accent else c.ink3, modifier = Modifier.size(18.dp))
@@ -92,7 +92,7 @@ fun FallbackChainCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         title,
-                        style = MikaType.BodyStrong,
+                        style = MaxType.BodyStrong,
                         color = c.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -101,12 +101,12 @@ fun FallbackChainCard(
                     if (hasAny) {
                         Box(
                             Modifier
-                                .background(c.accent.copy(alpha = 0.12f), MikaShapes.Pill)
+                                .background(c.accent.copy(alpha = 0.12f), MaxShapes.Pill)
                                 .padding(horizontal = 7.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 stringResource(R.string.model_fallback_active_count, fallbacks.size),
-                                style = MikaType.Micro.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaxType.Micro.copy(fontWeight = FontWeight.SemiBold),
                                 color = c.accent,
                                 maxLines = 1,
                             )
@@ -124,14 +124,14 @@ fun FallbackChainCard(
                 Text(
                     previewText,
                     Modifier.padding(top = 2.dp),
-                    style = MikaType.Caption,
+                    style = MaxType.Caption,
                     color = c.ink3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Icon(
-                MikaIcons.Chevron,
+                MaxIcons.Chevron,
                 contentDescription = stringResource(if (expanded) R.string.collapse else R.string.expand),
                 tint = c.ink3,
                 modifier = Modifier
@@ -146,9 +146,9 @@ fun FallbackChainCard(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
                     .padding(bottom = 12.dp)
-                    .background(c.fill, MikaShapes.Card)
-                    .border(0.5.dp, c.edge, MikaShapes.Card)
-                    .clip(MikaShapes.Card),
+                    .background(c.fill, MaxShapes.Card)
+                    .border(0.5.dp, c.edge, MaxShapes.Card)
+                    .clip(MaxShapes.Card),
             ) {
                 if (primary != null) {
                     ChainRow(
@@ -171,7 +171,7 @@ fun FallbackChainCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(slot) }
-                            // 读屏:在这一行上就能上移、下移、移除,不用逐个找右边的小按钮
+                            // Screen reading: You can move up, down, and remove on this line without having to search for the small buttons on the right one by one.
                             .semantics {
                                 customActions = listOfNotNull(
                                     CustomAccessibilityAction(moveUp) { onMove(slot, slot - 1); true }.takeIf { canUp },
@@ -192,18 +192,18 @@ fun FallbackChainCard(
                             Modifier.weight(1f).padding(vertical = 7.dp),
                         )
                         Row {
-                            // 只有一个备援时没有可挪的,不占地方
+                            // When there is only one backup, there is nothing to move and it does not take up space.
                             if (fallbacks.size > 1) {
                                 ChainIconButton(
-                                    MikaIcons.Up, stringResource(R.string.model_fallback_move_up_desc, slot + 1), canUp,
+                                    MaxIcons.Up, stringResource(R.string.model_fallback_move_up_desc, slot + 1), canUp,
                                     Modifier.testTag("$tagPrefix-$slot-up"),
                                 ) { onMove(slot, slot - 1) }
                                 ChainIconButton(
-                                    MikaIcons.Down, stringResource(R.string.model_fallback_move_down_desc, slot + 1), canDown,
+                                    MaxIcons.Down, stringResource(R.string.model_fallback_move_down_desc, slot + 1), canDown,
                                     Modifier.testTag("$tagPrefix-$slot-down"),
                                 ) { onMove(slot, slot + 1) }
                             }
-                            ChainIconButton(MikaIcons.Close, remove, true, Modifier.testTag("$tagPrefix-$slot-remove")) {
+                            ChainIconButton(MaxIcons.Close, remove, true, Modifier.testTag("$tagPrefix-$slot-remove")) {
                                 removingSlot = slot
                             }
                         }
@@ -224,15 +224,15 @@ fun FallbackChainCard(
                         Box(
                             Modifier
                                 .size(28.dp)
-                                .background(c.accent.copy(alpha = 0.08f), MikaShapes.Tile),
+                                .background(c.accent.copy(alpha = 0.08f), MaxShapes.Tile),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(MikaIcons.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
+                            Icon(MaxIcons.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
                         }
                         Text(
                             if (fallbacks.isEmpty()) stringResource(R.string.model_fallback_add_first)
                             else stringResource(R.string.model_fallback_add_another, fallbacks.size + 1, max),
-                            style = MikaType.BodyStrong,
+                            style = MaxType.BodyStrong,
                             color = c.accent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -245,7 +245,7 @@ fun FallbackChainCard(
 
     val pendingRemoveSlot = removingSlot
     if (pendingRemoveSlot != null && pendingRemoveSlot in fallbacks.indices) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { removingSlot = null },
             title = { Text(stringResource(R.string.model_fallback_remove_title)) },
             text = { Text(removeBody(fallbacks[pendingRemoveSlot].name)) },
@@ -266,29 +266,29 @@ fun FallbackChainCard(
     if (hasAny && expanded) FooterNote(footer)
 }
 
-/** 一行的左半边:序号方块 + 「主模型/备援 #n」+ 模型名 + 来源。 */
+/** The left half of a row: serial number box + "Main Model/Backup #n" + model name + source. */
 @Composable
 private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: FallbackChainItem, modifier: Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             Modifier
                 .size(28.dp)
-                .background(if (badgeAccent) c.accent.copy(alpha = 0.14f) else c.surface, MikaShapes.Tile),
+                .background(if (badgeAccent) c.accent.copy(alpha = 0.14f) else c.surface, MaxShapes.Tile),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 "$number",
-                style = MikaType.Caption.copy(fontWeight = FontWeight.Bold),
+                style = MaxType.Caption.copy(fontWeight = FontWeight.Bold),
                 color = if (badgeAccent) c.accent else c.ink2,
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(badge, style = MikaType.Hint, color = if (badgeAccent) c.accent else c.ink3, maxLines = 1)
+            Text(badge, style = MaxType.Hint, color = if (badgeAccent) c.accent else c.ink3, maxLines = 1)
             Text(
                 item.name,
                 Modifier.padding(top = 1.dp),
-                style = MikaType.BodyStrong,
+                style = MaxType.BodyStrong,
                 fontFamily = FontFamily.Monospace,
                 color = if (item.missing) c.ink3 else c.ink,
                 maxLines = 1,
@@ -298,7 +298,7 @@ private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: Fal
                 Text(
                     item.detail,
                     Modifier.padding(top = 1.dp),
-                    style = MikaType.Caption,
+                    style = MaxType.Caption,
                     color = c.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -308,7 +308,7 @@ private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: Fal
     }
 }
 
-/** 备援一行右边的图标按钮:点按区域 48dp,图标 16dp;不能用时变淡、不可点。 */
+/** Reduce the icon button on the right side of a row: the click area is 48dp, the icon is 16dp; when it cannot be used, it becomes faded and cannot be clicked. */
 @Composable
 private fun ChainIconButton(
     icon: ImageVector,
@@ -317,11 +317,11 @@ private fun ChainIconButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
         modifier
             .size(48.dp)
-            .clip(MikaShapes.Pill)
+            .clip(MaxShapes.Pill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

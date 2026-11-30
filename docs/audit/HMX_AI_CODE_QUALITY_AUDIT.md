@@ -59,13 +59,13 @@ Largest main-source files:
 | 874 | `app/.../settings/ui/SettingsScreen.kt` |
 | 862 | `app/.../browser/UserBrowser.kt` |
 | 851 | `app/.../voicecall/ui/VoiceCallPage.kt` |
-| 843 | `app/.../MikaApp.kt` |
+| 843 | `app/.../MaxApp.kt` |
 | 840 | `app/.../voice/ui/VoiceHold.kt` |
 
 Total main Kotlin: ~239,669 lines across `:app` + `:core`.
 
 These are not automatically defects, but they concentrate risk, slow review, and make
-the manual composition root (`MikaApp`) hard to reason about.
+the manual composition root (`MaxApp`) hard to reason about.
 
 ## 4. Error handling
 
@@ -89,7 +89,7 @@ Broad `catch (Exception)` is common. This is often justified at tool/network bou
 ## 5. Architecture quality
 
 - Clear `:core` (pure JVM) vs `:app` (Android) split is a genuine strength.
-- Manual dependency injection via `MikaApp` avoids framework overhead but creates a
+- Manual dependency injection via `MaxApp` avoids framework overhead but creates a
   large, implicit object graph. There is no single place that documents ownership and
   teardown for every service.
 - Navigation is a hand-rolled `Route` enum and stack. Simple and predictable, but lacks
@@ -103,8 +103,8 @@ Broad `catch (Exception)` is common. This is often justified at tool/network bou
 The codebase uses "Mika" as an internal brand across:
 
 - Package `com.wangzan101.mika` (19,618 references).
-- Class names: `MikaApp`, `MikaAccessibilityService`, `MikaInCallService`, `MikaTheme`,
-  `MikaLinks`, `MikaQuit`.
+- Class names: `MaxApp`, `MaxAccessibilityService`, `MaxInCallService`, `MaxTheme`,
+  `MaxLinks`, `MaxQuit`.
 - Resource names/strings and docs.
 
 For the identity migration, user-facing strings must become `MAX`/`HMXPANEL`, while
@@ -145,7 +145,7 @@ These are above-average safeguards for an open-source Android project.
 ## 10. Recommended (non-blocking) follow-ups
 
 1. Add a lint job that reports but does not fail, then ratchet.
-2. Split `MikaApp` ownership into documented feature graphs.
+2. Split `MaxApp` ownership into documented feature graphs.
 3. Introduce a small migration helper for JSON settings files.
 4. Track `runBlocking`/`Thread.sleep` call sites with justification comments.
 5. Keep the localization checker in CI after the English-only migration.

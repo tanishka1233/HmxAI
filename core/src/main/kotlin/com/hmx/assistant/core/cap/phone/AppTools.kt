@@ -33,7 +33,7 @@ import com.hmx.assistant.core.screen.uistate.AppWait
 import com.hmx.assistant.core.screen.uistate.action
 import com.hmx.assistant.core.screen.uistate.session
 
-/** 列出、打开手机上的 App:永远作用于手机。 */
+/** Listing and opening App: on the phone will always work on the phone. */
 internal object ListApps : PhoneTool {
     override val verb = Verb.ListApps
     override val label = "查看已装的 App"
@@ -43,14 +43,14 @@ internal object ListApps : PhoneTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val apps = ctx.phone.screen.listApps()
-        // 也装在分身、工作资料一类的另一份用户里的:每一份单列一项,带上打开它要用的 user
+        // It is also installed in another user copy such as clones and work materials: each copy has a separate item and brings the user used to open it.
         val copies = ctx.phone.screen.appCopies().groupBy { it.packageName }
         val access = ctx.phone.screen.appAccess.current()
         return ok {
             put("apps", JsonArray(apps.flatMap { (p, l) ->
                 listOf(buildJsonObject {
                     put("package", p); put("label", l)
-                    // false 是默认态,不为每个 App 重复写;这份结果会留在后续每一步的历史里。
+                    // false is the default state and is not written repeatedly for each App; this result will remain in the history of each subsequent step.
                     if (p in access.blocked) put("blocked", true)
                     if (p in access.shareAllowed) put("screenShareAllowed", true)
                 }) +
@@ -59,7 +59,7 @@ internal object ListApps : PhoneTool {
         }
     }
 
-    /** 列出的 App 名字不单独作证据,记下来给之后打开 App 的事实用(另一份的名字不记,免得盖掉本来那份的)。 */
+    /** The listed names of App are not used as evidence alone, but are written down for later use when opening App (the names of the other copies are not recorded, so as not to cover up the original ones). */
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         (r.content["apps"] as? JsonArray)?.forEach { a ->
@@ -96,15 +96,15 @@ internal object LaunchApp : PhoneTool {
         val user = a.int("user", 0, MAX_USER)
         val cold = a.bool("cold", false)
         val wait = a.int("wait", 1, MAX_WAIT_S)
-        // 只打开列出过的那几份:不在可用的另一份用户里(私密空间、别人的用户、没装)的一律不碰
+        // Only open the ones listed: those that are not available for another user (private space, other people's users, not installed) will not be touched.
         if (user != null && ctx.phone.screen.appCopies().none { it.packageName == p && it.userId == user }) {
             return ctx.action(ActionResult.Failed(COPY_NOT_FOUND))
         }
-        // 换了 App,之前被拒的付款申报就不是这次的了
+        // Changed App, the payment declaration that was rejected before is not this time.
         ctx.refusedPay = null
         suspend fun open() = if (user != null) ctx.phone.screen.openAppCopy(p, user, cold) else ctx.phone.screen.openApp(p, cold)
         var opened = open()
-        // 别的任务正用着、模型要了等:等它放开再开一次;互相等(谁也等不到)、等到时限仍被占着,照实说
+        // Other tasks are in use, the model is required, wait: wait for it to be released and open it again; wait for each other (no one can wait), wait until the time limit is still occupied, tell the truth
         if (wait != null && opened is ActionResult.Failed && opened.reason == APP_IN_USE_BY_OTHER_TASK) {
             when (ctx.phone.screen.awaitAppFree(p, user, wait * 1_000L)) {
                 AppWait.Free -> opened = open()
@@ -130,9 +130,9 @@ internal object LaunchApp : PhoneTool {
         })
     }
 
-    /** 安卓的用户编号上限(UserHandle.PER_USER_RANGE 以内)。 */
+    /** The upper limit of Android user numbers (within UserHandle.PER_USER_RANGE). */
     private const val MAX_USER = 99_999
-    /** 等别的任务放开 App 最多等几秒:再长不如先做别的,或告诉用户。 */
+    /** Wait for other tasks to be released App Wait a few seconds at most: it is better to do other things first, or tell the user. */
     const val MAX_WAIT_S = 180
     const val COPY_NOT_FOUND = "copy_not_found"
     const val WAIT_WOULD_DEADLOCK = "app_wait_would_deadlock"
@@ -140,8 +140,8 @@ internal object LaunchApp : PhoneTool {
 }
 
 /**
- * 任务结束时这个 App 留着还是关掉。默认留着(放回后台,停在做完的那一页,下次接着用),结束时正在出声的关掉;
- * 用户说了要它接着放、或做完就关(临时登录一类)时用它标出来。只记下,此刻什么也不动;同一份 App 再标一次以最后一次为准。
+ * When the task ends, this App should be kept or turned off. Keep it by default (put it back in the background, stay on the page you finished, and use it next time), and turn off the sound when it ends;
+ * Use it to mark when the user wants it to continue playing, or when it is finished and closed (temporary login type). Just write it down, nothing is moving at this moment; mark the same App again and the last time shall prevail.
  */
 internal object AppAfterTask : PhoneTool {
     override val verb = Verb.AppAfterTask
@@ -157,7 +157,7 @@ internal object AppAfterTask : PhoneTool {
         ),
         listOf("package", "action", "reason"))
 
-    /** 只是记下,不切换在操作的那块屏。 */
+    /** Just note it down, don't switch the screen you are working on. */
     override fun aimAt(o: JsonObject): String? = null
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
@@ -188,8 +188,8 @@ internal object AppAfterTask : PhoneTool {
 }
 
 /**
- * 把一段文字分享给一个 App(ACTION_SEND text/plain),在 Mika 的屏上打开它的分享页:收件人、发出都在那一页上点,
- * 这里不发出任何东西。读不到的界面里打不进字时,经分享把字带进去。
+ * Share a piece of text with a App(ACTION_SEND text/plain), open its sharing page on the screen of MAX: the recipient and sender click on that page,
+ * Nothing is emitted here. When you can't type words into an interface that you can't read, share the words and bring them in.
  */
 internal object ShareText : PhoneTool {
     override val verb = Verb.ShareText
@@ -209,12 +209,12 @@ internal object ShareText : PhoneTool {
         val p = a.str("package")!!
         if (!LinkPolicy.PACKAGE.matches(p)) throw ArgError("package", "must be an Android package name")
         val text = a.str("text", max = 10000)!!
-        // 换了 App,之前被拒的付款申报就不是这次的了
+        // Changed App, the payment declaration that was rejected before is not this time.
         ctx.refusedPay = null
         val r = ctx.action(ctx.phone.screen.shareText(p, text))
         if (r.content["ok"] != JsonPrimitive(true)) return r
         ctx.appOpened = true
-        // 系统先问用哪一个(装了两份、分享页不止一个)时提示已经说了怎么选;到了分享页再说下一步
+        // When the system first asks which one to use (two copies are installed and there is more than one sharing page), the prompt already tells you how to choose; when you get to the sharing page, you can talk about the next step.
         val opened = if (r.content["chooser"] != null) r else withHint(r, Feedback["share.opened"])
         return unreadable(ctx, p, opened)
     }
@@ -235,22 +235,22 @@ private fun withHint(r: ToolExecution, hint: String): ToolExecution {
 }
 
 /**
- * 打开之后先把开屏广告点掉(见 [SplashAdSkipper]),结果里写点了几个,模型拿到的就是广告之后的页面。
- * 系统在问打开哪一个、开到了用户主屏上、被别的窗口盖着时不动。
+ * After opening, click on the opening screen advertisement first (see [SplashAdSkipper]), and write a few points in the result. What the model gets is the page after the advertisement.
+ * The system does not move when asking which one to open, when it is opened on the user's home screen, or when it is covered by other windows.
  */
 private suspend fun skipSplashAd(ctx: ToolContext, p: String, opened: ActionResult, r: ToolExecution): ToolExecution {
     val ok = opened as? ActionResult.Ok ?: return r
     if (ok.chooser != null || ok.opened != null || ok.coveredBy != null) return r
     val tapped = SplashAdSkipper.run(ctx.phone.screen, p).tapped
-    // 晚来的广告(首页出来之后才弹)交给后台接着盯;点了就把模型手里那屏标成过时
+    // The ads that come late (will not be played until after the homepage comes out) are handed over to the backend to keep an eye on; when they are clicked, the screen in the model’s hand is marked as outdated.
     ctx.phone.splashWatch?.cancel()
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.currentCoroutineContext().minusKey(kotlinx.coroutines.Job) + kotlinx.coroutines.SupervisorJob())
-    ctx.phone.splashWatch = SplashAdSkipper.watch(scope, ctx.phone.screen, p) { ctx.sessions[ctx.phone.id]?.movedByMika() }
+    ctx.phone.splashWatch = SplashAdSkipper.watch(scope, ctx.phone.screen, p) { ctx.sessions[ctx.phone.id]?.movedByMax() }
     if (tapped.isEmpty()) return r
     return ToolExecution(JsonObject(r.content + ("splashAdSkipped" to JsonPrimitive(tapped.size))), changed = r.changed)
 }
 
-/** 到了前台却读不到窗口(安全窗口、启动画面……):照实说,免得模型以为没打开又去启动。 */
+/** When you get to the front desk, you can't see the window (security window, startup screen...): tell the truth, lest the model thinks it is not open and starts it again. */
 private suspend fun unreadable(ctx: ToolContext, p: String, r: ToolExecution): ToolExecution {
     val s = ctx.session.peek()
     if (s?.unreadableApp != p || s.elements.any { it.meaningful }) return r

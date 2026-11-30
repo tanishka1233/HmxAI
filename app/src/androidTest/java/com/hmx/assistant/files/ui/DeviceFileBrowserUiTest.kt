@@ -20,7 +20,7 @@ import com.hmx.assistant.core.workspace.DeviceFileSearchQuery
 import com.hmx.assistant.core.workspace.DeviceFileSearchResult
 import com.hmx.assistant.core.cap.devicefiles.DeviceFilesPort
 import com.hmx.assistant.task.DeviceImportRecord
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -83,7 +83,7 @@ class DeviceFileBrowserUiTest {
             ),
         )
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 DeviceFileBrowserDialog(
                     files = FakeDeviceFiles(),
                     loadRootDescriptions = { mapOf("/sdcard/Download" to "下载目录") },

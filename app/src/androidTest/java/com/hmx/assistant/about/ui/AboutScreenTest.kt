@@ -17,14 +17,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.ClipboardManager
 import com.hmx.assistant.about.CheckStatus
-import com.hmx.assistant.about.MikaLinks
+import com.hmx.assistant.about.MaxLinks
 import com.hmx.assistant.about.ReleaseInfo
 import com.hmx.assistant.about.UpdateState
 import com.hmx.assistant.core.device.shell.BuiltinShellStatus
 import com.hmx.assistant.settings.AccessibilityState
 import com.hmx.assistant.settings.Prerequisites
 import com.hmx.assistant.settings.SystemStatus
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -58,7 +58,7 @@ class AboutScreenTest {
     private fun about(update: UpdateState = UpdateState()): Calls {
         val calls = Calls()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 AboutScreen(
                     versionName = "0.1.0", build = "abc1234", beta = true, update = update, issueUrl = "issue://prefilled",
                     onCheck = { calls.checks++ }, onOpenUrl = { calls.urls += it },
@@ -87,7 +87,7 @@ class AboutScreenTest {
             scrollTo(t)
             compose.onNodeWithText(t).assertIsDisplayed()
         }
-        // 许可证只在页脚,不再单独一行
+        // The license is only in the footer, no longer a separate line
         compose.onAllNodesWithText("开源许可").assertCountEquals(0)
     }
 
@@ -98,7 +98,7 @@ class AboutScreenTest {
             scrollTo(t)
             compose.onNodeWithText(t).performClick()
         }
-        assertEquals(listOf(MikaLinks.X, MikaLinks.REPO, MikaLinks.README), calls.urls)
+        assertEquals(listOf(MaxLinks.X, MaxLinks.REPO, MaxLinks.README), calls.urls)
     }
 
     @Test
@@ -120,7 +120,7 @@ class AboutScreenTest {
         assertEquals(listOf("issue://prefilled"), calls.urls)
     }
 
-    /** 「复制诊断信息」先打开预览:整段文字看得见,点「复制」才进剪贴板。 */
+    /** "Copy diagnostic information" first opens the preview: the entire text is visible, click "Copy" to enter the clipboard. */
     @Test
     fun feedbackDiagnosticsPreviewsThenCopies() {
         about()
@@ -140,7 +140,7 @@ class AboutScreenTest {
         assertEquals(sampleDiagnostics, clip)
     }
 
-    /** 联系作者面板:作者微信码、提示和保存按钮都在,点保存走一次回调。 */
+    /** Contact the author panel: The author's WeChat code, prompts and save buttons are all there. Click save to trigger a callback. */
     @Test
     fun groupRowOpensGroupSheet() {
         val calls = about()
@@ -204,7 +204,7 @@ class AboutScreenTest {
         var installs = 0
         var deletes = 0
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 androidx.compose.foundation.layout.Column {
                     UpdateDownloadActions(com.hmx.assistant.about.ApkDownloadState(com.hmx.assistant.about.DownloadPhase.Ready),
                         false, null, {}, { installs++ }, { deletes++ })
@@ -221,7 +221,7 @@ class AboutScreenTest {
     fun downloadingShowsProgressAndCanBeCancelled() {
         var deletes = 0
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 androidx.compose.foundation.layout.Column {
                     UpdateDownloadActions(com.hmx.assistant.about.ApkDownloadState(com.hmx.assistant.about.DownloadPhase.Downloading, 50, 100),
                         false, null, {}, {}, { deletes++ })
@@ -237,7 +237,7 @@ class AboutScreenTest {
     fun failedDownloadCanBeRetried() {
         var retries = 0
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 androidx.compose.foundation.layout.Column {
                     UpdateDownloadActions(com.hmx.assistant.about.ApkDownloadState(com.hmx.assistant.about.DownloadPhase.Failed),
                         false, null, { retries++ }, {}, {})
@@ -256,15 +256,15 @@ class AboutScreenTest {
         compose.onNodeWithText("0.2.0 · 2026-11-05").assertExists()
         compose.onNodeWithText(AboutCopy.CHANGELOG_ALL).performClick()
         compose.waitForIdle()
-        assertEquals(listOf(MikaLinks.RELEASES), calls.urls)
+        assertEquals(listOf(MaxLinks.RELEASES), calls.urls)
     }
 
-    /** 侧栏最底下一行:设置靠左;有新版时右边才出现「更新」带红点(红点在最右边),点它进「关于 Mika」。 */
+    /** The bottom line of the sidebar: Settings are on the left; "Update" will appear on the right with a red dot when there is a new version (the red dot is on the far right), click it to enter "About MAX". */
     @Test
     fun drawerFooterShowsUpdateOnlyWhenAvailable() {
         val calls = mutableListOf<String>()
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ChatDrawer(
                     Prerequisites.Check(emptyList()), DrawerSections(emptyList(), emptyList()),
                     onNew = {},
@@ -277,14 +277,14 @@ class AboutScreenTest {
         compose.onNodeWithText("更新").assertIsDisplayed()
         compose.onNodeWithTag("update-dot", useUnmergedTree = true).assertExists()
         val footer = compose.onNodeWithTag("drawer-footer").getUnclippedBoundsInRoot()
-        // 量文字本身(未合并的树):合并后的可点行节点比文字宽,量它判断不了左右半边
+        // Measuring the text itself (unmerged tree): The merged clickable line node is wider than the text, and the left and right halves cannot be determined by measuring it.
         val settings = compose.onNodeWithText("设置", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val update = compose.onNodeWithText("更新", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val dot = compose.onNodeWithTag("update-dot", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val mid = (footer.left + footer.right) / 2
         assertTrue(settings.right < mid)
         assertTrue(update.left > mid)
-        // 更新那一项贴着右边:红点离行的右边只隔两层内边距(行 12dp + 项 12dp)
+        // Update the item to the right: the red dot is only separated from the right side of the row by two layers of padding (row 12dp + item 12dp)
         assertTrue(footer.right - dot.right <= 25.dp)
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("更新").performClick()
@@ -294,7 +294,7 @@ class AboutScreenTest {
     @Test
     fun drawerFooterNoUpdateEntryWithoutUpdate() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ChatDrawer(
                     Prerequisites.Check(emptyList()), DrawerSections(emptyList(), emptyList()),
                     onNew = {}, onSettings = {}, onOpen = {},
@@ -306,11 +306,11 @@ class AboutScreenTest {
         compose.onAllNodesWithTag("update-dot", useUnmergedTree = true).assertCountEquals(0)
     }
 
-    /** 设置首页「关于 Mika」一行:有新版写「x 可更新」带红点。 */
+    /** Set the "About MAX" line on the homepage: If there is a new version, write "x can be updated" with a red dot. */
     @Test
     fun settingsAboutRowShowsUpdate() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 SettingsContent(
                     status = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true),
                     androidRelease = "14", mainModel = "DeepSeek", onBack = {}, onProblem = {}, onOpenModels = {},

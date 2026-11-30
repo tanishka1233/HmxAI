@@ -34,23 +34,23 @@ import kotlinx.serialization.json.put
 const val NOTICES_READ = "notices_read"
 
 /**
- * 读从各个 App 收到的通知(这两天的原文,和存着的各天、各周、各月的归纳):用户问「今天都收到了什么」「某某说了什么」「上周有什么事」时用,不用去一个个打开 App 看。
- * - `view=summary`(默认):这一天各 App 收到几段,加上已经写好的分段归纳(每句是模型照着一批通知写的;多了分页)。
- * - `view=messages`:通知原文,由旧到新,分页;可以按 App、按字样筛。
- * - `view=days` / `weeks` / `months`:存着的各天、各周、各月的归纳(比原文留得久),新的在前,分页;问起前几天、上周、上个月时用。
+ * Read the notifications received from each App (the original text of the past two days, and the summary of the saved days, weeks, and months): Used when users ask "What did I receive today?" "What did so-and-so say?" "What happened last week?" There is no need to open App one by one to see.
+ * - `view=summary` (default): On this day, each App receives several paragraphs, plus the segmented summary that has been written (each sentence is written by the model according to a batch of notifications; there are more pagination).
+ * - `view=messages`: The original text of the notification is divided into pages from old to new; you can filter by App or by word.
+ * - `view=days` / `weeks` / `months`: A summary of the saved days, weeks, and months (longer than the original text), with the new ones first, divided into pages; used when asking about the past few days, last week, and last month.
  *
- * 给出来的不是全部时都明说:记录从几点起才全(`recordedSince`、`incomplete`)、后面还有没给的(`nextOffset`)、
- * 有几个 App 因为来源档位不够格没给(`appsWithheld`)。读不出来是报错,不是「什么都没收到」。
+ * When not all are given, it is clearly stated: from what time the records will be complete (`recordedSince`, `incomplete`), and there will be more that are not given later (`nextOffset`),
+ * There were a few App that were not given due to insufficient source levels (`appsWithheld`). If it cannot be read, it is an error, not "nothing received".
  *
- * 只读,不碰屏幕。数据由 App 给([com.hmx.assistant.core.proactive.NoticeSource]);没给(功能没开、不是用户在手机上发起的任务)时不出现。
- * 读到的都是别的 App、别人写的字:每一样都套不可信标记(里面自带的标记先弄坏)。不作为观察记进核查的账本;
- * 进运行记录前文字遮掉(见 [com.hmx.assistant.core.run.record.Redactor.result]):通知原文只在本机留两天,不能借运行记录多留。
- * 读过通知的任务,结束后不自动提取记忆(见 RunLearning)。
+ * Read only, don't touch the screen. The data is given by App ([com.hmx.assistant.core.proactive.NoticeSource]); it does not appear when it is not given (the function is not turned on, it is not a task initiated by the user on the mobile phone).
+ * All I read were words written by other App and others: everything was marked with untrustworthy marks (the built-in marks were destroyed first). Not recorded as an observation in the audited ledger;
+ * Block the text before entering the running record (see [com.hmx.assistant.core.run.record.Redactor.result]): The original text of the notification will only be retained on the machine for two days, and cannot be retained in the running record.
+ * After reading the notification task, the memory will not be automatically retrieved after the completion (see RunLearning).
  */
 internal object NoticesRead : AgentTool {
-    /** 一页里各段原文加起来大约多少字(至少给一段)。 */
+    /** Approximately how many words do each paragraph of original text on a page add up to (give at least one paragraph). */
     const val PAGE_CHARS = 6_000
-    /** 一段原文最多留多少字。 */
+    /** How many words can be left in a paragraph of original text? */
     private const val TEXT_CHARS = 300
     private const val NAME_CHARS = 80
     private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
@@ -64,7 +64,7 @@ internal object NoticesRead : AgentTool {
         mapOf(
             "day" to str("summary and messages views only. Which day: today (default) or yesterday.", listOf("today", "yesterday")),
             "view" to str("summary (default): counts per app and the notes already written about that day. messages: the notification text itself, oldest first. " +
-                "days, weeks, months: the daily, weekly or monthly digests Mika has stored, newest first.", listOf("summary", "messages", "days", "weeks", "months")),
+                "days, weeks, months: the daily, weekly or monthly digests MAX has stored, newest first.", listOf("summary", "messages", "days", "weeks", "months")),
             "app" to str("Only this app: its name or package as listed by a summary call. Leave out for all apps."),
             "query" to str("Not for summary. Keep only items whose chat name, sender or text contains this exact piece of text (one name or phrase, not a list of keywords)."),
             "offset" to int("Item to start from, taken from nextOffset of the previous call with the same day and view (default 0).", 0),
@@ -72,7 +72,7 @@ internal object NoticesRead : AgentTool {
 
     override fun available(ctx: ToolContext): Boolean {
         val spec = ctx.config.runSpec
-        // 只给用户在手机上发起的任务;条件检查这类只读运行、别处来的任务都不给
+        // Only tasks initiated by the user on the mobile phone will be given; read-only operations such as condition checks and tasks from elsewhere will not be given.
         return ctx.config.notices != null && (spec == null || (spec.provenance.origin == RunOrigin.Ui && !spec.readOnly))
     }
 
@@ -90,10 +90,10 @@ internal object NoticesRead : AgentTool {
         val day = Instant.ofEpochMilli(source.now()).atZone(zone).toLocalDate().let { if (yesterday) it.minusDays(1) else it }
         val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
         val to = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        // 读不出来不能装成「这一天什么都没有」
+        // If you can’t read it, you can’t pretend that “there was nothing on this day.”
         val view = source.read(from, to) ?: return fail("notices_unavailable",
             "The notification record could not be read just now (it may have just been turned off, or the store is busy). This does not mean nothing came in: tell the user it could not be read.")
-        // App 的名字是那个 App 自己起的:收一遍再给(见 NoticeFilter.appName)
+        // App's name is the one that App named himself: collect it and give it back (see NoticeFilter.appName)
         fun label(pkg: String) = NoticeFilter.appName(source.appLabel(pkg), pkg)
         fun wanted(pkg: String) = app == null || pkg.equals(app, ignoreCase = true) || source.appLabel(pkg).contains(app, ignoreCase = true) || NoticeFilter.appName(app).let { it.isNotEmpty() && label(pkg).contains(it, ignoreCase = true) }
         fun time(ms: Long) = TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
@@ -101,10 +101,10 @@ internal object NoticesRead : AgentTool {
 
         return ToolExecution(okObj {
             put("day", if (yesterday) "yesterday" else "today")
-            // 记录是从什么时候开始的:更早的、锁屏期间没留在通知栏里的,这里没有
+            // When did the record start: earlier, not left in the notification bar during the lock screen, not here
             put("recordedSince", STAMP.format(Instant.ofEpochMilli(view.sinceMs).atZone(zone)))
             if (view.sinceMs > from) put("incomplete", true)
-            // 有通知、但来源档位不够格没给出来的 App:只说有几个
+            // There are notifications, but the source file is not qualified enough and has not been given App:. Only a few are mentioned.
             if (view.withheldApps > 0) put("appsWithheld", view.withheldApps)
             if (!messages) {
                 put("apps", JsonArray(entries.groupBy { it.packageName }.map { (pkg, list) ->
@@ -119,7 +119,7 @@ internal object NoticesRead : AgentTool {
                     page += n
                     chars += size
                 }
-                // 分段归纳那份这会儿读不出来:下面是空的,但不是「没有」
+                // I can’t read the paragraph summary at the moment: the bottom is empty, but it’s not “none”
                 if (view.notesUnavailable) put("notesUnavailable", true)
                 put("notesTotal", notes.size)
                 put("notes", JsonArray(page.mapIndexed { i, n ->
@@ -165,16 +165,16 @@ internal object NoticesRead : AgentTool {
     private val DAY = DateTimeFormatter.ISO_LOCAL_DATE
     private val MONTH = DateTimeFormatter.ofPattern("yyyy-MM", Locale.ENGLISH)
 
-    /** 存着的各天(各周、各月)的归纳:一句一项,新的那份在前,同一份里按原来的次序;分页、筛选和原文一样。 */
+    /** The summary of each saved day (each week, each month): one sentence one sentence, the new one first, and the same copy in the original order; the paging and filtering are the same as the original text. */
     private suspend fun digests(source: NoticeSource, viewName: String, level: DigestLevel, app: String?, query: String?, offset: Int): ToolExecution {
         val got = source.digests(level) ?: return fail("notices_unavailable",
             "The stored digests could not be read just now (they may have just been turned off, or the store is busy). This does not mean there are none: tell the user they could not be read.")
         val zone = source.zone
-        // App 的名字是那个 App 自己起的:收一遍再给(见 NoticeFilter.appName)
+        // App's name is the one that App named himself: collect it and give it back (see NoticeFilter.appName)
         fun label(pkg: String) = NoticeFilter.appName(source.appLabel(pkg), pkg)
         fun wanted(pkg: String) = app == null || pkg.equals(app, ignoreCase = true) || source.appLabel(pkg).contains(app, ignoreCase = true) || NoticeFilter.appName(app).let { it.isNotEmpty() && label(pkg).contains(it, ignoreCase = true) }
         fun date(day: Long) = DAY.format(LocalDate.ofEpochDay(day))
-        // 这一份管的是哪几天:日期是我们自己写的。月归纳管的是结束在这个月的那几周,和日历上的月份差几天,所以两样都写
+        // This one covers which days: we write the date ourselves. The monthly summary manages the weeks that end in this month, and the number of days that are different from the month on the calendar, so write both
         fun period(d: DigestView) = when (level) {
             DigestLevel.Day -> date(d.start)
             DigestLevel.Week -> "${date(d.start)} to ${date(d.end)}"
@@ -193,7 +193,7 @@ internal object NoticesRead : AgentTool {
         }
         return ToolExecution(okObj {
             put("view", viewName)
-            // 存着几份(不管筛没筛):一份都没有和「筛完没有」要分得清
+            // How many copies are kept (regardless of whether they are sifted or not): there should be a clear distinction between not having one copy and "whether the sifting is complete"
             put("stored", got.digests.size)
             if (got.withheldLines > 0) put("linesWithheld", got.withheldLines)
             put("total", hits.size)
@@ -201,9 +201,9 @@ internal object NoticesRead : AgentTool {
                 buildJsonObject {
                     put("n", offset + i)
                     put("period", period(d))
-                    // 那段时间还没过完时做的:只到做的那一刻为止
+                    // Do it before that time is over: only until the moment you do it
                     if (d.partial) put("soFarAsOf", STAMP.format(Instant.ofEpochMilli(d.madeAtMs).atZone(zone)))
-                    // 做这一份时有几句放不下、没看到:这一份没有照着那段时间的全部写
+                    // When I was doing this part, there were a few sentences that I couldn’t put down and didn’t read: This part didn’t follow the entirety of that period of time.
                     if (d.leftOut > 0) put("inputsLeftOut", d.leftOut)
                     put("apps", JsonArray(l.apps.map { JsonPrimitive(label(it)) }))
                     put("text", untrusted(l.text, TEXT_CHARS))

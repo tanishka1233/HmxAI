@@ -52,7 +52,7 @@ class ScriptStepsTest {
         it.execute(Part.ToolCall("n", "web_navigate", """{"url":"https://shop.example.com/"}"""))
     }
 
-    /** 页面脚本的子步:经执行入口,来源为 Script;守卫结论攒下来供断言。 */
+    /** Sub-steps of the page script: after execution entry, the source is Script; the guard conclusion is saved for assertion. */
     private class Steps(val executor: ActionExecutor, val step: Int) {
         val verdicts = mutableListOf<GuardVerdict>()
         suspend fun run(call: Part.ToolCall) = executor.run(call, Origin.Script(step)).also { o ->
@@ -117,7 +117,7 @@ class ScriptStepsTest {
         val d = onWeb(shop())
         val g = OperationGuards()
         val s = steps(d, g)
-        // 同一个动作反复执行不因签名相同而叫停
+        // Repeated execution of the same action will not be stopped due to the same signature.
         var last: JsonObject? = null
         repeat(14) { last = s.run(Part.ToolCall("c1.$it", "web_tap", """{"x":500,"y":50}""")).content }
         assertTrue(last!!["error"]?.jsonPrimitive?.content != "guard_stopped")
@@ -145,7 +145,7 @@ class ScriptStepsTest {
         val result = model.requests[2].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single()
         val o = Json.parseToJsonElement(result.content).jsonObject
         assertEquals("confirmation_required", o["error"]!!.jsonPrimitive.content)
-        // 整个脚本调用本身也照常记一条
+        // The entire script call itself is also recorded as usual.
         assertTrue(events.filterIsInstance<RunEvent.ToolResult>().any { it.tool == WEB_SCRIPT_TOOL && it.callId == "b" && it.source == "model" })
     }
 }

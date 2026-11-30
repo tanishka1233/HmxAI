@@ -2,5 +2,5 @@ package com.hmx.assistant.shell
 
 import com.hmx.assistant.cap.phone.shell.HandoffProvider
 
-/** 内置助手交接 Binder 的入口:清单里登记的是这个全名;实现在手机能力里。 */
+/** Entrance to the built-in assistant handover Binder: the full name is registered in the list; it is implemented in the mobile phone capabilities. */
 class HelperHandoffProvider : HandoffProvider()

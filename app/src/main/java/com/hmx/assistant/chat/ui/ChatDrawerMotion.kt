@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaMotion
+import com.hmx.assistant.ui.theme.MaxMotion
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlin.math.max
@@ -50,7 +50,7 @@ import kotlin.math.max
 internal const val CHAT_DRAWER_OPEN_FRACTION = 0.4f
 private const val MIN_FLING_FRACTION = 0.15f
 
-/** Material 抽屉没有可配置的距离阈值;保留同样的锚点拖动,以展开行程的 40% 为分界。 */
+/** Material The drawer does not have a configurable distance threshold; retains the same anchor point dragging, separated by 40% of the expansion stroke. */
 @Stable
 internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     var density by mutableStateOf(density)
@@ -59,12 +59,12 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val drag: AnchoredDraggableState<DrawerValue> = AnchoredDraggableState(
         initialValue = initial,
         positionalThreshold = { distance ->
-            // Foundation 会在拖动中途更新 currentValue。反向距离须用 60%,
-            // 才能始终以绝对展开位置 40% 分界,避免 45% 展开、55% 反而回弹。
+            // Foundation will update currentValue mid-drag. The reverse distance must be 60%,
+            // In order to always use the 40% absolute expansion position as the boundary to avoid 45% expansion and 55% rebound.
             distance * if (isCurrentAnchorOpen()) 1f - CHAT_DRAWER_OPEN_FRACTION else CHAT_DRAWER_OPEN_FRACTION
         },
         velocityThreshold = { with(this.density) { 400.dp.toPx() } },
-        snapAnimationSpec = tween<Float>(256, easing = MikaMotion.Decelerate),
+        snapAnimationSpec = tween<Float>(256, easing = MaxMotion.Decelerate),
         decayAnimationSpec = exponentialDecay(),
     )
     private fun isCurrentAnchorOpen(): Boolean = drag.currentValue == DrawerValue.Open
@@ -73,8 +73,8 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val isOpen get() = drag.settledValue == DrawerValue.Open
     private var gestureStartOffset = 0f
 
-    // 拖动仍使用同一份锚点状态和互斥锁,抓住正在播放的动画时可以原地接手。
-    // 松手不走 animateToWithDecay:当前 Foundation 对零点终点的惯性判定会直接结束首帧。
+    // Dragging still uses the same anchor point state and mutex lock, and you can take over where you are when grabbing the animation being played.
+    // If you don't let go animateToWithDecay:currently Foundation the inertia determination of the zero end point will directly end the first frame.
     val touch = object : DraggableState {
         override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) {
             this@ChatDrawerState.drag.anchoredDrag(dragPriority) { anchors ->
@@ -103,7 +103,7 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
             reveal >= widthPx * CHAT_DRAWER_OPEN_FRACTION -> DrawerValue.Open
             else -> DrawerValue.Closed
         }
-        // Tween 不把甩动速度带成冲刺,剩余路程始终有可见的减速过程。
+        // Tween If the swing speed is not converted into a sprint, there will always be a visible deceleration process in the remaining distance.
         drag.animateTo(target)
     }
 
@@ -128,7 +128,7 @@ internal fun rememberChatDrawerState(initial: DrawerValue = DrawerValue.Closed):
     return state
 }
 
-/** 侧栏在下、聊天卡片在上;手势、RTL、返回可访问性和点击收起共用同一份位置。 */
+/** The sidebar is at the bottom and the chat card is at the top; gestures, RTL, back accessibility, and click-to-collapse share the same location. */
 @Composable
 internal fun ChatNavigationDrawer(
     drawerContent: @Composable () -> Unit,

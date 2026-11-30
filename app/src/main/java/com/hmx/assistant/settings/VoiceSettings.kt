@@ -17,7 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** 声音服务的接口形态。存名字，只能往后加、不能改名或删。 */
+/** The interface form of the sound service. When saving a name, you can only add it later and cannot change or delete it. */
 enum class TtsProtocol(val wire: String) {
     /** OpenAI Speech:POST /audio/speech。 */
     OpenAiSpeech("openai-speech"),
@@ -25,7 +25,7 @@ enum class TtsProtocol(val wire: String) {
     /** Gemini TTS:generateContent + responseModalities AUDIO。 */
     GeminiTts("gemini-tts"),
 
-    /** 内置 Android 系统语音合成;只用于目录能力提示,旧版选择从不落成它。 */
+    /** Built-in Android system speech synthesis; only used for directory capability prompts, legacy options never enable it. */
     AndroidSystem("android-system");
 
     companion object {
@@ -36,7 +36,7 @@ enum class TtsProtocol(val wire: String) {
 internal fun normalizeVoiceSpeed(value: Float): Float =
     if (value.isFinite()) value.coerceIn(0.25f, 4f) else 1f
 
-/** 用户选的声音、模型和接口；Key 仍由 [ProviderStore] 按服务商保存。 */
+/** User-selected sounds, models, and interfaces; Key are still maintained by [ProviderStore] by provider. */
 data class VoiceChoice(
     val providerId: String,
     val model: String,
@@ -47,22 +47,22 @@ data class VoiceChoice(
 )
 
 /**
- * 声音设置。默认允许朗读（用户点按钮才会合成），但不自动朗读、不给 speak 工具：
- * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句；
- * [maxCharsPerSpeak] 是单次朗读的字数上限，防止误读整篇长文烧钱。
+ * Sound settings. By default, reading is allowed (synthesis will occur only when the user clicks the button), but automatic reading and speak tools are not provided:
+ * [enabled] is the main switch; [autoRead] will automatically read the completed answer after it is turned on; [speakTool] will allow the model to actively say a sentence after it is turned on;
+ * [maxCharsPerSpeak] is the upper limit of the number of words that can be read aloud in a single time, to prevent misreading the entire long article and burning money.
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** 迁移后的音色/语速/流式使用偏好;模型选择在目录里,这里只留使用偏好。 */
+    /** Migrated timbre/speech rate/streaming usage preferences; model selection is in the catalog, only usage preferences are left here. */
     val voice: String = "",
     val speed: Float = 1.0f,
     val streaming: Boolean = false,
     val autoRead: Boolean = false,
     val speakTool: Boolean = false,
-    /** 允许把生成的音频存进手机音乐库;默认关。 */
+    /** Allows the generated audio to be saved into the mobile music library; off by default. */
     val saveEnabled: Boolean = false,
-    /** 每次保存前是否问用户;默认问。 */
+    /** Whether to ask the user before each save; asked by default. */
     val askBeforeSave: Boolean = true,
     val maxCharsPerSpeak: Int = DEFAULT_MAX_CHARS,
 ) {
@@ -83,7 +83,7 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     /** Usage preferences remain in this store; migration reads but never rewrites them. */
     internal fun legacySnapshot(): VoiceSettingsState = state.value
 
-    /** 旧版在声音页直接填写模型。首次升级时保留这个选择及其音色和协议;选择经统一目录迁移,这里不再按标记过滤。 */
+    /** In the old version, you can directly fill in the model on the sound page. This selection, along with its timbres and protocols, is retained during the first upgrade; the selection is migrated through the unified catalog and is no longer filtered by tags here. */
     internal fun reconcileTtsChoice(store: ProviderStore) {
         val choice = state.value.choice
         if (!prefs.getBoolean(KEY_TTS_ROLE_MIGRATED, false)) {
@@ -131,13 +131,13 @@ class VoiceSettings(private val prefs: SharedPreferences) {
 
     fun setMaxChars(n: Int) = update { copy(maxCharsPerSpeak = n.coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT)) }
 
-    /** 按当前协议给的能力。音色不限制（由服务商校验）；OpenAI 支持多种容器，Gemini 这里统一回到 WAV。 */
+    /** Capacity given by current agreement. The timbre is not limited (verified by the service provider); OpenAI supports multiple containers, Gemini here returns to WAV. */
     fun capabilities(): TtsCapabilities? {
         val choice = _state.value.choice ?: return null
         return capabilities(choice.protocol)
     }
 
-    /** 迁移后按目录模型的协议给能力;字数上限仍取这里的使用偏好。 */
+    /** After migration, capabilities will be given according to the protocol of the catalog model; the upper limit of word count will still be based on the usage preference here. */
     fun capabilities(protocol: TtsProtocol): TtsCapabilities = when (protocol) {
         TtsProtocol.OpenAiSpeech -> TtsCapabilities(
             voices = null,

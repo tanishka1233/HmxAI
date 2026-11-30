@@ -14,8 +14,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.Character.UnicodeScript
 
 /**
- * 对话的标题:第一句话发出时请模型起一次,之后不再改。模型只拿到第一句话的文字(不带屏幕、历史和别的内容);
- * 起不出来(没模型、出错、超时、回得不像标题)就什么都不记,界面照旧用第一句话。
+ * The title of the dialogue: Please ask the model to mention it once when the first sentence is sent out, and do not change it after that. The model only gets the text of the first sentence (without the screen, history and other content);
+ * If it cannot be retrieved (no model, error, timeout, response does not look like the title), nothing will be remembered, and the interface will still use the first sentence.
  */
 object ConversationTitler {
     const val TIMEOUT_MS = 8_000L
@@ -24,8 +24,8 @@ object ConversationTitler {
     private const val MAX_INPUT = 400
 
     /**
-     * 对话 [id] 还没有标题、也还没存过任何一轮时,按 [first] 起一个记下。[models] 依次试(轻量模型在前,主模型兜底)。
-     * 只发了屏幕、没有文字时不起。从不抛(取消照常往外抛)。
+     * When the dialogue [id] has no title and no rounds have been saved, press [first] to start a new one and write it down. [models] Try them in order (lightweight model first, main model at the bottom).
+     * I can't afford it when I only send the screen and no text. Never throw (throw out as usual if cancelled).
      */
     suspend fun ensure(
         store: ConversationStore,
@@ -45,7 +45,7 @@ object ConversationTitler {
         timeoutMs: Long = TIMEOUT_MS,
         language: String? = null,
     ): String? {
-        // 网页说明不算第一句话;只带着选中的字、没写话时按选中的字起
+        // The description of the webpage is not the first sentence; it only contains the selected word. When there is no words, press the selected word to start.
         val page = AttachedPage.parse(first)
         val said = page.words.ifBlank { page.page?.selection.orEmpty() }
         val words = UserScreenMessage.parse(said).words.take(MAX_INPUT)
@@ -73,7 +73,7 @@ object ConversationTitler {
     private val WRAP = "\"'“”‘’「」『』《》`*#".toSet()
     private val TAIL = "。.!！?？,，;；:：、 ".toSet()
 
-    /** 回复里第一行有字的当标题:去掉两头的引号和结尾标点、「标题:」前缀,过长截断;空的为 null。 */
+    /** If there are words in the first line of the reply, it should be used as the title: remove the quotation marks at both ends and the ending punctuation, and the "title:" prefix, and truncate it if it is too long; if it is empty, it will be null. */
     fun clean(raw: String): String? {
         var t = raw.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
         t = t.replace(Regex("^(标题|title)\\s*[:：]\\s*", RegexOption.IGNORE_CASE), "")
@@ -82,7 +82,7 @@ object ConversationTitler {
         return t.take(maxTitle).takeIf(String::isNotBlank)
     }
 
-    /** 按码点识别文字体系,包含兼容汉字和基本多文种平面以外的汉字。 */
+    /** Identifies character systems by code points, including compatible Chinese characters and Chinese characters other than the basic multilingual plane. */
     private fun hasCjk(text: String): Boolean {
         var index = 0
         while (index < text.length) {

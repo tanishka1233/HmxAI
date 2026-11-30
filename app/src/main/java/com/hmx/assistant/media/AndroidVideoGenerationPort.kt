@@ -29,8 +29,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 视频生成能力的手机实现:调 VideoModel 的异步任务,结果边下载边写进缓存,再经工作区闸门写进 out/video;
- * 用 MediaMetadataRetriever 读尺寸/时长并抽一帧当封面。所有对网络/磁盘的操作都在 IO 线程,取消时停下载并删掉缓存与半截文件。
+ * Mobile phone implementation of video generation capability: adjust the asynchronous task of VideoModel, the result is written into the cache while being downloaded, and then written into out/video through the workspace gate;
+ * Use MediaMetadataRetriever to read the size/duration and extract a frame as the cover. All operations on the network/disk are performed in the IO thread. When canceled, the download will be stopped and the cache and half files will be deleted.
  */
 class AndroidVideoGenerationPort(
     private val context: Context,
@@ -74,8 +74,8 @@ class AndroidVideoGenerationPort(
     }
 
     /**
-     * 首帧图:经闸门读出来。小图原样发;大图(或字节数超过 [FIRST_FRAME_RAW_MAX])缩成长边 [FIRST_FRAME_SIDE] 的 JPEG,
-     * 免得请求体里塞几十 MB 的 base64。
+     * First frame: read through the gate. Small images are sent as they are; large images (or the number of bytes exceeds [FIRST_FRAME_RAW_MAX]) are shrunk to [FIRST_FRAME_SIDE] to JPEG,
+     * To avoid stuffing dozens of MB base64 in the request body.
      */
     private suspend fun firstFrame(path: String): Pair<ByteArray, String> {
         val rel = relative(path) ?: throw VideoError.Unsupported("first frame must be under ${SandboxPaths.WORKSPACE}")
@@ -88,16 +88,16 @@ class AndroidVideoGenerationPort(
             }
         }
         return withContext(Dispatchers.IO) {
-            val (w, h) = runCatching { BitmapImageOps.size(bytes) }.getOrElse { throw VideoError.Unsupported("first frame is not an image Mika can read") }
-            if (w <= 0 || h <= 0) throw VideoError.Unsupported("first frame is not an image Mika can read")
+            val (w, h) = runCatching { BitmapImageOps.size(bytes) }.getOrElse { throw VideoError.Unsupported("first frame is not an image MAX can read") }
+            if (w <= 0 || h <= 0) throw VideoError.Unsupported("first frame is not an image MAX can read")
             if (bytes.size <= FIRST_FRAME_RAW_MAX && maxOf(w, h) <= FIRST_FRAME_SIDE) bytes to imageMime(path)
             else BitmapImageOps.toJpeg(bytes, FIRST_FRAME_SIDE, 90) to "image/jpeg"
         }
     }
 
     /**
-     * 边下边写;超过 [MAX_BYTES] 就停。下载地址是服务商给的临时签名链接:不带服务商的 Key 和请求头,也不写进日志或报错。
-     * 协程一取消就取消这次请求(阻塞中的读随之抛出),不等读完。
+     * Write as you go; stop when it exceeds [MAX_BYTES]. The download address is a temporary signed link given by the service provider: it does not contain Key and request headers from the service provider, and it does not write into the log or report an error.
+     * As soon as the coroutine is canceled, the request will be canceled (the blocked read will be thrown out) without waiting for the read to be completed.
      */
     private suspend fun download(url: String, target: File) = coroutineScope {
         val call = http.newCall(Request.Builder().url(url).get().build())
@@ -134,7 +134,7 @@ class AndroidVideoGenerationPort(
         }
     }
 
-    /** 写进 out/video;写到一半失败或被取消时删掉这个半截文件。 */
+    /** Write into out/video; delete this half file when the writing fails or is canceled. */
     private suspend fun store(cache: File, name: String): String = dirs.tree.shared {
         withContext(Dispatchers.IO) {
             val (actual, g) = dirs.gate.createNumbered(workspace, "out/video", name)
@@ -193,7 +193,7 @@ class AndroidVideoGenerationPort(
     }
 
     companion object {
-        /** 生成结果的下载缓存目录(在 cacheDir 下);启动时清掉上次进程留下的。 */
+        /** The download cache directory of the generated results (under cacheDir); clear the ones left by the last process at startup. */
         const val CACHE_DIR = "video-gen"
         private const val MAX_BYTES = 1024L * 1024 * 1024
         private const val FIRST_FRAME_READ_MAX = 20L * 1024 * 1024

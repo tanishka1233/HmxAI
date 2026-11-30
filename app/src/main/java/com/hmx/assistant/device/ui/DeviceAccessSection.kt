@@ -36,26 +36,26 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
+import com.hmx.assistant.ui.components.MaxTextField
 import com.hmx.assistant.ui.components.RowActions
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.settings.ui.SettingsFocusKey
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.focusHighlightTarget
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 电脑连接页中的主屏准备设置;[localTasks] 为 true 时变体为「任务运行」页的本机任务开关:
- * 组名/开关行/脚注换本机任务文案,绑定的是独立的 localEnabled 开关;凭据编辑区两个变体整段共用。
- * 新凭据不进可恢复状态,不显示旧凭据;编辑时禁止截屏。
+ * The main screen preparation settings in the computer connection page; when [localTasks] is true, it transforms into the local task switch on the "Task Run" page:
+ * The group name/switch line/footnote is replaced by the local task copy, and the binding is an independent localEnabled switch; the entire section is shared by the two variants in the credential editing area.
+ * New credentials will not be entered into the recoverable state, and old credentials will not be displayed; screenshots are prohibited during editing.
  */
 @Composable
 fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = false) {
@@ -84,18 +84,18 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
     GroupLabel(stringResource(if (localTasks) R.string.device_local_group else R.string.device_access_group))
     GroupCard {
         ListRow(
-            if (localTasks) MikaIcons.Phone else MikaIcons.Desktop,
+            if (localTasks) MaxIcons.Phone else MaxIcons.Desktop,
             stringResource(if (localTasks) R.string.device_local_title else R.string.device_access_title),
             note = stringResource(if (localTasks) R.string.device_local_sub else R.string.device_access_sub),
             first = true,
             modifier = Modifier.focusHighlightTarget(if (localTasks) SettingsFocusKey.LOCK_SCREEN_TASKS else SettingsFocusKey.REMOTE_DEVICE_ACCESS),
         ) {
-            MikaSwitch(if (localTasks) config.localEnabled else config.enabled,
+            MaxSwitch(if (localTasks) config.localEnabled else config.enabled,
                 { on -> change({ if (localTasks) settings.setLocalEnabled(on) else settings.setEnabled(on) }) },
                 Modifier.testTag(if (localTasks) "device-access-local-enabled" else "device-access-enabled"), enabled = !busy)
         }
         val unlockEnabled = if (localTasks) config.localEnabled else config.enabled
-        // 滑动解锁或没有锁屏的手机不用凭据也能解;只有设了安全锁屏(PIN、密码、图案)时才提醒。读不到按设了算。
+        // Mobile phones that slide to unlock or do not have a lock screen can unlock it without credentials; the reminder will only occur if a secure lock screen (PIN, password, pattern) is set. If you can't read it, just set it.
         val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
         val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked
         val subtitle = when {
@@ -106,7 +106,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
             else -> R.string.device_access_no_credential
         }
         ListRow(
-            MikaIcons.Key, stringResource(R.string.device_access_credential), stringResource(subtitle),
+            MaxIcons.Key, stringResource(R.string.device_access_credential), stringResource(subtitle),
             tone = when {
                 config.blocked -> TileTone.Bad
                 missingRequiredCredential -> TileTone.Warn
@@ -116,7 +116,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
             modifier = if (localTasks) Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL) else Modifier,
         )
         if (config.kind != null) RowActions {
-            MikaButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
+            MaxButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
         }
     }
     FooterNote(stringResource(if (localTasks) R.string.device_local_foot else R.string.device_access_foot))
@@ -124,7 +124,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
     if (editing) {
         val keyboard = if (kind == CredentialKind.Pin) KeyboardType.NumberPassword else KeyboardType.Password
         val mismatch = repeat.isNotEmpty() && value != repeat
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { if (!busy) closeEditor() },
             title = { Text(stringResource(R.string.device_access_credential)) },
             text = {
@@ -141,7 +141,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
                         },
                         Modifier.fillMaxWidth(),
                     )
-                    MikaTextField(
+                    MaxTextField(
                         value = value,
                         onValueChange = { if (!busy) value = it.take(64) },
                         modifier = Modifier.fillMaxWidth().testTag("device-access-credential"),
@@ -152,7 +152,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
                         keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
                         singleLine = true,
                     )
-                    MikaTextField(
+                    MaxTextField(
                         value = repeat,
                         onValueChange = { if (!busy) repeat = it.take(64) },
                         modifier = Modifier.fillMaxWidth().testTag("device-access-repeat"),
@@ -166,14 +166,14 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
                     )
                     Text(
                         stringResource(if (kind == CredentialKind.Pin) R.string.device_access_pin_hint else R.string.device_access_password_hint),
-                        style = MikaType.Hint,
-                        color = MikaTheme.colors.ink3,
+                        style = MaxType.Hint,
+                        color = MaxTheme.colors.ink3,
                     )
                     if (failed) {
                         Text(
                             stringResource(R.string.device_access_save_failed),
-                            style = MikaType.Hint,
-                            color = MikaTheme.colors.bad,
+                            style = MaxType.Hint,
+                            color = MaxTheme.colors.bad,
                         )
                     }
                 }

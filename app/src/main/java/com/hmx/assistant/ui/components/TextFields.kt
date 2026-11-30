@@ -26,16 +26,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * App 内统一的输入框:浅灰底、圆角、不描边;标签在框上方,说明和出错提示在框下方。
- * 参数和顺序照 Material 的 OutlinedTextField,调用方直接换名字即可。
+ * App Unified input box: light gray background, rounded corners, no stroke; label above the box, description and error message below the box.
+ * The parameters and order are as follows Material and OutlinedTextField, and the caller can just change the name.
  */
 @Composable
-fun MikaTextField(
+fun MaxTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -59,14 +59,14 @@ fun MikaTextField(
 ) {
     var tfv by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(TextFieldValue(value)) }
     if (tfv.text != value) tfv = tfv.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
-    MikaTextField(tfv, { tfv = it; if (it.text != value) onValueChange(it.text) }, modifier, enabled, readOnly, textStyle, label, placeholder,
+    MaxTextField(tfv, { tfv = it; if (it.text != value) onValueChange(it.text) }, modifier, enabled, readOnly, textStyle, label, placeholder,
         leadingIcon, trailingIcon, prefix, suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions,
         singleLine, maxLines, minLines)
 }
 
-/** 带光标位置的版本(需要自己控制选区时用)。 */
+/** Version with cursor position (used when you need to control the selection yourself). */
 @Composable
-fun MikaTextField(
+fun MaxTextField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
@@ -88,11 +88,11 @@ fun MikaTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
 ) {
-    val c = MikaTheme.colors
-    val base = MikaType.Body.merge(textStyle).let { it.copy(color = it.color.takeOrElse { c.ink }) }
+    val c = MaxTheme.colors
+    val base = MaxType.Body.merge(textStyle).let { it.copy(color = it.color.takeOrElse { c.ink }) }
     Column(Modifier.alpha(if (enabled) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) {
-            CompositionLocalProvider(LocalContentColor provides if (isError) c.bad else c.ink2, LocalTextStyle provides MikaType.Label) {
+            CompositionLocalProvider(LocalContentColor provides if (isError) c.bad else c.ink2, LocalTextStyle provides MaxType.Label) {
                 Box(Modifier.padding(start = 4.dp)) { label() }
             }
         }
@@ -105,7 +105,7 @@ fun MikaTextField(
             decorationBox = { inner ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .background(if (isError) c.badSoft else c.fill, MikaShapes.Button)
+                        .background(if (isError) c.badSoft else c.fill, MaxShapes.Button)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,7 +125,7 @@ fun MikaTextField(
             },
         )
         if (supportingText != null) {
-            CompositionLocalProvider(LocalContentColor provides if (isError) c.bad else c.ink3, LocalTextStyle provides MikaType.Hint) {
+            CompositionLocalProvider(LocalContentColor provides if (isError) c.bad else c.ink3, LocalTextStyle provides MaxType.Hint) {
                 Box(Modifier.padding(start = 4.dp)) { supportingText() }
             }
         }

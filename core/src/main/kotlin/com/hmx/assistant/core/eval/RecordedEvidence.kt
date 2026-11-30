@@ -17,10 +17,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * 从运行记录重建证据账本。新记录里每条进账的观察都记成了 observed(带编号):照原样放回([EvidenceLedger.restore]),和运行时的账本一样。
- * 旧记录(没有带编号的 observed)按当时各工具记进账本的字段重建:读界面的元素文字(旧的 screen_text,读取时已换成编号为 0 的 observed)
- * 和工具结果里读到的字段,结果里给干活模型的提示、说明、错误不算;助手自己写的东西(跑的命令、写进文件后又读回来的内容)不作证据,
- * 命令放在来处里,输出里原样出现在命令里的行(回显)不记。两种记录都按调用参数补上助手打进输入框的字。
+ * Reconstruct the evidence ledger from running records. Each incoming observation in the new record is recorded as observed (with number): it is put back as it is ([EvidenceLedger.restore]), the same as the runtime ledger.
+ * The old records (without the numbered observed) are reconstructed according to the fields recorded in the ledger by each tool at that time: the element text of the reading interface (the old screen_text, which has been replaced by the observed numbered 0 when reading)
+ * The fields read in the tool results, the tips, instructions, and errors given to the working model in the results are not counted; things written by the assistant himself (commands run, content read back after being written into the file) are not used as evidence.
+ * The command is placed where it came from, and the lines (echoed) that appear in the command as they are are not recorded in the output. Both records are filled with the words entered by the assistant into the input box according to the calling parameters.
  */
 internal object RecordedEvidence {
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger =
@@ -37,7 +37,7 @@ internal object RecordedEvidence {
         return l
     }
 
-    /** 这次回复打进输入框的字(运行记录里打了码的不算)。 */
+    /** This time, the words typed into the input box will be replied to (the words typed in the running record will not be counted). */
     private fun typed(e: RunEvent.ModelReply, tools: ToolIndex): String? =
         if (e.acted && tools.verb(e.tool) == Verb.TypeText) obj(e.argsJson.orEmpty())?.s("text")?.takeIf { it != Redactor.MASK } else null
 
@@ -47,7 +47,7 @@ internal object RecordedEvidence {
         val labels = mutableMapOf<String, String>()
         val written = mutableSetOf<String>()
         var site: String? = null
-        // 最近打开、读过的网页的标题:之后没有可能换页的动作时,读屏读的就是这一页
+        // The title of the recently opened and read webpage: when there is no possible page change action, the screen reader will read this page
         var title: Pair<String, Int>? = null
         for (e in events) when (e) {
             is RunEvent.ModelReply -> if (e.acted) {
@@ -66,7 +66,7 @@ internal object RecordedEvidence {
                 val r = obj(e.resultJson) ?: continue
                 when (tools.verb(e.tool)) {
                     Verb.Navigate, Verb.ReadPage, Verb.Tabs -> title = r.s("title")?.takeIf { r["ok"] == JsonPrimitive(true) }?.let { it to e.step }
-                    // 点、返回、按键、打字、换 App 之后读到的未必还是那一页
+                    // What you read after clicking, returning, pressing keys, typing, and changing App may not be the same page.
                     in PAGE_CHANGING -> title = null
                     else -> Unit
                 }
@@ -82,7 +82,7 @@ internal object RecordedEvidence {
         labels: MutableMap<String, String>, written: MutableSet<String>, site: String?,
     ) {
         val ok = r["ok"] == JsonPrimitive(true)
-        // 旧记录里改名前的工具名按现在的名字记,和运行时一样
+        // The tool name before the name change in the old record is recorded according to the current name, which is the same as when running.
         val name = tools[e.tool]?.name ?: e.tool
         fun add(kind: ObsKind, text: String, place: Place? = null, authored: String? = null, title: String? = null) =
             l.add(Observation(kind, text, place = place, authored = authored, title = title), e.step, e.atMs)

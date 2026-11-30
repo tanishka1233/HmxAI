@@ -12,7 +12,7 @@ import com.hmx.assistant.cap.phone.shell.ShellService.Companion.FLAG_OWN_DISPLAY
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.displayFlags
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.IME_POLICY
 
-// 助手服务:虚拟屏创建、亮屏保活、方向同步与窗口模式
+// Assistant services: virtual screen creation, bright screen keep-alive, orientation synchronization and window mode
 internal fun ShellService.createVirtualDisplay(surface: Surface, width: Int, height: Int, dpi: Int, trusted: Boolean): Int {
     val flags = displayFlags(Build.VERSION.SDK_INT, trusted)
     val vd = displayManager.createVirtualDisplay("mika-agent", width, height, dpi, surface, flags)
@@ -36,7 +36,7 @@ internal fun ShellService.pokeDisplay(displayId: Int): Boolean {
     }
 }
 
-/** 这块屏所在的显示组(DisplayInfo.displayGroupId,隐藏字段);读不到为 null。 */
+/** The display group where this screen is located (DisplayInfo.displayGroupId, hidden field); cannot be read as null. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.displayGroup(displayId: Int): Int? = runCatching {
     val global = Class.forName("android.hardware.display.DisplayManagerGlobal").getMethod("getInstance").invoke(null)!!
@@ -44,13 +44,13 @@ internal fun ShellService.displayGroup(displayId: Int): Int? = runCatching {
     info.javaClass.getField("displayGroupId").getInt(info)
 }.getOrNull()
 
-/** 只往这个服务自己建的虚拟屏上启动,调用方传错屏号(比如主屏)也不会打扰用户。 */
+/** It will only be started on the virtual screen created by the service itself, and the caller will not disturb the user if it passes the wrong screen number (such as the home screen). */
 internal fun ShellService.ownDisplay(displayId: Int): Boolean = synchronized(displays) { displayId in displays }
 
 /**
- * STEAL_TOP_FOCUS_DISABLED 保住主屏焦点,但有的系统因此不再采纳后台 Activity 的转屏请求。
- * 有 Mika 的屏时开一个方向监听,只纠正自己这块屏的方向,保留原来的焦点隔离。
- * 监听在锁外建(注册要走 binder);两次建屏同时进来时只留一个,多出来的关掉。
+ * STEAL_TOP_FOCUS_DISABLED retains the focus of the main screen, but some systems no longer accept the screen rotation request from the background Activity.
+ * When there is a MAX screen, turn on one direction monitoring, only correct the direction of your own screen, and retain the original focus isolation.
+ * Monitoring is built outside the lock (to register, go to binder); when two screens are created at the same time, only one will be left, and the extra ones will be turned off.
  */
 internal fun ShellService.ensureOrientationWatch() {
     if (Build.VERSION.SDK_INT < 34 || synchronized(displays) { orientationWatch != null }) return
@@ -70,8 +70,8 @@ internal fun ShellService.ensureOrientationWatch() {
 }
 
 /**
- * 按各屏最上面任务的应用窗口比例纠正屏方向。锁里只拍一份屏的快照;
- * 查任务、读字段、freezeDisplayRotation 和退回的 `wm` 命令都在锁外,不挡建屏、放屏和启动。
+ * Correct the screen orientation according to the application window ratio of the top task on each screen. Only take a snapshot of the screen in the lock;
+ * Query tasks, read fields, freezeDisplayRotation and returned `wm` commands are all outside the lock, and do not block screen creation, screen display and startup.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.syncDisplayOrientations() {
@@ -83,7 +83,7 @@ internal fun ShellService.syncDisplayOrientations() {
         val taskId = TASK_INFO.getField("taskId").getInt(task)
         val compat = runCatching { TASK_INFO.getField("appCompatTaskInfo").get(task) }.getOrNull() ?: task
         val cls = compat.javaClass
-        // 安卓 15 起另有明确的 letterbox 标志;14 的宽高只在部分 letterbox 模式下填充。
+        // Starting from Android 15, there is also a clear letterbox flag; the width and height of Android 14 are only filled in some letterbox modes.
         if (runCatching { cls.getField("topActivityBoundsLetterboxed").getBoolean(compat) }.getOrDefault(true).not()) return@runCatching
         val width = runCatching { cls.getField("topActivityLetterboxWidth").getInt(compat) }.getOrDefault(0)
         val height = runCatching { cls.getField("topActivityLetterboxHeight").getInt(compat) }.getOrDefault(0)
@@ -93,7 +93,7 @@ internal fun ShellService.syncDisplayOrientations() {
             mode.physicalWidth, mode.physicalHeight, display.rotation, width, height,
             requestedOrientations[taskId] ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
         ) ?: return@runCatching
-        // 快照之后这块屏可能已经放掉了
+        // The screen may have been removed after taking the snapshot.
         if (!ownDisplay(id)) return@runCatching
         val ok = runCatching {
             val wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)!!
@@ -105,15 +105,15 @@ internal fun ShellService.syncDisplayOrientations() {
 }
 
 /**
- * 只设置刚建好的 Mika 屏,不改主屏。有的系统会把新建的外接/虚拟屏默认设成 freeform,
- * App 因此缩成小窗,无障碍坐标还会受窗口缩放影响。建屏后、启动任何页面前明确使用全屏模式,
- * 后续的 App 启动、页面跳转和从主屏挪回来的任务都沿用这块屏的策略。
+ * Only set the newly created MAX screen and do not change the main screen. Some systems will set the newly created external/virtual screen to freeform by default,
+ * App Therefore, when reduced to a small window, the accessibility coordinates will also be affected by the window scaling. Explicitly use full-screen mode after creating the screen and before launching any page.
+ * Subsequent App tasks such as startup, page jump, and moving back from the home screen all follow the strategy of this screen.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.setFullscreenWindowingMode(displayId: Int) {
     runCatching {
         val wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)!!
-        // WindowConfiguration.WINDOWING_MODE_FULLSCREEN = 1 (隐藏常量)
+        // WindowConfiguration.WINDOWING_MODE_FULLSCREEN = 1 (hidden constant)
         wm.javaClass.getMethod("setWindowingMode", Int::class.java, Int::class.java).invoke(wm, displayId, 1)
     }.onFailure {
         Log.w(TAG, "setWindowingMode failed, falling back to wm", it)
@@ -123,7 +123,7 @@ internal fun ShellService.setFullscreenWindowingMode(displayId: Int) {
     }
 }
 
-/** IWindowManager.setDisplayImePolicy:输入法不弹到用户的主屏。选哪种策略见 IME_POLICY。 */
+/** IWindowManager.setDisplayImePolicy:The input method does not pop up on the user's home screen. See IME_POLICY for which strategy to choose. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.setImePolicy(displayId: Int) {
     runCatching {

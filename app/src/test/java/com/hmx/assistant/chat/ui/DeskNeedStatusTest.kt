@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 主聊天的问题卡按正在办的那件事此刻的状态画按钮:接管、要你先办好一件事画出来,排队、锁屏、在跑不画。 */
+/** On the question card of the main chat, press the draw button according to the current status of the thing you are doing: take over, draw something if you need to do it first, queue, lock the screen, and do not draw while running. */
 class DeskNeedStatusTest {
     @Test fun takeoverKeepsReasonMessageAndPaymentLines() {
         val status = ChatReduce.needStatus(TaskState.WaitingTakeover("payment", "确认付款", "电影票", "¥45", "万达影城"), { it })

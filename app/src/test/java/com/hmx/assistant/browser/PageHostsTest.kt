@@ -18,16 +18,16 @@ class PageHostsTest {
         hosts.started(under)
         hosts.setContainer(under, "c-under")
         assertSame(under, hosts.target())
-        // 又打开了一个界面,也停在浏览器页:视图到看得见的这个上
+        // Another interface was opened and stopped at the browser page: view the visible one
         hosts.open(top)
         hosts.started(top)
         hosts.setContainer(top, "c-top")
         assertSame(top, hosts.target())
-        // 被盖住的那个后来才重建容器,也不抢
+        // The one that was covered was rebuilt later and the container was not robbed.
         hosts.setContainer(under, null)
         hosts.setContainer(under, "c-under-2")
         assertSame(top, hosts.target())
-        // 回到原来那个
+        // Back to the original one
         hosts.started(under)
         assertSame(under, hosts.target())
     }
@@ -53,16 +53,16 @@ class PageHostsTest {
     fun hostsWithoutContainerOrNotOpenAreSkipped() {
         val a = host("a")
         val b = host("b")
-        // 容器先于登记建好:登记前不算
+        // The container is built before registration: it does not count before registration.
         hosts.setContainer(a, "ca")
         assertNull(hosts.target())
         hosts.open(a)
         assertSame(a, hosts.target())
-        // 回到了前台但没有容器(起始页上):不算
+        // Returned to the foreground but without the container (on the start page): does not count
         hosts.open(b)
         hosts.started(b)
         assertSame(a, hosts.target())
-        // 都没回到过前台:后进来的优先
+        // I haven’t even returned to the front desk: those who come in last will be given priority.
         val c = host("c")
         hosts.open(c)
         hosts.setContainer(c, "cc")

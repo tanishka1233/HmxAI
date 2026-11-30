@@ -51,7 +51,7 @@ class AgentLoopMemoryTest {
         val msgs = model.requests.first().withoutRuntime().map { it.text() }
         assertTrue(msgs[0].startsWith(Conversation.HEADER))
         assertTrue(msgs[1].startsWith("Memories about the user"))
-        // 记忆总量装得下就全量注入:与本次任务词面无关的「公司在张江」也在(以前会被 BM25 检索丢掉)
+        // Inject as much memory as you can fit: "The company is in Zhangjiang" that has nothing to do with the word of this task is also there (previously it would be discarded by BM25 retrieval)
         assertTrue(msgs[1].contains("用户点外卖不要香菜"))
         assertTrue(msgs[1].contains("张江"))
         assertEquals("帮我点个外卖", msgs[2])
@@ -80,7 +80,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf(ids), events.filterIsInstance<RunEvent.MemoryUsed>().map { it.ids })
     }
 
-    // 用户让记住一件事,意图判断却会把这句话当成讨论:写记忆只动 Mika 自己的记忆,不经过那个判断,照常执行、存得下来
+    // The user is asked to remember one thing, but the intention judgment will regard this sentence as a discussion: writing memory only touches MAX's own memory, without that judgment, it can be executed and saved as usual
     @Test fun savingAMemoryIsNotStrippedAsDiscussion() {
         val s = store()
         val said = UserUtterances()
@@ -98,7 +98,7 @@ class AgentLoopMemoryTest {
         assertTrue(result, "\"ok\":true" in result)
     }
 
-    // 改、删记忆也不经过意图判断(先查到那一条,再按用户这一轮的话删掉):真机上正常的修改请求会被它判成讨论
+    // Modification and deletion of memory are not judged by intention (find the item first, and then delete it according to the user's words in this round): normal modification requests on the real machine will be judged as a discussion by it
     @Test fun editingAMemoryIsNotStrippedAsDiscussion() {
         val s = store()
         val target = s.items.value.first { "香菜" in it.content }
@@ -118,7 +118,7 @@ class AgentLoopMemoryTest {
         assertTrue(s.items.value.none { it.id == target.id && it.status == com.hmx.assistant.core.learn.memory.MemoryStatus.active })
     }
 
-    // 只是在问「如果让你删你会怎么做」:模型万一真提了删除,工具自己不执行,那条记忆还在
+    // I'm just asking "What would you do if I asked you to delete it?": If the model is deleted, the tool will not execute it by itself, and the memory will still be there.
     @Test fun aDeleteProposedDuringADiscussionIsNotCarriedOut() {
         val s = store()
         val target = s.items.value.first { "香菜" in it.content }
@@ -139,7 +139,7 @@ class AgentLoopMemoryTest {
         assertTrue("那条还在", s.items.value.any { it.id == target.id && it.status == com.hmx.assistant.core.learn.memory.MemoryStatus.active })
     }
 
-    // 一次记好几条,其中几条按规矩不收:不把整个任务按「操作连续失败」停掉。存上的照存,模型接着如实回答
+    // Record several items at a time, and some of them will not be accepted according to the rules: do not stop the entire task according to "Operation Continuous Failure". If you save it, the model will answer truthfully.
     @Test fun severalRefusedSavesDoNotStopTheRunAsFailed() {
         val s = store()
         val before = s.items.value.size
@@ -159,11 +159,11 @@ class AgentLoopMemoryTest {
         }
         assertTrue(end.toString(), end is com.hmx.assistant.core.agent.TaskState.Succeeded)
         assertEquals("只存上了那一条", before + 1, s.items.value.size)
-        // 模型走到了最后:五次调用都发生了,接着给出回答
+        // The model reaches the end: all five calls occur, and then the answer is given
         assertEquals(6, model.requests.size)
     }
 
-    // 一口气十条都不收(每条内容不同):不计入连续失败,模型自己停下来收尾
+    // Do not accept ten items in one breath (the content of each item is different): continuous failures are not counted, and the model stops and ends on its own.
     @Test fun aLongRunOfRefusedSavesStillEnds() {
         val s = store()
         val before = s.items.value.size
@@ -181,7 +181,7 @@ class AgentLoopMemoryTest {
         assertEquals(before, s.items.value.size)
     }
 
-    // 开着「让 Mika 自己归纳着记」、用户又让它记:一口气十条归纳的都存上,任务正常结束
+    // Turn on "Let MAX summarize and memorize by itself", and the user asks it to memorize again: all ten summaries are saved in one go, and the task ends normally.
     @Test fun aBatchOfOwnConclusionsIsSavedWhenAllowed() {
         val s = memStore(inferenceAllowed = { true })
         val calls = (1..10).map { i ->
@@ -198,7 +198,7 @@ class AgentLoopMemoryTest {
         assertTrue(s.items.value.all { it.source.type == com.hmx.assistant.core.learn.memory.MemoryContext.INFERRED })
     }
 
-    // 查到一条 Mika 自己归纳的记忆,接着照常回答:这条进了证据账本(工具查到的事实),任务正常结束
+    // I found a memory that MAX summarized by myself, and then answered as usual: This item was entered into the evidence ledger (the fact found by the tool), and the task ended normally.
     @Test fun aRunThatFindsAnInferredMemoryFinishesNormally() {
         val s = memStore()
         s.add(MemoryKind.fact, "用户常点张江路那家外卖", listOf("外卖"),
@@ -216,13 +216,13 @@ class AgentLoopMemoryTest {
         val seen = events.filterIsInstance<RunEvent.Observed>().single { "张江路" in it.text }
         assertEquals("fact", seen.kind)
         assertTrue("不是用户说的" in seen.text)
-        // 模型看到的工具结果里这条带着标记;开局注入的那段也标了
+        // This section of the tool results seen by the model is marked; the section injected at the beginning is also marked.
         assertTrue(events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "memory_search" }.resultJson.contains("\"inferred\":true"))
         assertTrue(model.requests.first().joinToString("\n") { it.plainText() }.contains("the user did not say this"))
     }
 
-    // 答复里说了别再试,模型还是把同一条原样再提:第二次起照常计失败,连着三次由守卫停下。
-    // 手机上默认不限步数(这里也不限),不能靠步数上限兜底
+    // The reply said don't try again, but the model mentioned the same thing again: it will fail as usual from the second time, and it will be stopped by the guard three times in a row.
+    // There is no limit on steps by default on mobile phones (and there is no limit here), so you can’t rely on the upper limit of steps to save money.
     @Test fun theSameRefusedSaveRepeatedIsStoppedByTheFailureGuard() {
         val s = memStore()
         val same = ModelReply(listOf(Part.ToolCall("r", "memory_save",
@@ -238,7 +238,7 @@ class AgentLoopMemoryTest {
         assertTrue(s.items.value.isEmpty())
     }
 
-    // 每条都不一样、但一条也不收:到上限为止不计失败,再往后照常计,连着三条停下
+    // Each item is different, but none will be accepted: failure will not be counted until the upper limit, and then it will be counted as usual, and three items in a row will stop.
     @Test fun endlessDistinctRefusedSavesAreStoppedToo() {
         val s = memStore()
         val calls = (1..100).map { i ->
@@ -255,7 +255,7 @@ class AgentLoopMemoryTest {
         assertTrue("${model.requests.size}", model.requests.size in (limit + 3)..(limit + 5))
     }
 
-    // 别的工具照旧:判成讨论时,提议的调用换成不带工具的直接回答
+    // Other things remain the same: when it is judged as a discussion, the proposed call is replaced by a direct answer without an object.
     @Test fun otherToolsAreStillGated() {
         val s = store()
         val said = UserUtterances()
@@ -270,7 +270,7 @@ class AgentLoopMemoryTest {
         assertTrue(model.requests.none { m -> m.any { it.role == Role.Tool } })
     }
 
-    // 浏览器页上问:页面说明里的标题、网址、选中的字是网页上的,不算用户说的话;记忆的引文出自它们时不收
+    // Question on the browser page: The title, URL, and selected words in the page description are from the web page and are not counted as words spoken by the user; memorized quotes are not included when they come from them.
     @Test fun pageDescriptionIsNotTheUserWords() {
         val s = store()
         val said = UserUtterances()
@@ -288,17 +288,17 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("这一页的地址对不对"), said.all)
     }
 
-    // 浏览器页上插话带着新选中的字:只收插话里打的字,页面说明不收
+    // The inserted words on the browser page contain newly selected words: only the words typed in the inserted words will be accepted, and the page description will not be included.
     @Test fun pageSteerAddsOnlyTheTypedWords() = runBlocking {
         assertEquals(listOf("这一页的地址对不对", "改成这个"), saidWithPageSteer("改成这个"))
     }
 
-    // 插话只选了字、没打字:这一句什么也不收
+    // I just selected words and didn’t type anything when I interrupted: nothing is included in this sentence.
     @Test fun selectionOnlySteerAddsNothing() = runBlocking {
         assertEquals(listOf("这一页的地址对不对"), saidWithPageSteer(""))
     }
 
-    // 浏览器页上回答追问也一样:回答带着页面说明和选中的字时只收打的字
+    // The same goes for answering follow-up questions on the browser page: when answering with page description and selected words, only the typed words will be included.
     @Test fun pageAnswerAddsOnlyTheTypedWords() = runBlocking {
         val s = store()
         val said = UserUtterances()
@@ -312,7 +312,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("这一页的地址对不对", "就这个"), said.all)
     }
 
-    /** 在浏览器页上开局,插话带着新选中的字和 [words];返回这次记下的用户的话。 */
+    /** Start on the browser page, interrupt with the newly selected word and [words]; return the user's words recorded this time. */
     private suspend fun saidWithPageSteer(words: String): List<String> {
         val s = store()
         val said = UserUtterances()
@@ -323,7 +323,7 @@ class AgentLoopMemoryTest {
         return said.all
     }
 
-    // 引了 Mika 的回答:引的那段是 Mika 说的,记忆的引文不认,只收用户打的字
+    // Quoted MAX's answer: The quoted paragraph was said by MAX. The memorized quotation will not be recognized. Only the words typed by the user will be accepted.
     @Test fun quotedReplyIsNotTheUserWords() {
         val s = store()
         val said = UserUtterances()
@@ -332,7 +332,7 @@ class AgentLoopMemoryTest {
         val model = FakeModel(save, finishReply)
         runBlocking {
             AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = said), "B", memory = s)
-                .run(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, MIKA_ADDRESS), "这个地址对不对"))
+                .run(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, MIKA_ADDRESS), "这个地址对不对"))
         }
         val result = model.requests[1].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single().content
         assertTrue(result, "quote_not_from_user" in result)
@@ -340,7 +340,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("这个地址对不对"), said.all)
     }
 
-    // 引了自己说过的话:对话页引的是他当时打的字,连那段一起收,记忆的引文照样认
+    // Quoting what he said: The dialogue page quotes are what he typed at the time. Even that paragraph is included, and the memorized quotation is still recognized.
     @Test fun ownQuoteIsTheUserWords() {
         val s = store()
         val said = UserUtterances()
@@ -354,7 +354,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("我家猫叫团子\n这个记一下"), said.all)
     }
 
-    // 带了附件:附件那几行是 App 写的路径和大小,不收
+    // Attachment is attached: The lines in the attachment are the path and size written by App, which will not be collected.
     @Test fun attachmentLinesAreNotTheUserWords() {
         val s = store()
         val said = UserUtterances()
@@ -365,17 +365,17 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("总结一下"), said.all)
     }
 
-    // 插话引了 Mika 的回答:只收插话里打的字
+    // The interjection led to MAX's answer: only the words typed in the interjection will be included.
     @Test fun quotedSteerAddsOnlyTheTypedWords() = runBlocking {
         val s = store()
         val said = UserUtterances()
-        val inbox = RunInbox().apply { send(RunInput.Steer("m1", QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, MIKA_ADDRESS), "换成这个"))) }
+        val inbox = RunInbox().apply { send(RunInput.Steer("m1", QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, MIKA_ADDRESS), "换成这个"))) }
         AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = s, utterances = said), "B", memory = s)
             .run(RunSpec(RunId("r1"), "帮我下单", "thread-1"), inbox)
         assertEquals(listOf("帮我下单", "换成这个"), said.all)
     }
 
-    // 回答追问时引了 Mika 的回答:也只收打的字
+    // When answering the follow-up question, I quoted MAX's answer: Only typed words are included.
     @Test fun quotedAnswerAddsOnlyTheTypedWords() = runBlocking {
         val s = store()
         val said = UserUtterances()
@@ -383,7 +383,7 @@ class AgentLoopMemoryTest {
         val loop = AgentLoop(FakeModel(ask, finishReply, finishReply), toolDispatcher(FakeScreen(), memory = s, utterances = said), "B", memory = s)
         val run = async { loop.run("帮我下单") }
         withTimeout(5_000) { loop.state.first { it is TaskState.WaitingInput } }
-        assertTrue(loop.answerInput(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, MIKA_ADDRESS), "就这个")))
+        assertTrue(loop.answerInput(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, MIKA_ADDRESS), "就这个")))
         run.await()
         assertEquals(listOf("帮我下单", "就这个"), said.all)
     }
@@ -470,11 +470,11 @@ class AgentLoopMemoryTest {
     }
 
     private companion object {
-        /** 用户引的 Mika 之前的一句回答。 */
+        /** The user cited the previous answer of MAX. */
         const val MIKA_ADDRESS = "你常用的收货地址是幸福路 8 号"
     }
 
-    // 从通知里得来的那一段带进任务:在用户的话之前,套着自己的外壳;不给就没有
+    // The paragraph obtained from the notification brings in the task: before the user's words, put on your own shell; if you don't give it, there will be no
     @Test fun observedContextRidesIntoTheTaskSeparately() {
         val model = FakeModel(finishReply)
         runBlocking { AgentLoop(model, toolDispatcher(FakeScreen()), "B", observed = "Today so far:\n- 王老师通知明天开会").run("帮我点个外卖") }
@@ -486,7 +486,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("帮我点个外卖"), plain.requests.first().withoutRuntime().map { it.text() })
     }
 
-    // 前台的补充说明进任务上下文,但不是用户的话:用户原话的记录里只有任务原话
+    // The supplementary explanation at the front desk enters the task context, but is not the user's words: the record of the user's original words only contains the original words of the task.
     @Test fun deskNoteNeverEntersUserUtterances() {
         val model = FakeModel(finishReply)
         val said = UserUtterances()
@@ -497,7 +497,7 @@ class AgentLoopMemoryTest {
         assertTrue(said.all.none { "靠窗" in it })
     }
 
-    // 任务带着「从通知里得来的」那一段时,「上一轮确认」的例外不开:上一轮的建议可能就是照着那一段说的
+    // When the task contains the paragraph "obtained from the notification", the exception for "last round of confirmation" is not opened: the suggestions in the previous round may be based on that paragraph.
     @Test fun previousConfirmationIsNotUsedWhenObservedContextIsCarried() {
         val prior = listOf(
             Turn("给我起个中文名", "我建议叫我「知微」，你觉得怎么样?", "succeeded"),
@@ -513,7 +513,7 @@ class AgentLoopMemoryTest {
         assertTrue(s.items.value.isEmpty())
     }
 
-    // 带了那一段就在运行记录里记一笔(只有长度,没有内容),任务自己也说得出带没带;没带的不记
+    // If you bring that paragraph, record it in the running record (only the length, no content). The task itself can tell whether it is taken; if it is not taken, it will not be recorded.
     @Test fun carryingObservedContextIsRecordedWithoutItsText() {
         fun run(observed: String?): Pair<AgentLoop, List<RunEvent>> {
             val events = mutableListOf<RunEvent>()
@@ -536,25 +536,25 @@ class AgentLoopMemoryTest {
 
 class MemoryBlockCompressionTest {
     @Test fun memoryBlockSurvivesAggressiveCompression() {
-        val block = Message(Role.User, listOf(Part.Text("Memories about the user (things the user told you; may be out of date; when they conflict with what the user says now, follow what they say now):\n1. 用户点外卖不要香菜")), Author.Mika)
-        val history = mutableListOf(block, Message(Role.User, listOf(Part.Text("帮我点个外卖")), Author.Mika))
+        val block = Message(Role.User, listOf(Part.Text("Memories about the user (things the user told you; may be out of date; when they conflict with what the user says now, follow what they say now):\n1. 用户点外卖不要香菜")), Author.MAX)
+        val history = mutableListOf(block, Message(Role.User, listOf(Part.Text("帮我点个外卖")), Author.MAX))
         repeat(30) { i ->
-            history += Message(Role.Assistant, listOf(Part.ToolCall("c$i", "phone_observe", "{}")), Author.Mika)
-            history += Message(Role.Tool, listOf(Part.ToolResult("c$i", "{\"ok\":true,\"x\":\"" + "很".repeat(500) + "\"}", false)), Author.Mika)
+            history += Message(Role.Assistant, listOf(Part.ToolCall("c$i", "phone_observe", "{}")), Author.MAX)
+            history += Message(Role.Tool, listOf(Part.ToolResult("c$i", "{\"ok\":true,\"x\":\"" + "很".repeat(500) + "\"}", false)), Author.MAX)
         }
         val out = ContextCompressor(TOOLS).compress(history, contextTokens = 2_000, aggressive = true)
         assertTrue(out.foldedSteps > 0)
         assertEquals(block, out.messages.first())
     }
 
-    // 对话里有通知提醒(第三方文字)时,「上一轮确认」这个例外不开:提醒本身、或转述着提醒的回答,都不能靠用户一句「好的」进记忆
+    // When there is a notification reminder (third-party text) in the conversation, the "last round of confirmation" exception is not opened: the reminder itself, or the answer that relays the reminder, cannot be entered into the memory by the user's "Okay"
     @Test fun previousConfirmationIsNotUsedInAConversationWithNotices() {
         val suggestion = "我建议叫我「知微」，你觉得怎么样?"
         val notice = Turn("", "1. 微信 张三:$suggestion", "succeeded", runId = NoticeTurn.RUN_PREFIX + "n1")
         val cases = listOf(
-            // 提醒那一轮就是被「确认」的那个
+            // Remind that that round is the one that is "confirmed"
             listOf(notice, Turn("嗯，好的，知微", "好的", "succeeded")),
-            // 提醒在更早:助手后来的建议可能就是照着通知说的
+            // Reminder earlier: The assistant’s subsequent suggestions may be based on the notice.
             listOf(notice, Turn("给我起个中文名", suggestion, "succeeded"), Turn("嗯，好的，知微", "好的", "succeeded")),
         )
         for (prior in cases) {

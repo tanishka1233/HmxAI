@@ -1,28 +1,28 @@
-# 参与贡献
+# Participate and contribute
 
-[English](CONTRIBUTING.md) | 简体中文
+[English](CONTRIBUTING.md) | Simplified Chinese
 
-欢迎一起把 Mika 做得更好。最简单的是补一份 App、网站的使用知识，不用写代码；也欢迎报告问题、贡献代码。
+Welcome to make MAX better together. The easiest thing is to supplement App and website usage knowledge without writing code; you are also welcome to report problems and contribute codes.
 
-## 补充 App / 网站知识（不用写代码）
+## Supplement App / Website knowledge (no need to write code)
 
-最简单的贡献：给某个 App 写一份 `APP.md`、给某个网站写一份 `SITE.md`，或者改进已有的。它们是带头部的 Markdown 纯文本，放在 [`core/src/main/resources/knowledge/`](../core/src/main/resources/knowledge/) 下；几类事情的通用做法（技能）在 [`core/src/main/resources/skills/`](../core/src/main/resources/skills/) 下。格式见 [`docs/dev/knowledge-format.md`](../docs/dev/knowledge-format.md)。
+The simplest contribution: write a `APP.md` for a App, write a `SITE.md` for a website, or improve an existing one. They are Markdown plain text with headers, placed under [`core/src/main/resources/knowledge/`](../core/src/main/resources/knowledge/); common practices (skills) for several types of things are placed under [`core/src/main/resources/skills/`](../core/src/main/resources/skills/). The format is [`docs/dev/knowledge-format.md`](../docs/dev/knowledge-format.md).
 
-没有任何说明，Mika 也能看着屏幕把事办成；写了使用知识（入口在哪、常见做法、要注意什么）的 App 和网站，Mika 用到时自动查阅，少走弯路。现有清单见 [README](../docs/readme/README.zh-CN.md) 里「能做什么」下面的折叠段。
+Without any instructions, MAX can get things done just by looking at the screen; App and website have written usage knowledge (where is the entrance, common practices, what to pay attention to), MAX will automatically refer to it when using it, so as to avoid detours. The current list is in the collapsible section under "What can be done" in [README](../docs/readme/README.zh-CN.md).
 
-## 报告问题
+## Report a problem
 
-开 Issue 时请写上：**手机型号、安卓版本、Mika 版本**（设置里的「关于 Mika」），做了什么、期望什么、实际发生了什么。能附上「查看过程」里的截图更好（注意先遮掉隐私）。App 里「关于 › 反馈问题」可以复制诊断信息贴进 Issue；设置 › 恢复与修复 › 兼容性自检的结果可以用[设备报告](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)提交。
+When opening Issue, please write: **Mobile phone model, Android version, MAX version** ("About MAX" in settings), what you did, what you expected, and what actually happened. It would be better if you can attach a screenshot of the "viewing process" (be careful to cover the privacy first). You can copy the diagnostic information and paste it into Issue in "About › Feedback" in App; you can submit the results of the compatibility self-check in [设备报告]([[[0]]]) in Settings › Recovery and Repair › [设备报告]([[[0]]]).
 
-## 贡献代码
+## Contribute code
 
-欢迎 PR。先读 [`docs/dev/architecture.md`](../docs/dev/architecture.md)（按代码现状写，带类名和文件路径）和 [`docs/dev/roadmap.md`](../docs/dev/roadmap.md)（已完成、接下来、已知问题）。改动请带单元测试。
+Welcome PR. Read first [`docs/dev/architecture.md`](../docs/dev/architecture.md) (written according to the current status of the code, with class name and file path) and [`docs/dev/roadmap.md`](../docs/dev/roadmap.md) (completed, next, known issues). Please bring unit testing for changes.
 
-提 PR 时请保持勾选 **「Allow edits by maintainers」**（允许维护者编辑；从个人 fork 提的 PR 默认勾选）。PR 已经接近可合、只差一些修改（边界情况、漏掉的翻译、跟上最新的 `main`）时，维护者可以直接在你的 PR 分支上追加提交后合并，不用你一轮轮来回改。你原来的提交原样保留（不强推），合并后作者仍是你。如果没有开放编辑，维护者只能另开一个 PR 来改；你仍会以 `Co-authored-by` 署名，但原 PR 会关闭并指向新 PR。没勾选时 `PR policy` 检查会失败。
+Please keep **"Allow edits by maintainers" checked when submitting PR** (allow maintainers to edit; PR submitted from personal fork are checked by default). When PR is close to being merged and only needs some modifications (edge ​​cases, missing translations, keeping up with the latest `main`), the maintainer can directly add commits to your PR branch and then merge it, without you having to go back and forth. Your original submission will remain unchanged (no push), and the author will still be you after the merge. If it is not open for editing, the maintainer can only open another PR to make changes; you will still be signed as `Co-authored-by`, but the original PR will be closed and point to the new PR. When unchecked, the `PR policy` check will fail.
 
-### 构建与测试
+### Build and test
 
-需要 JDK 17 和 Android SDK（`local.properties` 里的 `sdk.dir`，或环境变量 `ANDROID_HOME`）。CLI 测试另需 Python 3.10+，可用 `-PmikaPython=/path/to/python3` 指定解释器。
+Requires JDK 17 and Android SDK (`sdk.dir` in `local.properties`, or environment variable `ANDROID_HOME`). CLI Testing requires Python 3.10+, and the interpreter can be specified with `-PmikaPython=/path/to/python3`.
 
 ```bash
 ./gradlew :app:assembleDebug                  # 调试包
@@ -35,47 +35,47 @@ python3 -m unittest discover -s tools/voice-models -v      # 语音包工具测�
 ./gradlew updateReadme                        # 重新生成 README 里的内置知识、服务商清单
 ```
 
-调试包不做预先编译，界面会慢好几倍；判断流畅度请用 perf 包。
+If the debugging package is not pre-compiled, the interface will be several times slower; please use the perf package to judge the fluency.
 
-- 仓库有两个模块：`:core` 是纯 Kotlin，主循环、工具、提示词、知识都在这里，可以在电脑上用单测和假模型跑；`:app` 是安卓宿主。
-- README 里夹在 `generated` 标记之间的段落由 `./gradlew updateReadme` 生成，不要手改；单元测试会检查它们没过期。
-- README 有几种语言：仓库根目录的英文 `README.md` 是原文，译文都在 `docs/readme/`。其中简体中文 `README.zh-CN.md` 和 `README.md` 一样带生成段落；`README.zh-Hant.md`、`README.ja.md`、`README.ko.md`、`README.es.md` 的生成段落换成一句指向英文或简体中文 README 的话。根目录的 `README.en.md` 只是一句指向 `README.md` 的话，留着让旧链接还能用。每份译文开头有 `<!-- translated-from: README.md @ <指纹> -->`，指纹是根目录 README.md 去掉生成段落后的 SHA-256 前 12 位。改了 README.md 以后，`ReadmeTranslationsTest` 会列出过期的译文并给出新指纹：照着改动更新译文，再把开头的指纹换成新的。译文还要和 README.md 的 `## ` 小节数、本地图片保持一致。欢迎母语使用者直接提 PR 改进译文。
-- 沙箱的原生程序和自带运行环境已在仓库里；重新构建见 [`tools/sandbox/README.md`](../tools/sandbox/README.md)。
-- 不需要 JDK 或 Android SDK 的翻译 key 检查与多语对照 CSV 导出见 [`tools/i18n/README.md`](../tools/i18n/README.md)。轻量检查覆盖当前全部 11 种 UI 语言（含 Arabic 和 Persian），但不能替代 JVM `StringResourcesTest` 对精确占位符、CLDR 复数规则和语言注册的权威检查。
-- 真机评测见 [`eval/README.md`](../eval/README.md)。
+- The warehouse has two modules: `:core` is pure Kotlin. The main loop, tools, prompt words, and knowledge are all here. You can run single tests and fake models on the computer; `:app` is the Android host.
+- The paragraphs sandwiched between `generated` tags in README are generated by `./gradlew updateReadme` and should not be modified by hand; the unit test will check that they are not out of date.
+- README There are several languages: the English `README.md` of the warehouse root directory is the original text, and the translations are in `docs/readme/`. Among them, Simplified Chinese `README.zh-CN.md` and `README.md` have the same generated paragraphs; the generated paragraphs of `README.zh-Hant.md`, `README.ja.md`, `README.ko.md`, `README.es.md` are replaced with a sentence pointing to English or Simplified Chinese README. `README.en.md` in the root directory is just a sentence pointing to `README.md`, which is reserved so that the old link can still be used. Each translation begins with `<!-- translated-from: README.md @ <指纹> -->`, and the fingerprint is the root directory README.md minus the first 12 digits of SHA-256 after the generated paragraph. After changing README.md, `ReadmeTranslationsTest` will list the expired translations and give new fingerprints: update the translation according to the changes, and then replace the fingerprint at the beginning with the new one. The translation must also be consistent with the `## ` number of sections and local images of README.md. Native speakers are welcome to directly suggest PR to improve the translation.
+- The sandbox's native programs and built-in running environment are already in the warehouse; for reconstruction, see [`tools/sandbox/README.md`](../tools/sandbox/README.md).
+- Translations that do not require JDK or Android SDK key checks and multilingual controls CSV are exported in [`tools/i18n/README.md`](../tools/i18n/README.md). The lightweight check covers all 11 current UI languages ​​(including Arabic and Persian, but does not replace the JVM `StringResourcesTest` authoritative checks for exact placeholders, CLDR plurality rules, and language registration.
+- For real-life reviews, see [`eval/README.md`](../eval/README.md).
 
 ### CI
 
-PR 和合入 `main` 的提交会在 GitHub Actions 上跑（[`ci.yml`](workflows/ci.yml)），不需要配置任何密钥：
+PR and commits merged into `main` will run on GitHub Actions ([`ci.yml`](workflows/ci.yml)) without configuring any keys:
 
 - `core (JVM)`：`./gradlew :core:test`
-- `cli (Python)`：`./gradlew :core:cliTest`，另跑 `tools/i18n` 单元测试、翻译资源检查和日志导出工具 `tools/pull-logs.py` 和语音包工具 `tools/voice-models` 的单元测试（Python 3.10+；CI 使用 3.12）
-- `app (Android)`：`./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin`（设备测试只编译、不运行）
-- `relay (Go)`：先在 `companions/relay` 下跑 `go test ./...`，再跑 `./gradlew :core:relayTest`
-- `maintainer edits allowed`（[`pr-maintainer-edits.yml`](workflows/pr-maintainer-edits.yml)）：从 fork 提的 PR 没勾选「Allow edits by maintainers」时失败；勾选本身不会触发重跑，勾上后推一个提交或请维护者重新运行。组织名下的 fork 没有这个选项，只给警告。
+- `cli (Python)`: `./gradlew :core:cliTest`, run separately `tools/i18n` unit tests, translation resource checking and log export tool `tools/pull-logs.py` and unit tests of voice package tool `tools/voice-models` (Python 3.10+; CI use 3.12)
+- `app (Android)`: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin` (device test only compiles, does not run)
+- `relay (Go)`: First run `go test ./...` under `companions/relay`, then run `./gradlew :core:relayTest`
+- `maintainer edits allowed` ([`pr-maintainer-edits.yml`](workflows/pr-maintainer-edits.yml)): PR submitted from fork failed when "Allow edits by maintainers" was not checked; the check itself will not trigger a rerun. If it is checked, push a commit or ask the maintainer to rerun. fork under the organization name does not have this option and only gives a warning.
 
-本地按上面的命令逐项复现即可。仓库用 `.gitattributes` 把文本文件固定成 LF：金样、提示词和 README 都按字节比较，换行随平台变（例如 `core.autocrlf=true` 的旧 Windows 检出）会让测试和金样对不上。工作区不是 LF 时，先重新检出或把换行改回 LF，再运行测试或 `-PupdateSnapshots`。
+You can reproduce it one by one locally by pressing the above command. The warehouse uses `.gitattributes` to fix the text file into LF: gold samples, prompt words and README are all compared by bytes, and line breaks change with the platform (for example, the old Windows checkout of `core.autocrlf=true` will make the test and gold samples inconsistent. When the workspace is not LF, check out again or change the newline back to LF before running the test or `-PupdateSnapshots`.
 
-### 模型配置细节
+### Model configuration details
 
-- 三个用途：**主模型**（办事，要支持工具调用）、**看图模型**（描述界面、看图定位；新装默认不用，可选「用主模型」）、**轻量模型**（判断结局、提取记忆、理解意图等小事，默认用主模型）。
-- 「测试并保存」列出模型目录就保存服务商；已经有主模型时只发这一个列模型请求。还没有主模型时（首次上手、第一家），再让一个候选模型（手填了模型名的用它，否则按推荐顺序）带一个试用工具调用一次，通过才设为主模型；没通过服务商照样保存、不定主模型，说明原因并给出「选主模型」。手填的模型 ID 也可通过「不测试，直接保存」保存。任何入口把某个模型设为主模型前（选择页、手填、服务商详情「用作 → 主模型」、解决旧设置冲突），都先对这一个模型试调用一次，只回话不调用工具也算没通过，没通过原来的主模型不变；只有已经是主模型的不再试（`verifiedModels` 只记录回复过，不能证明会调用工具）；解决旧设置冲突时总会试调用。从列表里选看图、轻量、备援，以及「仅用于朗读」标记，都不试调用；手填的模型名（任何用途、任何备援，包括服务商详情「用作」里手填的）都先试调用一次，看图模型只回话也算通过；从跳过测试存下的服务商里选主模型的备援也会试调用。把模型组设为主模型、账号登录后自动设主模型不试调用。TTS 模型通过声音设置中的试听来验证语音合成。
-- 模型列表上的能力标签（工具调用、看图、上下文长度）：接口给了的照实显示，没给的沿用预设初值并标「未确认」，只作参考，不拦。看图这一项用户可以在模型的「用作」面板里用「能看图」开关自己定（按服务商和模型名记，比列表和初值都算数）；看图模型就是主模型那条（含「用主模型」）时主模型也算能看图，这是取配置时推出来的，不改存着的标记。
-- 「看图定位已验证」在设置里的「开发者选项」（调试版可见），对当前看图模型生效。
+- Three purposes: **Main model** (doing work, to support tool calls), **Viewing model** (describing the interface, viewing pictures and positioning; not used by default for new installations, optional "Use main model"), **Lightweight model** (for small things such as judging the ending, retrieving memory, understanding intentions, etc., the main model is used by default).
+- "Test and save" lists the model directory and saves the service provider; when there is already a main model, only this column model request is sent. When there is no main model yet (first time to use, first company), let a candidate model (use it if you fill in the model name by hand, otherwise follow the recommended order) with a trial tool to call it once, and only set it as the main model if it passes; if it fails, the service provider will still save it, and the main model will not be determined. Explain the reason and give "select the main model". The hand-filled model ID can also be saved through "Save directly without testing". Before setting a model as the main model at any entrance (select page, manual filling, service provider details "Use as → Main model", resolving conflicts with old settings), the model must be tried to be called once. Just replying without calling the tool is considered a failure, and the original main model will not be passed. Only those that are already the main model will not be tried again (`verifiedModels` only records responses, which cannot prove that the tool will be called); always try to call when resolving conflicts with old settings. If you select Picture Viewing, Lightweight, Backup, and "Only for Reading" from the list, the call will not be attempted; the manually filled model name (any use, any backup, including the manually filled in "Use" of the service provider details) will be tried to call once, and the Picture Viewing model will only respond if it is passed; the backup of the main model selected from the service provider that skipped the test will also be tried to call. Set the model group as the main model, and after logging in with the account, the main model will be automatically set without trying to call it. TTS The model is validated for speech synthesis by auditioning in the sound settings.
+- Capability tags on the model list (tool calling, picture viewing, context length): those provided by the interface are displayed as they are, and those not provided will continue to use the default initial value and be marked "unconfirmed". They are for reference only and will not be blocked. Users can set the "Can view pictures" switch in the "Application" panel of the model (according to the service provider and model name, both list and initial value count); when the model for viewing pictures is the main model (including "Use main model"), the main model can also view pictures. This is pushed out when retrieving the configuration and does not change the saved flag.
+- "Viewing positioning has been verified" in the "Developer Options" in the settings (visible in the debug version), which takes effect on the current viewing model.
 
-### 文档
+### Documentation
 
-开发文档的目录和阅读顺序见 [`docs/dev/README.md`](../docs/dev/README.md)；面向用户的文档目录见 [`docs/README.md`](../docs/README.md)。
+For the directory and reading order of development documents, see [`docs/dev/README.md`](../docs/dev/README.md); for the directory of user-oriented documents, see [`docs/README.md`](../docs/README.md).
 
-- [`docs/dev/architecture.md`](../docs/dev/architecture.md)：整体结构。
-- [`docs/dev/roadmap.md`](../docs/dev/roadmap.md)：已完成、接下来、已知问题与暂缓。
-- [`docs/dev/knowledge-format.md`](../docs/dev/knowledge-format.md)（[English](../docs/dev/knowledge-format.en.md)）：App、网站知识与技能的格式。
-- [`docs/dev/skill-scripts.md`](../docs/dev/skill-scripts.md)：知识与技能自带的沙箱脚本。
-- 面向用户的说明：[功能详细说明](../docs/features.md)、[模型与登录](../docs/models.md)、[询问与自主](../docs/modes.md)、[手机操作设置指南](../docs/setup-guide.md)、[常见问题](../docs/faq.md)、[从电脑使用 Mika](../docs/computer.md)、[电脑端 CLI / Skill](../docs/computer-install.md)、[电脑连接（MCP）](../docs/mcp.md)、[免责声明与数据隐私](../docs/disclaimer.md)。
+- [`docs/dev/architecture.md`](../docs/dev/architecture.md): Overall structure.
+- [`docs/dev/roadmap.md`](../docs/dev/roadmap.md): Completed, Next, Known Issues, and Suspended.
+- [`docs/dev/knowledge-format.md`](../docs/dev/knowledge-format.md) ([English](../docs/dev/knowledge-format.en.md)): App, the format of website knowledge and skills.
+- [`docs/dev/skill-scripts.md`](../docs/dev/skill-scripts.md): The sandbox script that comes with Knowledge and Skills.
+- User-facing instructions: [功能详细说明](../docs/features.md), [模型与登录](../docs/models.md), [询问与自主](../docs/modes.md), [手机操作设置指南](../docs/setup-guide.md), [常见问题](../docs/faq.md), [从电脑使用 MAX](../docs/computer.md), [电脑端 CLI / Skill](../docs/computer-install.md), [电脑连接（MCP）](../docs/mcp.md), [免责声明与数据隐私](../docs/disclaimer.md).
 
-### 发布与更新（维护者）
+### Releases and Updates (Maintainer)
 
-- 发布在 GitHub Releases，tag 用 `vX.Y.Z`，APK 作为附件挂在这个版本上。
-- 发布包用 `perf` 构建类型打，它用项目的正式签名。每个版本挂两个 APK，版本号和签名相同：`./gradlew :app:assemblePerf` 在 `app/build/outputs/apk/perf/` 下出 `app-universal-perf.apk`（全架构）和 `app-arm64-v8a-perf.apk`（只带 arm64-v8a 原生库，更小）。**先传 `app-universal-perf.apk`**，改名为 `Mika-vX.Y.Z.apk`；再传 `app-arm64-v8a-perf.apk`，改名为 `Mika-vX.Y.Z-arm64.apk`。旧版 App 取附件里第一个 `.apk`；新版 App 在支持 arm64-v8a 的设备上取 `-arm64.apk`，其他设备取全架构包。全架构包的名字不要改，用电脑装的说明和旧版 App 都按这个名字找。
-- 检查更新：每次打开 App 查一次 `https://api.github.com/repos/wangzan101/Mika/releases/latest`，不经别的地址。
-- 关于页点「下载更新」后由系统下载服务在后台下载 APK，可查看进度、删除下载或失败后重试，重开应用仍可继续查看。下载完成后点「安装更新」，首次按提示允许 Mika 安装未知应用，再在系统安装页确认。安装前检查 APK 大小、发布附件提供的 SHA-256、包名、版本号和签名证书，系统安装器还会再验一次签名；自行编译、签名不同的版本不能直接覆盖成官方版，要先卸载。发布未包含 APK 时仍打开发布页。
+- Published in GitHub Releases, tag with `vX.Y.Z`, APK as attachments to this version.
+- Release packages are typed with the `perf` build type, which is officially signed by the project. Each version has two APK, the version number and signature are the same: `./gradlew :app:assemblePerf` under `app/build/outputs/apk/perf/`, `app-universal-perf.apk` (full architecture) and `app-arm64-v8a-perf.apk` (only arm64-v8a native library, smaller). **First pass `app-universal-perf.apk`** and rename it to `MAX-vX.Y.Z.apk`; then pass `app-arm64-v8a-perf.apk` and rename it to `MAX-vX.Y.Z-arm64.apk`. For the old version App, get the first `.apk` in the attachment; for the new version App, get `-arm64.apk` on devices that support arm64-v8a, and for other devices, get the full architecture package. Do not change the name of the full architecture package. Use this name to find the instructions for computer installation and the old version App.
+- Check for updates: Check `https://api.github.com/repos/wangzan101/MAX/releases/latest` every time you open App, without going through other addresses.
+- After clicking "Download Updates" on the About page, the system download service will download APK in the background. You can check the progress, delete the download, or try again after failure. You can continue to view it by reopening the application. After the download is complete, click "Install Updates", press the prompt for the first time to allow MAX to install unknown applications, and then confirm on the system installation page. Before installation, check the APK size, SHA-256, package name, version number and signature certificate provided in the release attachment. The system installer will also check the signature again; self-compiled versions with different signatures cannot be directly overwritten into the official version and must be uninstalled first. The publish page is still opened when the publish does not contain APK.

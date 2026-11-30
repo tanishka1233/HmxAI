@@ -20,8 +20,8 @@ import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.PhoneServices
 import com.hmx.assistant.cap.phone.a11y.ScreenAccessibility
 import com.hmx.assistant.core.device.shell.BuiltinShellStatus
-import com.hmx.assistant.settings.MikaPause
-import com.hmx.assistant.task.MikaPauseControl
+import com.hmx.assistant.settings.MaxPause
+import com.hmx.assistant.task.MaxPauseControl
 import com.hmx.assistant.task.PauseResult
 import com.hmx.assistant.task.ResumeStep
 import com.hmx.assistant.task.planResumeSteps
@@ -34,28 +34,28 @@ import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.StateCard
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * 「暂停 Mika」页:一键停下 Mika 的全部工作,再一键恢复。
+ * "Pause MAX" page: Stop all work of MAX with one click, and then resume with one click.
  *
- * 暂停停下任务、挡住新任务和定时、关掉 Mika 的无障碍服务和无线调试、停下内置助手;无线调试的配对留着,
- * 恢复时直接重连,不用新的配对码。无障碍服务能自动修复时先等它修完;修不成才把它列成一步交给用户。
- * 每当暂停标记、助手状态或无障碍实例变了都重读系统,界面永远是实测,不是上次记的。
+ * Pause and stop tasks, block new tasks and scheduled tasks, turn off MAX's accessibility services and wireless debugging, and stop the built-in assistant; keep the pairing of wireless debugging,
+ * Reconnect directly during recovery without requiring a new pairing code. When the accessibility service can automatically repair it, wait until it is repaired; if it cannot be repaired, it will be listed in one step and handed over to the user.
+ * The system is reread every time the pause flag, assistant status, or accessibility instance changes. The interface is always the actual one measured, not the one recorded last time.
  */
 @Composable
 fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
     val context = LocalContext.current
-    val control = remember { MikaPauseControl.create(context) }
+    val control = remember { MaxPauseControl.create(context) }
     val phone = remember { PhoneServices.of(context) }
-    val paused by MikaPause.get(context).state.collectAsState()
+    val paused by MaxPause.get(context).state.collectAsState()
     val shellStatus by phone.shellControl.status.collectAsState()
     val a11yInstance by ScreenAccessibility.instance.collectAsState()
     var state by remember { mutableStateOf(control.snapshot()) }
     var notice by remember { mutableStateOf<String?>(null) }
-    // 点了恢复、无障碍还在等自动修复的结果:这期间不把「去系统设置打开」列成一步
+    // Clicked on recovery, accessibility is still waiting for the result of automatic repair: during this period, "Go to system settings to open" is not listed as a step
     var a11yRestoring by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -74,14 +74,14 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
     }
     val wirelessText = stringResource(if (state.wirelessDebugging) R.string.state_on else R.string.state_off)
     val (a11yText, a11yTone) = StatusCopy.accessibilityValue(state.accessibility)
-    // 没暂停时,按真实状态算出恢复后还剩哪些步骤要用户亲手做。
+    // When there is no pause, the actual status is used to calculate the remaining steps for the user to do after recovery.
     val resumeSteps = if (state.paused) emptyList() else planResumeSteps(state).let { steps ->
         if (a11yRestoring) steps - ResumeStep.OpenAccessibilitySettings else steps
     }
 
     PageScaffold(stringResource(R.string.pause_title), onBack) {
         StateCard(
-            MikaIcons.Power,
+            MaxIcons.Power,
             stringResource(if (state.paused) R.string.pause_paused_title else R.string.pause_active_title),
             stringResource(if (state.paused) R.string.pause_paused_body else R.string.pause_active_body),
             if (state.paused) TileTone.Ok else TileTone.Warn,
@@ -89,20 +89,20 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.pause_explain),
-            style = MikaType.Caption, color = MikaTheme.colors.ink2,
+            style = MaxType.Caption, color = MaxTheme.colors.ink2,
         )
         Spacer(Modifier.height(12.dp))
 
         GroupLabel(stringResource(R.string.pause_status_label))
         GroupCard {
             ListRow(
-                MikaIcons.Shield, stringResource(R.string.pause_a11y_label), null, first = true,
+                MaxIcons.Shield, stringResource(R.string.pause_a11y_label), null, first = true,
             ) { RowValue(a11yText, a11yTone) }
             ListRow(
-                MikaIcons.Wrench, stringResource(R.string.pause_wireless_label), null,
+                MaxIcons.Wrench, stringResource(R.string.pause_wireless_label), null,
             ) { RowValue(wirelessText, if (state.paused && state.wirelessDebugging) ValueTone.Bad else ValueTone.Plain) }
             ListRow(
-                MikaIcons.Phone, stringResource(R.string.pause_helper_label), null,
+                MaxIcons.Phone, stringResource(R.string.pause_helper_label), null,
             ) { RowValue(helperText, helperTone) }
         }
         Spacer(Modifier.height(12.dp))
@@ -110,7 +110,7 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
         GroupCard {
             if (state.paused) {
                 ListRow(
-                    MikaIcons.Power, stringResource(R.string.pause_resume),
+                    MaxIcons.Power, stringResource(R.string.pause_resume),
                     stringResource(R.string.pause_resume_sub), first = true,
                     onClick = click@{
                         if (busy) return@click
@@ -138,7 +138,7 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
                 ) { }
             } else {
                 ListRow(
-                    MikaIcons.Power, stringResource(R.string.pause_action),
+                    MaxIcons.Power, stringResource(R.string.pause_action),
                     stringResource(R.string.pause_action_sub), first = true,
                     onClick = click@{
                         if (busy) return@click
@@ -162,27 +162,27 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(R.string.pause_a11y_restoring),
-                style = MikaType.Caption, color = MikaTheme.colors.ink2,
+                style = MaxType.Caption, color = MaxTheme.colors.ink2,
             )
         }
 
-        // 恢复后还剩的、App 自己做不成的步骤:每一步都是一个直达系统设置的按钮。
+        // The remaining steps after recovery, App cannot be done by yourself: Each step is a button that leads directly to system settings.
         if (!state.paused && resumeSteps.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(R.string.pause_resume_note),
-                style = MikaType.Caption, color = MikaTheme.colors.ink2,
+                style = MaxType.Caption, color = MaxTheme.colors.ink2,
             )
             Spacer(Modifier.height(12.dp))
             GroupCard {
                 resumeSteps.forEachIndexed { index, step ->
                     val (icon, label, fix) = when (step) {
                         ResumeStep.OpenAccessibilitySettings ->
-                            Triple(MikaIcons.Shield, stringResource(R.string.pause_step_a11y), Fix.OpenAccessibility)
+                            Triple(MaxIcons.Shield, stringResource(R.string.pause_step_a11y), Fix.OpenAccessibility)
                         ResumeStep.OpenWirelessDebuggingPage ->
-                            Triple(MikaIcons.Wrench, stringResource(R.string.pause_step_wireless), Fix.OpenWirelessDebugging)
+                            Triple(MaxIcons.Wrench, stringResource(R.string.pause_step_wireless), Fix.OpenWirelessDebugging)
                         ResumeStep.RePairHelper ->
-                            Triple(MikaIcons.Phone, stringResource(R.string.pause_step_repair), Fix.OpenPhoneSetup)
+                            Triple(MaxIcons.Phone, stringResource(R.string.pause_step_repair), Fix.OpenPhoneSetup)
                     }
                     ListRow(
                         icon, label, null, first = index == 0,
@@ -192,14 +192,14 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
             }
         }
 
-        // 助手已配对、却还没连上(例如刚恢复、正在等 Wi-Fi):手动再连一次。
+        // The assistant has been paired but not connected yet (for example, it has just been restored and is waiting for Wi-Fi): Manually connect again.
         if (!state.paused && state.helperPaired &&
             state.helper != BuiltinShellStatus.Running && state.helper != BuiltinShellStatus.Connecting
         ) {
             Spacer(Modifier.height(12.dp))
             GroupCard {
                 ListRow(
-                    MikaIcons.Refresh, stringResource(R.string.pause_reconnect), null, first = true,
+                    MaxIcons.Refresh, stringResource(R.string.pause_reconnect), null, first = true,
                     onClick = { onFix(Fix.RetryPhoneHelper) },
                 ) { }
             }
@@ -207,12 +207,12 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
 
         notice?.let {
             Spacer(Modifier.height(12.dp))
-            Text(it, style = MikaType.Caption, color = MikaTheme.colors.ink2)
+            Text(it, style = MaxType.Caption, color = MaxTheme.colors.ink2)
         }
     }
 }
 
-/** 暂停做完后的一句交代:停了任务就先说;没关掉的逐项说要用户去哪里关。 */
+/** One sentence after the pause is completed: tell the user first if the task has been stopped; if it is not closed, tell the user where to close it one by one. */
 private fun pauseNotice(context: Context, result: PauseResult): String = buildList {
     if (result.tasksStopped) add(context.getString(R.string.pause_tasks_stopped))
     if (result.complete) add(context.getString(R.string.pause_done))

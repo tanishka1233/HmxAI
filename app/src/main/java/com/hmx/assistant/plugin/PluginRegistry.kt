@@ -16,9 +16,9 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
- * 已安装插件与启用状态的唯一入口。磁盘布局见 `PluginInstaller`:
- * `files/plugins/<id>/` 是包内容,`files/plugins/registry.json` 只存安装信息与启停开关。
- * 启动时按目录里的 manifest 对账,目录消失的记录自动丢弃。
+ * The only entry point for installed plugins and enabled status. See `PluginInstaller` for disk layout:
+ * `files/plugins/<id>/` is the package content, `files/plugins/registry.json` only contains installation information and start/stop switches.
+ * When starting, press manifest in the directory to reconcile, and records that disappear from the directory will be automatically discarded.
  */
 class PluginRegistry(
     private val filesDir: File,
@@ -36,14 +36,14 @@ class PluginRegistry(
 
     private val skills = PluginSkillsProvider({ _plugins.value }, root, log)
 
-    /** 给技能目录用的只读来源:每次查找现读启停状态。 */
+    /** Read-only source for the skill catalog: the read start and stop status of each search. */
     val skillsProvider: PluginSkills get() = skills
 
     init {
         reload()
     }
 
-    /** 任务开始时固定一份,本次任务里启用/停用从下一次任务生效。 */
+    /** One copy is fixed at the beginning of the mission, and the activation/deactivation in this mission will take effect from the next mission. */
     fun skillsSnapshot(): PluginSkills = skills.snapshot()
 
     fun enabledPlugins(): List<PluginRecord> = _plugins.value.filter { it.enabled }
@@ -57,7 +57,7 @@ class PluginRegistry(
             .getOrNull()
     }
 
-    /** 启用插件的工具规格(名字拼成 `plugin_<id去点>_<工具名>`);脚本目录是插件目录。 */
+    /** Tool specification for enabling plug-ins (name spelled `plugin_<id去点>_<工具名>`); the script directory is the plug-in directory. */
     fun toolSpecs(): List<PluginToolSpec> = enabledPlugins().flatMap { record ->
         val m = manifest(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
         val dir = pluginDir(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
@@ -74,7 +74,7 @@ class PluginRegistry(
         }.distinctBy { it.name }
     }
 
-    /** 重新扫目录对账;启动时和安装后调用。 */
+    /** Re-scan directory reconciliation; called at startup and after installation. */
     fun reload() = synchronized(lock) {
         root.mkdirs()
         val stored = readRegistry()
@@ -88,7 +88,7 @@ class PluginRegistry(
             val manifest = runCatching { PluginManifest.parse(File(dir, PluginInstaller.MANIFEST).readText()) }
                 .onFailure { log("could not read ${dir.name}/manifest.json", it) }
                 .getOrNull() ?: continue
-            // 目录名必须和 manifest id 一致,避免读到别的插件的数据
+            // The directory name must be consistent with manifest id to avoid reading data from other plug-ins.
             if (manifest.id != dir.name) {
                 log("ignoring ${dir.name}: manifest id is ${manifest.id}", null)
                 continue
@@ -111,7 +111,7 @@ class PluginRegistry(
         if (next != stored) writeRegistry(next)
     }
 
-    /** 安装器成功把目录换入后登记;同 id 升级保留原来的启用状态和安装时间。 */
+    /** The installer successfully changes the directory and registers it; the same as id upgrade retains the original activation status and installation time. */
     fun install(record: PluginRecord) = synchronized(lock) {
         val old = _plugins.value.firstOrNull { it.id == record.id }
         val merged = record.copy(
@@ -129,7 +129,7 @@ class PluginRegistry(
         writeRegistry(next)
     }
 
-    /** 删插件目录与注册表项;用户对话/记忆不受影响。 */
+    /** Delete plug-in directories and registry entries; user sessions/memories are not affected. */
     fun uninstall(id: String): Boolean = synchronized(lock) {
         if (!PluginManifest.ID.matches(id)) return@synchronized false
         val next = _plugins.value.filter { it.id != id }
@@ -166,7 +166,7 @@ class PluginRegistry(
     }
 }
 
-/** 插件工具声明的风险等级(manifest 里的字符串)映射到 core 的 [Risk];不认识的按只读算。 */
+/** The risk level declared by the plug-in tool (the string in manifest is mapped to [Risk] of core; those that are not recognized are counted as read-only. */
 private fun String?.toRisk(): Risk = when (this?.lowercase()) {
     "write" -> Risk.Write
     "external" -> Risk.External

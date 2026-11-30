@@ -1,9 +1,9 @@
 package com.hmx.assistant.core.learn.teach
 
-/** 折叠后的一条路线步骤。[kind] 为 null 表示合成的启动/切换步,不是示范里的一次操作。 */
+/** A collapsed route step. [kind] is null indicating the start/switching step of synthesis, not an operation in the demonstration. */
 data class RouteStep(val app: String?, val text: String, val kind: TeachKind?)
 
-/** 这次示范里真正用到的 App。 [browser] 由调用方按系统默认浏览器判断，只作为提示。 */
+/** App is actually used in this demonstration. [browser] It is judged by the caller according to the system default browser and is only used as a prompt. */
 data class RouteApp(val packageName: String, val label: String, val browser: Boolean)
 
 data class TeachRoute(
@@ -12,11 +12,11 @@ data class TeachRoute(
     val folded: List<String>,
 ) {
     /**
-     * 把「人的操作」整理成「Mika 的做法」的确定性第一步:
-     * 回桌面、找图标、点开 App 这些只是为了让人进到 App 里,技能里写成「启动/改用/回到 <App>」。
+     * The first decisive step to organize "human operations" into "MAX practices":
+     * Return to the desktop, find the icon, and click on App. These are just to let people enter App. The skill is written as "Start/Change/Return to <App>".
      *
-     * 识别不到桌面时([launcherPackages] 为空)整段原样保留,不误删任何步骤。
-     * 识别不到浏览器时只是不给角色提示,不影响折叠。
+     * When the desktop is not recognized ([launcherPackages] is empty, the entire section is retained as it is, and no steps are deleted by mistake.
+     * When the browser cannot be recognized, the character prompt will not be given and folding will not be affected.
      */
     companion object {
         fun fold(
@@ -40,7 +40,7 @@ data class TeachRoute(
                     viaLauncher = true
                     return@forEach
                 }
-                // 窗口本身不是操作:它可能是负一屏、输入法、系统弹层,不能因此把那个包当成这次要用的 App。
+                // The window itself is not an operation: it may be a negative screen, input method, or system pop-up layer. Therefore, you cannot regard that package as the one to be used this time App.
                 if (step.kind == TeachKind.Window) return@forEach
                 if (pkg == null) {
                     out += RouteStep(null, teachLine(step), step.kind)
@@ -59,7 +59,7 @@ data class TeachRoute(
                 lastApp = pkg
                 viaLauncher = false
                 apps.getOrPut(pkg) { RouteApp(pkg, name, pkg in browserPackages) }
-                // 窗口切换本身不是操作:它是上一步的结果,或已经由合成步表达。
+                // Window switching is not an operation in itself: it is the result of a previous step, or has been expressed by a composition step.
                 if (step.kind != TeachKind.Window) out += RouteStep(pkg, teachLine(step), step.kind)
             }
             return TeachRoute(out, apps.values.toList(), folded)
@@ -83,7 +83,7 @@ data class TeachRoute(
         }
 
         /**
-         * 只用于给人看「省掉了什么」和给模型一条对照。不带包名和窗口的技术说明。
+         * It is only used to show people "what has been omitted" and to give a comparison to the model. Technical description without package name and window.
          */
         private fun foldLine(step: TeachStep): String {
             val target = step.nodeName ?: step.viewId

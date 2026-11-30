@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.hmx.assistant.chat.ConversationStore
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,16 +48,16 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.SheetAction
 import com.hmx.assistant.ui.components.StateCard
 import com.hmx.assistant.ui.components.SubPage
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import java.time.Instant
 import com.hmx.assistant.i18n.uiLocale
 import java.time.ZoneId
@@ -67,8 +67,8 @@ import com.hmx.assistant.chat.ui.draft
 import com.hmx.assistant.settings.ui.models.refresh
 
 /**
- * 已保存的定时任务:分「进行中」「已停用」两段,每条三行(做什么、什么时候与下次、上次结果),右边开关。
- * 点一行升起操作面板，可查看执行记录。右上角可手动新建；保存后让调度器重新布置系统闹钟。
+ * Saved scheduled tasks: divided into two sections: "In progress" and "Disabled", each with three lines (what to do, when and next time, last result), with a switch on the right.
+ * Click a line to raise the operation panel and view execution records. You can manually create a new one in the upper right corner; after saving, let the scheduler rearrange the system alarm clock.
  */
 @Composable
 fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (String) -> Unit) {
@@ -83,9 +83,9 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
     var error by remember { mutableStateOf<String?>(null) }
     var segment by rememberSaveable { mutableIntStateOf(0) }
     val deviceAccess = remember(context) {
-        (context.applicationContext as? com.hmx.assistant.MikaApp)?.deviceAccess?.settings
+        (context.applicationContext as? com.hmx.assistant.MaxApp)?.deviceAccess?.settings
     }
-    // 从系统设置回来时重读:刚开了权限,提示就该消失
+    // Reread it when you come back from system settings: As soon as you open the permissions, the prompt should disappear
     var exact by remember { mutableStateOf(TriggerRuntime.canScheduleExactly(context)) }
     LifecycleResumeEffect(Unit) {
         exact = TriggerRuntime.canScheduleExactly(context)
@@ -98,8 +98,8 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             .onFailure { error = it.message ?: tr(R.string.op_failed) }
             .isSuccess
 
-    // 运行中:开着的。已完成:单次计划(没有间隔、没有日历时间)关着且时刻已过——到点跑完后调度器会把它关掉。
-    // 已停止:其余关着的,包括用户手动暂停、还没到点的单次计划(它还能再打开)。
+    // Running: open. Completed: The single-shot schedule (no interval, no calendar time) is turned off and the time has passed - the scheduler will turn it off after the end of the run.
+    // Stopped: The rest are closed, including the user's manual pause and the single-time plan that has not yet reached the end (it can be opened again).
     val nowMs = System.currentTimeMillis()
     val sorted = snapshot.triggers.sortedBy { it.nextAtMs }
     val running = sorted.filter { it.enabled }
@@ -114,16 +114,16 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
     SubPage(
         tr(R.string.drawer_plans), onBack,
         right = {
-            BarIconButton(MikaIcons.Plus, tr(R.string.plans_add), {
+            BarIconButton(MaxIcons.Plus, tr(R.string.plans_add), {
                 creating = ConversationStore.shared(context).newConversation()
             })
         },
     ) {
         if (!exact) {
             StateCard(
-                MikaIcons.Alarm, ExactAlarmGuide.TITLE, tr(R.string.plans_alarm_body),
+                MaxIcons.Alarm, ExactAlarmGuide.TITLE, tr(R.string.plans_alarm_body),
                 tone = TileTone.Warn,
-            ) { MikaButton(tr(R.string.turn_on_go), { act { context.startActivity(TriggerRuntime.exactAlarmSettings(context)) } }, kind = ButtonKind.Primary, size = ButtonSize.Small) }
+            ) { MaxButton(tr(R.string.turn_on_go), { act { context.startActivity(TriggerRuntime.exactAlarmSettings(context)) } }, kind = ButtonKind.Primary, size = ButtonSize.Small) }
         }
         SegmentedControl(
             listOf(
@@ -134,7 +134,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             segment, { segment = it },
             tags = listOf("plans-segment-running", "plans-segment-stopped", "plans-segment-completed"),
         )
-        error?.let { Text(it, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.bad) }
+        error?.let { Text(it, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = MaxTheme.colors.bad) }
         if (shown.isEmpty()) {
             GroupLabel("")
             EmptyNote(
@@ -160,7 +160,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             }
         }
         FooterNote(tr(R.string.plans_footer))
-        // 精确闹钟没开时顶上已有提示卡,这里只列电池和解锁
+        // When the accurate alarm clock is not turned on, there is a reminder card on the top. Only battery and unlock are listed here.
         if (deviceAccess != null) ScreenOffSetupCard(deviceAccess, showAlarm = false)
     }
 
@@ -230,10 +230,10 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
         )
     }
     deleting?.let { plan ->
-        MikaDialog(onDismissRequest = { deleting = null }, title = { Text(tr(R.string.plans_delete_title)) },
+        MaxDialog(onDismissRequest = { deleting = null }, title = { Text(tr(R.string.plans_delete_title)) },
             text = { Text(plan.goal) },
             confirmButton = { TextButton(onClick = { act { TriggerRuntime.remove(context, plan.id) }; deleting = null }) {
-                Text(tr(R.string.confirm_delete), color = MikaTheme.colors.bad)
+                Text(tr(R.string.confirm_delete), color = MaxTheme.colors.bad)
             } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr(R.string.cancel)) } })
     }
 }
@@ -242,7 +242,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
 private fun PlanRunHistoryDialog(snapshot: TriggerSnapshot, planId: String, onDismiss: () -> Unit) {
     val windows = remember(snapshot, planId) { snapshot.recentWindows(planId, 10) }
     val is24Hour = systemUses24Hour()
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.plans_run_history)) },
         text = {
@@ -293,7 +293,7 @@ private fun PlanRow(plan: TriggerDefinition, last: TriggerWindow?, first: Boolea
         tr(if (plan.notifyWhen == ConditionNotify.EachTimeMet) R.string.plans_condition_each else R.string.plans_condition, it, when_)
     } ?: when_
     val sourceSubtitle = "${planSourceLabel(plan.source)} · $subtitle"
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val detailColor = when {
         last?.state == TriggerWindowState.Delivered -> c.ok
         !plan.enabled && last?.state == TriggerWindowState.Failed -> c.bad
@@ -305,23 +305,23 @@ private fun PlanRow(plan: TriggerDefinition, last: TriggerWindow?, first: Boolea
         detail = last?.let { lastResult(plan, it, is24Hour) } ?: tr(R.string.plans_never_run),
         detailColor = detailColor,
         onClick = onClick,
-    ) { MikaSwitch(plan.enabled, onToggle, enabled = canToggle) }
+    ) { MaxSwitch(plan.enabled, onToggle, enabled = canToggle) }
 }
 
-/** 列表里的时间:日期用界面语言的中等格式,钟点跟系统的 12/24 小时制。 */
+/** Time in the list: date in medium format of the interface language, hour and system 12/24 hour format. */
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()).format(zdt)
     return "$date ${PlanTimeFormat.formatTime(zdt.toLocalTime(), use24Hour, uiLocale())}"
 }
 
-/** 计划是谁建的,列表里标出来源好追溯。 */
+/** Who built the plan? Mark the source in the list for easy tracing. */
 private fun planSourceLabel(source: TriggerSource): String = when (source) {
     TriggerSource.User -> tr(R.string.plans_source_user)
     TriggerSource.Model -> tr(R.string.plans_source_model)
     TriggerSource.External -> tr(R.string.plans_source_external)
 }
-/** 上次结果:时间、结果;那次检查记下了值时一起显示(检查失败、结果未知的那一次没有值,不拿更早的充数)。 */
+/** Last result: time, result; displayed together when the value was recorded in that check (there is no value for the check that failed and the result is unknown, and earlier recharges will not be used). */
 private fun lastResult(plan: TriggerDefinition, w: TriggerWindow, use24Hour: Boolean): String {
     val value = plan.lastValue?.takeIf { w.state in setOf(TriggerWindowState.Skipped, TriggerWindowState.ActionDispatched, TriggerWindowState.Delivered) }
     return if (value != null) tr(R.string.plans_last_value, formatPlanTime(w.dueAtMs, use24Hour), windowLabel(w), value)

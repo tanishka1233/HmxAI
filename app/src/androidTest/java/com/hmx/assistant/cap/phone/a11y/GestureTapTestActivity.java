@@ -6,7 +6,7 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-/** 浮层手势真机回归的整屏点按探针;只在测试包里,点按次数通过无障碍文字读出。 */
+/** The full-screen tap probe returns to the real device with floating layer gestures; only in the test package, the number of taps is read out through accessible text. */
 public class GestureTapTestActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {

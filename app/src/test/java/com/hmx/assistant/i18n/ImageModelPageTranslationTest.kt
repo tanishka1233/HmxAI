@@ -6,12 +6,12 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 「图片模型」页(`role_image*`、`image_*`、`tool_image*`、`tool_share_image`)的文案,在每种非英语语言里都要有译文:
- * 条目数和占位符都对得上、内容却是英文原文的时候,[StringResourcesTest] 查不出来,9 个语言目录曾整页留着英文。
- * 各语言本来就拼写相同的条目列在 [sameSpelling] 里。
+ * The copy of the "Image Model" page (`role_image*`, `image_*`, `tool_image*`, `tool_share_image`) must have a translation in each non-English language:
+ * When the number of entries and placeholders are correct, but the content is in the original English text, [StringResourcesTest] cannot be found, and the nine language directories have full pages in English.
+ * Entries with inherently identical spellings in each language are listed in [sameSpelling].
  */
 class ImageModelPageTranslationTest {
-    /** 图片模型页要翻的条目;通用缩写 `image_protocol`(API)和产品名 `image_protocol_openai` 不在其中。 */
+    /** Items to be opened on the picture model page; common abbreviations `image_protocol`(API) and product names `image_protocol_openai` are not among them. */
     private val names = setOf(
         "role_image", "role_image_what", "image_hint", "image_enable", "image_enable_note", "image_provider",
         "image_no_providers", "image_model_name", "image_protocol_gemini", "image_supports_edit", "image_limits",
@@ -31,12 +31,12 @@ class ImageModelPageTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder follows Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
 
-    /** 条目名 to 可以与英文拼写相同的语言文件夹。 */
+    /** The entry name to can be the same as the English spelling for the language folder. */
     private val sameSpelling = mapOf(
         "image_model_name" to setOf("values-tr", "values-in"),
     )

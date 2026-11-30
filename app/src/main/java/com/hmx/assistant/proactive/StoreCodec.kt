@@ -12,39 +12,39 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * 这份存盘是更新的版本写的:现在的代码不认得它的写法。读的这一层原样留着它,不读进来、不改、不另存;换回新版本还读得出来。
- * (用户自己要删的照删:「清空全部」之类对读不出来的存盘是整份删,不分是为什么读不出来。)
+ * This save was written in a newer version: the current code does not recognize how it is written. Keep the read layer as it is, without reading it in, changing it, or saving it as a separate file; you can still read it after switching back to the new version.
+ * (Delete whatever the user wants to delete: "Clear All" will delete the entire save that cannot be read, regardless of the reason why it cannot be read.)
  */
 class NewerStoreVersion(val found: Int, val known: Int) : IOException("store written by a newer version: $found > $known")
 
 /**
- * 主动能力四份加密存盘(话题、联系人、通知原文、各级归纳)共用的读法:分清「文件确实坏了」和「这会儿读不了」。
+ * The common reading method for the four encrypted saves of the active ability (topics, contacts, original text of notifications, and summary at all levels): Distinguish between "the file is indeed corrupted" and "cannot be read at this time."
  *
- * 只有拿得出证据的才算坏:认证没过(密文被改过,或密钥换了、再也解不开)、短得不成一份密文。
- * 别的出错一律算这会儿读不了,照常抛出、文件不动:
- * - 密钥库忙、取钥时 IO 出错、没解锁……这些都不说明密文坏了;
- * - 解开了却读不懂的也不算坏:认证过了,说明这就是 Mika 自己写的那份,读不懂多半是别的版本写的
- *   (新版本加的枚举值、换过的写法),换回能读它的版本还读得出来,删了就没了。
- * 反过来(只认几种异常是「读不了」,其余都当坏文件删掉或另存)的话,一次取钥时的 IO 错就能删掉留两年的月归纳。
+ * It is considered bad only if the evidence can be obtained: the authentication has not passed (the ciphertext has been changed, or the key has been changed, and it can no longer be decrypted), and it is too short to be a ciphertext.
+ * Any other errors will be considered as being unable to be read at this time, and will be thrown as usual, and the file will not move:
+ * - The keystore is busy, an error occurs when retrieving the key IO, and it is not unlocked... These do not mean that the ciphertext is corrupted;
+ * - It’s not bad if you unlock it but can’t read it: it’s authenticated, which means this is the one written by MAX. If you can’t read it, it’s probably written by another version.
+ * (The enumeration value added in the new version, the changed writing method), it can still be read if it is changed to a version that can read it, but it will be gone if it is deleted.
+ * On the other hand (only a few exceptions are recognized as "cannot be read", and the rest are deleted or saved as bad files), a IO error when retrieving the key can delete the two-year monthly summary.
  *
- * 版本号:每份存盘最外层写着 `version`([write] 总是写,不靠数据类的默认值——默认值序列化时会被省掉)。
- * 读的时候先看它,再往数据类里读:比现在认得的新就抛 [NewerStoreVersion]。不先看的话,新版本的文件多半照样读得进来
- * (不认识的字段被忽略),下一次存盘就按旧写法重写一遍,新版本加的东西就没了。没写版本号的按 1 算。
+ * Version number: The outermost layer of each save is written as `version` ([write] is always written, regardless of the default value of the data class - the default value will be omitted during serialization).
+ * When reading, look at it first, and then read into the data class: if it is newer than what you recognize now, throw [NewerStoreVersion]. If you don’t read it first, the new version of the file will probably still be readable.
+ * (Unknown fields are ignored). The next time you save, you will rewrite it according to the old writing method, and the things added in the new version will be gone. If the version number is not written, it will be counted as 1.
  */
 internal object StoreCodec {
     val json = Json { ignoreUnknownKeys = true }
 
     private const val VERSION = "version"
 
-    /** 存盘用的明文:[data] 的内容,最外层带上 [version]。 */
+    /** Plain text for saving: [data] content, with [version] on the outermost layer. */
     fun <T> write(serializer: SerializationStrategy<T>, data: T, version: Int): ByteArray {
         val body = json.encodeToJsonElement(serializer, data) as JsonObject
         return JsonObject(mapOf(VERSION to JsonPrimitive(version)) + (body - VERSION)).toString().toByteArray(Charsets.UTF_8)
     }
 
     /**
-     * 读出来;文件确实坏了为 null(调用方删掉或另存)。这会儿读不了的照常抛出;
-     * 版本比 [known] 新的抛 [NewerStoreVersion]。
+     * Read it out; the file is indeed broken and is null (the caller deletes it or saves it as another file). Those that cannot be read at this time are thrown out as usual;
+     * Version newer than [known] throws [NewerStoreVersion].
      */
     fun <T> read(bytes: ByteArray, cipher: KeyCipher, serializer: DeserializationStrategy<T>, known: Int): T? {
         val plain = try {
@@ -52,10 +52,10 @@ internal object StoreCodec {
         } catch (e: AEADBadTagException) {
             return null
         } catch (e: IllegalArgumentException) {
-            // 短得放不下 IV 和认证标签
+            // Too short to fit IV and the certification tag
             return null
         }
-        // 读不懂的照常抛出(SerializationException),文件不动
+        // If it cannot be read, it will be thrown as usual (SerializationException), and the file will not move.
         val root = json.parseToJsonElement(plain.toString(Charsets.UTF_8)) as? JsonObject ?: throw SerializationException("store is not an object")
         val version = when (val v = root[VERSION]) {
             null -> 1

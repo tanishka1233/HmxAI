@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import com.hmx.assistant.chat.ui.ChatReduce.fromTurn
 import com.hmx.assistant.files.ui.LibraryFileHandle
 
-/** 共用状态:屏上这个对话的界面状态、各对话草稿、在跟的任务、删除中的对话,以及各块都要用的草稿与对话小工具。 */
+/** Shared status: the interface status of this conversation on the screen, each conversation draft, the task being followed, the conversation being deleted, as well as the drafts and conversation gadgets used in each block. */
 internal class ChatSession(private val vm: ChatViewModel) {
     private val store = vm.store
     private val shownTask = vm.shownTask
@@ -27,11 +27,11 @@ internal class ChatSession(private val vm: ChatViewModel) {
     private val projectStore = vm.projectStore
     private val workspaceResolver = vm.workspaceResolver
 
-    /** 已经自动朗读过的那条回答;同一条不重复读。 */
+    /** The answer that has been automatically read aloud; the same answer will not be read repeatedly. */
     var autoReadKey: String? = null
     val _ui = MutableStateFlow(ChatUi())
 
-    /** 从搜索或文件库过来的一次性跳转;聊天页滚到目标后清掉。 */
+    /** A one-time jump from search or file library; the chat page is cleared after scrolling to the target. */
     val _jump = MutableStateFlow<ChatJump?>(null)
     var jumpSerial = 0L
     val drafts = MutableStateFlow<Map<String, ComposerDraft>>(emptyMap())
@@ -41,7 +41,7 @@ internal class ChatSession(private val vm: ChatViewModel) {
     val libraryImports = mutableMapOf<String, Int>()
     val deviceImports = mutableMapOf<String, kotlinx.coroutines.Job>()
 
-    /** 只回收本进程登记的副本；导入中或任何草稿引用中的 URI 继续保留。 */
+    /** Only copies registered by this process are recycled; URI in imports or in any draft references remain. */
     fun releaseUnusedLibraryCopies() {
         val referenced = _ui.value.attachments.map { it.uri }.toSet() +
             drafts.value.values.flatMap { it.attachments.map(PendingAttachment::uri) } + libraryImports.keys
@@ -52,7 +52,7 @@ internal class ChatSession(private val vm: ChatViewModel) {
         }
     }
 
-    /** 每次有分享放进当前会话就加一;异步操作靠它分辨草稿是被新分享换掉了,还是用户只改了文字。 */
+    /** Each time a share is added to the current session, it is incremented by one; asynchronous operations rely on this to determine whether the draft has been replaced by a new share, or whether the user only changed the text. */
     var sharedDraftSerial = 0L
     var pendingSharedFailures: List<AttachmentFailure> = emptyList()
     var pendingSharedOverLimit: Int = 0
@@ -96,25 +96,25 @@ internal class ChatSession(private val vm: ChatViewModel) {
         }
     }
 
-    /** 删掉了(或正在删)的对话:侧栏当场不再列出,不等删完。 */
+    /** Conversations that have been deleted (or are being deleted) will no longer be listed in the sidebar on the spot until the deletion is completed. */
     val _deleted = MutableStateFlow<Set<String>>(emptySet())
 
-    /** 还没删完的。 */
+    /** It hasn’t been deleted yet. */
     val deleting = mutableSetOf<String>()
 
-    /** 最近一次分支复制工作区的结果(超过上限、目标已有 inbox 等);界面提示完调 [clearBranchCopy]。 */
+    /** The result of the latest branch copy workspace (exceeding the upper limit, the target already has inbox, etc.); the interface prompts that the adjustment is completed [clearBranchCopy]. */
     val _branchCopy = MutableStateFlow<BranchCopyResult?>(null)
     val parked = mutableMapOf<String, Parked>()
     val parkedJobs = mutableMapOf<String, Job>()
 
-    /** 正在跟踪的任务在 exchanges 里的位置;-1 表示没有。 */
+    /** The position of the task being tracked in exchanges; -1 means none. */
     var liveIndex = -1
     var lingerJob: Job? = null
 
-    /** 正在跟踪的任务开过屏;一旦开过,到任务结束(含完成后停留的那几秒)都显示画中画。 */
+    /** The task being tracked is opened across the screen; once it is opened, picture-in-picture will be displayed until the end of the task (including the few seconds after completion). */
     var screenSeen = false
 
-    /** 用户把正在跟踪的这个任务的小画面关掉了(换任务时清掉,见 [PipUi.closed])。 */
+    /** The user has turned off the small screen of the task being tracked (cleared when changing tasks, see [PipUi.closed]). */
     var pipClosed = false
 
     fun attachmentUri(attachment: SharedDraftAttachment): String? =
@@ -124,14 +124,14 @@ internal class ChatSession(private val vm: ChatViewModel) {
         attachmentUri(attachment)?.let { PendingAttachment(it, attachment.name, attachment.size, attachment.photo) }
     }
 
-    /** 停止的那一轮:交代还在写时标上「正在整理」;写好了、写不成就去掉。 */
+    /** At the end of the round: when the explanation is still being written, the mark "under preparation" will be marked; if it is written, it will be removed if it cannot be written. */
     fun withSummarizing(ex: Exchange, set: Set<String> = summarizing.value): Exchange {
         val st = ex.status as? ExchangeStatus.Cancelled ?: return ex
         val on = st.summary == null && ex.runId != null && ex.runId in set
         return if (st.summarizing == on) ex else ex.copy(status = st.copy(summarizing = on))
     }
 
-    /** 服务对外的那几项(接管进度、有没有屏、导出的文件)此刻是不是屏上这个对话的任务的:看显示中的是谁。 */
+    /** Whether the items that are externally served (receiver progress, whether there is a screen, exported files) are the tasks of the dialogue on the screen at the moment: see who is on the display. */
     fun ownTask() = shownTask.value?.first == _ui.value.conversationId
 
     fun withNotes(ex: Exchange, notes: Map<String, RunNotes>): Exchange {
@@ -140,14 +140,14 @@ internal class ChatSession(private val vm: ChatViewModel) {
     }
 
     /**
-     * 能不能加附件:接了前台时随时能加(带附件的一句派成一件新任务,有没有任务在跑都一样);
-     * 没接前台(只在测试里)时附件随新任务直接开,只在这条会话没有任务在跑时能加。
+     * Whether attachments can be added: You can add them at any time when you connect to the front desk (a sentence with attachments is sent as a new task, it doesn’t matter whether there is a task running or not);
+     * When the front desk is not connected (only in the test), the attachment will be opened directly with the new task. It can only be added when there is no task in this session.
      */
     fun canAttach(ui: ChatUi) = ui.attachEnabled && !ui.importing && (vm.deskFor(ui.conversationId) != null || ui.composer == ComposerMode.Idle)
 
     /**
-     * 小画面什么时候给:屏得开过(其余字段照算,开屏那一刻直接用)。用户关掉了这个任务的小画面时只留小按钮,
-     * 也不再自动展开(接管开始时同样不弹开,要你处理的事在对话卡片里,小按钮变橙色)。
+     * When to give the small screen: the screen must be opened (the other fields will be calculated as usual and used directly when the screen is opened). When the user closes the small screen of this task, only the small button is left.
+     * It no longer automatically expands (it also does not pop up when the takeover starts, the things you need to deal with are in the conversation card, and the small button turns orange).
      */
     fun gated(p: PipUi) = when {
         !screenSeen -> p.copy(visible = false, expanded = false, closed = false)
@@ -155,37 +155,37 @@ internal class ChatSession(private val vm: ChatViewModel) {
         else -> p.copy(closed = false)
     }
 
-    /** 这个对话存下的轮次,连同各轮导出的文件和此刻的记忆与技能提示。 */
+    /** The saved rounds of this conversation, together with the exported files of each round and the memory and skill tips at the moment. */
     fun saved(conversationId: String): List<Exchange> = saved(savedRecords(conversationId))
 
-    /** 读盘、解析这个对话存下的轮次;可以在后台线程调(解析整份对话 JSON 不该占主线程)。 */
+    /** Read the disk and parse the saved rounds of this conversation; it can be adjusted in the background thread (parsing the entire conversation JSON should not occupy the main thread). */
     fun savedRecords(conversationId: String): List<Pair<Turn, List<SharedFile>>> =
         runCatching { store.records(conversationId) }.getOrDefault(emptyList())
 
-    /** 把读到的轮次换成屏上的条目,配上此刻的记忆备注和总结状态;在主线程调。 */
+    /** Replace the read round with the item on the screen, along with the memory notes and summary status at the moment; call it in the main thread. */
     fun saved(records: List<Pair<Turn, List<SharedFile>>>): List<Exchange> =
         records.map { (t, files) -> withSummarizing(withNotes(fromTurn(t).copy(files = files), runNotes.value)) }
 
-    /** 这个对话存下的项目 id;项目不存在时回落为 null。 */
+    /** The saved item for this conversation is id; if the item does not exist, it falls back to null. */
     fun projectFor(conversationId: String?): String? =
         conversationId?.let { store.projectId(it) }?.takeIf { projectStore == null || projectStore.get(it) != null }
 
     /**
-     * 告诉悬浮胶囊用户此刻在哪个对话([CurrentChat]):胶囊的空闲卡片接着它,而不是按对话文件最后被谁写过猜一个。
-     * 写不进去不影响界面。
+     * Tell the floating capsule which conversation the user is in at the moment ([CurrentChat]): the capsule's free card follows it, instead of guessing based on who wrote the last conversation file.
+     * Failure to write will not affect the interface.
      */
     fun markCurrent(current: CurrentChat) {
         runCatching { store.setCurrent(current) }
     }
 
-    /** 一次批量删除的进度和结果;侧栏在底部显示,提示完调 [clearDeleteBatch]。 */
+    /** The progress and results of a batch deletion; the sidebar is displayed at the bottom, prompting completion [clearDeleteBatch]. */
     val _deleteBatch = MutableStateFlow<DeleteBatch?>(null)
 
     fun busy() = _ui.value.composer != ComposerMode.Idle
 }
 
 /**
- * 并行时切走的、任务还在跑的对话:那一问一答(原话、标准、步骤、文件)和开没开过屏都留着,
- * 后台按它自己任务的状态接着更新步骤,切回来原样接上。任务结束时丢掉(那一轮由服务存进对话)。
+ * Conversations that were cut away during parallelism while the task is still running: the questions and answers (original words, standards, steps, documents) and whether the screen is open or not are retained.
+ * The background continues the update step according to the status of its own task, and switches back to the original state. Discarded at the end of the mission (that round is saved into the conversation by the service).
  */
 internal class Parked(val exchange: Exchange, val screenSeen: Boolean, val pipClosed: Boolean = false)

@@ -5,22 +5,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 点开空闲图标时卡片接着哪个对话:用户在 App 里所在的那个([CurrentChat]),没有记录时接着最近那个(调用方读出来的兜底),
- * 新开还没说话的对话是一张新对话卡片。纯逻辑,不读盘。
+ * Which conversation will be followed by the card when the idle icon is clicked: the one the user is in App ([CurrentChat]), or the most recent one if there is no record (the bottom line read by the caller),
+ * A new dialogue that has not yet been spoken is a new dialogue card. Pure logic, no disk reading.
  */
 class CapsuleIdleTest {
     private val recent = CardView.Chat("c-old", title = "订票")
 
     @Test fun noRecordFallsBackToTheMostRecentConversation() {
         assertEquals(recent, CapsuleIdle.chat(null, recent))
-        // 一个对话都没有:新对话卡片
+        // Not a single dialogue: new dialogue card
         assertEquals(CardView.Chat(null), CapsuleIdle.chat(null, null))
     }
 
     @Test fun aBrandNewConversationIsAFreshCard() {
         val card = CapsuleIdle.chat(CurrentChat.Fresh, recent)
         assertEquals(CardView.Chat(null, fresh = true), card)
-        // 没有编号:在卡片里说话时由调用方新开一个
+        // No number: a new one is opened by the caller when speaking in the card
         assertEquals(null, card.target)
     }
 
@@ -28,13 +28,13 @@ class CapsuleIdleTest {
         val asked = mutableListOf<String>()
         val card = CapsuleIdle.chat(CurrentChat.Open("c-new"), recent) { id -> asked += id; "查快递" }
         assertEquals(CardView.Chat("c-new", title = "查快递", current = true), card)
-        // 只查它的标题:兜底那个的标题用不上
+        // Just check its title: the title of the one at the bottom is not useful
         assertEquals(listOf("c-new"), asked)
-        // 记着它是「用户此刻在的那个」,卡片那边据此不让旧任务压过来
+        // Remember that it is "the one the user is currently in", and the card will use this to prevent old tasks from being pushed over.
         assertEquals(true, card.current)
     }
 
-    /** 没有标题的对话(编号已有、还没起好名字)照样接着它,只是卡片顶上不写标题。 */
+    /** Conversations without titles (already numbered but not yet named) continue as usual, except that there is no title on the top of the card. */
     @Test fun aConversationWithoutATitleIsStillContinued() {
         val card = CapsuleIdle.chat(CurrentChat.Open("c-new"), recent) { null }
         assertEquals(CardView.Chat("c-new", title = null, current = true), card)

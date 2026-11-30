@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检读屏按窗口归属认控件,不把合并节点和最上层窗口的包名混为一谈。 */
+/** Self-test screen reading recognizes controls according to window ownership, and does not confuse the merge node with the package name of the top-level window. */
 class SelfCheckWindowTest {
     @Test
     fun systemWindowAboveCompleteMikaContentIsReady() {

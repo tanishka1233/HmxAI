@@ -14,8 +14,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * 点 / 滑 / 滚 / 返回等动作:下发触摸、点击、滚动、按键,并核对结果。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * Actions such as point/slide/scroll/return: issue touches, clicks, scrolls, and key presses, and check the results.
+ * Fields and methods sharing [AndroidScreen] are accessed via [screen] backreferences.
  */
 internal class ScreenActions(private val screen: AndroidScreen) {
 
@@ -25,7 +25,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         SystemCommandResult(result.getInt("exitCode", -1), result.getString("output").orEmpty())
     }
 
-    // ---------- 动作 ----------
+    // ---------- Action ----------
 
     suspend fun tapRef(ref: String, snapshotId: String): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
@@ -63,7 +63,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { doubleTapAt(screen.pacing.near(x, y)) }
     }
 
-    // 双击只能是一次手势里的两笔:分两次下发,中间的回调延迟可能超过系统认双击的时限
+    // Double-click can only be two strokes in one gesture: it is sent in two times, and the callback delay in the middle may exceed the time limit for the system to recognize a double-click.
     internal suspend fun doubleTapAt(at: Pair<Int, Int>): Boolean {
         delay(screen.pacing.approach())
         return screen.a11y.taps(screen.displayId, at.first.toFloat(), at.second.toFloat(), 2, screen.pacing.doublePress(), screen.pacing.doubleGap())
@@ -78,7 +78,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         if (paths.isEmpty() || paths.size > 2 || paths.any { it.size < 2 || it.size > 32 }) return@withContext ActionResult.Failed("invalid_gesture")
         screen.verified {
-            // 一根手指照着画好的路径走,按节奏排快慢;几根手指一起动的只让时长浮动一点
+            // Follow the drawn path with one finger and arrange the speed according to the rhythm; moving several fingers together will only make the duration fluctuate a little.
             if (paths.size == 1) return@verified screen.drag(paths.single(), durationMs, bow = false)
             delay(screen.pacing.approach())
             screen.a11y.gesture(screen.displayId, paths.map(screen::pathOf), screen.pacing.duration(durationMs))
@@ -97,7 +97,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         }
         val node = start?.let { screen.ancestorOrSelf(it) { n -> n.isScrollable } }
         if (node == null) {
-            // 没有可滚动的控件时用屏幕中部的滑动代替
+            // Use a swipe in the middle of the screen when there are no scrollable controls
             val cx = screen.screenWidth / 2
             val (from, to) = if (down) screen.screenHeight * 3 / 4 to screen.screenHeight / 4 else screen.screenHeight / 4 to screen.screenHeight * 3 / 4
             val r = swipe(cx, from, cx, to)
@@ -108,8 +108,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 停留时顺手轻轻滚一下:在占了大半屏的那块可滚动内容(信息流、正文)正中慢慢划 [fraction] 个屏高,停稳再抬手、不甩。
-     * 弹着输入法、输入框拿着焦点、上面盖着别的窗口(弹框、浮层)、没有够大的可滚动内容时不滚。
+     * When staying, scroll gently: slowly swipe [fraction] screen heights in the middle of the scrollable content (information flow, text) that takes up more than half of the screen, stop, then raise your hand without shaking.
+     * It does not scroll when the input method is playing, the input box holds the focus, is covered by other windows (pop-up boxes, floating layers), or does not have scrollable content large enough.
      */
     suspend fun idleScroll(fraction: Double): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || screen.textInput.imeBox() != null || screen.focusedEditable() != null) return@withContext false
@@ -122,21 +122,21 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (dist < AndroidScreen.IDLE_MIN_PX) return@withContext false
         val cx = area.centerX()
         val mid = area.centerY()
-        // 往下看(fraction 为正)手指往上划
+        // Look down (fraction is positive) and slide your finger up
         val (from, to) = if (fraction > 0) mid + dist / 2 to mid - dist / 2 else mid - dist / 2 to mid + dist / 2
         screen.drag(listOf(cx to from, cx to to), AndroidScreen.IDLE_SCROLL_MS, bow = true)
     }
 
     suspend fun back(): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
-        // 按键注入 → 点屏上返回控件。逐级降级,不把某个设备上的单点失败当整体不可用。
-        // 不再退回 performGlobalAction(GLOBAL_ACTION_BACK):它作用在服务当前聚焦的屏,焦点在主屏时会把主屏退掉一层(#789)。
+        // Key Injection → Click on the screen to return to the control. Downgrade step by step, and do not regard a single point of failure on a certain device as an overall unavailability.
+        // No more returning performGlobalAction(GLOBAL_ACTION_BACK): It acts on the currently focused screen of the service. When the focus is on the main screen, it will return the main screen one layer (#789).
         screen.verified(fallback = { clock -> tapBackControl(clock) }) {
             screen.shell.injectKey(screen.displayId, KeyEvent.KEYCODE_BACK)
         }
     }
 
-    /** back 注入没生效时,点屏上可见的返回控件。认不到返回控件就 false,不硬点。 */
+    /** back When the injection does not take effect, click the return control visible on the screen. If you can't recognize the return control, just false, it's not hard. */
     internal suspend fun tapBackControl(clock: AndroidScreen.EventClock): Boolean {
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight) ?: return false
         clock.mark()

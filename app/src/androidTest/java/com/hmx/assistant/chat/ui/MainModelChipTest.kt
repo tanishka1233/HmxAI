@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.settings.ModelChoice
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,7 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 输入框上方的主模型 chip：选择、回退和「下一件事生效」。 */
+/** Main model chip above the input box: selection, rollback and "next thing takes effect". */
 @RunWith(AndroidJUnit4::class)
 class MainModelChipTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -27,7 +27,7 @@ class MainModelChipTest {
     private val group = ModelChoice.Group("group-1")
 
     private fun chip(ui: MainModelUi, busy: Boolean = false, onClick: () -> Unit = {}) {
-        compose.setContent { MikaTheme { Column { MainModelChip(ui, busy = busy, onClick = onClick) } } }
+        compose.setContent { MaxTheme { Column { MainModelChip(ui, busy = busy, onClick = onClick) } } }
     }
 
     @Test fun showsTheChosenModelAndForwardsClicks() {
@@ -58,7 +58,7 @@ class MainModelChipTest {
         var picked: ModelChoice? = model
         var closed = false
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 MainModelSheet(MainModelUi(available = true, override = model, label = "DeepSeek V3", globalLabel = "DeepSeek V3"),
                     onPick = { picked = it }, onMore = {}, onDismiss = { closed = true })
             }
@@ -73,7 +73,7 @@ class MainModelChipTest {
     @Test fun sheetPicksAGroup() {
         var picked: ModelChoice? = null
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 MainModelSheet(MainModelUi(available = true,
                     options = listOf(MainModelOption(group, "主力兜底", group = true, memberCount = 2))),
                     onPick = { picked = it }, onMore = {}, onDismiss = {})

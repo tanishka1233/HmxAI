@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 真机冒烟:走真实 [AndroidSystemTtsEngine] 合成一个完整 WAV。设备没有可用引擎或缺语言数据时,
- * 断言得到的是显式的系统不可用结果(而不是崩溃或换成云端);语言恰好支持时不报错直接通过。
+ * Real machine smokes: take the real [AndroidSystemTtsEngine] and synthesize a complete WAV. When the device has no available engine or lacks language data,
+ * The assertion gets an explicit result that the system is unavailable (rather than crashing or switching to the cloud); if the language happens to support it, it passes directly without reporting an error.
  */
 @RunWith(AndroidJUnit4::class)
 class SystemTtsDeviceTest {
@@ -30,7 +30,7 @@ class SystemTtsDeviceTest {
             outputDir = { File(context.cacheDir, "voice") },
         ).synthesize(TtsRequest(text, voice = voice))
 
-    /** 失败只许是显式的系统不可用,不许崩溃、卡住或换成云端。 */
+    /** Failure can only be an explicit system unavailability; it cannot crash, freeze, or switch to the cloud. */
     private fun assertOkOrUnavailable(result: Result<com.hmx.assistant.core.model.TtsResponse>) {
         val error = result.exceptionOrNull()
         if (error != null) {

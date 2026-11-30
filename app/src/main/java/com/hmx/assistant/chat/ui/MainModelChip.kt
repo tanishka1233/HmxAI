@@ -27,16 +27,16 @@ import com.hmx.assistant.R
 import com.hmx.assistant.settings.ModelChoice
 import com.hmx.assistant.ui.components.GlassSurface
 import com.hmx.assistant.ui.components.RadioRow
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 输入框上方的主模型入口；有任务在跑时明确说明改动从下一件开始。 */
+/** The main model entrance above the input box; when a task is running, it clearly states that changes will start from the next one. */
 @Composable
 fun MainModelChip(ui: MainModelUi, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (!ui.available) return
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GlassSurface(modifier = Modifier.testTag("main-model-chip").clickable(onClick = onClick)) {
             Row(
@@ -44,7 +44,7 @@ fun MainModelChip(ui: MainModelUi, busy: Boolean, onClick: () -> Unit, modifier:
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Icon(MikaIcons.Spark, stringResource(R.string.chat_model_switch), Modifier.size(13.dp), tint = c.ink2)
+                Icon(MaxIcons.Spark, stringResource(R.string.chat_model_switch), Modifier.size(13.dp), tint = c.ink2)
                 Text(
                     when {
                         ui.fallback -> ui.label?.let { stringResource(R.string.chat_model_chip_fallback, it) }
@@ -53,21 +53,21 @@ fun MainModelChip(ui: MainModelUi, busy: Boolean, onClick: () -> Unit, modifier:
                         ui.group -> ui.label?.let { stringResource(R.string.chat_model_chip_group, it) }
                         else -> ui.label?.let { stringResource(R.string.chat_model_chip_model, it) }
                     } ?: stringResource(R.string.chat_model_chip_follow),
-                    style = MikaType.Hint,
+                    style = MaxType.Hint,
                     color = c.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(MikaIcons.Chevron, null, Modifier.size(11.dp), tint = c.ink3)
+                Icon(MaxIcons.Chevron, null, Modifier.size(11.dp), tint = c.ink3)
             }
         }
         if (busy) {
-            Text(stringResource(R.string.chat_model_next_task), Modifier.padding(top = 3.dp), style = MikaType.Hint, color = c.ink3)
+            Text(stringResource(R.string.chat_model_next_task), Modifier.padding(top = 3.dp), style = MaxType.Hint, color = c.ink3)
         }
     }
 }
 
-/** 本对话的主模型选择；失效选择留在对话文件里，但这里只列当前能解析的项。 */
+/** Main model selection for this conversation; failed selections remain in the conversation file, but only currently parsable items are listed here. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainModelSheet(
@@ -76,18 +76,18 @@ fun MainModelSheet(
     onMore: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("main-model-sheet")) {
-            Text(stringResource(R.string.chat_model_sheet_title), Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink)
-            Text(stringResource(R.string.chat_model_sheet_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.ink3)
+            Text(stringResource(R.string.chat_model_sheet_title), Modifier.padding(horizontal = 16.dp), style = MaxType.BodyStrong, color = c.ink)
+            Text(stringResource(R.string.chat_model_sheet_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaxType.Caption, color = c.ink3)
             if (ui.fallback) {
-                Text(stringResource(R.string.chat_model_unavailable), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.warn)
+                Text(stringResource(R.string.chat_model_unavailable), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaxType.Caption, color = c.warn)
             }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                 item(key = "follow") {

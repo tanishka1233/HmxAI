@@ -20,7 +20,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +43,7 @@ class PersonalReplyCopyTest {
 
     @Test fun copyButtonCopiesOnlyThisReplyAsReadableText() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 Column {
                     PersonalReply("Another reply", false)
                     PersonalReply("# Heading\n\nSome **bold** text.\n\n```\nline 1\nline 2\n```", false)
@@ -74,7 +74,7 @@ class PersonalReplyCopyTest {
         }
         compose.setContent {
             CompositionLocalProvider(LocalTextToolbar provides toolbar) {
-                MikaTheme {
+                MaxTheme {
                     Column {
                         PersonalReply("Previous reply", false)
                         PersonalReply("one **two** six ten", false)

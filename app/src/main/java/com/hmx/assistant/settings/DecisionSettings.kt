@@ -1,7 +1,7 @@
 package com.hmx.assistant.settings
 
 import android.content.Context
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.model.decision.DecisionConfig
 import com.hmx.assistant.core.model.decision.DecisionModel
 import com.hmx.assistant.core.model.decision.DecisionProtocol
@@ -132,7 +132,7 @@ class DecisionSettings(
             instance ?: DecisionSettings(
                 File(app.filesDir, "settings"),
                 KeystoreKeyCipher("mika-decision-key"),
-                (app as? MikaApp)?.usage ?: UsageSink { _, _ -> },
+                (app as? MaxApp)?.usage ?: UsageSink { _, _ -> },
                 geminiKeyProvider = { ProviderStore.get(app).geminiDeveloperApiKey() },
             ).also { instance = it }
         }

@@ -7,18 +7,18 @@ import com.hmx.assistant.core.tool.LegacyNames
 import com.hmx.assistant.core.tool.ToolIndex
 
 /**
- * 工具在界面上的说法:工具声明里的 label(中文)按界面语言换成对应的资源;没有 label 的原样显示工具名。
- * 改名前的运行记录里的旧名按 [legacy] 认成现在的工具。
+ * The description of the tool on the interface: label (Chinese) in the tool declaration is replaced with the corresponding resource according to the interface language; the tool name is displayed as it is without label.
+ * Press [legacy] to recognize the old name in the running record before the name change as the current tool.
  */
 class ToolLabels(private val tools: ToolIndex, private val legacy: LegacyNames = legacyNames()) {
     fun label(tool: String): String {
-        // 没声明 label 的工具用工具名兜底查表(查不到仍显示工具名),声明了的照旧按声明文案查。
+        // For objects that have not been declared label, use the object name to search the table (if the object name cannot be found, the object name will still be displayed), and for objects that have been declared, still search according to the declaration copy.
         val declared = (tools[tool] ?: legacy.resolve(tool)?.let { tools[it] })?.label ?: tool
         return TOOL_LABELS[declared]?.let { tr(it) } ?: declared
     }
 
     companion object {
-        /** 工具声明里的 label → 界面文字;中文资源与 label 一字不差(ToolLabelsTest 核对每个工具都有)。 */
+        /** label in the tool declaration → interface text; the Chinese resource is exactly the same as label (ToolLabelsTest check that each tool has it). */
         val TOOL_LABELS: Map<String, Int> = mapOf(
             "短信验证码登录" to R.string.sms_login_tool,
             "查看已装的 App" to R.string.tool_list_apps,
@@ -96,7 +96,7 @@ class ToolLabels(private val tools: ToolIndex, private val legacy: LegacyNames =
             "查看设置" to R.string.tool_list_settings,
             "改设置" to R.string.tool_set_setting,
             "查看自身状态" to R.string.tool_mika_status,
-            "打开 Mika 的页面" to R.string.tool_mika_open_screen,
+            "打开 MAX 的页面" to R.string.tool_mika_open_screen,
             "打开文件" to R.string.tool_mika_open_file,
             "发通知" to R.string.tool_mika_notify,
             "复制文字" to R.string.tool_mika_copy,

@@ -11,20 +11,20 @@ class BrowserIdentityTest {
 
     @Test
     fun userBrowsingDefaultsToMobile() {
-        assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = false, userDesktop = false))
-        // Agent 那边用哪一版不影响平常浏览
-        assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = true, userDesktop = false))
+        assertTrue(BrowserIdentity.mobile(loginForMax = false, agentMobile = false, userDesktop = false))
+        // Agent Which version should I use without affecting my normal browsing?
+        assertTrue(BrowserIdentity.mobile(loginForMax = false, agentMobile = true, userDesktop = false))
     }
 
     @Test
     fun perSiteOverrideSwitchesToDesktop() {
-        assertFalse(BrowserIdentity.mobile(loginForMika = false, agentMobile = true, userDesktop = true))
+        assertFalse(BrowserIdentity.mobile(loginForMax = false, agentMobile = true, userDesktop = true))
     }
 
     @Test
-    fun loginForMikaUsesTheAgentIdentity() {
-        assertFalse(BrowserIdentity.mobile(loginForMika = true, agentMobile = false, userDesktop = false))
-        assertTrue(BrowserIdentity.mobile(loginForMika = true, agentMobile = true, userDesktop = true))
+    fun loginForMaxUsesTheAgentIdentity() {
+        assertFalse(BrowserIdentity.mobile(loginForMax = true, agentMobile = false, userDesktop = false))
+        assertTrue(BrowserIdentity.mobile(loginForMax = true, agentMobile = true, userDesktop = true))
     }
 
     @Test
@@ -42,7 +42,7 @@ class BrowserIdentityTest {
         assertTrue(m.isDesktop("m.example.com"))
         assertFalse(m.isDesktop("example.org"))
         assertTrue(UserSiteModes(tmp.root).isDesktop("shop.example.com"))
-        // 在子域名上换回手机版:连上级的记录一起去掉
+        // Change the subdomain name back to the mobile version: remove the superior records as well.
         m.set("m.example.com", false)
         assertFalse(m.isDesktop("example.com"))
         assertFalse(UserSiteModes(tmp.root).isDesktop("m.example.com"))

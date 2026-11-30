@@ -29,17 +29,17 @@ import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.settings.ReasoningOptions
 import com.hmx.assistant.settings.RoleChoice
 import com.hmx.assistant.ui.components.FooterNote
-import com.hmx.assistant.ui.components.MikaDialog
+import com.hmx.assistant.ui.components.MaxDialog
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RadioRow
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.draw.clip
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 每个用途自己的档位;跟随主模型时说明继承,显式选同一个模型仍能独立设置。 */
+/** Each purpose has its own gear; inheritance is explained when following the main model, and the same model can still be set independently if you explicitly select the same model. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modifier = Modifier, onSelect: (String?) -> Unit) {
@@ -57,14 +57,14 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
         stringResource(R.string.model_reasoning_title, reasoningLabel(selected)),
         "reasoning-${role.name.lowercase()}", modifier,
     ) { open = true }
-    if (open) MikaDialog(
+    if (open) MaxDialog(
         onDismissRequest = { open = false },
         title = { Text(stringResource(R.string.model_reasoning_title, ModelsCopy.roleName(role))) },
         text = {
-            val c = MikaTheme.colors
+            val c = MaxTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 档位是一组单选,放在浅底块里;说明收成下面的小字
-                Column(Modifier.fillMaxWidth().clip(MikaShapes.Button).background(c.fill)) {
+                // The stall is a set of single choices, placed in a shallow bottom block; the small print below the harvest description
+                Column(Modifier.fillMaxWidth().clip(MaxShapes.Button).background(c.fill)) {
                     (listOf<String?>(null) + options.levels).forEachIndexed { i, effort ->
                         RadioRow(reasoningLabel(effort), selected == effort, {
                             onSelect(effort)
@@ -76,15 +76,15 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
                     stringResource(R.string.model_reasoning_note),
                     if (!options.fromProvider) stringResource(R.string.model_reasoning_unknown) else null,
                 )
-                if (selected != null && selected !in options.levels) Text(stringResource(R.string.model_reasoning_unavailable), style = MikaType.Hint, color = c.warn)
-                Text(notes.joinToString("\n"), style = MikaType.Hint, color = c.ink3)
+                if (selected != null && selected !in options.levels) Text(stringResource(R.string.model_reasoning_unavailable), style = MaxType.Hint, color = c.warn)
+                Text(notes.joinToString("\n"), style = MaxType.Hint, color = c.ink3)
             }
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
-/** 卡片下方的轻量设置入口：没有额外表格或底色，保留足够的点击高度。 */
+/** Lightweight settings entry below the card: no additional tables or background colors, retaining sufficient click height. */
 @Composable
 internal fun ModelOptionButton(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
@@ -93,7 +93,7 @@ internal fun ModelOptionButton(text: String, tag: String, modifier: Modifier = M
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(
-            text, Modifier.weight(1f), style = MikaType.Hint, color = MikaTheme.colors.ink2,
+            text, Modifier.weight(1f), style = MaxType.Hint, color = MaxTheme.colors.ink2,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         RowChevron()

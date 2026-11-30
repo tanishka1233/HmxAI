@@ -119,7 +119,7 @@ class TaskGateTest {
         assertEquals(listOf(TaskState.Held(TaskGate.LOCKED)), reported)
     }
 
-    /** 已开始、本地授权的任务解锁失败:不再杀任务、不再重复注入凭据,停在锁屏等用户手动解锁。 */
+    /** Unlocking of a started, locally authorized task failed: the task will no longer be killed, credentials will not be re-injected, and it will stop on the lock screen waiting for the user to manually unlock it. */
     @Test
     fun midRunFailedUnlockWaitsForManualUnlockWithoutRetryingCredential() = runTest {
         var attempts = 0
@@ -145,7 +145,7 @@ class TaskGateTest {
         assertEquals(1, attempts)
     }
 
-    /** 已开始、本地授权的任务自动解锁成功:关卡告诉调用方锁屏周期发生过,准备好的动作要重读屏再做。 */
+    /** Tasks that have been started and are locally authorized are automatically unlocked successfully: the level tells the caller that a lock screen cycle has occurred, and the prepared actions must be re-readed before performing the screen. */
     @Test
     fun midRunSuccessfulAutoUnlockAlsoRequiresFreshScreen() = runTest {
         val recovering = TaskGate(locked, shellUp,
@@ -157,7 +157,7 @@ class TaskGateTest {
         assertFalse(locked.value)
     }
 
-    /** 解锁助手中途出错:按内部错误处理,转成等待用户解锁,不向外抛错丢进度。 */
+    /** An error occurred during the unlocking assistant: handle it as an internal error, wait for the user to unlock, and do not throw out the error progress. */
     @Test
     fun midRunUnlockExceptionWaitsForUserInsteadOfLosingProgress() = runTest {
         var reportedStatus: String? = null
@@ -176,7 +176,7 @@ class TaskGateTest {
         assertTrue(resumed)
     }
 
-    /** 还没开始过的任务解锁失败照旧失败收尾:没有进度可保。 */
+    /** Tasks that have not yet been started will fail to unlock and end as usual: there is no progress to be guaranteed. */
     @Test
     fun initialFailureStillEndsUnattendedRun() = runTest {
         locked.value = true
@@ -186,7 +186,7 @@ class TaskGateTest {
         assertTrue(outcome.exceptionOrNull() is UnattendedLockException)
     }
 
-    /** 没有解锁授权的任务(用户在场)解锁助手出错:照旧失败收尾,不装作能恢复。 */
+    /** An error occurred in the unlocking assistant for a task without unlocking authorization (the user is present): it still failed and ended without pretending to be able to recover. */
     @Test
     fun unauthorizedRunStillFailsWhenUnlockErrors() = runTest {
         locked.value = true
@@ -197,7 +197,7 @@ class TaskGateTest {
         assertEquals("internal_error", (outcome.exceptionOrNull() as UnattendedLockException).status)
     }
 
-    /** 用户在场的任务中途锁屏、手动解锁回来:关卡同样报锁屏周期,准备好的动作先重读屏。 */
+    /** The user locks the screen in the middle of the task and manually unlocks it again: the level also reports the lock screen cycle, and the screen is reread first for prepared actions. */
     @Test
     fun attendedRunResumedFromManualUnlockRequiresFreshScreen() = runTest {
         assertFalse(gate.pass { reported += it })
@@ -217,7 +217,7 @@ class TaskGateTest {
     @Test
     fun unattendedTaskTrustsRefreshedSystemStateOverAttemptOutcome() = runTest {
         locked.value = true
-        // 流程因权限等原因返回时，用户可能刚好已经手动解锁；实际系统状态才是依据。
+        // When the process returns due to permissions and other reasons, the user may have just unlocked it manually; the actual system status is the basis.
         val unattended = TaskGate(locked, shellUp, unattendedUnlock = {
             locked.value = false
             "disabled"
@@ -244,13 +244,13 @@ class TaskGateTest {
         assertTrue(passed)
         assertEquals(1, moveBackCalls)
 
-        // 挪回来之后不再暂停
+        // No longer pause after moving back
         reported.clear()
         gate.pass { reported += it }
         assertEquals(listOf<TaskState?>(null), reported)
     }
 
-    /** 用户在借出的页面上动手:不论哪种屏都停下,点「继续」当场放行;之前的「继续」不算,也不挪任何东西。 */
+    /** The user takes action on the borrowed page: no matter what kind of screen, stop, click "Continue" to release on the spot; the previous "Continue" does not count, and nothing is moved. */
     @Test
     fun userOnPagePausesAnyStepUntilContinue() = runTest {
         gate.onUserOnPage()
@@ -265,7 +265,7 @@ class TaskGateTest {
         assertTrue(passed)
         assertFalse(gate.userOnPagePending)
         assertEquals(0, moveBackCalls)
-        // 还没走到关卡就点了继续:不再停
+        // Before reaching the level, I clicked Continue: No Stop.
         gate.onUserOnPage()
         gate.resume()
         reported.clear()
@@ -315,7 +315,7 @@ class TaskGateTest {
     fun movedAwayMeansOnMainAndNotOnAgentDisplay() {
         assertTrue(DeviceStateWatcher.isMovedAway(agentTop = 5, mainTop = 7, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = 7, mainTop = 3, taskId = 7))
-        // Agent 自己关掉了 App:不在任何屏最上面,不算被拿走
+        // Agent turned it off by himself. App: is not at the top of any screen and does not count as being taken away.
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = 3, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = -1, taskId = -1))
     }
@@ -324,7 +324,7 @@ class TaskGateTest {
     fun continueTappedRightAsPauseIsShownIsNotLost() = runTest {
         gate.onTaskMovedAway()
         var passed = false
-        // 通知一显示「已暂停」用户就点了继续:点击发生在 setWaiting 回调期间
+        // As soon as the notification says "Paused" the user clicks to continue: the click occurs during the setWaiting callback
         launch {
             gate.pass { reported += it; if (it is TaskState.Held && moveBackCalls == 0) gate.resume() }
             passed = true
@@ -343,7 +343,7 @@ class TaskGateTest {
 
     @Test
     fun continueTappedAfterMoveDetectedButBeforeGateCounts() = runTest {
-        // 发现被挪走后通知立即显示暂停;用户在 Agent 走到 gate 之前就点了继续
+        // After discovering that it has been moved, the notification immediately displays pause; the user clicks Continue before Agent reaches gate
         gate.onTaskMovedAway()
         gate.resume()
         gate.pass { reported += it }
@@ -368,7 +368,7 @@ class TaskGateTest {
         coroutineContext.cancelChildren()
     }
 
-    /** 锁屏时网页、沙箱步骤照常走,不去解锁;轮到手机步骤才按解锁策略办(无人值守的先试解锁,解不开就失败收尾,不盲目操作)。 */
+    /** When the screen is locked, the webpage and sandbox steps are carried out as usual without unlocking; when it is the mobile phone's turn, follow the unlocking strategy (try to unlock first if unattended, and fail if it cannot be unlocked, so do not operate blindly). */
     @Test
     fun lockedScreenBlocksOnlyPhoneStepsAndOnlyThoseTryToUnlock() = runTest {
         var unlocks = 0

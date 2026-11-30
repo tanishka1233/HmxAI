@@ -40,7 +40,7 @@ class ManualControlTest {
         runCurrent()
         assertTrue(control.begin())
         control.end()
-        // 别处的读屏也不能使接管之前准备的动作重新有效。
+        // Screen reading elsewhere cannot make the action prepared before taking over effective again.
         control.automatic(observation = true) {}
         proceed.complete(Unit)
         assertTrue(plan.await() is ManualControl.Interrupted)
@@ -127,7 +127,7 @@ class ManualControlTest {
             }
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
         }
-        // 子任务的观察不能替父任务清除读屏要求；父任务的新计划也需自行读屏。
+        // The observation of the subtask cannot clear the screen reading requirement for the parent task; the new plan of the parent task also needs to read the screen by itself.
         control.plan(parent) {
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
             control.automatic(observation = true, observer = parentObservation) {}

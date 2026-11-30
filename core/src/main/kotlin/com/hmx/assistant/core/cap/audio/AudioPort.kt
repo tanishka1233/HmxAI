@@ -7,22 +7,22 @@ import com.hmx.assistant.core.model.TtsRequest
 import com.hmx.assistant.core.model.TtsResponse
 
 /**
- * 音频能力的 App 侧实现:调 TTS、把合成结果写进工作区、把工作区音频存进音乐库。
- * 路径的规范化、符号链接检查、文件句柄核实都由 App 侧做;核心只认 `/workspace/...`。
+ * The App side of the audio capability is implemented: adjust TTS, write the synthesis results into the workspace, and save the workspace audio into the music library.
+ * Path normalization, symbolic link checking, and file handle verification are all done by the App side; the core only recognizes `/workspace/...`.
  */
 interface AudioPort {
     val modelName: String
     val capabilities: TtsCapabilities
 
-    /** 合成一段话;失败抛 [com.hmx.assistant.core.model.ModelError] 或 [com.hmx.assistant.core.model.TtsError]。 */
+    /** Synthesize a paragraph; if failed, throw [com.hmx.assistant.core.model.ModelError] or [com.hmx.assistant.core.model.TtsError]. */
     suspend fun synthesize(request: TtsRequest): TtsResponse
 
-    /** 把合成结果写进工作区 `/workspace/out/audio/`，返回最终路径；写入经工作区 gate。 */
+    /** Write the synthesis result into the work area `/workspace/out/audio/` and return the final path; write it into the work area gate. */
     suspend fun store(response: TtsResponse, nameHint: String?, text: String): StoredAudio
 
-    /** 把工作区里的音频存进 `Music/Mika`（MediaStore.Audio）。 */
+    /** Save the audio in the workspace to `Music/MAX` (MediaStore.Audio). */
     suspend fun saveToMusic(path: String, name: String?): SavedAudio
 
-    /** 合成并在本机播放一段话（不落工作区、不发送）；失败时抛同样的错误。 */
+    /** Synthesize and play a paragraph on the local machine (does not drop into the workspace and does not send); the same error will be thrown when it fails. */
     suspend fun speak(request: TtsRequest)
 }

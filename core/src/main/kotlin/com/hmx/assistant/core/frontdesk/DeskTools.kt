@@ -9,12 +9,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 前台用哪一套工具:和用户本人说话时派单、补充、转达回答、取消;在电话里替用户说话时只能请示主人。
- * 前台没有查询类工具:任务状态和相关记忆由代码每轮放进上下文(见 [DeskBackground]),要查资料、上网的派给后台。
+ * Which set of tools should be used at the front desk: when talking to the user himself, dispatching orders, supplements, relaying answers, and canceling; when talking to the user on the phone, you can only ask the owner for instructions.
+ * There are no query tools in the frontend: task status and related memories are put into the context by the code in each round (see [DeskBackground]), and those who want to check information or surf the Internet are assigned to the backend.
  */
 enum class DeskToolSet { User, Phone }
 
-/** 前台的工具定义(名字、说明、参数的 JSON Schema),形状和实时语音协议的工具一致,[LlmBrain.toolSpec] 能直接转换。 */
+/** The front-end tool definition (name, description, parameters JSON Schema) has the same shape as the real-time voice protocol tool, and [LlmBrain.toolSpec] can be directly converted. */
 object DeskTools {
     const val DISPATCH = "dispatch_task"
     const val ADD = "add_to_task"
@@ -22,7 +22,7 @@ object DeskTools {
     const val CANCEL = "cancel_task"
     const val ASK_OWNER = "ask_owner"
 
-    /** 用户定的原文,逐字使用。 */
+    /** The original text specified by the user is used verbatim. */
     private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {

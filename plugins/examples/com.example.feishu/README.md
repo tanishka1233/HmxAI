@@ -1,4 +1,4 @@
-# 飞书消息（能力包示例）
+# Feishu Message (example of capability package)
 
 ```
 manifest.json         P1a：只带技能，可以直接安装
@@ -8,7 +8,7 @@ scripts/send.py       工具脚本：POST 到飞书自定义机器人 webhook
 build.py              打 zip（只用 Python 标准库）
 ```
 
-## 构建
+## build
 
 ```bash
 python plugins/examples/com.example.feishu/build.py
@@ -16,30 +16,30 @@ python plugins/examples/com.example.feishu/build.py
 python plugins/examples/com.example.feishu/build.py --only skill
 ```
 
-zip 条目统一用 `/`，只包含 manifest、`skills/` 和（工具版的）`scripts/`。
+zip entries are uniformly used as `/`, including only manifest, `skills/` and (tool version) `scripts/`.
 
-## 安装后的行为
+## Post-installation behavior
 
-### P1a（技能）
+### P1a (skill)
 
-- 插件技能名是 `com.example.feishu/feishu`，`skill_read` 可写 `plugin:com.example.feishu/feishu`。
-- 停用插件后，下一次任务里搜不到；卸载会删技能。
+- The plug-in skill name is `com.example.feishu/feishu`, `skill_read` can be written `plugin:com.example.feishu/feishu`.
+- After deactivating the plug-in, it will not be found in the next mission; uninstalling it will delete the skill.
 
-### P1b（工具）
+### P1b (Tools)
 
-- manifest 里的 `send` 变成 `mcp_com_example_feishu__send`，风险按 `external` 走现有审批。
-- 脚本约定：参数 JSON 由 P1b 写到 `MIKA_PLUGIN_ARGS` 指向的临时文件，脚本最后一行输出 JSON。
-- 没有 `network` 权限时不能联网；有权限时走 Mika 的全局代理。
+- The `send` in manifest changes to `mcp_com_example_feishu__send`, and the risk presses `external` to go through the existing approval.
+- Script convention: The parameter JSON is written by P1b to the temporary file pointed to by `MIKA_PLUGIN_ARGS`, and the last line of the script outputs JSON.
+- You cannot connect to the Internet without `network` permission; if you have permission, use the global proxy of MAX.
 
 ### P3（secret）
 
-- 正式用法应把 webhook/secret 放进插件设置（`secrets.bin`），脚本从 `MIKA_PLUGIN_SECRETS` 读，而不是每次把 webhook 放在工具参数里。现在的参数写法只是 P1b 阶段的过渡。
+- Formal usage is to put webhook/secret into the plugin settings (`secrets.bin`) and the script to read from `MIKA_PLUGIN_SECRETS` instead of putting webhook in the tool parameters every time. The current way of writing parameters is just the transition of the P1b stage.
 
-## 手动验证工具脚本
+## Manual verification tool script
 
 ```bash
-echo '{"webhook":"https://open.feishu.cn/open-apis/bot/v2/hook/xxx","text":"来自 Mika 的测试"}' \
+echo '{"webhook":"https://open.feishu.cn/open-apis/bot/v2/hook/xxx","text":"来自 MAX 的测试"}' \
   | python plugins/examples/com.example.feishu/scripts/send.py
 ```
 
-真实 webhook 会真的发消息；先确认目标和内容。脚本不打印 webhook/secret，失败时最后一行是 `{"ok": false, "error": ...}`。
+Real webhook will actually send a message; confirm the target and content first. The script does not print webhook/secret and the last line on failure is `{"ok": false, "error": ...}`.

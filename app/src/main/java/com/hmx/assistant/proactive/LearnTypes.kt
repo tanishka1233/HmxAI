@@ -13,27 +13,27 @@ import com.hmx.assistant.core.proactive.TopicPoolData
 
 enum class LearnStatus {
     Off,
-    /** 归纳开着,但主动能力没在看守(完全退出期间)。 */
+    /** Induction is on, but the active ability is not under guard (during complete exit). */
     Paused,
     NoModel,
     NeedsConsent,
-    /** 「应用访问」设置读不出来:不知道哪些 App 不让碰,停着;攒下的不动。 */
+    /** The "Application Access" setting cannot be read: I don't know which App are not allowed to be touched, and are stopped; the saved ones are not moved. */
     Suspended,
     Locked,
-    /** 有任务在跑,等它结束。 */
+    /** There is a task running, wait for it to end. */
     Busy,
     BudgetUsedUp,
-    /** 话题池读不出来(密钥库一时不可用之类):不发,等下次有事时再试。 */
+    /** The topic pool cannot be read (the keystore is temporarily unavailable, etc.): Do not send, wait until something happens next time and try again. */
     StoreUnavailable,
-    /** 有待归纳的,但还没有哪个 App 到期;或者上一批没归纳成,正停着(见 [LearnTuning.FAILURE_HOLD_MS])。 */
+    /** To be summarized, but none of App has expired; or the previous batch has not been summarized and is parked (see [LearnTuning.FAILURE_HOLD_MS]). */
     Waiting,
     Sending,
     Idle,
 }
 
 /**
- * 一个 App 的计数(只在内存里,不含任何内容):收下几条、归纳了几条、发了几批、失败几批、认了几条、按原因丢了几条;
- * 联系人归类认了几条、按原因丢了几条(和话题分开算)。
+ * A count of App (only in memory, without any content): how many items were accepted, how many items were summarized, how many batches were sent, how many batches failed, how many items were recognized, and how many items were lost based on reasons;
+ * How many contacts are recognized and how many are lost according to reasons (calculated separately from topics).
  */
 data class LearnFeed(
     val captured: Int = 0,
@@ -49,7 +49,7 @@ data class LearnFeed(
     val contactDroppedTotal: Int get() = contactDropped.values.sum()
 }
 
-/** 联系人给页面的样子:都有谁,和「不再记录」里有几个(只有个数)。 */
+/** The contact page looks like: who is there, and how many are in "No longer recorded" (only the number). */
 data class ContactsView(val contacts: List<ObservedContact> = emptyList(), val blocked: Int = 0)
 
 data class LearnState(
@@ -58,95 +58,95 @@ data class LearnState(
     val pending: Int = 0,
     val lastDistilledAtMs: Long? = null,
     val feed: Map<String, LearnFeed> = emptyMap(),
-    /** 通知日志里现在留着几段通知原文(「当日消息归纳」关着时是 0)。 */
+    /** Several paragraphs of original text of notifications are now retained in the notification log (it is 0 when "News Summary of the Day" is turned off). */
     val journal: Int = 0,
-    /** 留着的通知原文出自哪些 App(只有包名):还没归纳出任何东西的 App 也要能单独清掉,见「清空来自它的」。 */
+    /** Which original text of the retained notification comes from App (only package name): App that has not summarized anything must also be able to be cleared separately, see "Clearing from it". */
     val journalApps: Set<String> = emptySet(),
 )
 
-/** 页面上点开一句分段归纳、看它是照着哪些通知写的([LearnRunner.rawFor])。 */
+/** Click on a sentence on the page to summarize it in sections and see which notices it is written according to ([LearnRunner.rawFor]). */
 sealed interface RawNotices {
-    /** 还存着的那几段(可能一段都没有:过了保留期,或被清掉了)。 */
+    /** The few paragraphs that still exist (maybe there are none at all: the retention period has expired, or it has been cleared). */
     data class Found(val entries: List<NoticeEntry>) : RawNotices
-    /** 总开关或「当日消息归纳」关着:通知原文那时就删掉了。 */
+    /** The main switch or "news summary of the day" is turned off: the original text of the notification is deleted at that time. */
     data object Off : RawNotices
-    /** 这会儿读不出来(存储、「应用访问」读不出来)。 */
+    /** It cannot be read at the moment (storage and "application access" cannot be read). */
     data object Unavailable : RawNotices
 }
 
 /**
- * 话题池放在哪、怎么读写:正式用 [TopicPoolFile],测试给内存里的。读、写、删出错都抛出,由 [LearnRunner] 接住。
+ * Where to put the topic pool and how to read and write it: officially use [TopicPoolFile], test it in memory. Reading, writing, and deletion errors are all thrown and are caught by [LearnRunner].
  */
 interface TopicPoolStore {
     fun load(): TopicPoolData
     fun save(data: TopicPoolData)
-    /** 删掉读不出来时另存下来的旧文件:用户删了东西,那些看不到的副本里可能还有。 */
+    /** Delete old files that were saved when they cannot be read: If the user deletes something, there may still be copies in those invisible copies. */
     fun dropBroken()
-    /** 整份删掉(文件、临时文件、另存的旧文件):「清空全部」时读不出来也能清。 */
+    /** Delete the entire file (documents, temporary files, old files saved separately): "Clear All" can clear even if it cannot be read. */
     fun wipe()
 }
 
 /**
- * 联系人放在哪、怎么读写:正式用 [ContactPoolFile]。和话题池分开放:联系人读不出来不耽误归纳话题,
- * 页面上对联系人的操作也不用等话题池。反过来不成立:话题池读不出来时这一批不发(联系人是搭在同一个请求上的)。
+ * Where to put the contact and how to read and write: Officially use [ContactPoolFile]. Separate from the topic pool: if the contact cannot be read, it will not delay the summary of topics.
+ * There is no need to wait for the topic pool to operate on the contact on the page. The converse is not true: this batch will not be sent when the topic pool cannot be read (the contacts are based on the same request).
  */
 interface ContactPoolStore {
     fun load(): ContactPoolData
     fun save(data: ContactPoolData)
-    /** 同 [TopicPoolStore.dropBroken]。 */
+    /** Same as [TopicPoolStore.dropBroken]. */
     fun dropBroken()
-    /** 同 [TopicPoolStore.wipe]。 */
+    /** Same as [TopicPoolStore.wipe]. */
     fun wipe()
 }
 
 /**
- * 通知日志(通知原文,见 [NoticeJournal])放在哪:正式用 [NoticeJournalFile]。读出来没有为 null;读、写、删出错都抛出,由 [LearnRunner] 接住。
+ * Where to put the notification log (original notification text, see [NoticeJournal]): Officially use [NoticeJournalFile]. It is not read as null; reading, writing, and deletion errors are all thrown, and are caught by [LearnRunner].
  */
 interface NoticeJournalStore {
     fun load(): NoticeJournalData?
     fun save(data: NoticeJournalData)
-    /** 整份删掉;读不出来时也能删。 */
+    /** Delete the entire copy; you can also delete it if it cannot be read. */
     fun wipe()
 }
 
-/** 当日消息归纳攒下的句子放在哪:正式用 [DigestFile]。读出来没有为空的;读、写、删出错都抛出,由 [LearnRunner] 接住。 */
+/** Where to put the sentences summarizing the news of the day: formally use [DigestFile]. None are empty when read; errors in reading, writing, and deletion are all thrown, and are caught by [LearnRunner]. */
 interface DigestStore {
     fun load(): DigestData
     fun save(data: DigestData)
-    /** 整份删掉;读不出来时也能删。 */
+    /** Delete the entire copy; you can also delete it if it cannot be read. */
     fun wipe()
 }
 
 /**
- * 还没落盘的删除:用户要删(关掉「敏感类推断」并删除、清掉某个 App 的、单删一个话题或联系人、一句、某天某周某月的归纳),
- * 当时那一份却读不出来,或者删了却没存上。记下来:读得出来时、下次启动时先补做,存上了才划掉。
- * 不记的话,删了没存上、进程又没了,文件里还是旧的,删掉的东西下次启动又回来了。
+ * Deletion that has not yet been placed: the user wants to delete (turn off "sensitive category inference" and delete, clear a certain App, delete a topic or contact, a sentence, a summary of a certain day, week, or month),
+ * At that time, the copy could not be read, or it was deleted but not saved. Write it down: when you can read it, do it again when you start it next time, and then cross it out after saving it.
+ * If you don't remember it, it will be deleted but not saved, the process will be gone, the file will still be old, and the deleted things will come back next time you start it.
  *
- * 正式用 [ProactivePrefs](进程没了也还记着)。里面是包名(清掉这个 App 的),和以冒号开头的记号(包名里不会有冒号):
- * [LearnRunner.PURGE_SENSITIVE],以及单删的那些(只有编号、日子,没有内容;话题和句子的编号是随机的,
- * 联系人的是从 App 和会话名算出来的哈希——偏好文件不加密,这一项存上之前会在里面待一会儿)。记这一笔是尽力而为:
- * 存盘写不下去多半是存储满了,那时偏好多半也写不下去。
+ * Formal use [ProactivePrefs](进程没了也还记着). Inside is the package name (clear this App), and the symbol starting with a colon (there will be no colon in the package name):
+ * [LearnRunner.PURGE_SENSITIVE], and those that have been deleted (only numbers and days, no content; the numbers of topics and sentences are random,
+ * The contact's hash is calculated from App and the session name - the preference file is not encrypted and this item will sit in there for a while before being saved). Remember this as your best effort:
+ * If the save disk cannot be written, it is probably because the storage is full, and then the preferences may not be written.
  *
- * 话题、联系人这两份是按记下的先后排着的(集合的遍历顺序就是先后),补做时照这个先后做:同一个话题名上,
- * 「删掉」和「并进别的」是后做的算数,合并的目标也得先于并进它的那一步存在。实现要把先后一起存下来。
+ * The topics and contacts are arranged in the order they were written down (the traversal order of the collection is the order). When making up, do it in this order: for the same topic name,
+ * "Delete" and "merge with others" are calculations done later, and the goal of merging must exist before the step of merging it. To achieve this, we need to save them together one after another.
  */
 interface LearnPurges {
-    /** 话题池上还没落盘的,按记下的先后。 */
+    /** For topics that have not yet been placed in the topic pool, please write them down in order. */
     var topicPurges: Set<String>
-    /** 联系人上还没落盘的,按记下的先后。 */
+    /** For those whose orders have not yet been placed on the contact list, please follow the order noted down. */
     var contactPurges: Set<String>
 
     /**
-     * 同一个记号记到话题、联系人两份的末尾(一次合并两份都要改)。正式的实现([ProactivePrefs])一次落盘:
-     * 分两次写的话,中间进程没了只记上一半,补做时话题并了、联系人上的连接没跟上。
-     * 这里的默认写法分两次(先联系人),只给测试里的替身用。
+     * The same mark is recorded at the end of both the topic and the contact (both copies must be changed once merged). Formal implementation ([ProactivePrefs]) one-time placement:
+     * If you write it in two parts, you will only record half of it if there is no progress in the middle. When you make up for it, the topics will be merged and the links in the contacts will not be kept up.
+     * The default writing method here is divided into two times (contact the person first), and is only used by the stand-in in the test.
      */
     fun addToTopicsAndContacts(mark: String) {
         contactPurges = contactPurges - mark + mark
         topicPurges = topicPurges - mark + mark
     }
-    /** 分段归纳的句子和各级归纳上还没落盘的。 */
+    /** Sentences for segmented summarization and summarization at all levels have not yet been finalized. */
     var digestPurges: Set<String>
-    /** 通知原文上还没落盘的:要去掉其全部原文的 App 包名,和「某个通知键某一阵的那几段」的记号(只有键的哈希和时间)。 */
+    /** For notifications that have not yet been posted on the original text: remove all the App package names of the original text, and the symbols of "the segments of a certain notification key for a certain period" (only the hash and time of the key). */
     var journalPurges: Set<String>
 }

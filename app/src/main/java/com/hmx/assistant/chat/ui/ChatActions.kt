@@ -2,19 +2,19 @@ package com.hmx.assistant.chat.ui
 
 import com.hmx.assistant.memory.RunNotes
 
-/** 界面对任务服务能做的事;真机上由 TaskService 实现,测试里换成记录调用。 */
+/** What the interface can do for the task service; it is implemented by TaskService on the real machine, and is replaced with record calls in the test. */
 interface TaskActions {
     fun start(goal: String, conversationId: String)
-    /** 任务进行中在它的对话里插的话;[messageId] 用来跟这句话的去向。 */
+    /** The words inserted into its dialogue while the task is in progress; [messageId] is used to follow the direction of this sentence. */
     fun steer(conversationId: String, messageId: String, text: String) = start(text, conversationId)
-    /** 任务进行中在这个对话里排下一件;先持久化,失败返回 false。[startIfIdle] 为假只落盘,不抢在原话任务前开始。 */
+    /** The task is in progress and the next thing is scheduled in this dialogue; persist first, and return false on failure. [startIfIdle] If you are false, you will only place the order, and do not rush to start the task before the original story. */
     fun enqueueFollowUp(conversationId: String, messageId: String, text: String, startIfIdle: Boolean = true): Boolean {
         start(text, conversationId)
         return true
     }
-    /** 取消一条还没开始的排队;已经开始就返回 false。 */
+    /** Cancel a queue that has not yet started; return false if it has started. */
     fun cancelFollowUp(conversationId: String, messageId: String): Boolean = false
-    /** 打开这个对话时,把排在它下面、又没任务在跑的下一件取出来开始。 */
+    /** When you open this conversation, take out the next item listed below it that has no tasks running and start it. */
     fun drainFollowUps(conversationId: String) {}
     fun withdrawSteer(conversationId: String, messageId: String): Boolean = false
     fun cancel()
@@ -24,13 +24,13 @@ interface TaskActions {
     fun finishedMyself()
     fun skip()
     fun answer(text: String)
-    /** [key] 是卡片所属的那次申报。 */
+    /** [key] is the declaration to which the card belongs. */
     fun approve(key: Int)
     fun decline(key: Int)
-    /** 并行任务时让服务显示这个对话的任务(只管显示:对外的状态流跟着它)。 */
+    /** In parallel tasks, let the service display the task of this conversation (just display: the external status flow follows it). */
     fun show(conversationId: String) {}
 
-    // 并行任务时应用内的按钮带着屏上的对话,只作用于该对话的任务;它已经没有任务就作废。默认同不带对话的版本。
+    // During parallel tasks, the button in the application brings an on-screen dialogue and only acts on the task of that dialogue; it will be invalidated if it no longer has a task. The default is the same as the version without dialogue.
     fun cancelIn(conversationId: String) = cancel()
     fun resumeIn(conversationId: String) = resume()
     fun takeOverIn(conversationId: String) = takeOver()
@@ -40,19 +40,19 @@ interface TaskActions {
     fun answerIn(conversationId: String, text: String) = answer(text)
     fun approveIn(conversationId: String, key: Int) = approve(key)
     fun declineIn(conversationId: String, key: Int) = decline(key)
-    /** 切换这个对话任务当前 App 的声音(恢复/再静上);没有任务就不动。 */
+    /** Switch the current App sound of this dialogue task (restore/quiet again); if there is no task, it will not move. */
     fun togglePipSoundIn(conversationId: String) {}
 }
 
-/** 结果卡片上记忆与技能提示的按钮;真机上由记忆存储与个人技能实现(读写在后台线程),测试里换成记录调用。 */
+/** The memory and skill prompt buttons on the result card are implemented by memory storage and personal skills on the real machine (reading and writing are in the background thread), and are replaced by record calls in the test. */
 interface LearningActions {
     suspend fun undo(token: String): Boolean
     suspend fun approve(pendingId: String): Boolean
-    /** 撤销令牌已失效(重启过)时「不要」直接删掉那条待批准的做法。 */
+    /** When the revocation token has expired (restarted), "Do not" directly delete the method to be approved. */
     suspend fun forget(memoryId: String): Boolean
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)
-    /** 提示改了(撤销、批准后去掉那一行):存进对话并通知界面。 */
+    /** Prompt changed (remove that line after revoking or approving): Save the conversation and notify the interface. */
     suspend fun save(notes: RunNotes)
 }

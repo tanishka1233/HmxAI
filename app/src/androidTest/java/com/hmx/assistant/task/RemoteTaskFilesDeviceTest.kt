@@ -5,7 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.sandbox.SandboxDirs
 import com.hmx.assistant.cap.sandbox.WorkspaceKey
 import com.hmx.assistant.core.agent.AttachmentLines
@@ -34,7 +34,7 @@ class RemoteTaskFilesDeviceTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Test fun computerCanDownloadTheExactFileExportedByItsTurn() {
-        val app = ApplicationProvider.getApplicationContext<MikaApp>()
+        val app = ApplicationProvider.getApplicationContext<MaxApp>()
         val usb = app.mcp.usb.enabled.value
         val conversation = "mcp-" + UUID.randomUUID()
         val model = ScriptedModel().apply { intent = "ACT" }

@@ -1,31 +1,31 @@
 ---
 name: douyin.com
-display: 抖音
-description: 抖音网页直播间的商品、价格接口与福袋；手机端商城入口
+display: Douyin
+description: Products, price interface and lucky bags of Douyin web live broadcast room; mobile mall entrance
 domains: ["douyin.com", "jinritemai.com"]
-aliases: ["抖音", "抖音商城", "抖音电商", "douyin", "douyinshop"]
+aliases: ["Douyin", "Douyin Mall", "Douyin e-commerce", "douyin", "douyinshop"]
 apps: ["douyin"]
 open: douyin.com
 mode: desktop
 ---
-## 是什么
-短视频平台，同时有商城和直播带货。短视频、商城、直播是三块不同的功能。手机上对应抖音 App，网页直播在 `live.douyin.com`，电商的商品和店铺在 `jinritemai.com`。
+## what is
+A short video platform with both a mall and live streaming. Short video, shopping mall, and live broadcast are three different functions. The mobile phone corresponds to Douyin App, the web live broadcast is at `live.douyin.com`, and the e-commerce products and stores are at `jinritemai.com`.
 
-## 页面与网址
-网页直播间在 `live.douyin.com` 下。
+## Pages and URLs
+The web live broadcast room is under `live.douyin.com`.
 
-## 功能
-- **直播间商品**：商品数据通过接口返回，页面上的讲解卡并不一直显示。
-  - 换品时出现 `promotions/pop` 响应；完整商品表在 `promotions/page` 响应里，点直播间页面上的「全部商品」会刷新它。点单个商品卡会离开直播间。
-  - 每件商品有两个 id：`promotion_id` 是这一场里某次上架的编号，`product_id` 是商品本身。同一件商品可能反复上下架。
-  - 价格字段 `min_price` 的单位是分；值为 -1、0 或字段缺失都表示没给价格，不是 0 元。同一商品在 pop 和 page 响应里的价格可能不同。
-  - 商品链接以响应里给出的跳转地址为准。
-- **直播间福袋**：需登录。
-  - 福袋挂件在播放器左上角，只显示倒计时，没有「福袋」字样；倒计时不停重绘，挂件位置会变，需按页面结构定位。
-  - 福袋详情接口只在进入直播间时请求一次，刷新页面不会再发；福袋的出现和开奖是直播间推送的。
-  - 参与条件是否已满足，看响应里用户自己的状态，条件项自带的 `status` 字段不表示完成与否。口令条件的口令在响应里，以原文为准。部分条件要花钻石。
-  - 开奖结果只在开奖那一刻显示在页面上，事后查不到。
+## Function
+- **Live broadcast room products**: Product data is returned through the interface, and the explanation card on the page is not always displayed.
+  - A `promotions/pop` response appears when exchanging products; the complete product list is in the `promotions/page` response. Clicking "All Products" on the live broadcast room page will refresh it. Clicking on a single product card will leave the live broadcast room.
+  - Each product has two id: `promotion_id` is the number of a certain listing in this field, and `product_id` is the product itself. The same item may be put on and off the shelves repeatedly.
+  - The unit of the price field `min_price` is cents; the value is -1, 0 or the field is missing, which means that the price is not given, not 0 yuan. The same item may have different prices in pop and page responses.
+  - The product link is subject to the jump address given in the response.
+- **Live broadcast room lucky bag**: Login required.
+  - The lucky bag widget is in the upper left corner of the player. It only displays a countdown without the word "lucky bag". The countdown is constantly redrawn and the widget's position will change. It needs to be positioned according to the page structure.
+  - The lucky bag details interface is only requested once when entering the live broadcast room, and will not be sent again after refreshing the page; the appearance of the lucky bag and the lottery draw are pushed by the live broadcast room.
+  - Whether the participation conditions have been met depends on the user's own status in the response. The `status` field that comes with the condition item does not indicate whether it is completed or not. The password for the password condition is in the response, and the original text shall prevail. Some conditions cost diamonds.
+  - The lottery results are only displayed on the page at the moment the lottery is drawn and cannot be checked afterwards.
 
-## 已知现象
-- 接口返回空，可能是风控，也可能是还没抓到，不等于直播间没有商品。
-- 画面上的商品序号不能单独用来认商品；画面模糊或被遮挡时，序号容易对错。
+## Known phenomenon
+- If the interface returns empty, it may be due to risk control, or it may not be caught yet. It does not mean that there are no products in the live broadcast room.
+- The product serial number on the screen cannot be used alone to identify the product; when the screen is blurred or blocked, the serial number can easily be wrong.

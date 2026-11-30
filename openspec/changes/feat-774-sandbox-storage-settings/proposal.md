@@ -1,47 +1,47 @@
 ## Why
 
-issue #774 报了三处写死的沙箱限额：预算时间（PR #780 已做成可调档位）、工作区空间（4 GB）、
-单个上传文件体积（200 MiB）。后两个仍写死在 `Attachments` 常量里：聊天附件 / 微信图片 /
-电脑发任务带文件都会撞上 200 MiB 单文件与 4 GB 工作区上限，用户没有任何放宽途径，只能眼睁睁
-看着「上传失败：超过 200 MiB」。照已合入的沙箱时长档位同一模式，把这两个存储限额也开放成
-设置里的档位单选。
+issue #774 reported three hard-coded sandbox limits: budget time (PR #780 has been made adjustable), workspace space (4 GB),
+The size of a single uploaded file (200 MiB). The last two are still written in `Attachments` constants: chat attachments / WeChat pictures /
+When computers send tasks with files, they will hit the upper limit of 200 MiB single file and 4 GB workspace. Users have no way to relax and can only watch.
+Looking at "Upload failed: more than 200 MiB". According to the same mode of the merged sandbox duration, open these two storage limits as
+Gear radio in settings.
 
 ## What Changes
 
-- 新增 FeatureFlags 键与读取：`attachment_max_mb`（档位 200/512/1024/2048，默认 200，存量行为零变化）、
-  `workspace_max_gb`（档位 4/8/16/32，默认 4）。
-- `Attachments` 的单文件上限与工作区上限从对象常量改为可注入参数（默认值 = 现常量，现有调用方与
-  测试不传参时行为不变）。档位只覆盖两条设备侧导入入口：聊天附件（MikaApp.importAttachments）与
-  设备文件导入（#800 的 `DeviceWorkspaceImports`，SAF 授权目录与手机助手两路），每导入现取档位；
-  电脑传输（`RemoteTaskFiles`/`PhoneTaskFiles`）与微信协议层（`WechatImages` 10 MiB）不在范围内，
-  保持固定限额（PR #797 review 明确的范围决策）。
-- 「任务运行」设置页新增两行档位单选（照 SandboxBudgetDialog 模式）：单文件上限、工作区上限。
-- 聊天里「超过 200 MiB 限制」的失败文案改为带实际上限值（`chat_attach_too_large` 加占位符并同步
-  全部翻译）。
-- 设备剩余空间下限 `MIN_FREE`（500 MiB）是设备安全线，不开放。
+- Added FeatureFlags key and read: `attachment_max_mb` (gear 200/512/1024/2048, default 200, zero change in stock behavior),
+  `workspace_max_gb` (gear 4/8/16/32, default 4).
+- `Attachments`'s single file limit and workspace limit were changed from object constants to injectable parameters (default = current constants, existing callers and
+  The behavior remains unchanged when the test does not pass parameters). The stall only covers two device-side import entrances: chat attachments (MaxApp.importAttachments) and
+  Device file import (#800's `DeviceWorkspaceImports`, SAF authorization directory and mobile assistant), each time the file is imported, the file is taken;
+  Computer transmission (`RemoteTaskFiles`/`PhoneTaskFiles`) and WeChat protocol layer (`WechatImages` 10 MiB) are not within the scope,
+  Keep limits fixed (PR #797 review Explicit scope decisions).
+- The "Task Run" setting page adds two rows of radio options (according to SandboxBudgetDialog mode): upper limit of single file and upper limit of work area.
+- The failed copy "exceeded the 200 MiB limit" in the chat was changed to include the actual upper limit value (`chat_attach_too_large` with placeholder added and synchronized
+  All translated).
+- The lower limit of the remaining space of the device `MIN_FREE` (500 MiB) is the device safety line and is not open.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `sandbox-storage-limits`: 单个上传文件体积上限与工作区空间上限可由用户在设置里按固定档位调整，
-  默认与既有 200 MiB / 4 GB 一致；档位仅约束聊天附件与设备文件导入两条入口，电脑传输与微信图片
-  保持固定限额，设置文案写明范围。
+- `sandbox-storage-limits`: The upper limit of the size of a single uploaded file and the upper limit of the workspace space can be adjusted by the user according to fixed gears in the settings.
+  The default is consistent with the existing 200 MiB / 4 GB; the gear limit only restricts the import of chat attachments and device files into two entrances, computer transmission and WeChat pictures
+  Keep limits fixed and set copy to indicate the range.
 
 ### Modified Capabilities
 
-（无——`sandbox-time-budget` 是上一片已合入的能力，本次不动它的需求。）
+(None - `sandbox-time-budget` is the ability that has been integrated in the previous piece, and its requirements are not affected this time.)
 
 ## Impact
 
-- `app/src/main/java/com/wangzan101/mika/cap/sandbox/Attachments.kt`：常量 → 注入参数。
-- `app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt`：两个新键 + 档位校验。
-- `app/src/main/java/com/wangzan101/mika/MikaApp.kt`：聊天附件调用点接 FeatureFlags。
-- `app/src/main/java/com/wangzan101/mika/task/DeviceWorkspaceImports.kt`（#800 新增）：构造时注入
-  `limits: () -> AttachmentLimits` provider，`copy()` 逐次现取传给 `Attachments.importOne`；
-  `TaskRun.kt` 构造点接 FeatureFlags。微信/电脑路径不改（`WechatImageFiles.kt`、`PhoneTaskFiles.kt`
-  与 main 零差异）。
-- `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsSubPages.kt`、`SettingsScreen.kt`：设置行 + 档位弹窗。
-- `app/src/main/res/values*/strings_chat.xml`：`chat_attach_too_large` 加 `%2$s` 占位符，全部语言同步。
-- `app/src/main/res/values*/strings_settings.xml`：新字符串 ×12 语言。
-- 单测：FeatureFlags 档位解析、Attachments 限额注入（小限额拒绝/放宽后放行）、文案格式化。
+- `app/src/main/java/com/wangzan101/mika/cap/sandbox/Attachments.kt`: constant → injection parameter.
+- `app/src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt`: Two new keys + gear verification.
+- `app/src/main/java/com/wangzan101/mika/MaxApp.kt`: The chat attachment calls the click FeatureFlags.
+- `app/src/main/java/com/wangzan101/mika/task/DeviceWorkspaceImports.kt` (#800 new): Injection during construction
+  `limits: () -> AttachmentLimits` provider, `copy()` are fetched and passed to `Attachments.importOne` successively;
+  `TaskRun.kt` constructs the point connected to FeatureFlags. The WeChat/computer path does not change (`WechatImageFiles.kt`, `PhoneTaskFiles.kt`
+  zero difference from main).
+- `app/src/main/java/com/wangzan101/mika/settings/ui/SettingsSubPages.kt`, `SettingsScreen.kt`: Setting line + gear pop-up window.
+- `app/src/main/res/values*/strings_chat.xml`: `chat_attach_too_large` plus `%2$s` placeholder, all languages ​​are synchronized.
+- `app/src/main/res/values*/strings_settings.xml`: New string ×12 language.
+- Single test: FeatureFlags gear analysis, Attachments limit injection (rejection of small limit/release after relaxation), copy formatting.

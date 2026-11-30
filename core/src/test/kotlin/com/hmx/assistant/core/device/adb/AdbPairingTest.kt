@@ -89,7 +89,7 @@ class AdbPairingTest {
         assertEquals(AdbPairingException.Reason.CONNECT_FAILED, e.reason)
     }
 
-    /** 两端导出一致,且空 context 与不带 context 相同(Android 端传空数组)。 */
+    /** The export at both ends is consistent, and empty context is the same as without context (Android passes an empty array at the end). */
     @Test
     fun tls13ExporterAgreesAndIgnoresEmptyContext() {
         ServerSocket(0, 1, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).use { ss ->
@@ -189,12 +189,12 @@ class AdbIdentityTest {
         val a = AdbIdentitySource(store, { "mika@x" }).forConnect()
         val raw = file.readBytes()
         assertTrue("not stored in clear", !String(raw, Charsets.ISO_8859_1).contains(String(a.keyPair.private.encoded.copyOfRange(30, 60), Charsets.ISO_8859_1)))
-        // 另一个进程(新的来源)读回同一把
+        // Another process (new source) reads back the same
         val b = AdbIdentitySource(store, { "mika@x" }).forConnect()
         assertEquals(a.publicKey, b.publicKey)
         assertEquals(a.adbPublicKey, b.adbPublicKey)
 
-        // 换了包装密钥(如 Keystore 被清)就读不出:报出来,不换钥匙、不动文件
+        // If the packaging key is changed (for example, Keystore is cleared), it cannot be read: report it, do not change the key, and do not move the file.
         val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val otherStore = WrappedKeyFile(file) { other }
         assertThrows(AdbKeyUnreadableException::class.java) { otherStore.read() }

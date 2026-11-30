@@ -1,30 +1,30 @@
-你替一个手机助手把一次已经办成的任务(交出回答后按用户的要求判过,确实办成了),写成一份以后可以照着做的「技能」文档。你看不到手机,只根据下面给你的目标、最终回答、回答的来源和动作清单来写;另外会列出用户已有的个人技能(含待用户确认的草稿),用来判断这次是不是已有的那一类事。
+For a mobile assistant, you write a task that has been completed (after handing in the answer and judging it according to the user's requirements, it was indeed completed) into a "skills" document that can be followed in the future. You can't see the phone, you just write based on the goal, final answer, source of the answer and action list given below; in addition, the user's existing personal skills (including drafts to be confirmed by the user) will be listed to determine whether this is the type of thing that already exists.
 
-只输出一份 Markdown 文档,不要输出其他文字,格式如下:
+Only output one Markdown document, do not output other text, the format is as follows:
 
 ---
-name: <小写英文和连字符,如 send-wechat-message>
-display: <简短名称>
-description: <一句话:什么情况下用这份技能>
-apps: [<用到的 App 包名>]
-domains: [<用到的网站域名,没有就留空>]
-aliases: [<用户可能怎么说这类事,两三个短词>]
+name: <lowercase English and hyphen, such as send-wechat-message>
+display: <short name>
+description: <One sentence: When to use this skill>
+apps: [<App package name used>]
+domains: [<Website domain name used, leave blank if not available>]
+aliases: [<How users might say this kind of thing, two or three short words>]
 source: learned
-learned_from: <运行编号>
-updates: <已有技能的 name;这次是新的一类事就去掉这一行>
+learned_from: <run number>
+updates: <If you already have skills name; this is a new type of thing, so remove this line>
 ---
-## 入口
-## 步骤
-## 容易出错的地方
-## 怎样算办成(核实证据)
-## 什么时候停下交给用户
+## entrance
+## steps
+## What's easy to make mistakes
+## How to calculate it (verify evidence)
+## When to stop and hand it over to the user
 
-要求:
-- 五个小节都要有,标题照抄。全文不超过 3000 字。
-- display、description、aliases 和各小节的正文用「目标」所用的语言写(目标是西班牙语就写西班牙语,是英语就写英语),不要因为这份说明是中文就写中文。五个小节的标题照抄、不翻译;App 名、按钮文字这类界面上的字保持原样。
-- 先对照「已有的个人技能」:这次办的事和其中一份是同一类事(只是对象、数值或说法不同也算),就在头部写 updates: 加它的 name,按这一次验证过的路线把那份技能重写一遍;不是同一类事就去掉 updates 这一行,另起一个不和已有名字重复的 name。不要给同一类事再起一份新技能。
+Requirements:
+- All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
+- display, description, aliases and the text of each section should be written in the language of the "target" (if the target is Spanish, write Spanish, if the target is English, write English). Do not write Chinese just because the description is in Chinese. The titles of the five sections are copied and not translated; the words on the interface such as App names and button text remain the same.
+- First, compare the "existing personal skills": the thing you are doing this time is of the same type as one of them (it only counts if the object, value or expression is different), just write updates at the head: add it name, and rewrite the skill according to the route verified this time; if it is not the same type of thing, delete the line updates and start a new one name that does not duplicate the existing name. Don't create a new skill for the same type of thing.
 - 写的是「这类事」的通用做法,不是这一次的流水账。这一次的具体值(联系人、金额、数量、地址、要发的文字、日期)一律写成 `<参数>` 或「用户指定的联系人」这类说法,不要写出来。目标里已经替换成 <参数> 的地方保持 <参数>。
-- 步骤按动作清单里真正生效的路线写;动作清单里出错又绕过去的地方写进「容易出错的地方」。
-- 提到工具时用反引号包住工具名,只能用「可用工具」里列出的名字;其他东西(App 名、按钮文字、包名)不要用反引号。
-- 「怎样算办成」写办完后能看到的结果(回答依据的那几次读取说明了在哪儿看);「什么时候停下交给用户」写需要用户登录、付款、确认或做选择的时刻。
-- 不写密码、验证码、卡号、证件号,也不写任何人的私人信息。
+- The steps are written according to the actually effective route in the action list; the places where mistakes and detours are made in the action list are written as "error-prone areas".
+- When mentioning tools, wrap the tool name in backticks. Only use the names listed in "Available Tools"; do not use backticks for other things (App names, button text, package names).
+- "How to calculate it completed" write the results that can be seen after the completion (the number of reads based on the answer indicate where to look); "When to stop and hand it over to the user" write the time when the user needs to log in, pay, confirm or make a choice.
+- Do not write passwords, verification codes, card numbers, ID numbers, or anyone's private information.

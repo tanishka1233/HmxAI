@@ -14,11 +14,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * 原始 TCP 服务:收下请求、发完事件流的响应头后按 [script] 逐段写正文;写完保持连接,直到客户端关闭。
- * 给「服务端一直发保活、不出数据」这类停滞场景用。一次请求一个连接。
+ * Original TCP service: After accepting the request and sending the response header of the event stream, press [script] to write the text paragraph by paragraph; after writing, keep the connection until the client is closed.
+ * Used for stagnation scenarios such as "the server keeps sending keep-alives and no data is output". One connection is requested at a time.
  */
 internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeable {
-    /** 写正文的一端;客户端已经断开时各个写法返回 false,脚本据此收场。 */
+    /** The end where the text is written; when the client has been disconnected, each writing method returns false, and the script ends accordingly. */
     class Sink(private val output: OutputStream) {
         fun line(text: String): Boolean = try {
             output.write((text + "\n").toByteArray(Charsets.UTF_8))
@@ -28,10 +28,10 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
             false
         }
 
-        /** SSE 注释行:网关在等上游时发的保活(OpenRouter 的 `: OPENROUTER PROCESSING`)。 */
+        /** SSE Comment line: The keepalive sent by the gateway while waiting for the upstream (`: OPENROUTER PROCESSING` of OpenRouter). */
         fun comment(): Boolean = line(": OPENROUTER PROCESSING")
 
-        /** 一件事件:每个元素是一行 `data:` 的内容,最后加一个空行。 */
+        /** An event: Each element is the content of a line `data:`, with a blank line added at the end. */
         fun event(vararg data: String): Boolean = data.fold(true) { ok, text -> ok && line("data: $text") } && line("")
 
         fun pause(ms: Long) = Thread.sleep(ms)
@@ -74,11 +74,11 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
                 output.flush()
                 Sink(output).script()
                 while (input.read() != -1) {
-                    // 正文写完了,连接留给客户端关
+                    // The text is finished and the connection is left to the client.
                 }
             }
         } catch (_: IOException) {
-            // 客户端断开或超时,这一次连接到此为止
+            // The client disconnected or timed out. The connection ends here.
         } finally {
             requestRead.countDown()
         }

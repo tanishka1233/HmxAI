@@ -145,7 +145,7 @@ class VoiceAdapterRegistryTest {
                 java.io.File("/nonexistent"), com.hmx.assistant.voice.model.adapters.FakeOnDeviceBackend(),
             ),
         )
-        // 本机语音包要用 App 的文件目录,不在不依赖设备的默认列表里,由 VoiceModelEnvironment.get 加上
+        // The local voice package needs to use the file directory of App, which is not in the default list that does not depend on the device. It is added by VoiceModelEnvironment.get
         assertTrue(VoiceAdapterRegistry.defaultSttAdapters().none { it.protocol == SttProtocol.OnDevice })
 
         SttProtocol.entries.forEach { protocol ->

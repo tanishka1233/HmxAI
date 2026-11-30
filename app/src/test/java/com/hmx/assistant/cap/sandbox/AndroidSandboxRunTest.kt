@@ -29,7 +29,7 @@ class AndroidSandboxRunTest {
         }
     }
 
-    /** 技能目录还没同步也先建好再绑:源目录缺了 PRoot 会往命令输出里写警告。 */
+    /** If the skill directory has not yet been synchronized, create it first and then bind it: if the source directory is missing PRoot, a warning will be written in the command output. */
     @Test fun bindSourcesExistBeforeLaunch() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "s3/files/sandbox"), File(tmp, "s3/cache"), File(tmp, "s3/lib"), JVM_GATE, SandboxTree())
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() })
@@ -52,7 +52,7 @@ class AndroidSandboxRunTest {
         assertTrue(client.canExecute())
     }
 
-    /** 工具调用时运行环境还没好:开始准备并等它;准备完成就就绪,超时返回当时的状态,不支持不等。 */
+    /** The running environment is not ready when the tool is called: start preparation and wait for it; it will be ready when the preparation is completed, and timeout will return to the current state. Waiting is not supported. */
     @Test fun awaitReadyStartsPreparationAndWaits() = runBlocking {
         var status: SandboxStatus = SandboxStatus.NotInstalled
         var starts = 0
@@ -97,13 +97,13 @@ class AndroidSandboxRunTest {
         val calls = mutableListOf<Pair<String, String>>()
         var fail: Exception? = null
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, exporter = { g, n ->
-            // 交给导出的是过了关口的句柄:内容从它读
-            calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.hmx.assistant.chat.SharedFile(n, g.size, "Download/Mika/$n", "content://x")
+            // What is given to the export is the handle that has passed the checkpoint: the content is read from it
+            calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.hmx.assistant.chat.SharedFile(n, g.size, "Download/MAX/$n", "content://x")
         })
         val f = sb.hostPath("c1", "out/a.txt", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
-        assertEquals("Download/Mika/a.txt", sb.share(f, "a.txt"))
+        assertEquals("Download/MAX/a.txt", sb.share(f, "a.txt"))
         assertEquals("a" to "a.txt", calls.single())
-        // 工作区里的硬链接(可能链着 Mika 的私有文件)不导出
+        // Hard links in the workspace (which may be linked to MAX private files) are not exported
         val private = File(tmp, "s2/private.db").apply { writeText("secret") }
         val linked = File(f.parentFile, "linked.db")
         Files.createLink(linked.toPath(), private.toPath())
@@ -117,7 +117,7 @@ class AndroidSandboxRunTest {
         assertEquals("share_unavailable", runCatching { none.share(f, "a.txt") }.exceptionOrNull().let { (it as SandboxError).code })
     }
 
-    // 网页上传与沙箱同一套路径规则:只认本对话工作区里的普通文件
+    // The same set of path rules for web page upload and sandbox: only recognize ordinary files in the dialog workspace
     @Test fun uploadCheckUsesWorkspaceRules() {
         val ok = sb.hostPath("c1", "in/a.pdf", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.Ok, sb.uploadCheck("c1", "/workspace/in/a.pdf"))
@@ -126,7 +126,7 @@ class AndroidSandboxRunTest {
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/opt/mika/skills/skills/x/SKILL.md"))
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/workspace/../etc/passwd"))
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // 别的对话看不到
-        // 指向工作区外的链接不跟过去
+        // Links pointing outside the workspace are not followed
         val outside = File(tmp, "secret.txt").apply { writeText("s") }
         Files.createSymbolicLink(File(ok.parentFile, "link.txt").toPath(), outside.toPath())
         assertTrue(sb.uploadCheck("c1", "/workspace/in/link.txt") != com.hmx.assistant.core.workspace.WorkspacePathCheck.Ok)

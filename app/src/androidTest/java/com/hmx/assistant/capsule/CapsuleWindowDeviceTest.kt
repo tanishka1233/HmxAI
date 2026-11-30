@@ -9,7 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.ChineseUi
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport.pollUntil
@@ -27,13 +27,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** 真实的两个浮层窗口:收起后无障碍节点消失还不够,系统画布上也不能留下半张卡片。 */
+/** Real two floating layer windows: it is not enough that the barrier-free nodes disappear after being folded, and half a card cannot be left on the system canvas. */
 @RunWith(AndroidJUnit4::class)
 class CapsuleWindowDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val app = instrumentation.targetContext.applicationContext as MikaApp
+    private val app = instrumentation.targetContext.applicationContext as MaxApp
     private val flags = FeatureFlags.get(app)
 
     @Test fun closedCardLeavesNoPixelsBehind() {
@@ -79,7 +79,7 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 展开后的卡片要落到完整几何:整张在屏内、水平居中、高度到位,不停在半开的缩放上(#323 第 1 点)。 */
+    /** The expanded card should fall into the complete geometry: the whole card should be in the screen, horizontally centered, and the height should be in place, without stopping at the half-open zoom (#323 point 1). */
     @Test fun openedCardReachesFullCenteredGeometry() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -96,7 +96,7 @@ class CapsuleWindowDeviceTest {
             assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
             assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
 
-            // 参照 = 测试页窗口(铺满主屏可用区);卡片窗口 = 里面有收起按钮(×)的那个浮层窗口
+            // Reference = test page window (covers the available area of the main screen); card window = the floating layer window with the collapse button (×) inside
             val screen = windowBounds(service) { it.text?.toString() == "taps:0" } ?: error("test page window not found")
             val card = pollUntil(5_000) { windowBounds(service) { it.contentDescription?.toString() == CardCopy.COLLAPSE } }
                 ?: error("card window not found")
@@ -117,7 +117,7 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 开启「贴边自动隐藏」后,初次出现与熄屏唤醒重新出现都应直接保持贴边半圆与闲置透明度,不再先弹出完整图标 3 秒。 */
+    /** After turning on "Auto Hide Border", the semicircle and idle transparency of the border should be maintained directly when it appears for the first time and when the screen is turned off and wakes up again, without popping up the complete icon for 3 seconds. */
     @Test fun edgeAutoHideStaysTuckedOnAppearAndScreenWake() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -152,7 +152,7 @@ class CapsuleWindowDeviceTest {
             val (initialHidden, initialAlpha) = readTuckState()
             assertTrue("capsule should appear tucked at edge without waiting 3s", initialHidden)
             assertEquals(CapsuleIdleOpacity.P40.alpha, initialAlpha, 0.001f)
-            // 贴边半圆和一颗共用同一块窗口(整块在屏幕外,只露半圆),所以量的是半圆自己的节点,不是窗口
+            // The edge semicircle and the one share the same window (the entire block is outside the screen, only the semicircle is exposed), so what is measured is the node of the semicircle itself, not the window.
             val edgeNode = pollUntil(5_000) { find(service, revealLabel) }
                 ?: error("edge capsule reveal node not found on appear")
             val edgeBounds = android.graphics.Rect().also(edgeNode::getBoundsInScreen)
@@ -193,7 +193,7 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */
+    /** The screen bounds of the first window with nodes satisfying [match]; none for null. The floating window does not go through uiautomator, only the own service is visible. */
     private fun windowBounds(service: ScreenAccessibility, match: (AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -212,7 +212,7 @@ class CapsuleWindowDeviceTest {
         return null
     }
 
-    /** 自己服务的浮层也在窗口列表里;只找用户看得见的节点,不可见窗口里的旧 Compose 树不算。 */
+    /** The floating layer of your own service is also in the window list; only the nodes visible to the user are found, and the old Compose tree in the invisible window is not counted. */
     private fun find(service: ScreenAccessibility, description: String): AccessibilityNodeInfo? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -242,7 +242,7 @@ class CapsuleWindowDeviceTest {
     private fun click(service: ScreenAccessibility, description: String): Boolean =
         find(service, description)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    /** 页面中段的像素;避开状态栏、顶部胶囊和底部导航条。 */
+    /** Pixels in the middle of the page; avoid the status bar, top capsule, and bottom navigation bar. */
     private fun screenshot(): IntArray {
         val bitmap = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()
         try {

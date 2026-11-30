@@ -30,23 +30,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 「从通知里归纳」的调度,和 [TriageRunner] 一样在 [ProactiveRuntime] 那条串行协程上跑,只在看守期间([watch])活着。
+ * The "Induction from Notification" schedule runs on the [ProactiveRuntime] serial coroutine like [TriageRunner] and is only alive during the watch period ([watch]).
  *
- * 省电:没有任何定时器、没有轮询。只在事情发生时看一遍([evaluate]):缓冲变了(收下一条)、锁屏状态变了、
- * [TriageHooks.busy] 变了、开关/同意/预算/不归纳的 App 变了([poke])。「最旧的一条过了 30 分钟」也只在这些时候才看。
- * 锁着时正在发的请求取消,那一批照旧待归纳。
- * 一次只发一批,一批只有一个 App、最多 12 条。没归纳成(记一次失败)之后停一段再发下一批,连续失败越多停得越久
- * ([LearnTuning.FAILURE_HOLD_MS]):不然模型一出问题,到期的各个 App 会一批接一批地发出去、失败。到点后也是等下一件事发生才看。
- * 那一批本身:模型回了错、超时、回复读不懂的,丢掉不重试(归纳本来就是攒统计);根本没连上模型的(模型只在家里的网络上、
- * 人出门了之类)留着,等连得上了再发。预算用完:安静停下,事件留着,当天不再发(改了预算才重新算)。
- * 日志([log])只记类别和条数,不记通知文字和话题名。
+ * Power saving: no timers, no polling. Only read it once when something happens ([evaluate]): the buffer has changed (accept the next one), the lock screen status has changed,
+ * [TriageHooks.busy] changed, switch/agreement/budget/non-inductive App changed ([poke]). "The oldest one is 30 minutes old" is only read at these times.
+ * The request being sent while locked is cancelled, and that batch is still waiting to be summarized.
+ * Only one batch is sent at a time, and there is only one App in a batch, with a maximum of 12 items. If it is not summarized (recorded as a failure), then it will stop for a while and then send the next batch. The more consecutive failures, the longer the pause will be.
+ * ([LearnTuning.FAILURE_HOLD_MS]): Otherwise, if there is a problem with the model, the expired App will be sent out one after another and fail. After arriving, I waited for the next thing to happen before looking at it.
+ * The batch itself: the model responded with errors, timed out, and the replies were incomprehensible, so they were discarded without retrying (the summary is originally to save statistics); the models were not connected at all (the models were only on the home network,
+ * (People are going out, etc.) Keep it until you can get better. When the budget is exhausted: Stop quietly, keep the event, and no longer send it on the same day (recalculation will be done after the budget is changed).
+ * The log ([log]) only records the category and number of entries, but does not record the notification text and topic name.
  *
- * 联系人与关系搭同一个请求(联系人读得出来时,请求里说可以给),不另发请求。用上结果时按这批事件(标题还在)
- * 算身份,再连上话题;这之后标题、正文照旧清掉。
+ * The contact and relationship match the same request (when the contact can read it, the request says it can be given), no separate request is sent. When using the results, click on this batch of events (the title is still there)
+ * Calculate the identity, and then connect the topic; after that, the title and text are cleared as usual.
  *
- * 开关和存着的东西:[on] 是总开关,[digest] 是「当日消息归纳」。关掉哪一个,都只是不再收、不再发,并把通知原文删掉;
- * 已经归纳出的(话题、联系人、分段归纳的句子、各级归纳)留着,由用户自己删、或到期删。所以清除、删除、到期这几条路
- * 在开关关着时也照做,不能假定「关着就什么都没存」。
+ * Switches and stored items: [on] is the main switch, [digest] is the "summary of the day's news". Whichever one is turned off, the notification will no longer be received or sent, and the original text of the notification will be deleted;
+ * What has been summarized (topics, contacts, sentences summarized in sections, summarization at all levels) is retained and can be deleted by the user or when it expires. So there are several ways to clear, delete, and expire.
+ * Do the same when the switch is off. Don't assume that "it means nothing is saved".
  */
 internal class LearnRunner(
     internal val hooks: TriageHooks,
@@ -55,27 +55,27 @@ internal class LearnRunner(
     internal val budgetLimit: () -> Long,
     internal val language: () -> String,
     /**
-     * 这个 App 现在能不能归纳:勾选了、不是「不从它归纳」。只用来决定收不收、发不发;
-     * 不拿它去删存着的东西(名单读不出来时每个 App 都「不够格」,那不是用户取消的)——删由 [forgetApps] 点名来做。
+     * Can this App be summarized now? It is checked, and it is not "Do not generalize from it". It is only used to decide whether to receive or not to send;
+     * Do not use it to delete stored things (when the list cannot be read out, every App is "not qualified", it is not canceled by the user) - deletion is done by [forgetApps] by naming.
      */
     internal val eligible: (String) -> Boolean,
     /**
-     * 「应用访问」读不出来:不知道哪些 App 不让碰,整个停着——不收、不发、不往任务里带;攒下的一样都不删,
-     * 读得出来了接着做。(不并进 [on] 和 [eligible]:那两个为假时会删原文、清待归纳的事件。)
+     * "Application access" cannot be read: I don't know which App are not allowed to touch, the whole thing is stopped - no collection, no sending, no bringing to tasks; nothing saved is deleted.
+     * Once you can read it, continue doing it. (Do not proceed with [on] and [eligible]: when these two are false, the original text will be deleted and the events will be cleared for summary.)
      */
     internal val suspended: () -> Boolean = { false },
-    /** 和判定共用的请求位(一次只发一个后台请求);不给就是自己一个。 */
+    /** The request bit shared with the judgment (only one background request is sent at a time); if you don't give it, you will have one for yourself. */
     internal val slot: RequestSlot = RequestSlot(),
-    /** 「敏感类推断」开着没有(默认关)。 */
+    /** Whether "Sensitive Class Inference" is turned on (default is off). */
     internal val sensitive: () -> Boolean,
     internal val store: TopicPoolStore,
     internal val contactStore: ContactPoolStore = NoContacts,
     internal val purges: LearnPurges = MemoryPurges(),
-    /** 「当日消息归纳」开着没有(默认关):开着才把通知原文记进日志、存盘。 */
+    /** Whether "News Summary of the Day" is turned on (off by default): Only when it is turned on will the original text of the notification be recorded in the log and saved. */
     internal val digest: () -> Boolean = { false },
     internal val journalStore: NoticeJournalStore = NoJournal,
     internal val digestStore: DigestStore = NoDigest,
-    /** App 的名字(按包名从系统读):当日归纳的输入里用,好让模型说「在微信里」。 */
+    /** The name of App (read from the system according to the package name): used in the input of the day's summary, so that the model can say "in WeChat". */
     internal val appLabel: (String) -> String = { it },
     internal val clock: () -> Long = System::currentTimeMillis,
     internal val zone: () -> ZoneId = ZoneId::systemDefault,
@@ -87,75 +87,75 @@ internal class LearnRunner(
     internal val feed = HashMap<String, LearnFeed>()
     internal var lastDistilledAtMs: Long? = null
     internal var budgetOutDay: Long? = null
-    /** 连续几批没归纳成,和因此停到什么时候(见 [held])。 */
+    /** How many consecutive batches have not been summarized, and therefore when to stop (see [held]). */
     internal var failures = 0
     internal var holdUntilMs = 0L
-    /** 已经在内存里做掉、还没存上的补删(见 [purge]):存上的那一刻从记着的里划掉。 */
+    /** Complementary deletions that have been done in the memory but have not yet been saved (see [purge]): cross out from memory the moment they are saved. */
     internal var topicPurgesApplied: Set<String> = emptySet()
-    /** 文件里有的话题的 id(读出来时、每次存上时记下):内存里多出来的(刚归纳出来、还没存上的)不在里面。 */
+    /** id of the topics in the file (when reading it out, writing it down every time it is saved): The extra ones in the memory (the ones that have just been summarized and have not yet been saved) are not in it. */
     internal var savedTopics: Set<String> = emptySet()
     internal var contactPurgesApplied: Set<String> = emptySet()
     internal var digestPurgesApplied: Set<String> = emptySet()
     internal var journalPurgesApplied: Set<String> = emptySet()
     /**
-     * 归纳那份上一次没存上:内存里的比文件里的新。再发分段、当日、周、月归纳的请求之前先把它存上,
-     * 还存不上就不发——结果留不住,发了只是白花一次模型调用。
+     * Summarize that the copy was not saved last time: the one in the memory is newer than the one in the file. Save it before sending a request for segmentation, day, week, and month summary.
+     * If it can't be saved, it won't be distributed - the result is that it can't be retained, and sending it is just a waste of model calls.
      */
     internal var digestUnsaved = false
-    /** 通知日志:第一次用到时读出来([loadedJournal]);[journalUnsaved] 是还没存盘的改动数。 */
+    /** Notification log: read out when used for the first time ([loadedJournal]); [journalUnsaved] is the number of changes that have not yet been saved. */
     internal var journal: NoticeJournal? = null
     internal var journalUnsaved = 0
-    /** 分段归纳攒下的句子:第一次用到时读出来([loadedDigest])。 */
+    /** Summarize the sentences saved in sections: read them out the first time they are used ([loadedDigest]). */
     internal var digestPool: DigestPool? = null
-    /** 正在发的那一批分段归纳是哪个 App 的(没有在发为 null);和归纳话题的那一批共用 [inFlight],一次只发一个。 */
+    /** The batch of segmented summaries being posted belongs to App (not being posted as null); it shares [inFlight] with the batch summarizing topics, and only one is posted at a time. */
     internal var notesApp: String? = null
-    /** 正在做的那一份当日归纳是哪一天的(没有在做为 null);同样占着 [inFlight]。 */
+    /** Which day is the current day summary being done (not being done as null); it also occupies [inFlight]. */
     internal var dayInFlight: Long? = null
-    /** 用户点了「归纳今天到现在的」,还没做。 */
+    /** The user clicked "Summary today to now" but hasn't done it yet. */
     internal var todayWanted = false
-    /** 各天的当日归纳在这个进程里已经试过几次(回复总读不懂时不一直试)。 */
+    /** I have tried the daily summary for each day several times in this process (don’t keep trying if you can’t understand the reply). */
     internal val dayTries = HashMap<Long, Int>()
     /**
-     * 「到现在为止」的那一份(自动做的、用户点的)在这个进程里失败过几次,另记:不能算进 [dayTries]——
-     * 不然今天自动做的几次都读不懂,明天该做今天完整的那一份时就不试了,后面的日子也跟着等在它后面。
+     * The portion "so far" (automatically made, clicked by the user) has failed several times in this process, and another note: cannot be counted [dayTries]——
+     * Otherwise, I won’t be able to read it even if I do it automatically several times today, and I won’t try it tomorrow when it’s time to do today’s complete portion, and the rest of the days will be waiting behind it.
      */
     internal val partialTries = HashMap<Long, Int>()
     internal val daysFlow = MutableStateFlow<List<DayDigest>>(emptyList())
-    /** 各天的当日归纳,新的在前。 */
+    /** A summary of each day, with the new ones first. */
     val digestDays: StateFlow<List<DayDigest>> = daysFlow.asStateFlow()
-    /** 正在做的那一份周(月)归纳是哪一周(哪个月)的(没有在做为 null);同样占着 [inFlight]。 */
+    /** The week (month) summary being done indicates which week (month) it is from (not being used as null); it also occupies [inFlight]. */
     internal var spanInFlight: Pair<SpanKind, Long>? = null
-    /** 用户点了「归纳本周(本月)到现在的」,还没做。 */
+    /** The user clicked "Summary this week (month) to now", but has not done it yet. */
     internal var weekWanted = false
     internal var monthWanted = false
-    /** 各周、各月的归纳在这个进程里已经试过几次。 */
+    /** Weekly and monthly summaries have been tried several times during this process. */
     internal val spanTries = HashMap<Pair<SpanKind, Long>, Int>()
     internal val weeksFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
     internal val monthsFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
-    /** 各周的周归纳、各月的月归纳,新的在前。 */
+    /** Weekly summary of each week, monthly summary of each month, newest first. */
     val digestWeeks: StateFlow<List<SpanDigest>> = weeksFlow.asStateFlow()
     val digestMonths: StateFlow<List<SpanDigest>> = monthsFlow.asStateFlow()
     internal val removedFlow = MutableStateFlow<Set<Pair<SpanKind, Long>>>(emptySet())
-    /** 被用户删掉了、不再自动做的周(月)归纳。 */
+    /** Weekly (monthly) summary that has been deleted by the user and is no longer automatically done. */
     val digestRemoved: StateFlow<Set<Pair<SpanKind, Long>>> = removedFlow.asStateFlow()
     internal val removedDaysFlow = MutableStateFlow<Set<Long>>(emptySet())
-    /** 被用户删掉了当日归纳的那几天(纪元日):不会再自动做,页面上要这么说。 */
+    /** Those days (epoch days) that the user deleted for the current day’s summary: it will no longer be automatically done, it should be said so on the page. */
     val digestRemovedDays: StateFlow<Set<Long>> = removedDaysFlow.asStateFlow()
     internal val topicsBlockedFlow = MutableStateFlow(0)
-    /** 用户删掉后不再记录的话题有几个。 */
+    /** There are several topics that users delete and no longer record. */
     val topicsBlocked: StateFlow<Int> = topicsBlockedFlow.asStateFlow()
     internal val notesFlow = MutableStateFlow<List<DigestNote>>(emptyList())
-    /** 攒下的分段归纳(「当日消息归纳」关着、还没读出来时是空的)。 */
+    /** The segmented summary that has been saved (the "News Summary of the Day" is empty when it is closed and has not been read out). */
     val digestNotes: StateFlow<List<DigestNote>> = notesFlow.asStateFlow()
     internal var status = LearnStatus.Off
 
     internal val mutable = MutableStateFlow(LearnState())
     val state: StateFlow<LearnState> = mutable.asStateFlow()
     internal val topicsFlow = MutableStateFlow<List<ObservedTopic>>(emptyList())
-    /** 话题池现在的样子;打开页面([open])之前、或读不出来时是空的。 */
+    /** The topic pool looks like now; it is empty before opening the page ([open]) or when it cannot be read. */
     val topics: StateFlow<List<ObservedTopic>> = topicsFlow.asStateFlow()
     internal val contactsFlow = MutableStateFlow(ContactsView())
-    /** 联系人现在的样子;打开页面之前、或读不出来时是空的。 */
+    /** How the contact looks now; it was empty before opening the page or when it couldn't be read. */
     val contactsView: StateFlow<ContactsView> = contactsFlow.asStateFlow()
 
     internal var host: CoroutineScope? = null
@@ -173,7 +173,7 @@ internal class LearnRunner(
                 inFlight = null
                 slot.release(this@LearnRunner)
                 slot.listen(this@LearnRunner) { evaluate() }
-                // 上一次看守留下的「在发的是谁的」也清掉:留着的话,这一次发的别的请求会被当成它的、被错取消
+                // The "whose request is being sent" left by the last guard will also be cleared: if it is kept, other requests sent this time will be regarded as it and will be canceled by mistake.
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
@@ -182,7 +182,7 @@ internal class LearnRunner(
                 this@LearnRunner.readLocked = readLocked
                 launch { buffer.state.collect { evaluate() } }
                 launch { locked.collect { evaluate() } }
-                // 通知日志不定时:每次锁屏、解锁时把到期的删掉、把没存的存上(进程多半是在锁屏后被系统收走的)
+                // The notification log is irregular: every time the screen is locked or unlocked, the expired ones are deleted and the unsaved ones are saved (most of the processes are taken away by the system after the screen is locked)
                 launch { locked.collect { tendJournal() } }
                 launch { hooks.busy.collect { evaluate() } }
                 awaitCancellation()
@@ -194,7 +194,7 @@ internal class LearnRunner(
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
-                // 不再看守(完全退出):日志里没存的存上
+                // No longer guarded (complete exit): Save the items not saved in the log
                 if (on() && digest()) saveJournal()
                 buffer.abort()
                 publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
@@ -206,31 +206,31 @@ internal class LearnRunner(
     }
 
     /**
-     * 收件箱收下了一条(已清洗、筛过、去过重)。总开关关着、这个 App 不归纳时不收;用户还没同意过把通知发给模型时也不收——
-     * 没同意就不为归纳攒任何东西,原文也不落盘(总开关开着但没配模型、等用户确认的时候)。
-     * 同意过、只是服务商或模型变了在等重新确认的,照收:确认之后接着归纳。
+     * I received one in my inbox (cleaned, filtered, de-duplicated). When the main switch is turned off, this App will not be received when it is not summarized; it will not be received when the user has not agreed to send notifications to the model——
+     * Without consent, nothing will be saved for the summary, and the original text will not be placed on the disk (the main switch is on but no model is configured, waiting for user confirmation).
+     * If you have agreed, but the service provider or model has changed and you are waiting for reconfirmation, you will still receive it: after confirmation, summarize it.
      */
     fun capture(record: NoticeRecord, newMessages: List<NoticeMessage> = emptyList()) {
         if (!on() || suspended() || consent() == null || !eligible(record.packageName)) return
-        // 通知日志只收归纳收的那些,而且「当日消息归纳」得开着
+        // The notification log only contains those that are summarized, and the "message summary of the day" must be turned on.
         if (digest()) record(record)
         if (buffer.capture(record, newMessages)) bump(record.packageName) { it.copy(captured = it.captured + 1) }
     }
 
     /**
-     * 这个通知键其实是一条被反复重发的状态显示(导航播报之类,见 [LiveUpdates]):它从 [sinceMs] 起(这一阵重发)收进来、
-     * 还没归纳的那几条去掉,通知原文里的也去掉。同一个键上更早的不动——很多 App 所有推送共用一个通知键。
+     * This notification key is actually a status display that is repeatedly resent (navigation broadcast and the like, see [LiveUpdates]): it is received from [sinceMs] (this period of resending),
+     * Remove the items that have not yet been summarized, as well as those in the original notice. Earlier ones on the same key don't move - many App All pushes share a notification key.
      */
     fun dropLive(key: String, packageName: String, sinceMs: Long) {
-        // 在途的请求里可能就有这几条:正在给这个 App 写分段归纳的那一批,或正在归纳话题的那一批里这个键这一阵的事件。
-        // 取消(和清掉一个 App 时一样):不然回复回来,照着它们写的句子、归纳出的话题还是存下了。
-        // 取消后归纳话题的那一批回到待归纳,下面一并去掉(不然锁屏之类再取消一次,它们又会被发出去);剩下的照常再发
+        // There may be a few requests in the process: the batch of segmented summaries that are being written for this App, or the batch of topics that are summarizing the events of this key.
+        // Cancel (the same as when clearing a App): Otherwise, if you reply back, the sentences written according to them and the topics summarized will still be saved.
+        // After cancellation, the batch of summarized topics will be returned to be summarized, and will be removed together below (otherwise if you cancel again such as lock screen, they will be sent out again); the remaining ones will be sent out as usual.
         val stopped = notesApp == packageName || buffer.sending().any { it.key == key && it.postedAtMs >= sinceMs }
         if (stopped) stopRequest()
         buffer.forgetKey(key, sinceMs)
         if (on() && digest()) {
-            // 通知原文里的:和按 App 删一样先记下来(见 [LearnPurges.journalPurges])。这会儿读不出来的、去掉了没存上的,
-            // 读得出来时补做——不然它们还算没归纳过,下一次分段归纳又发给模型
+            // In the original text of the notification: write it down first like pressing App to delete (see [LearnPurges.journalPurges]). Those that cannot be read at the moment, those that have been removed and not saved,
+            // Make up for it when you can read it - otherwise they are still not summarized, and the next segmented summary will be sent to the model.
             val keyId = com.hmx.assistant.core.proactive.NoticeDedup.idOf(key)
             val mark = MARK_KEY + keyId + KEY_SINCE + sinceMs
             val j = loadedJournal()
@@ -245,7 +245,7 @@ internal class LearnRunner(
         if (stopped && host != null) evaluate()
     }
 
-    /** 记着的「这个通知键这一阵的去掉」:键的哈希、从什么时候起;不是这种记号、写得不对的为 null。 */
+    /** Remember "this notification key will be removed this time": the hash of the key, from when; if it is not this kind of notation, it is written incorrectly as null. */
     internal fun keyIn(mark: String): Pair<String, Long>? {
         if (!mark.startsWith(MARK_KEY)) return null
         val parts = mark.removePrefix(MARK_KEY).split(KEY_SINCE)
@@ -253,7 +253,7 @@ internal class LearnRunner(
         return if (parts.size == 2 && parts[0].isNotEmpty() && since != null) parts[0] to since else null
     }
 
-    /** 记进通知日志;攒够 [JOURNAL_FLUSH_EVERY] 段没存的就存一次(进程在两次存盘之间没了,最多丢这么多段,或上次锁屏之后的)。 */
+    /** Record it in the notification log; save enough [JOURNAL_FLUSH_EVERY] segments if they are not saved (the process disappeared between two saves, and the maximum number of segments lost is this many, or after the last lock screen). */
     internal fun record(record: NoticeRecord) {
         val j = loadedJournal() ?: return
         val added = j.add(record)
@@ -262,7 +262,7 @@ internal class LearnRunner(
         if (journalUnsaved >= JOURNAL_FLUSH_EVERY) saveJournal() else publish(status)
     }
 
-    /** 系统说这条通知被移除了:点开、划掉记下来;「全部清除」不说明什么。已经归纳过的,补到它归到的话题上。 */
+    /** The system says that this notification has been removed: click it, cross it out and write it down; "Clear All" doesn't mean anything. What has been summarized is added to the topic to which it belongs. */
     fun removed(key: String, reason: Int) {
         val outcome = outcomeOf(reason)
         val late = buffer.outcome(key, outcome)
@@ -272,29 +272,29 @@ internal class LearnRunner(
     }
 
     /**
-     * 这几个 App 不再归纳了(用户取消勾选、调成「低」,或在「应用访问」里禁用):它们存着的通知原文、分段归纳的句子,
-     * 和各级归纳里依据过它们的句子去掉;话题和联系人不动(要删用「清空来自它的」)。总开关关着时也照做。
-     * 点名删,不按「现在不够格的都删」:读哪些 App 的名单读不出来时,没有一个 App 够格,那样会把攒下的全删光。
-     * 归纳那份这时读不出来的,记下来,读得出来时补做。要在串行协程上调。
+     * These App are no longer summarized (the user unchecks the check, sets it to "Low", or disables it in "Application Access"): they store the original text of the notification and the sentences summarized in sections,
+     * and sentences based on them in all levels of summary are removed; topics and contacts remain unchanged (to delete, use "clear from it"). Do the same when the main switch is off.
+     * Delete by name, do not click "Delete all those who are not qualified now": When the list of App cannot be read out, none of the App are qualified, and all the saved ones will be deleted.
+     * Summarize what you can't read at the moment, write it down, and make up for it when you can. To be adjusted in the serial coroutine.
      */
     fun forgetApps(packages: Set<String>) {
         if (packages.isNotEmpty()) {
             if (on() && digest()) journalRemove(packages)
-            // 正在做的当日(周、月)归纳里可能就有刚去掉的那个 App 的句子:取消,之后按剩下的重做
+            // The summary of the day (week, month) you are doing may contain the App sentence that you just removed: Cancel, and then redo the rest.
             digestRemove(packages, stopRequests = true)
         }
         poke()
     }
 
-    /** 开关、同意、预算、不归纳的 App 变了:不再收的 App 的事件去掉,在发的请求该停的停,重新看一遍。要在串行协程上调。 */
+    /** The switch, consent, budget, and non-summary App have changed: the events of App that are no longer collected have been removed, and the requests that are being sent should be stopped and read again. To be adjusted in the serial coroutine. */
     fun poke() {
         val sending = buffer.sending().firstOrNull()?.packageName
         if (sending != null && (!on() || !eligible(sending))) stopRequest()
         notesApp?.let { if (!on() || !digest() || !eligible(it)) stopRequest() }
         if ((dayInFlight != null || spanInFlight != null) && (!on() || !digest())) stopRequest()
         buffer.purge(eligible)
-        // 通知原文:总开关或「当日消息归纳」关了就整份删掉。已经归纳出的句子和各级归纳不跟着开关删;
-        // 某个 App 不再归纳时它存着的东西由 forgetApps 点名去掉,这里不按够不够格去删
+        // Original notice: If the main switch or "news summary of the day" is turned off, the entire message will be deleted. Sentences and summaries at all levels that have been summarized will not be deleted with the switch;
+        // When a certain App is no longer summarized, the things stored in it will be deleted by forgetApps. The deletion will not be based on whether it is qualified or not.
         if (!on() || !digest()) dropJournal()
         if (host != null) evaluate() else publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
@@ -305,8 +305,8 @@ internal class LearnRunner(
     }
 
     /**
-     * 关掉主动能力:请求取消,没处理完的事件、通知原文和计数清掉。已经归纳出的(话题、联系人、句子、各级归纳)不动,
-     * 由用户自己删。
+     * Turn off active capabilities: request cancellation, unprocessed events, notification text and counts are cleared. The summarized items (topics, contacts, sentences, summaries at all levels) will not move.
+     * Deleted by the user themselves.
      */
     fun clear() {
         stopRequest()
@@ -322,11 +322,11 @@ internal class LearnRunner(
         publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
 
-    // ---- 页面上的操作(在串行协程上调) ----
+    // ---- Operations on the page (uploaded in the serial coroutine) ----
 
     /**
-     * 打开页面时:读出话题池和联系人并整理一遍(丢掉淡忘的、去掉指着没了的话题的连接);有改动就存。
-     * 失败后停着的也不再停(用户在看这一页,多半是刚改了设置想看结果):有到期的就再试一次,再失败照样接着拉长。
+     * When opening the page: Read out the topic pool and contacts and sort them out (throw away forgotten ones and remove links pointing to topics that have disappeared); save any changes.
+     * The ones that stop after failure will no longer stop (the user is looking at this page, most likely because they have just changed the settings and want to see the results): if there is an expiration, try again, and if it fails again, it will continue to stretch.
      */
     fun open() {
         holdUntilMs = 0L
@@ -342,27 +342,27 @@ internal class LearnRunner(
             }
         }
         loadedContacts()?.let { c -> if (c.maintain(clock(), p?.all()?.map { it.id }?.toSet())) saveContacts(c) }
-        // 到期的归纳不管开关开没开都删(关着时东西还留着,期限照算)
+        // Expired summaries will be deleted regardless of whether the switch is on or off (the items are still there when it is off, and the expiration date will still be counted)
         freshDigest()
-        // 通知原文也读出来:页面上「清空来自它的」要列出只有原文、还没归纳出东西的 App(没在看守时它还没读过)
+        // The original text of the notice is also read out: "Clear from it" on the page should list App that only has the original text and has not summarized anything (it has not read it when it is not guarding)
         if (on() && digest()) loadedJournal()
         if (p == null) publish(LearnStatus.StoreUnavailable) else if (host != null) evaluate()
     }
 
     companion object {
-        /** 记着的删除里表示「敏感类」的那一项;不以冒号开头的都是包名(包名里不会有冒号)。 */
+        /** Remember to delete the item that means "sensitive class"; anything that does not start with a colon is a package name (there will be no colon in the package name). */
         const val PURGE_SENSITIVE = ":sensitive"
-        /** 记着的单删:后面跟着编号(话题、联系人、一句分段归纳)或纪元日(某天、某周、某个月的归纳的起头那天)。 */
-        /** 记着的「全清」:整份没删掉(存不上、文件也删不掉),读得出来时把里面的全清掉。 */
+        /** Remember the single deletion: followed by the number (topic, contact person, one-sentence summary) or the epoch day (the starting day of the summary of a certain day, a certain week, a certain month). */
+        /** Remember "clear all": the entire copy is not deleted (cannot be saved, the file cannot be deleted), and all the contents are cleared when it can be read. */
         internal const val MARK_ALL = ":all"
         internal const val MARK_TOPIC = ":topic:"
         internal const val MARK_CONTACT = ":contact:"
-        /** 通知原文上:某个通知键某一阵的那几段。后面是键的哈希、[KEY_SINCE]、从什么时候起(毫秒)。 */
+        /** The original text of the notification: the paragraphs of a certain notification button and a certain period. Followed by the hash of the key, [KEY_SINCE], since when (milliseconds). */
         internal const val MARK_KEY = ":key:"
         internal const val KEY_SINCE = "@"
-        /** 那一阵有多长:认状态显示时往回看的窗口。 */
+        /** How long was that period of time: The window that looks back when the recognition status is displayed. */
         internal const val LIVE_WINDOW_MS = com.hmx.assistant.core.proactive.LiveUpdates.WINDOW_MS
-        /** 一次合并:后面是并掉的话题 id、[MERGE_INTO]、并进去的话题 id。话题、联系人两份上都可能记着。 */
+        /** A merge: followed by the merged topics id, [MERGE_INTO], and the merged topics id. Both the topic and the contact person can be remembered. */
         internal const val MARK_MERGE = ":merge:"
         internal const val MERGE_INTO = ">"
         internal const val MARK_NOTE = ":note:"
@@ -370,7 +370,7 @@ internal class LearnRunner(
         internal const val MARK_WEEK = ":week:"
         internal const val MARK_MONTH = ":month:"
 
-        /** 不记联系人时用的(测试、或没给存放处):读出来总是空的,存了也不留。 */
+        /** Used when not remembering contacts (testing, or not giving a storage place): it is always empty when read, and it is not retained even if it is saved. */
         internal object NoContacts : ContactPoolStore {
             override fun load() = ContactPoolData()
             override fun save(data: ContactPoolData) {}
@@ -378,30 +378,30 @@ internal class LearnRunner(
             override fun wipe() {}
         }
 
-        /** 带进任务的那一段里最多放几个话题、几个联系人(按强弱取;整段另有 token 上限)。 */
-        /** 一次最多连着直接记下几份「没有可归纳的」周(月)归纳(防着写错了转不出来)。 */
+        /** A maximum of a few topics and contacts can be placed in the paragraph that brings the task (based on the strength and weakness; there is an upper limit of token for the entire paragraph). */
+        /** At most, write down a few "no summarizable" weekly (monthly) summaries directly at a time (in case you make a mistake and it cannot be transferred). */
         internal const val AUTO_SPANS_MAX = 64
         const val OBSERVED_TOPICS = 40
         const val OBSERVED_PEOPLE = 20
 
-        /** 通知日志攒够这么多段没存的就存一次。 */
+        /** If the notification log has been saved for so many segments, it will be saved once. */
         const val JOURNAL_FLUSH_EVERY = 20
 
-        /** 不存当日消息归纳时用的(测试、或没给存放处)。 */
+        /** There is no storage for the day's news summary (for testing, or there is no storage place). */
         internal object NoDigest : DigestStore {
             override fun load() = DigestData()
             override fun save(data: DigestData) {}
             override fun wipe() {}
         }
 
-        /** 不存通知日志时用的(测试、或没给存放处)。 */
+        /** Used when there is no notification log (testing, or no storage location). */
         internal object NoJournal : NoticeJournalStore {
             override fun load(): NoticeJournalData? = null
             override fun save(data: NoticeJournalData) {}
             override fun wipe() {}
         }
 
-        /** 只在内存里记着的(测试用;正式的是 [ProactivePrefs])。 */
+        /** Only stored in memory (for testing; officially it is [ProactivePrefs]). */
         internal class MemoryPurges : LearnPurges {
             override var topicPurges: Set<String> = emptySet()
             override var contactPurges: Set<String> = emptySet()
@@ -409,7 +409,7 @@ internal class LearnRunner(
             override var journalPurges: Set<String> = emptySet()
         }
 
-        /** 系统的移除原因 → 用户做了什么。点开、单独划掉才算;「全部清除」和别的都不说明什么。 */
+        /** Reason for removal from the system → What the user did. Clicking on it or crossing it out alone counts; "clear all" or anything else doesn't mean anything. */
         fun outcomeOf(reason: Int): LearnOutcome = when (reason) {
             NotificationListenerService.REASON_CLICK -> LearnOutcome.Opened
             NotificationListenerService.REASON_CANCEL -> LearnOutcome.Dismissed

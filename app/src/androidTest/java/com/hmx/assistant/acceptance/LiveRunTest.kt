@@ -18,7 +18,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.DeviceTaskState
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.browser.PageAskModel
 import com.hmx.assistant.browser.PageConversations
@@ -65,40 +65,40 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机验收:用设置里配好的真实模型跑一个任务,只在显式传参时运行,平时整套测试里会被跳过。
+ * Real machine acceptance: Use the real model configured in the settings to run a task. It will only be run when parameters are explicitly passed. Normally, it will be skipped in the entire set of tests.
  *
- * - 配模型(Key 只经参数传入,写进 App 自己的加密存储,不落别处):
- *   `-e liveKey <key> -e liveBaseUrl <url> -e liveModel <model> [-e liveId <id>]`,运行 [configureProvider]。
- * - 切主模型:`-e liveMain <id>`,同样运行 [configureProvider]。
- * - 跑任务:`-e liveGoal <目标> -e liveRun <记录目录名> [-e liveTimeoutSec 600] [-e liveOnTakeover cancel|handback]
- *   [-e livePace fast|standard|human] [-e liveMoveAwayAtStep N] [-e liveCancelAtStep N]`,运行 [runGoal]。经由真实界面:在输入框里写目标、点发送。
- *   liveCancelAtStep:到第 N 步时像点停止键一样停掉任务,再等停止后的交代记进对话(写进 result.txt 的 summary)。
- *   `-e liveKeepCheckSec N`:任务结束后看有没有留在后台运行的那一页(web_keep_open),有就隔 N 秒读两次页面里的媒体播放进度
- *   (video/audio 的 currentTime,同源的才读得到)和一个只计数的计时器,写进 result.txt 的 kept*(keptPage、keptMediaAdvanced、
- *   keptTimerAdvanced、keptNotification),再存一张它的画面 kept-frame.png;那一页不关,留着给人看。
- *   livePace:在 App 里操作的节奏 fast / standard / human(缺省 fast,跑得快;不改设置里的),比较快慢时传 standard。
- *   liveMoveAwayAtStep:到第 N 步时把虚拟屏上的 App 挪到主屏(模拟用户在主屏打开了同一个 App),
- *   记下暂停状态和通知,几秒后像点通知上的「继续」一样恢复。
+ * - Configure the model (Key only passes in parameters and writes it into App's own encrypted storage and does not go anywhere else):
+ * `-e liveKey <key> -e liveBaseUrl <url> -e liveModel <model> [-e liveId <id>]`, run [configureProvider].
+ * - Cut the main model: `-e liveMain <id>`, and run [configureProvider] in the same way.
+ * - Run task:`-e liveGoal <target> -e liveRun <record directory name> [-e liveTimeoutSec 600] [-e liveOnTakeover cancel|handback]
+ * [-e livePace fast|standard|human] [-e [liveMoveAwayAtStep N] [-e liveCancelAtStep N]`, run [runGoal]. Via the real interface: write the target in the input box and click Send.
+ * When liveCancelAtStep: reaches step N, stop the task like clicking the stop button, and then wait for the explanation after the stop to be recorded in the dialogue (written into result.txt's summary).
+ * `-e liveKeepCheckSec N`: After the task is completed, check whether there is a page left running in the background (web_keep_open). If so, read the media playback progress in the page twice every N seconds.
+ * (video/audio's currentTime, only those with the same origin can be read) and a count-only timer, written into result.txt's kept*(keptPage, keptMediaAdvanced,
+ * keptTimerAdvanced, keptNotification), save another picture of it kept-frame.png; don’t close that page, keep it for others to see.
+ * livePace:The rhythm of operation in App is fast / standard / human (default fast, runs fast; do not change the setting), when it is faster or slower, it will be standard.
+ * liveMoveAwayAtStep: When reaching step N, move App on the virtual screen to the home screen (simulating the user opening the same App on the home screen),
+ * Make a note of the paused status and notification, and resume after a few seconds just like clicking "Continue" on the notification.
  *
- * - 在浏览器页上问:`-e liveUrl <网址> -e liveGoal <问题> -e liveRun <记录目录名> [-e liveTimeoutSec 600] [-e liveDesktop true]
- *   [-e liveNew true] [-e liveTouchAtStep N -e liveResumeAfterSec S] [-e liveOnTakeover cancel|handback]`,运行 [runPageAsk]。
- *   经由真实界面:侧栏进浏览器,打开网址(liveDesktop 时换成电脑版),等页面加载完,在网页底下「问问 Mika」里写问题、点发送
- *   (liveNew 时先点「新对话」),这一页借给那个任务。liveTouchAtStep:到第 N 步时经窗口在网页上用手指往上划一下
- *   (和真人一样经 PageFrame,不点到链接),记下有没有暂停、横幅和小卡片出没出来,等 S 秒(缺省 5)后点横幅上的「继续」,记下恢复。
- *   不给 liveTouchAtStep 时,任务里因「你在操作」而暂停算失败(Mika 自己的点按、滚动不该让任务暂停),记录照写。
- *   result.txt 在 runGoal 那些之外还有:borrowed(页面借给了任务)、firstToolCalls、urlsOpened(web_navigate 打开过的网址)、
- *   reopenedSameUrl(又打开了这一页,不该有)、userTabUrlAtEnd、pausedByTouch、resumed、pauses(各种暂停的次数)、userPauses、
- *   conversationId、pageOrigin、listedAsWeb(侧栏里这条对话带「网页」小标签)。每一步、暂停、恢复、结束、侧栏各截一张主屏(step-NN.png 等)。
+ * - Ask on the browser page:`-e liveUrl <URL> -e liveGoal <Question> -e liveRun <Record directory name> [-e liveTimeoutSec 600] [-e liveDesktop true]
+ * [-e liveNew true] [-e liveTouchAtStep N -e liveResumeAfterSec S] [-e liveOnTakeover cancel|handback]`, run [runPageAsk].
+ * Via the real interface: Enter the browser in the sidebar, open the URL (change to the computer version when liveDesktop), wait until the page is loaded, write a question in the "Ask MAX" at the bottom of the page, and click Send
+ * (liveNew Click "New Conversation" first), this page is for that task. liveTouchAtStep: When you reach step N, swipe up on the webpage through the window.
+ * (Go through PageFrame like a real person, without clicking on the link), note whether there is a pause, banner and small card appear, wait S seconds (default 5), click "Continue" on the banner, and note the recovery.
+ * If liveTouchAtStep is not given, if the task is paused due to "you are operating", it will be considered a failure (MAX's own clicking and scrolling should not cause the task to be paused), and the record will be as written.
+ * result.txt In addition to runGoal there are: borrowed (page lent to the task), firstToolCalls, urlsOpened (web_navigate opened URL),
+ * reopenedSameUrl(This page was opened again, it shouldn’t be there), userTabUrlAtEnd, pausedByTouch, resumed, pauses (various number of pauses), userPauses,
+ * conversationId, pageOrigin, listedAsWeb (this conversation in the sidebar is labeled "Web Page"). Take a screenshot of the home screen for each step, pause, resume, end, and sidebar (step-NN.png, etc.).
  *
- * - 聊天走前台的多轮:`-e deskScript "<步>||<步>…" -e deskRun <记录目录名> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
- *   运行 [runDesk]。步有:`say:<一句>`(经输入框发出,等前台这一轮回完)、`wait:running|queued|needsyou|idle|report|tasks=N`
- *   (等任务板/汇报到那一步)、`sleep:<秒>`、`home`(退到桌面,之后的汇报走兜底)、`notifications`(记下此刻 Mika 的通知)。
- *   deskParallelMax 只在这次运行里临时改并行上限,结束时改回。result.txt 里每一句一行 turnN(第一个字/第一件任务/说完的毫秒、派出的任务、工具小标签、回话),
- *   前台说的汇报一行 reportN,最后的任务板、后台调过的工具和通知。
+ * - Chat at the front desk for multiple rounds: `-e deskScript "<步>||<步>…" -e deskRun <记录目录名> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
+ * Run [runDesk]. The steps are: `say:<一句>` (sent through the input box, wait until the front desk cycle is completed), `wait:running|queued|needsyou|idle|report|tasks=N`
+ * (Wait for the task board/report to reach that point), `sleep:<秒>`, `home` (retreat to the desktop, and follow up with the report), `notifications` (note down the notification at this moment MAX).
+ * deskParallelMax Only temporarily change the parallel limit during this run, and change it back when it is finished. Each sentence in result.txt has one line turnN (first word/first task/milliseconds after finishing speaking, dispatched task, tool label, reply),
+ * The front desk reports a line of reportN, the final task board, tools and notifications adjusted in the background.
  *
- * 记录写到 App 外部文件目录 acceptance/<liveRun>/:log.txt(每步模型说的话、工具调用与结果摘要)、
- * result.txt(模型、目标、结果、步数、用时、最终回答)、虚拟屏每步画面与主屏截图;
- * 传了 `-e liveSettleSec N` 时等至多 N 秒让结局判定和学习做完,学到的写进 learned.txt。
+ * The record is written to the App external file directory acceptance/<liveRun>/:log.txt (what the model said at each step, tool calls and result summary),
+ * result.txt (model, goal, result, number of steps, time taken, final answer), screenshots of each step of the virtual screen and the main screen;
+ * After sending `-e liveSettleSec N`, wait at most N seconds for the ending judgment and learning to be completed, and write what you have learned into learned.txt.
  */
 @RunWith(AndroidJUnit4::class)
 class LiveRunTest {
@@ -124,12 +124,12 @@ class LiveRunTest {
             val model = args.getString("liveModel") ?: error("liveModel missing")
             val id = args.getString("liveId") ?: model
             val baseUrl = args.getString("liveBaseUrl") ?: ProviderPresets.all.first().baseUrl
-            // 能力按地址对得上的模板取(和在设置里选模板一样,含提示词缓存的方式)
+            // The ability is selected based on the template whose address matches the address (the same as selecting the template in the settings, including the prompt word caching method)
             val preset = ProviderPresets.forBaseUrl(baseUrl) ?: ProviderPresets.all.first()
             store.save(
                 ProviderConfig(
                     id, ProviderConfig.Kind.OpenAiCompat, baseUrl,
-                    // 看图主模型、看图定位已验证:按参数打开(定位验证只在有实测证据时给)
+                    // View the main model and view the positioning verified: Open according to parameters (positioning verification is only given when there is actual measurement evidence)
                     model, preset.capabilities.copy(vision = args.getString("liveVision") == "true",
                         groundingVerified = args.getString("liveGroundingVerified") == "true"), name = id,
                 ),
@@ -138,9 +138,9 @@ class LiveRunTest {
             check(store.apiKey(id) == key) { "key not stored" }
             saved = id
         }
-        // 配置要有用途在用,否则会被当作没人用清掉:没指定主模型时就用刚存的这条
+        // The configuration must be used for a purpose, otherwise it will be cleared as if no one is using it: when the main model is not specified, use the newly saved one.
         (main ?: saved)?.let { check(store.choose(ModelRole.Main, RoleChoice.Model(it))) { "cannot assign $it" } }
-        // 看图主模型:看图用主模型
+        // Main model for viewing pictures: Main model for viewing pictures
         if (args.getString("liveVision") == "true") store.choose(ModelRole.Vision, RoleChoice.SameAsMain)
     }
 
@@ -148,7 +148,7 @@ class LiveRunTest {
     fun runGoal() {
         val goal = args.getString("liveGoal")
         assumeTrue(goal != null)
-        // 测试拉起的进程没套上 App 语言,照正常启动把默认语言换成它:内置浏览器按它向网站要页面语言
+        // The process launched by the test is not set to the App language. Start normally and change the default language to it: the built-in browser presses it to ask the website for the page language.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             val ctx = InstrumentationRegistry.getInstrumentation().targetContext
             ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales
@@ -173,28 +173,28 @@ class LiveRunTest {
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
         note("model=${cfg.model} pace=${pace.name.lowercase()} goal=$goal")
-        // 学习在任务结束后的进程级作用域里跑;开局记下那里已有几件常驻的事,收尾时等它回到这个数
+        // Learn to run in the process-level scope after the task ends; note down a few permanent things there at the beginning, and wait for it to return to this number at the end.
         val memory = MemoryRuntime.of(context)
         val learningJob = memory.scope.coroutineContext[Job]!!
         val resident = learningJob.children.count { it.isActive }
 
         val before = DeviceTaskState.runs.value.toSet()
         compose.typeAndSend(goal!!)
-        // 发出去就收起键盘:对话页下面的后台屏小画面才露得出来,和真人发完就收键盘一样
+        // Put away the keyboard after sending: The small background screen screen below the dialogue page is revealed, just like real people put away the keyboard after sending.
         compose.runOnUiThread {
             val w = compose.activity.window
             compose.activity.currentFocus?.clearFocus()
             WindowCompat.getInsetsController(w, w.decorView).hide(WindowInsetsCompat.Type.ime())
         }
-        val chat = (context.applicationContext as MikaApp).chat
+        val chat = (context.applicationContext as MaxApp).chat
         chat.ui.value.blocked?.let { error("blocked by prerequisites: $it") }
-        // 发出去了,对话里就有这一问;没有就立刻报,不白等到超时
+        // Sent, there is this question in the conversation; if not, report it immediately, don’t wait in vain until it times out.
         check(chat.ui.value.exchanges.any { it.goal == goal.trim() }) {
             "send did not go out: composer=${chat.ui.value.composer} exchanges=${chat.ui.value.exchanges.size} task=${DeviceTaskState.state.value}"
         }
         val t0 = System.currentTimeMillis()
-        // 聊天走前台:这句先到前台,由它派成一件后台任务(跑在自己的子会话里),跟着派出来的那件;
-        // 前台只回话、没派单时,前台的回话就是这一轮的回答
+        // Chat to the front desk: This sentence goes to the front desk first, and is dispatched as a background task (running in its own sub-session), followed by the dispatched task;
+        // When the front desk only replies and does not dispatch orders, the reply from the front desk is the answer for this round.
         val dispatched: Any? = DeviceSupport.pollUntil(timeoutMs) {
             compose.mainClock.advanceTimeBy(250)
             DeviceTaskState.runs.value.firstOrNull { it !in before }
@@ -256,7 +256,7 @@ class LiveRunTest {
                 note("desk board at end: ${chat.ui.value.deskTasks.joinToString { "${it.taskId} ${it.state}" }}")
                 break
             }
-            // 界面测试的时钟只在测试推它时才走:等的时候一起往前推,对话页的步骤、计时、小画面才会照常刷新(录演示要用)
+            // The clock of the interface test only runs when the test is pushed: push it forward while waiting, and the steps, timing, and small screen of the dialogue page will be refreshed as usual (used for recording demonstrations)
             compose.mainClock.advanceTimeBy(250)
             Thread.sleep(250)
         }
@@ -268,8 +268,8 @@ class LiveRunTest {
         Thread.sleep(1500)
         compose.waitForIdle()
         mainShot(dir, "end-main")
-        // 停止后的交代:任务跑在前台派出的子会话里,等它当作那一轮的回答记进子会话
-        val app = context.applicationContext as MikaApp
+        // Handover after stopping: The task runs in the sub-session dispatched by the front desk, and waits for it to be recorded in the sub-session as the answer for that round.
+        val app = context.applicationContext as MaxApp
         val summary = if (end == TaskState.Cancelled) DeviceSupport.pollUntil(30_000) {
             app.conversations.turns(task!!.conversationId).lastOrNull()?.let(com.hmx.assistant.core.agent.Conversation::stopSummary)
         }.also {
@@ -288,7 +288,7 @@ class LiveRunTest {
             is TaskState.Failed -> end.reason
             else -> deskOnly.orEmpty()
         }
-        // liveSettleSec:等交出之后的结局判定和学习做完,把学到的写进 learned.txt
+        // liveSettleSec: Wait until the ending judgment and learning after handing over are completed, and write what you learned into learned.txt
         val settleMs = (args.getString("liveSettleSec")?.toLong() ?: 0) * 1000
         if (settleMs > 0) {
             val settled = DeviceSupport.pollUntil(settleMs) { true.takeIf { learningJob.children.count { it.isActive } <= resident } } != null
@@ -305,9 +305,9 @@ class LiveRunTest {
     }
 
     /**
-     * 聊天页走前台的多轮验收:按 [deskScript] 一步一步来,经真实界面在输入框里写字、点发送,旁边只读地看前台每一轮
-     * ([DeskWatch]):第一个字、第一件任务、说完各用了多久,派了什么、顶上的工具小标签,任务板每次的变化。
-     * 每一步截一张主屏,结束时把各轮和任务板写进 result.txt。
+     * The chat page goes through multiple rounds of acceptance at the front desk: press [deskScript] to proceed step by step, write in the input box through the real interface, click Send, and watch each round at the front desk read-only
+     * ([DeskWatch]): The first word, the first task, how long it took to finish, what was assigned, the small tool labels on the top, and every change on the task board.
+     * Take a screenshot of the main screen at each step, and write each round and task board into result.txt at the end.
      */
     @Test
     fun runDesk() {
@@ -321,11 +321,11 @@ class LiveRunTest {
         fun note(s: String) = log.appendText("[${System.currentTimeMillis()}] $s\n")
         DeviceSupport.shell()
         DeviceSupport.service()
-        val app = context.applicationContext as MikaApp
+        val app = context.applicationContext as MaxApp
         val chat = app.chat
         val flags = FeatureFlags.get(context)
         val parallelBefore = flags.parallelMax()
-        // 并行上限只在这次验收里临时改(Mika 自己的设置),结束时改回去
+        // The upper limit of parallelism will only be temporarily changed during this acceptance period (MAX to your own settings), and will be changed back at the end.
         args.getString("deskParallelMax")?.toInt()?.let { flags.setParallelMax(it) }
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
@@ -361,7 +361,7 @@ class LiveRunTest {
                         }
                         chat.ui.value.blocked?.let { error("blocked by prerequisites: $it") }
                         sent += value.trim() to at
-                        // 这一轮前台回完(说完或只派了单)才往下走
+                        // This time the front desk has finished returning (finishing the conversation or just placing the order) before going downstairs.
                         waitUntil("reply to \"$value\"") { watch.turnFor(value.trim(), seen)?.doneAt != null }
                     }
                     "wait" -> when {
@@ -376,7 +376,7 @@ class LiveRunTest {
                         else -> error("unknown wait $value")
                     }
                     "sleep" -> { Thread.sleep(value.toLong() * 1000); true }
-                    // 页面退到后台:之后的汇报该走兜底(写回会话、发通知);回来时从桌面上的入口重新打开
+                    // The page retreats to the background: subsequent reporting should be done in detail (write back the session, send notifications); when it comes back, reopen it from the entrance on the desktop
                     "home" -> { sh("input keyevent KEYCODE_HOME"); Thread.sleep(1500); true }
                     "notifications" -> { note("notifications: " + mikaNotifications()); true }
                     else -> error("unknown step $step")
@@ -397,7 +397,7 @@ class LiveRunTest {
             turns.filter { it.isReport }.forEachIndexed { i, t -> results.append("report$i.${t.describe()}\n") }
             results.append("board=" + board().joinToString(" ; ") { "${it.taskId} ${it.state}${it.position?.let { p -> "#$p" } ?: ""} ${it.title}" } + "\n")
             results.append("conversationId=${chat.ui.value.conversationId}\n")
-            // 存下来的轮次:页面不在时的汇报由兜底写回会话(status = desk_report),这里看得到
+            // Saved rounds: The report when the page is no longer written back to the session (status = desk_report), which can be seen here
             chat.ui.value.conversationId?.let { id ->
                 app.conversations.turns(id).forEachIndexed { i, t ->
                     results.append("saved$i=${t.status} user=${t.userText.take(40)} said=${t.outcome.replace('\n', ' ').take(160)}\n")
@@ -406,7 +406,7 @@ class LiveRunTest {
             results.append("backendSteps=${recorder.calls} backendTools=${recorder.toolCalls.map { it.first }.distinct().joinToString(",")}\n")
             results.append("notifications=${mikaNotifications()}\n")
             File(dir, "result.txt").writeText(results.toString())
-            // 还在跑的停掉,不留在手机上
+            // If you're still running, stop it and don't stay on your phone.
             board().filter { it.state !in ended }.forEach { v ->
                 DeviceTaskState.runs.value.firstOrNull { it.conversationId == v.taskId }?.let { TaskService.cancel(context, it.key) }
             }
@@ -414,11 +414,11 @@ class LiveRunTest {
     }
 
     /**
-     * 任务结束后留在后台的那一页还在不在跑:隔 [seconds] 秒读两次页面里媒体的播放进度和一个只计数的计时器(只为这次验收放进页面,
-     * 不碰页面自己的东西),存一张它那块显示的画面。返回写进 result.txt 的几行。
+     * Is the page left in the background after the task still running: read the playback progress of the media on the page twice every [seconds] seconds and a count-only timer (only put into the page for this acceptance,
+     * Do not touch the page's own things), save a picture of its display. Returns the number of lines written into result.txt.
      */
     private fun keptPageCheck(seconds: Long, dir: File, note: (String) -> Unit): String {
-        val keeper = (context.applicationContext as MikaApp).pageKeeper
+        val keeper = (context.applicationContext as MaxApp).pageKeeper
         val page = keeper.page.value
         val tab = keeper.keptTab()
         if (page == null || tab == null) {
@@ -449,7 +449,7 @@ class LiveRunTest {
             File(dir, "kept-frame.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
         val notified = mikaNotifications().contains(appString(R.string.kept_notif_title))
-        // WebView 只能在主线程上问
+        // WebView Can only be asked on the main thread
         var keptUrl: String? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync { keptUrl = if (tab.destroyed) null else tab.view.url }
         return "keptPage=${page.host}\nkeptUrl=$keptUrl\nkeptMedia=${before.size}\nkeptMediaAdvanced=$mediaAdvanced\n" +
@@ -471,14 +471,14 @@ class LiveRunTest {
         val log = File(dir, "log.txt")
         fun note(s: String) = log.appendText("[${System.currentTimeMillis()}] $s\n")
         val instr = InstrumentationRegistry.getInstrumentation()
-        val app = context.applicationContext as MikaApp
+        val app = context.applicationContext as MaxApp
         val store = ProviderStore.get(context)
         val cfg = store.configFor(ModelRole.Main) ?: error("no main model configured")
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
         note("model=${cfg.model} url=$url goal=$goal")
 
-        // 侧栏进浏览器,打开网址,等页面加载完
+        // Enter the browser from the sidebar, open the URL, and wait for the page to load.
         compose.onNodeWithContentDescription(appString(R.string.chat_menu)).performClick()
         compose.awaitOne(appString(R.string.drawer_browser)).performClick()
         compose.waitForIdle()
@@ -519,7 +519,7 @@ class LiveRunTest {
         var pausedByTouch = false
         var resumed = false
         var end: TaskState? = null
-        // 暂停按状态流里出现过的每一个算(轮询会漏掉短暂的暂停,也会漏掉触摸后到恢复前测试自己等着的那段)
+        // Pause is calculated based on every occurrence that appears in the status stream (polling will miss short pauses, and will also miss the period between touching and testing yourself before resuming)
         val seen = java.util.Collections.synchronizedList(mutableListOf<TaskState>())
         val watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
             var prev: TaskState? = null
@@ -592,8 +592,8 @@ class LiveRunTest {
         val origin = app.conversations.pageOrigin(conversationId)
         val urls = recorder.toolCalls.filter { it.first == "web_navigate" }.mapNotNull { Regex("\"url\"\\s*:\\s*\"([^\"]+)\"").find(it.second)?.groupValues?.get(1) }
         val reopened = urls.any { PageConversations.pageKey(it) == PageConversations.pageKey(url!!) }
-        // 回到对话页、打开侧栏:这条对话带「网页」小标签。先收起通知栏和悬浮通知(盖在上面截不到侧栏);
-        // 界面测试的时钟要推着走,侧栏滑出来的动画才会走完
+        // Return to the conversation page and open the sidebar: This conversation has a small label "Web Page". First, hide the notification bar and floating notification (covering it will not cut off the sidebar);
+        // The clock for interface testing needs to be pushed until the animation that slides out of the sidebar is completed.
         fun menuShown() = compose.onAllNodesWithContentDescription(appString(R.string.chat_menu)).fetchSemanticsNodes().isNotEmpty()
         for (i in 0 until 8) {
             if (menuShown()) break
@@ -642,12 +642,12 @@ class LiveRunTest {
                 "conversationId=$conversationId\npageOrigin=${origin?.let { "${it.host} ${it.url} ${it.title}" }}\nlistedAsWeb=$listedAsWeb\n" +
                 "answer=$answer\n",
         )
-        // Mika 自己的点按、滚动不该让任务以为用户在操作
+        // MAX Your own clicking and scrolling should not make the task think that the user is operating
         if (touchAt <= 0) check(userPauses == 0) { "the run paused as if the user touched the page ($userPauses times) though nobody did" }
         else check(pausedByTouch && resumed) { "touch at step $touchAt: paused=$pausedByTouch resumed=$resumed" }
     }
 
-    /** 在浏览器页的网页上经窗口用手指往上划一小段(网页上半截,面板盖不到;划动不会点到链接);返回划在哪。 */
+    /** Use your finger to swipe up a short section of the web page on the browser page through the window (the upper half of the web page cannot be covered by the panel; the swipe will not click on the link); return to where you swiped. */
     private fun swipeOnPage(): String {
         val instr = InstrumentationRegistry.getInstrumentation()
         var at: IntArray? = null
@@ -678,16 +678,16 @@ class LiveRunTest {
         return "x=$x y=$y0"
     }
 
-    /** 此刻学到的全部:个人技能(在用与草稿)、App 知识的各份补充、记住的路线条数。 */
+    /** Everything I have learned so far: personal skills (current and draft), various supplements of App knowledge, and the number of memorized routes. */
     private fun learned(memory: MemoryRuntime): String = buildString {
         val skills = memory.skills()
         skills.list().forEach { appendLine("skill ${it.name} status=${it.status} outcomes=${it.outcomes}\n${it.markdown}\n") }
         skills.drafts().forEach { (id, s) -> appendLine("skill-draft $id ${s.name}\n${s.markdown}\n") }
         memory.appKnowledge().all().forEach { appendLine("app ${it.appName} stage=${it.stage} lesson=${it.lesson} revises=${it.revises} trials=${it.trialOutcomes}\n${it.markdown}\n") }
-        appendLine("routes=${(context.applicationContext as MikaApp).routes.count()}")
+        appendLine("routes=${(context.applicationContext as MaxApp).routes.count()}")
     }
 
-    /** Mika 当前通知的标题、正文和按钮(从 dumpsys notification 里摘)。 */
+    /** MAX The title, text, and button of the current notification (taken from dumpsys notification. */
     private fun mikaNotifications(): String = sh("dumpsys notification --noredact")
         .split("NotificationRecord(").drop(1).filter { "pkg=com.hmx.assistant " in it }
         .joinToString(" || ") { rec ->
@@ -707,12 +707,12 @@ class LiveRunTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 80, it) }
     }
 
-    /** 只记录,不改动:真实模型的每次回复和上一步的工具结果写进日志。 */
+    /** Only records, no changes: each reply of the real model and the tool results of the previous step are written into the log. */
     private class Recorder(private val note: (String) -> Unit) {
         @Volatile var calls = 0
         @Volatile var inTokens = 0
         @Volatile var outTokens = 0
-        /** 模型调过的工具(名字, 参数),按先后。 */
+        /** Tools (names, parameters) that the model has adjusted, in order. */
         val toolCalls: MutableList<Pair<String, String>> = java.util.Collections.synchronizedList(mutableListOf())
 
         fun wrap(inner: ChatModel) = object : ChatModel {

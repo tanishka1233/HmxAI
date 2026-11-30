@@ -13,9 +13,9 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 随 App 发布的知识、技能、提示词里提到的工具名都得是现在登记的:
- * 带屏幕前缀的(phone_…、web_…)、改名前的旧名(browser_…、launch_app 一类)、反引号里的旧名都算提到工具。
- * 也守着旧名对照表:每个旧名都对得上现在的工具。
+ * The knowledge, skills, and tool names mentioned in the prompts released with App must be registered now:
+ * Those with screen prefixes (phone_…, web_…), old names before renaming (browser_…, launch_app, etc.), and old names in backticks are all mentioned as tools.
+ * Also keep a comparison table of old names: each old name is suitable for the current tool.
  */
 class ToolNamesInTextTest {
     private val roots = listOf("src/main/resources/knowledge", "src/main/resources/skills", "src/main/resources/prompts").map(::File)
@@ -38,9 +38,9 @@ class ToolNamesInTextTest {
     }
 
     /**
-     * 知识和技能里叫模型去跑的东西都得真有:脚本路径(`scripts/x.py`、`sites/a.b/scripts/x.py`、单写文件名 `x.py`)
-     * 要对得上清单里标为可运行的脚本;当成命令来用的标识符(反引号里的 `a_b` 前后是「用 / 运行 / 调用 / command / 脚本」这类说法,
-     * 或写成 `a_b(` 调用的样子)要是登记的工具、工具的参数或头部的键。
+     * In the knowledge and skills, everything that tells the model to run must be real: script path (`scripts/x.py`, `sites/a.b/scripts/x.py`, single file name `x.py`)
+     * It must match the script marked as runnable in the list; the identifier used as a command (`a_b` in backticks is followed by "use / run / call / command / script",
+     * Or written as `a_b(` to call) if it is a registered tool, tool parameter or header key.
      */
     @Test fun everyCommandMentionExists() {
         val bad = commandMentions(File("src/main/resources"))
@@ -54,7 +54,7 @@ class ToolNamesInTextTest {
         val bad = mutableListOf<String>()
         for (dir in listOf("knowledge", "skills")) for (f in File(resources, dir).walkTopDown().filter { it.isFile && it.extension == "md" }) {
             val rel = f.relativeTo(resources).invariantSeparatorsPath
-            // 条目目录,和 run_bundled_script 的 skill 参数同一写法:skills/documents、skills/documents
+            // Entry directory, written in the same way as the skill parameter of run_bundled_script: skills/documents, skills/documents
             val entry = rel.removePrefix("knowledge/").split('/').take(2).joinToString("/")
             val text = f.readText()
             for (m in scriptPath.findAll(text)) {
@@ -86,9 +86,9 @@ class ToolNamesInTextTest {
         assertEquals(listOf("phone_launch_app"), legacy.replacements("launch_app"))
         assertEquals(listOf("web_navigate"), legacy.replacements("browser_navigate"))
         assertEquals(listOf("web_wait_for"), legacy.replacements("browser_wait"))
-        // 名字没变的不在表里
+        // The names that haven’t changed are not in the list.
         assertTrue(legacy.replacements("finish").isEmpty() && legacy.replacements("run_command").isEmpty())
-        // 每个旧名都对得上现在的工具,同一个旧名对上的工具做同一件事;拆成知识、技能两个的除外
+        // Each old name corresponds to the current tool, and the tools corresponding to the same old name do the same thing; except for those that are split into knowledge and skills.
         val split = setOf(setOf(Verb.KnowledgeSearch, Verb.SkillSearch), setOf(Verb.KnowledgeRead, Verb.SkillRead))
         for (old in legacy.names) {
             val now = legacy.replacements(old)

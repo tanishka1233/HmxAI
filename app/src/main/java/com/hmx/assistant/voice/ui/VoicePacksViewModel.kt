@@ -1,7 +1,7 @@
 package com.hmx.assistant.voice.ui
 
 import android.content.Context
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.about.DownloadPhase
 import com.hmx.assistant.about.UpdateMirrorStore
 import com.hmx.assistant.download.DownloadProgress
@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 语音包卡片的一张。[progress] 只在下载中、或上次下载失败(还没装上)时有;[importing] 是正在从文件导入。
+ * A voice pack card. [progress] only appears when downloading, or when the last download failed (not yet installed); [importing] means importing from a file.
  */
 data class VoicePackCard(
     val entry: VoicePackEntry,
@@ -44,30 +44,30 @@ data class VoicePackCard(
     val importing: Boolean = false,
 )
 
-/** 下载前要用户确认的事。 */
+/** User confirmation is required before downloading. */
 sealed interface VoicePackPrompt {
-    /** 按流量计费的网络:写明大小,用户确认再下。 */
+    /** Network billed by traffic: indicate the size, and the user confirms before downloading. */
     data class Metered(val entry: VoicePackEntry, val bytes: Long) : VoicePackPrompt
 }
 
-/** 卡片上方的一句结果提示(最新的一条)。 */
+/** A result prompt (the latest one) above the card. */
 sealed interface VoicePackNotice {
     data class NoSpace(val needed: Long, val free: Long) : VoicePackNotice
     data object Unsupported : VoicePackNotice
-    /** 已经有下载或导入在进行,或一个可用的来源都没有。 */
+    /** There is already a download or import in progress, or there is no available source. */
     data object NotStarted : VoicePackNotice
     data class Imported(val result: ImportResult) : VoicePackNotice
     data object DeleteFailed : VoicePackNotice
     data object Copied : VoicePackNotice
-    /** 「通过镜像下载」开关没存上。 */
+    /** The "Download via mirror" switch is not enabled. */
     data object MirrorSaveFailed : VoicePackNotice
 }
 
-/** 语音包卡片要用到的安装操作;App 里是 [VoicePackInstaller] 加 [VoicePackStore],测试换成假的。 */
+/** The installation operation required for the voice pack card; App is [VoicePackInstaller] plus [VoicePackStore], and replace it with a fake one for testing. */
 interface VoicePackOps {
-    /** 清单里的包(当前版本认得的引擎和模型族)。 */
+    /** Packages in the manifest (engines and model families recognized by the current version). */
     val packs: List<VoicePackEntry>
-    /** 这台设备能不能跑这个包(引擎认这个模型族、处理器架构支持)。 */
+    /** Can this device run this package (the engine recognizes this model family and the processor architecture supports it). */
     fun runnable(entry: VoicePackEntry): Boolean
     fun status(entry: VoicePackEntry): VoicePackStatus
     fun preflight(entry: VoicePackEntry): Preflight
@@ -77,17 +77,17 @@ interface VoicePackOps {
     suspend fun delete(entry: VoicePackEntry)
     suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>): ImportResult
     fun downloadUrls(entry: VoicePackEntry): String
-    /** 下载先走镜像(和关于页「使用镜像下载」是同一个设置,App 更新和语音包共用)。 */
+    /** Download the image first (the same setting as "Use image download" on the about page, App updates and voice packs are shared). */
     val mirrorEnabled: StateFlow<Boolean>
-    /** 改这个开关;没存上返回 false。会写文件,不要在主线程调。 */
+    /** Change this switch; return false if not saved. Can write files, do not call it on the main thread. */
     fun setMirrorEnabled(on: Boolean): Boolean
 }
 
 /**
- * 设置里「离线语音包」一节的状态和动作。[recommended] 是推荐给当前界面语言的包(见 [OnDeviceLanguage.recommended]),
- * 排在最前。设备一个包都跑不了时 [visible] 为 false,整节不显示。
- * 下载只在用户点按时开始:[download] 先过 [VoicePackOps.preflight],空间不够只提示,按流量计费先问([prompt])。
- * 卡片的状态看文件(不是推送来的):下载进度一变、导入删除做完、[refresh](页面回到前台)时重算,算在 [io] 上。
+ * The status and actions of the "Offline Voice Pack" section in the settings. [recommended] is the package recommended for the current interface language (see [OnDeviceLanguage.recommended]),
+ * Be at the top. When the device cannot run a single packet, [visible] is false, and the entire section is not displayed.
+ * The download only starts when the user clicks: [download] Go through [VoicePackOps.preflight] first. If there is not enough space, you will only be prompted. You will be billed by traffic ([prompt]).
+ * The status of the card depends on the file (not pushed): when the download progress changes, the import and deletion is completed, and [refresh](页面回到前台), it is recalculated and counted on [io].
  */
 class VoicePacksViewModel(
     private val ops: VoicePackOps,
@@ -123,14 +123,14 @@ class VoicePacksViewModel(
             val p = progress[i]
             val shown = when (p.phase) {
                 DownloadPhase.Downloading, DownloadPhase.Paused -> p
-                // 下载失败:装上之前一直提示,可以重试
+                // Download failed: prompts until installation, you can try again
                 DownloadPhase.Failed -> p.takeIf { status != VoicePackStatus.Installed }
                 DownloadPhase.Idle, DownloadPhase.Ready -> null
             }
             VoicePackCard(entry, status, shown, entry.id == recommended?.id, importing = entry.id in busy)
         }
 
-    /** 页面回到前台时调:文件可能在别处被删了、装上了。 */
+    /** When the page returns to the foreground, the file may have been deleted or installed elsewhere. */
     fun refresh() = tick.update { it + 1 }
 
     fun download(entry: VoicePackEntry) {
@@ -194,7 +194,7 @@ class VoicePacksViewModel(
         }
     }
 
-    /** 下载先走镜像:GitHub 很慢或连不上时用。 */
+    /** Download the image first: GitHub Use it when it is very slow or cannot be connected. */
     val mirrorEnabled: StateFlow<Boolean> get() = ops.mirrorEnabled
 
     fun setMirrorEnabled(on: Boolean) {
@@ -209,7 +209,7 @@ class VoicePacksViewModel(
     }
 
     companion object {
-        /** App 里的一份:清单、存放和安装器都是进程里共用的那一份;推荐按当前界面语言。 */
+        /** One copy in App: The list, storage and installer are all shared among the processes; it is recommended to use the current interface language. */
         fun forApp(context: Context, scope: CoroutineScope, copy: (String) -> Unit): VoicePacksViewModel {
             val ops = AppVoicePackOps.from(context)
             val recommended = ops.catalog?.let { OnDeviceLanguage.recommended(it, AppLanguage.current(context)) }
@@ -218,7 +218,7 @@ class VoicePacksViewModel(
     }
 }
 
-/** [VoicePackOps] 的 App 实现。清单读不出来时一个包都没有(整节不显示)。 */
+/** [VoicePackOps] implementation of App. When the list cannot be read, there is no package (the entire section is not displayed). */
 internal class AppVoicePackOps(
     val catalog: VoicePackCatalog?,
     private val store: VoicePackStore?,
@@ -242,13 +242,13 @@ internal class AppVoicePackOps(
     companion object {
         fun from(context: Context): AppVoicePackOps {
             val env = VoiceModelEnvironment.get(context)
-            val mirrors = (context.applicationContext as MikaApp).updateMirrors.also { it.ensureLoaded() }
+            val mirrors = (context.applicationContext as MaxApp).updateMirrors.also { it.ensureLoaded() }
             return AppVoicePackOps(env.voicePackCatalogOrNull(), env.voicePacks, env, { VoicePackInstaller.get(context) }, mirrors)
         }
     }
 }
 
-/** 清单;没有语音包环境(测试)或清单读不了时为 null。 */
+/** List; when there is no voice package environment (test) or the list cannot be read, it is null. */
 internal fun VoiceModelEnvironment.voicePackCatalogOrNull(): VoicePackCatalog? = try {
     voicePackCatalog?.invoke()
 } catch (e: CancellationException) {
@@ -257,17 +257,17 @@ internal fun VoiceModelEnvironment.voicePackCatalogOrNull(): VoicePackCatalog? =
     null
 }
 
-/** 这台设备能不能跑 [entry]:有它的引擎、引擎认这个模型族、处理器架构支持。 */
+/** Whether this device can run [entry]: It has its engine, engine recognition model family, and processor architecture support. */
 internal fun VoiceModelEnvironment.runsVoicePack(entry: VoicePackEntry): Boolean =
     voicePackBackends?.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
 
-/** 这台设备上有能跑的语音包:「离线语音包」一节、选择页的入口和「下载离线语音包」提示都按它显示。 */
+/** There is a voice pack that can run on this device: the "Offline Voice Pack" section, the entrance to the selection page, and the "Download Offline Voice Pack" prompt are all displayed by clicking on it. */
 internal fun VoiceModelEnvironment.hasRunnableVoicePacks(): Boolean =
     voicePackCatalogOrNull()?.packs?.any(::runsVoicePack) == true
 
 /**
- * 选择列表里这一项是本机语音包、文件却不在(从备份恢复、被删):标「需要下载」,选择照留,下好后不用重新选。
- * 只看文件在不在(旧版本也算,照样能用),不算校验和。
+ * This item in the selection list is the local voice package, but the file is not there (restored from backup, deleted): mark "Requires download", select to keep it, and do not need to re-select it after downloading.
+ * It only checks whether the file is present (older versions also count and can still be used), not the checksum.
  */
 internal fun VoiceModelEnvironment.voicePackNeedsDownload(ref: VoiceModelRef): Boolean {
     if (!OnDeviceCatalog.isOnDevice(ref)) return false

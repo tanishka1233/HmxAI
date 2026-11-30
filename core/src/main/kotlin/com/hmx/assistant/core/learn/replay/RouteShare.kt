@@ -8,19 +8,19 @@ import kotlinx.serialization.json.JsonObject
 import java.security.MessageDigest
 
 /**
- * 分享出去的一条路线:本地路线原样([route]),外加给人看的名字与说明。
- * 路线格式本身不带个人数据(见 [RouteAnchors]:输入框只存提示语、原话里的可变部分参数化成槽位、
- * 锚点排除数字金额),分享前由界面把整份内容展示给用户确认;导入时先过 [RouteShareLint],
- * 能在导入时就拒绝的(不认识或不可回放的工具、指纹对不上、超限),不等到运行时。
+ * A route shared: the local route as it is ([route]), plus a name and description for others to see.
+ * The route format itself does not contain personal data (see [RouteAnchors]: the input box only stores prompts, and the variable parts in the original words are parameterized into slots.
+ * Anchor points exclude numerical amounts), the entire content will be displayed to the user for confirmation by the interface before sharing; first pass [RouteShareLint] when importing,
+ * Things that can be rejected at the time of import (unknown or unplayable tools, fingerprints that do not match, or exceed the limit) will not wait until runtime.
  */
 @Serializable
 data class RouteShare(
-    /** 共享格式的版本;导入只认自己认识的版本。 */
+    /** Versions in shared formats; import only the versions you know. */
     val schema: Int = SCHEMA,
     val route: Route,
     val title: String,
     val summary: String = "",
-    /** [RouteFingerprint] 算出的路径指纹:发布端按它查重(已有人分享过就不必再传),导入端核对内容没有被改过。 */
+    /** [RouteFingerprint] Calculated path fingerprint: The publishing side clicks it to check for duplication (if someone has already shared it, there is no need to upload it again), and the importing side checks that the content has not been changed. */
     val fingerprint: String,
 ) {
     init {
@@ -41,10 +41,10 @@ data class RouteShare(
 }
 
 /**
- * 路径指纹:[samePath] 语义的哈希化——每步的工具、参数、目标,加上模板、槽位数与涉及的 App。
- * 锚点不进指纹(每次读屏略有出入,不算不同;与 [samePath] 的取舍一致),所以不同设备、不同系统上
- * 录出的同一条路,指纹一致,发布端据此去重。编码逐字段写死,不依赖 data class 的 toString,
- * 保证跨版本稳定。
+ * Path fingerprint: [samePath] A hash of the semantics—the tools, parameters, and goals of each step, plus the template, number of slots, and involved App.
+ * The anchor point does not enter the fingerprint (the screen reading is slightly different each time, but it is not different; it is consistent with the choice of [samePath]), so different devices and different systems
+ * The same path recorded has the same fingerprint, and the publishing end removes duplicates accordingly. The encoding is hard-coded field by field and does not rely on data class and toString,
+ * Ensure cross-version stability.
  */
 object RouteFingerprint {
     fun of(r: Route): String {
@@ -67,8 +67,8 @@ object RouteFingerprint {
 }
 
 /**
- * 导入校验:结构性硬约束在这里拒绝;软性的(界面改版导致锚点对不上)由运行时的失配回退
- * 与「有人跑通了就更新」的版本演进处理,不在这里拦。返回的问题列表为空表示可收下。
+ * Import verification: Structural hard constraints are rejected here; soft ones (interface revision causes anchor points to misalign) are rolled back by runtime mismatches
+ * The version evolution process of "update if someone runs through it" is not stopped here. If the returned question list is empty, it means it can be accepted.
  */
 object RouteShareLint {
     fun check(share: RouteShare, tools: ToolIndex): List<String> {
@@ -93,9 +93,9 @@ object RouteShareLint {
     }
 
     /**
-     * 路线实际会碰到的 App(锚点里记下的包名):审核「是否就是这个声明的任务」时,
-     * 声明里写的 App 必须盖住它,步骤走到了声明之外的 App 就该拦下。每步动作前、后两屏的包名都算(和录路线时
-     * [Route.packages] 里取锚点包名的那部分一样):一步点完跳进别的 App 时,那个 App 只出现在这一步的 after 里(最后一步之后没有下一步的 before)。
+     * The route will actually encounter App (the package name recorded in the anchor point): When reviewing "whether it is the declared task",
+     * The App written in the statement must be covered, and the step should be stopped when the step reaches App outside the statement. The package names on the two screens before and after each step are counted (and when recording the route
+     * [Route.packages] is the same as the part of the anchor package name): When you jump to another App after clicking one step, the App only appears in after of this step (there is no before of the next step after the last step).
      */
     fun touchedPackages(share: RouteShare): Set<String> =
         share.route.steps.flatMap { listOfNotNull(it.before.packageName, it.after.packageName) }.toSet()

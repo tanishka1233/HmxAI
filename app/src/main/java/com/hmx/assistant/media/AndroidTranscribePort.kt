@@ -24,8 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 转写能力的手机实现:从工作区经文件闸门读音频。
- * 迁移后只使用目录里当前批量 STT 的显式协议;系统识别和流式 ASR 仍不接文件。
+ * Mobile phone implementation of transcription capabilities: read audio from the workspace through the file gate.
+ * After migration, only the explicit protocol of the current batch STT in the directory is used; system recognition and streaming ASR still do not accept files.
  */
 class AndroidTranscribePort(
     private val context: Context,
@@ -58,7 +58,7 @@ class AndroidTranscribePort(
         val spec = stt.spec(model) as? SpeechEngineSpec.Provider
             ?: throw TranscribeError.Unsupported("the selected STT model cannot transcribe files")
         val headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers
-            ?: ClientHeaders.of("Mika", spec.provider.sessionHeader, ModelSession.fresh())
+            ?: ClientHeaders.of("MAX", spec.provider.sessionHeader, ModelSession.fresh())
         val transcriber = Transcriber(ProviderStore.modelHttp, headers)
         val text = transcriber.transcribe(
             spec.provider,
@@ -82,7 +82,7 @@ class AndroidTranscribePort(
         val store = ProviderStore.get(context)
         val provider = store.provider(choice.providerId) ?: throw TranscribeError.Unsupported("the configured speech provider was removed")
         if (!Transcriber.supports(provider)) throw TranscribeError.Unsupported("this provider cannot transcribe files; choose a provider speech model in Settings › Speech to text")
-        val transcriber = Transcriber(ProviderStore.modelHttp, ClientHeaders.of("Mika", provider.sessionHeader, ModelSession.fresh()))
+        val transcriber = Transcriber(ProviderStore.modelHttp, ClientHeaders.of("MAX", provider.sessionHeader, ModelSession.fresh()))
         val text = transcriber.transcribe(
             provider, store.providerKey(provider.id), choice.model, choice.method, bytes, language,
             mimeOf(path.substringAfterLast('.', "")), path.substringAfterLast('/'),

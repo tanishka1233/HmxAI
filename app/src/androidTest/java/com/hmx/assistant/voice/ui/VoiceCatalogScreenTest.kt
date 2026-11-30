@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import com.hmx.assistant.settings.ui.models.edit
 
-/** 语音模型目录页:系统模型和能力徽章可见,添加/编辑/删除自己的模型可用。 */
+/** Speech model directory page: System models and capability badges are visible, and adding/editing/deleting your own models is available. */
 @RunWith(AndroidJUnit4::class)
 class VoiceCatalogScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

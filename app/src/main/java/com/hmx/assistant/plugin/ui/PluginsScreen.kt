@@ -33,17 +33,17 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowChevron
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 设置 › 插件:安装 zip、启停、卸载,只看详情(技能/权限),不提供工具和页面入口。 */
+/** Settings › Plug-ins: Install zip, start/stop, uninstall, only view details (skills/permissions), and do not provide tools and page entrances. */
 @Composable
 fun PluginsScreen(registry: PluginRegistry, onBack: () -> Unit) {
     val plugins by registry.plugins.collectAsState()
@@ -85,7 +85,7 @@ fun PluginsScreen(registry: PluginRegistry, onBack: () -> Unit) {
         PageScaffold(stringResource(R.string.plugins_title), onBack) {
             GroupCard {
                 ListRow(
-                    MikaIcons.Plus,
+                    MaxIcons.Plus,
                     if (installing) stringResource(R.string.plugins_installing) else stringResource(R.string.plugins_install),
                     first = true,
                     onClick = if (installing) null else ({ launcher.launch(arrayOf("application/zip")) }),
@@ -98,14 +98,14 @@ fun PluginsScreen(registry: PluginRegistry, onBack: () -> Unit) {
                 GroupCard {
                     plugins.forEachIndexed { i, record ->
                         ListRow(
-                            MikaIcons.Spark,
+                            MaxIcons.Spark,
                             record.name,
                             subtitle = "${stringResource(R.string.plugins_version, record.version)} · " +
                                 trPlural(R.plurals.plugins_skill_count, record.skillNames.size),
                             first = i == 0,
                             onClick = { selectedId = record.id },
                         ) {
-                            MikaSwitch(record.enabled, null)
+                            MaxSwitch(record.enabled, null)
                             RowChevron()
                         }
                     }
@@ -157,7 +157,7 @@ private fun PluginDetail(record: PluginRecord, registry: PluginRegistry, onBack:
                 first = true,
             )
             ListRow(null, stringResource(R.string.plugins_enabled)) {
-                MikaSwitch(record.enabled, { on ->
+                MaxSwitch(record.enabled, { on ->
                     scope.launch(Dispatchers.IO) { registry.setEnabled(record.id, on) }
                 }, Modifier.testTag("plugin-enabled"))
             }
@@ -174,15 +174,15 @@ private fun PluginDetail(record: PluginRecord, registry: PluginRegistry, onBack:
                 ListRow(null, stringResource(R.string.plugins_no_skills), first = true)
             } else {
                 record.skillNames.forEachIndexed { i, name ->
-                    ListRow(MikaIcons.Doc, name, first = i == 0)
+                    ListRow(MaxIcons.Doc, name, first = i == 0)
                 }
             }
         }
         if (hasRules) {
             GroupLabel(stringResource(R.string.plugins_rules))
             GroupCard {
-                ListRow(MikaIcons.Doc, stringResource(R.string.plugins_rules_view), first = true, onClick = { viewingRules = true })
-                ListRow(MikaIcons.Wrench, stringResource(R.string.plugins_rules_restore), onClick = {
+                ListRow(MaxIcons.Doc, stringResource(R.string.plugins_rules_view), first = true, onClick = { viewingRules = true })
+                ListRow(MaxIcons.Wrench, stringResource(R.string.plugins_rules_restore), onClick = {
                     scope.launch(Dispatchers.IO) {
                         registry.pluginDir(record.id)?.let { File(it, "persona.conf").writeText(DEFAULT_PERSONA_CONF) }
                     }
@@ -191,9 +191,9 @@ private fun PluginDetail(record: PluginRecord, registry: PluginRegistry, onBack:
         }
         GroupCard {
             ListRow(
-                MikaIcons.Trash,
+                MaxIcons.Trash,
                 stringResource(R.string.plugins_uninstall),
-                titleColor = MikaTheme.colors.bad,
+                titleColor = MaxTheme.colors.bad,
                 first = true,
                 onClick = { confirmUninstall = true },
             )

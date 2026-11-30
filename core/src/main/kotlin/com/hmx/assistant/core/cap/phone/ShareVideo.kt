@@ -3,7 +3,7 @@ package com.hmx.assistant.core.cap.phone
 import com.hmx.assistant.core.tool.ToolContext
 import com.hmx.assistant.core.tool.Verb
 
-/** 把工作区视频分享给一个 App,只打开分享页,不发出。 */
+/** Share the workspace video to a App, which will only open the sharing page and not send it out. */
 internal object ShareVideo : ShareFileTool("phone_share_video", "video", "视频", "/workspace/out/video/clip.mp4") {
     override val verb = Verb.ShareVideo
     override val label = "分享视频到 App"

@@ -7,7 +7,7 @@ import com.hmx.assistant.core.learn.teach.TeachTrace
 import com.hmx.assistant.core.workspace.AtomicFiles
 import java.io.File
 
-/** 一份示范轨迹，只留合并后的步骤。放弃、拒绝、删除或收下后整个目录删掉。 */
+/** A demonstration track, leaving only the merged steps. Abandon, reject, delete or delete the entire directory after acceptance. */
 class TeachFiles(dir: File) {
     private val root = File(dir, "teach")
     private val file = File(root, "session.json")

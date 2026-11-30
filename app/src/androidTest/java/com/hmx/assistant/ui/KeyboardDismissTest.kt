@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hmx.assistant.ui.components.KeyboardDismissArea
 import com.hmx.assistant.ui.components.keepsKeyboard
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +38,7 @@ class KeyboardDismissTest {
     private var clicks = 0
 
     private fun page() = compose.setContent {
-        MikaTheme {
+        MaxTheme {
             KeyboardDismissArea(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().height(300.dp).testTag("outside"))

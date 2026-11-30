@@ -14,15 +14,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 这次运行照着做了哪几份个人技能。用 `skill_read` 读过只说明看过,结果要记到真照着做了的技能上(#569):
+ * Which personal skills did I follow during this run? Using `skill_read` to read only means that you have read it, and the result should be recorded in the skill that was actually followed (#569):
  *
- * 1. 读完之后成功动过手(点、输入、打开 App、开网页、跑命令……,见 [ACTION_VERBS]);读完就回答或放弃的不算。
- * 2. 技能头部写了 App 或网站时,同一次成功动作的结果必须能确认它在其中一个地方执行。
+ * 1. Successful actions after reading (click, enter, open App, open web pages, run commands..., see [ACTION_VERBS]); those who answer or give up after reading will not be counted.
+ * 2. When the skill header is written with App or website, the result of the same successful action must be able to confirm that it was executed in one of the places.
  *
- * 都按运行记录里实际发生的算,不要模型自己申报。宁可少认:没认出来只是这次不记,认错了会让好技能被停用。
+ * All calculations are based on what actually happened in the running records, and the model does not need to declare it by itself. It’s better to admit it less: I didn’t recognize it but I didn’t remember it this time. If you admit it wrong, good skills will be deactivated.
  */
 object SkillFollow {
-    /** [places] 给出一份技能写明的 App 和网站;不认识这份技能时为 null,按没写算。 */
+    /** [places] Give a description of the skill App and website; if you don’t know the skill, it will be null, and it will be counted as if it is not written. */
     fun followed(events: List<RunEvent>, used: List<RunEvent.SkillUsed>, tools: ToolIndex, places: (String) -> SkillPlaces?): Set<String> =
         used.groupBy { it.name }.filter { (name, reads) ->
             val readAt = reads.minOf { it.atMs }

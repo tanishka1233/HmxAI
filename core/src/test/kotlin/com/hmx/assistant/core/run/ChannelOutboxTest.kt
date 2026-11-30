@@ -131,7 +131,7 @@ class ChannelOutboxTest {
         gateway.start(channel)
 
         channel.receive(ChannelInput.Text(peer, "m1", "order lunch"))
-        // 确认收到:渠道不会把这条留着重交,恢复后也就不会自动开任务
+        // Confirm receipt: The channel will not save this and resubmit it, and the task will not be automatically started after recovery.
         assertEquals(listOf("m1"), channel.acknowledged)
         assertEquals(listOf<Delivery>(Delivery.Notice("paused:m1", "thread", "Mika is paused")), channel.sent)
 
@@ -152,12 +152,12 @@ class ChannelOutboxTest {
         }, paused = PauseFlag { true })
         gateway.start(channel)
 
-        // 回复只是尽力而为:发不出去也照样确认收到,渠道不重交,恢复后也不会自己跑起来
+        // The reply is just my best effort: even if I can’t send it, I will still confirm receipt, the channel will not be redone, and it will not start running on its own after recovery.
         channel.receive(ChannelInput.Text(peer, "m1", "order lunch"))
         assertEquals(listOf("m1"), channel.acknowledged)
     }
 
-    /** #861:前面的任务卡在等人到手机上处理时,主人发「停止」要能停掉这个对话的任务,而不是又排一个新任务。 */
+    /** #861: When the previous task is stuck waiting for someone to handle it on the mobile phone, the owner can send "stop" to stop the task of this conversation instead of arranging a new task. */
     @Test fun stopCommandStopsThreadInsteadOfQueueingANewTask() = runBlocking {
         val channel = FakeChannel()
         val events = mutableListOf<String>()
@@ -178,7 +178,7 @@ class ChannelOutboxTest {
         assertEquals(listOf("stop:thread", "stop:thread"), events)
         assertEquals(listOf("m1", "m2"), channel.acknowledged)
 
-        // 明确回复 Mika 的提问时仍是回答;句子里带「停止」的普通消息照常开任务
+        // Explicit replies to MAX's questions will still be answered; ordinary messages with "stop" in the sentence will still start the task.
         events.clear()
         channel.receive(ChannelInput.Text(peer, "m3", "停止", replyToAskId = "a1"))
         ask = null

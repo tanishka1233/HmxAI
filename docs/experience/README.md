@@ -1,6 +1,6 @@
-# 项目经验
+# Project experience
 
-| 机制 | 适用信号 | 验证范围 |
+| Mechanism | Applicable signals | Verification scope |
 | --- | --- | --- |
 | [任务目标计数与动作记录](patterns/task-goal-progress.md) | 跨应用任务停在 0/N，或整次只有动作没有分数 | 两次运行区分首轮漏建与后续漏报，脚本覆盖补建、计数与收尾 |
 | [回放画面与实际动作关联](patterns/task-playback-frames.md) | 点击后立即返回、同轮多个动作、标记出现在结果图 | 事件与画面关联有单测；原 #348 曾在一台手机上验证 |

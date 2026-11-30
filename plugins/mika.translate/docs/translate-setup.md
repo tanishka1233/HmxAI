@@ -1,51 +1,51 @@
-# 页面翻译：接口怎么配
+# Page translation: How to configure the interface
 
-插件本身不带任何密钥。翻译走**你自己配的 OpenAI 兼容接口**，三个环境变量：
+The plugin itself does not come with any keys. Translate **your own OpenAI compatible interface**, three environment variables:
 
-| 变量 | 必填 | 说明 | 例子 |
+| Variable | Required | Description | Example |
 |---|---|---|---|
-| `MIKA_TRANSLATE_BASE` | 是 | 完整的 chat/completions 地址 | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` |
-| `MIKA_TRANSLATE_KEY` | 是 | 那个服务的 API Key | `ark-xxxx` |
-| `MIKA_TRANSLATE_MODEL` | 是 | 模型名（要能在上面那个地址调通） | `doubao-seed-2-0-mini-260428` |
+| `MIKA_TRANSLATE_BASE` | Yes | Full chat/completions address | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` |
+| `MIKA_TRANSLATE_KEY` | Yes | That service API Key | `ark-xxxx` |
+| `MIKA_TRANSLATE_MODEL` | Yes | Model name (should be able to be accessed at the above address) | `doubao-seed-2-0-mini-260428` |
 
-## 在 Mika 里怎么设
+## How to set in MAX
 
-1. 打开「设置 → 环境变量」。
-2. 依次新建上面三个变量，值原样填进去。
-3. 新建后**重启一次 Mika**，让 App 进程读到新环境。
-4. 回到浏览器打开一个外文页，跟 Mika 说「翻译这页」，它先调 `translate` 看通道通不通，再干活。
+1. Open "Settings → Environment Variables".
+2. Create the above three variables in sequence and fill in the values ​​as they are.
+3. After creating the new environment, restart MAX to let the App process read the new environment.
+4. Go back to the browser and open a foreign language page, and tell MAX "Translate this page". It will first adjust `translate` to see if the channel is open, and then start working.
 
-## 没配也能用
+## It can be used even without it
 
-`translate` 发现 `MIKA_TRANSLATE_BASE` 为空时不会报错，而是把正文按自然边界切成编号段落，
-标 `mode: segments` 交回来，由 Mika 用对话里当前的主模型自己翻。区别只有三点：
+`translate` found that `MIKA_TRANSLATE_BASE` will not report an error when it is empty, but will cut the text into numbered paragraphs according to natural boundaries.
+Mark `mode: segments` and hand it back, and MAX will translate it using the main model currently in the conversation. There are only three differences:
 
-- 用你自己在用的模型，**页面正文会经过对话**（就是你平时聊天那个模型服务商）；
-- 长页面会更慢；
-- 质量取决于当前主模型。
+- Use the model you are using, and the page text will go through the conversation (the model service provider you usually chat with);
+- Long pages will be slower;
+- Quality depends on current master model.
 
-不想让正文离开你选的通道，就把三个变量配好。
+If you don’t want the text to leave the channel you selected, just configure the three variables.
 
-## 常见服务的写法
+## How to write common services
 
-| 服务 | BASE | MODEL |
+| Services | BASE | MODEL |
 |---|---|---|
-| 火山方舟 Ark | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` | `doubao-seed-2-0-mini-260428` |
+| Volcano Ark Ark | `https://ark.cn-beijing.volces.com/api/v3/chat/completions` | `doubao-seed-2-0-mini-260428` |
 | DeepSeek | `https://api.deepseek.com/chat/completions` | `deepseek-chat` |
-| 通义千问（兼容模式） | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus` |
-| 智谱 | `https://open.bigmodel.cn/api/paas/v4/chat/completions` | `glm-4-flash` |
-| 本地 Ollama | `http://127.0.0.1:11434/v1/chat/completions` | `qwen2.5` |
+| Tongyi Qianwen (compatibility mode) | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus` |
+| Wisdom spectrum | `https://open.bigmodel.cn/api/paas/v4/chat/completions` | `glm-4-flash` |
+| Local Ollama | `http://127.0.0.1:11434/v1/chat/completions` | `qwen2.5` |
 
-## 出错了看什么
+## Something went wrong, what are you looking at?
 
-`translate` 的返回里 `error` 字段：
+The `error` field in the return of `translate`:
 
-- `api_failed` + `message` 带 HTTP 状态码和服务端原话——多半是 Key 无效、模型名不对、余额不足；
-- `too_long`——一次超过 40 段，改用 `web_read_page` 的 `offset` 分页读、分两次翻；
-- `empty_text`——正文没传进来；
-- `mode: segments`——见上面「没配也能用」。
+- `api_failed` + `message` with HTTP status code and the original words of the server - most likely Key is invalid, the model name is wrong, and the balance is insufficient;
+- `too_long`——If there are more than 40 paragraphs at a time, use `web_read_page` and `offset` to read in pages and turn in two times;
+- `empty_text`——The text was not transmitted;
+- `mode: segments`——See "Can be used without matching" above.
 
-## 隐私
+## Privacy
 
-配好变量后，页面上**被翻译的那些字**会发到你指定的那个接口。整页正文不会进 Mika 的对话记录，
-也不会发给 Mika 的主模型。
+After configuring the variables, the translated words on the page will be sent to the interface you specified. The entire page of text will not be entered into the conversation record of MAX.
+Nor will it be sent to MAX's master model.

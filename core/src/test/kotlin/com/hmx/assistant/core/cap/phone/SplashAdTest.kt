@@ -36,7 +36,7 @@ class SplashAdTest {
     @Test fun picksSmallSkipButtonOrUnlabelledSkipIdOnTheLaunchedApp() {
         assertEquals("跳过 3", SplashAd.pick(scan(node("点击跳转详情页", listOf(100, 850, 900, 900)), node("跳过 3")), "com.shop")?.text)
         assertEquals("com.shop:id/tt_splash_skip_btn", SplashAd.pick(scan(node("", id = "com.shop:id/tt_splash_skip_btn")), "com.shop")?.id)
-        // 别的 App 的窗口、大按钮都不点
+        // Do not click on other App windows or large buttons
         assertNull(SplashAd.pick(scan(node("跳过"), pkg = "com.other"), "com.shop"))
         assertNull(SplashAd.pick(scan(node("跳过", listOf(0, 800, 999, 999))), "com.shop"))
     }
@@ -47,7 +47,7 @@ class SplashAdTest {
         assertEquals(890 * 1079 / 999, t.x)
     }
 
-    /** 开屏先是 logo,再出广告,点掉之后到首页。[clickWorks] 为 false 时无障碍点击不认,只能手势点。 */
+    /** When the screen opens, logo will appear first, and then the advertisement will appear. After clicking it, you will go to the homepage. When [clickWorks] is false, barrier-free clicks are not recognized and only gesture clicks are allowed. */
     private class Memory : SplashMemory {
         val saved = mutableMapOf<String, List<String>>()
         override fun ids(pkg: String) = saved[pkg].orEmpty()
@@ -57,7 +57,7 @@ class SplashAdTest {
     private class SplashScreen(private val frames: MutableList<Frame>, private val ocr: List<VisibleTextLine>? = null, private val clickWorks: Boolean = true,
         override val splashMemory: SplashMemory = SplashMemory.None) :
         ScreenPort by FakeScreen() {
-        /** 每轮查找带来的记住的 id。 */
+        /** Each search round brings the remembered id. */
         val asked = mutableListOf<List<String>>()
         val clicks = mutableListOf<Int>()
         val taps = mutableListOf<String>()
@@ -124,7 +124,7 @@ class SplashAdTest {
     @Test fun aTapThatLandsInAnotherAppIsNotRemembered() = runTest {
         val memory = Memory()
         val s = SplashScreen(mutableListOf(frame(node("跳过", id = "com.shop:id/ad_banner"))), splashMemory = memory)
-        // 点完到了别的 App(点到的是广告本身)
+        // After clicking, I clicked on something else App (what I clicked on was the advertisement itself)
         launch(object : ScreenPort by s {
             var tapped = false
             override suspend fun clickSkip(key: Int): Boolean { tapped = true; return true }
@@ -140,7 +140,7 @@ class SplashAdTest {
         val start = testScheduler.currentTime
         backgroundScope.launch { kotlinx.coroutines.delay(60); changes.emit(Unit) }
         wake.next(1_000)
-        // 60 毫秒时界面变了就醒,不等满一秒(醒来后可能再补一小段最短间隔)
+        // Wake up when the interface changes in 60 milliseconds, not one second (may add a short minimum interval after waking up)
         assertTrue(testScheduler.currentTime - start <= 60 + SplashAdSkipper.MIN_GAP_MS)
         wake.close()
     }

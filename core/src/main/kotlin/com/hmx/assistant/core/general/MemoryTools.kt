@@ -36,12 +36,12 @@ import kotlinx.serialization.json.put
 private const val MEMORY_SEARCH_LIMIT = 8
 
 /**
- * 按规矩不收(不是用户说的、敏感、没明确要改删):这是对这一条的答复,不是操作出了故障。不计入连续失败——
- * 用户让一次记好几条时,其中几条不收很正常,为此把整个任务按「操作连续失败」停掉的话,已经存上的那几条也跟着算成了失败。
- * 仍然标成不可恢复:同一条别再试。存储满了、读不出来这类真的故障不走这里。
+ * Not accepted according to the rules (not said by the user, sensitive, not clearly changed or deleted): This is a reply to this article, not an operation failure. Does not count towards consecutive failures——
+ * When users are asked to memorize several items at a time, it is normal for some of them not to be accepted. For this reason, if the entire task is stopped by pressing "Operation Continuous Failure", the few items that have been saved will also be counted as failures.
+ * Still marked as unrecoverable: don’t try again with the same message. Real problems such as the storage being full and being unable to be read should not be dealt with here.
  *
- * 有上限:同一条(同样的参数、同样的原因)被原样再提,或者一个任务里不收的超过 [com.hmx.assistant.core.tool.MAX_QUIET_MEMORY_REFUSALS] 条,
- * 就不再标「不计入失败」,连续三条就由守卫停下(见 [ToolContext.noteMemoryRefusal])。
+ * There is an upper limit: the same item (same parameters, same reason) is submitted again unchanged, or more than [com.hmx.assistant.core.tool.MAX_QUIET_MEMORY_REFUSALS] items are not accepted in a task,
+ * It will no longer mark "Do not count as failure", and if there are three consecutive ones, the guard will stop them (see [ToolContext.noteMemoryRefusal]).
  */
 private fun refused(ctx: ToolContext, a: Args, error: String, message: String): ToolExecution {
     val result = fail(error, message, recoverable = false)
@@ -49,7 +49,7 @@ private fun refused(ctx: ToolContext, a: Args, error: String, message: String): 
     else result
 }
 
-/** 记忆和用户本次说过的话都给了才提供。 */
+/** It is provided only after the memory and what the user has said this time are given. */
 private fun memoryOn(ctx: ToolContext) = ctx.config.memory != null && ctx.config.utterances != null
 
 internal object MemorySearch : AgentTool {
@@ -71,14 +71,14 @@ internal object MemorySearch : AgentTool {
             put("memories", JsonArray(found.map { (m, _) ->
                 buildJsonObject {
                     put("id", m.id); put("kind", m.kind.name); put("content", m.content)
-                    // Mika 自己归纳出来的:不是用户说的,标出来
+                    // MAX Summarized by myself: It is not what the user said, mark it out
                     if (m.source.type == MemoryContext.INFERRED) put("inferred", true)
                 }
             }))
         }
     }
 
-    /** 记忆里的是用户以前说的:作为用户给的事实交给核查。Mika 自己归纳出来的那几条不是用户说的,另作一条工具查到的事实。 */
+    /** What is in the memory is what the user said before: the facts given by the user are submitted for verification. MAX The few things I summarized are not what the users said, but another fact found by the tool. */
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val (own, said) = (r.content["memories"] as? JsonArray).orEmpty().partition { (it as? JsonObject)?.get("inferred") == JsonPrimitive(true) }
@@ -86,15 +86,15 @@ internal object MemorySearch : AgentTool {
             list.joinToString("\n", head) { m -> ((m as? JsonObject)?.get("content") as? JsonPrimitive)?.contentOrNull.orEmpty() }
         return listOfNotNull(
             said.takeIf { it.isNotEmpty() }?.let { Observation(ObsKind.UserSaid, lines(it, "记忆检索「${o.argStr("query")}」:\n"), source = "memory") },
-            // 归纳的那几条是工具查到的东西,不是用户给的事实:进账本,写明出处
+            // The summarized items are things found by the tool, not the facts given by the user: enter them in the ledger and indicate the source.
             own.takeIf { it.isNotEmpty() }?.let {
-                Observation(ObsKind.Fact, lines(it, "记忆检索「${o.argStr("query")}」查到的、Mika 以前自己归纳的(不是用户说的):\n"), source = "memory")
+                Observation(ObsKind.Fact, lines(it, "记忆检索「${o.argStr("query")}」查到的、MAX 以前自己归纳的(不是用户说的):\n"), source = "memory")
             },
         )
     }
 }
 
-/** 只改 Mika 自己的记忆,不动屏幕和外部世界。 */
+/** Only changes MAX's own memory, leaving the screen and the outside world untouched. */
 internal object MemorySave : AgentTool {
     override val verb = Verb.MemorySave
     override val label = "写入记忆"
@@ -119,17 +119,17 @@ internal object MemorySave : AgentTool {
         val quote = a.str("quote", max = 1000)!!
         val keywords = a.strList("keywords", 0, MemoryStore.MAX_KEYWORDS, itemMax = 30) ?: emptyList()
         val utterances = ctx.config.utterances!!
-        // 引文出自本轮用户原话,或严格登记的上一轮明确确认;屏幕、网页和助手建议本身都不算
+        // Quotes are from the original words of users in this round, or explicit confirmation from the previous round of strict registration; screens, web pages, and assistant suggestions themselves do not count.
         if (!utterances.containsMemoryQuote(quote)) return refused(ctx, a, "quote_not_from_user", Feedback["memory.quote_not_from_user"])
         val store = ctx.config.memory!!
-        // 引文对上了,内容里的具体值(地址、号码、名字)也得是用户说过的,不能从屏幕上补。
-        // 用户打开了「让 Mika 自己归纳着记」、这一轮又亲口让它记的时候不拒:照存,但来源记成 Mika 归纳的,不冒充用户说的
+        // The citations are correct, and the specific values (address, number, name) in the content must also be what the user said and cannot be filled in from the screen.
+        // The user turned on "Let MAX summarize and record it by himself", and this time he asked it to record it himself. He did not refuse: keep it, but record the source as MAX. It was summarized and did not pretend to be what the user said.
         val inferred = (listOf(content) + keywords).any { utterances.unsupportedMemorySpecifics(it, quote).isNotEmpty() }
         if (inferred) {
             if (!store.inferenceAllowed()) return refused(ctx, a, "content_not_from_user", Feedback["memory.content_not_from_user"])
-            // 开着也不是见什么收什么:引文得落在用户这一轮自己说的、让它记的那半句上。
-            // 不然随便一句「帮我看看这个网页」都能被拿来当引文,把屏幕、网页上的字存进来;
-            // 「别记我的地址,记住我喜欢喝茶」里引前半句也不行——让记的是后半句
+            // It doesn’t mean that you will receive whatever you see when it is open: the quotation must fall on the half of the sentence that the user said this round and was asked to remember.
+            // Otherwise, just saying "Help me look at this web page" can be used as a quotation, and the words on the screen and web page will be stored;
+            // "Don't remember my address, remember I like to drink tea" does not work if you quote the first half of the sentence - let me remember the second half.
             if (utterances.quotedClauses(quote).none { clauses -> clauses.any(MemoryRequests::asksToRemember) }) {
                 return refused(ctx, a, "inference_not_requested", Feedback["memory.inference_not_requested"])
             }
@@ -157,7 +157,7 @@ internal object MemorySave : AgentTool {
     }
 }
 
-/** 用户本轮明确要求时,按 memory_search 返回的稳定编号改或删一条;变更交给现有结果提示与撤销机制。 */
+/** When the user explicitly requests this round, press memory_search to change or delete one of the stable numbers returned; the change is handed over to the existing result prompt and cancellation mechanism. */
 internal object MemoryEdit : AgentTool {
     override val verb = Verb.MemoryEdit
     override val label = "修改记忆"
@@ -185,11 +185,11 @@ internal object MemoryEdit : AgentTool {
         val keywords = a.strList("keywords", 0, MemoryStore.MAX_KEYWORDS, itemMax = 30)
         if (op == "update" && content == null) throw ArgError("content", "required for update")
         val utterances = ctx.config.utterances!!
-        // 用含引文的完整原话判断否定，避免模型只摘出「不要删除」里的「删除」。
+        // Use the complete original words including the quotation to judge the negative, so as to avoid the model only picking out "delete" in "don't delete".
         val messages = utterances.matchingCurrentMessages(quote)
         if (messages.isEmpty()) return refused(ctx, a, "quote_not_from_user", Feedback["memory.edit_quote_not_from_user"])
         if (op != "update" && op != "delete") throw ArgError("op", "must be update or delete")
-        // 话里明说了要改(删),没说不要,也不是「如果我说……你会怎么做」这种只是问问的;各语言的说法在 MemoryRequests
+        // The words clearly stated that I wanted to change (delete), but I didn’t say that I didn’t want to, and it wasn’t just a question of “what would you do if I said...”; the sayings in each language are in MemoryRequests
         if (!MemoryRequests.requested(op, quote, messages)) return refused(ctx, a, "edit_not_requested", Feedback["memory.edit_not_requested"])
         val candidates = ctx.memorySearchCandidates()
         if (candidates == null || id !in candidates) {
@@ -199,7 +199,7 @@ internal object MemoryEdit : AgentTool {
             return fail("ambiguous_target", Feedback["memory.ambiguous_target"], recoverable = false)
         }
         val store = ctx.config.memory!!
-        // 这一条原来的样子:里面本来就有的具体值(地址、数字、名字)照样带着不算新补的
+        // The original appearance of this article: the specific values (address, number, name) that already existed in it are still included, which are not newly added.
         val before = store.items.value.firstOrNull { it.id == id }
         var carried = false
         if (op == "update") {
@@ -208,10 +208,10 @@ internal object MemoryEdit : AgentTool {
             if (texts.any { utterances.unsupportedEditSpecifics(it, quote, known).isNotEmpty() }) {
                 return refused(ctx, a, "content_not_from_user", Feedback["memory.edit_content_not_from_user"])
             }
-            // 新内容里有靠原来那条才站得住的具体值(用户这一轮没说)
+            // The new content contains specific values that make the original one stand up (the user did not say this this round)
             carried = texts.any { utterances.unsupportedSpecifics(it, quote).isNotEmpty() }
         }
-        // Mika 自己归纳的那条改写之后还是它归纳的:里面的具体值仍然不是用户说的。用户这一轮把内容都亲口说了的,才改记成用户说的
+        // MAX After rewriting the article that I summarized, it is still summarized by it: the specific value in it is still not what the user said. In this round, the user said all the content himself, so it was changed to what the user said.
         val type = if (carried && before?.source?.type == MemoryContext.INFERRED) MemoryContext.INFERRED else "user_said"
         val changed: Result<Change> = when (op) {
             "update" -> store.update(id, content!!, keywords,

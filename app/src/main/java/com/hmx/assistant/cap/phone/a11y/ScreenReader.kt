@@ -13,8 +13,8 @@ import com.hmx.assistant.core.screen.uistate.ambiguousFieldReadback
 import com.hmx.assistant.core.screen.uistate.normalize
 
 /**
- * 读一次屏的结果。[hash] 覆盖所有可见节点(含标成「对无障碍不重要」的)的文字、类型、位置、勾选、
- * 输入焦点和光标/选区,用来判断界面变没变:点输入框只换了焦点也算变了。
+ * Read the result of the screen once. [hash] Covers the text, type, position, check, and
+ * Input focus and cursor/selection are used to determine whether the interface has changed: clicking on the input box only changes the focus, which counts as a change.
  */
 internal class ScreenRead(
     val entries: List<NodeEntry>,
@@ -24,17 +24,17 @@ internal class ScreenRead(
     val hasAppWindow: Boolean,
     val topPackage: String?,
     val windows: List<UiWindowTree> = emptyList(),
-    /** 有应用窗口(不管根节点读不读得到)。 */
+    /** There is an application window (regardless of whether the root node is readable or not). */
     val anyAppWindow: Boolean = hasAppWindow,
 )
 
-/** 从某块屏的窗口里读出元素列表、界面指纹和诊断用的文字。 */
+/** Read the element list, interface fingerprint and diagnostic text from the window of a certain screen. */
 internal object ScreenReader {
     private const val MIN_SIZE = 5
     private const val MAX_DEPTH = 80
     private const val AGGREGATE_MAX = 60
 
-    // 输入法与无障碍浮层不属于被操作的 App
+    // The input method and accessibility floating layer are not operated App
     private val SKIPPED_TYPES = setOf(
         AccessibilityWindowInfo.TYPE_INPUT_METHOD,
         AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY,
@@ -42,11 +42,11 @@ internal object ScreenReader {
         AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER,
     )
 
-    /** 从上到下排好的、属于界面内容的窗口。 */
+    /** Windows arranged from top to bottom and belonging to the interface content. */
     fun contentWindows(windows: List<AccessibilityWindowInfo>): List<AccessibilityWindowInfo> =
         windows.filter { it.type !in SKIPPED_TYPES }.sortedByDescending { it.layer }
 
-    // 最上面的应用窗口可能是读不到内容的浮层(弹出菜单、输入框的选字浮窗等),跳过它们
+    // The top application window may be a floating layer with unreadable content (pop-up menu, word selection floating window of input box, etc.), skip them
     fun topPackage(windows: List<AccessibilityWindowInfo>): String? =
         contentWindows(windows).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             .firstNotNullOfOrNull { it.root?.packageName?.toString() }
@@ -92,14 +92,14 @@ internal object ScreenReader {
                                 normalize(rect.left, width), normalize(rect.top, height),
                                 normalize(rect.right, width), normalize(rect.bottom, height),
                             ),
-                            // 输入框总带上资源 ID:回车前要靠它认出搜索框(名字常常只是推荐词)
+                            // The input box always carries the resource ID:, which is used to identify the search box before pressing Enter (the name is often just a recommended word)
                             resourceId = if (label.isEmpty() || editable) readableResourceId(rid) else null,
                             clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
                             hint = own != null && showingHint(n),
                             focused = n.isFocused,
                             secret = n.isPassword,
                             placeholder = if (editable) n.hintText?.toString()?.trim()?.ifEmpty { null } else null,
-                            // 安卓的搜索框控件(SearchView 里的输入框)按类名认
+                            // Android's search box control (input box in SearchView) is recognized by class name
                             searchField = editable && n.className?.toString()?.contains("Search", ignoreCase = true) == true,
                             states = uiStates(n),
                         )
@@ -154,7 +154,7 @@ internal object ScreenReader {
         )
     }
 
-    /** 单个节点当前的特征(不含上下文);节点不可见或太小时为 null。 */
+    /** The current characteristics of a single node (without context); null when the node is not visible or too small. */
     fun locatorOf(n: AccessibilityNodeInfo, width: Int, height: Int): ElementLocator? {
         if (!n.isVisibleToUser) return null
         val rect = Rect().also { n.getBoundsInScreen(it) }
@@ -168,8 +168,8 @@ internal object ScreenReader {
     }
 
     /**
-     * 看上去是滚轮选择器:原版的数字滚轮控件,或能滚、里面是几项在正中竖着等距排开的短值(规则见 [WheelMath.looksLikeWheel],
-     * 宁可漏认)。有一项读不出字就不算。
+     * It looks like a scroll wheel selector: the original digital scroll wheel control, or it can scroll, and there are several short values arranged equidistantly vertically in the center (for rules, see [WheelMath.looksLikeWheel],
+     * would rather miss it). If you can't pronounce the words for one item, it won't count.
      */
     fun isWheel(n: AccessibilityNodeInfo): Boolean {
         if (n.className?.toString()?.endsWith("NumberPicker") == true) return true
@@ -187,7 +187,7 @@ internal object ScreenReader {
         return WheelMath.looksLikeWheel(items.sortedBy { it.centerY }, box.left, box.right)
     }
 
-    /** 列表类容器:子项会复用,同一位置可能换成别的条目。 */
+    /** List container: sub-items will be reused, and the same position may be replaced by other items. */
     private fun isList(n: AccessibilityNodeInfo): Boolean {
         if (n.collectionInfo != null) return true
         val cls = n.className?.toString() ?: return false
@@ -204,7 +204,7 @@ internal object ScreenReader {
 
     fun labelOf(n: AccessibilityNodeInfo, own: String? = ownLabel(n)) = own ?: if (n.isClickable) descendantLabel(n) else ""
 
-    /** 只算界面指纹,不建元素表(动作前后比对用)。 */
+    /** Only interface fingerprints are calculated, and element tables are not built (used for comparison before and after actions). */
     fun hash(windows: List<AccessibilityWindowInfo>): Long {
         var hash = FNV_OFFSET
         val rect = Rect()
@@ -220,7 +220,7 @@ internal object ScreenReader {
         return hash
     }
 
-    /** 判动作效果用的控件状态(和 [hash] 看的同一批)。 */
+    /** Control status used to determine action effects (the same batch as [hash]. */
     @Suppress("DEPRECATION")
     private fun uiStates(n: AccessibilityNodeInfo): Set<String> = buildSet {
         if (n.isChecked) add(UiStates.CHECKED)
@@ -229,10 +229,10 @@ internal object ScreenReader {
     }
 
     /**
-     * 把一个可见节点并进界面指纹:类名、文字、描述、屏上位置([rect],调用方刚读好)和控件状态。
-     * 位置和状态直接按数值混进去,不拼字符串;指纹只在同一进程里前后比对,算法变了不影响别处。
+     * Incorporate a visible node into the interface fingerprint: class name, text, description, screen position ([rect], the caller has just read it) and control status.
+     * The position and status are directly mixed in by numerical values, without spelling out strings; fingerprints are only compared before and after in the same process, and changes in the algorithm will not affect other places.
      */
-    // isChecked 在 API 36 起被三态的 checked 取代;minSdk 29 仍需用它
+    // isChecked was replaced by the three-state checked in API 36; minSdk 29 still needs to use it
     @Suppress("DEPRECATION")
     private fun mixNode(h0: Long, n: AccessibilityNodeInfo, rect: Rect): Long {
         var h = mix(h0, n.className)
@@ -250,7 +250,7 @@ internal object ScreenReader {
         return mixInt(h, n.textSelectionEnd)
     }
 
-    /** 节点自己的名字:文字(提示语也算,输入框靠它说明用途),没有就用内容描述。 */
+    /** The node's own name: text (the prompt also counts, and the input box relies on it to explain its purpose). If not, use the content description. */
     fun ownLabel(n: AccessibilityNodeInfo): String? {
         val text = n.text?.toString()?.trim()
         if (!text.isNullOrEmpty()) return text
@@ -260,8 +260,8 @@ internal object ScreenReader {
     }
 
     /**
-     * 节点上显示的是提示语:系统标了 showingHintText,或没有实际文字、名字来自提示语,
-     * 或报出的文字就是提示语本身(有的输入框不设那个标记)。
+     * The prompt displayed on the node is: the system is marked showingHintText, or there is no actual text or name from the prompt.
+     * Or the text reported is the prompt itself (some input boxes do not have that mark).
      */
     private fun showingHint(n: AccessibilityNodeInfo): Boolean {
         if (n.isShowingHintText) return true
@@ -271,7 +271,7 @@ internal object ScreenReader {
         return if (text.isNullOrEmpty()) n.contentDescription.isNullOrBlank() else text == hint
     }
 
-    /** 输入框正在显示的提示语;没在显示提示语时为 null。 */
+    /** The prompt displayed in the input box; when the prompt is not displayed, it is null. */
     fun placeholderOf(n: AccessibilityNodeInfo): String? =
         if (showingHint(n)) n.text?.toString()?.trim()?.ifEmpty { null } ?: n.hintText?.toString()?.trim() else null
 
@@ -280,10 +280,10 @@ internal object ScreenReader {
         n.isEditable || n.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
 
     /**
-     * 输入框里用户可见的实际文字;显示的是提示语时为空串,密码框读不出时为 null。
-     * [placeholder] 是输入前看到的提示语:有的输入框打字后不再标「显示提示语」,却仍把它当文字报出来,这时也算空。
-     * 但要输入的 [typing] 本身就等于提示语时,没标「显示提示语」的同样文字就当作已输入。
-     * 读回呈「提示语 + 空白 + 目标文字」时无法分清标签和用户正文,返回 null,不删前缀也不触发重写。
+     * The actual text visible to the user in the input box; when the prompt is displayed, it is an empty string, and when the password box cannot be read, it is null.
+     * [placeholder] is the prompt you see before typing: some input boxes are no longer marked "Show Prompt" after typing, but they are still reported as text, which is considered empty at this time.
+     * However, when the [typing] to be entered is itself equal to the prompt, the same text without the "Show Prompt" mark will be deemed to have been entered.
+     * When reading back "prompt + blank + target text", the label and user text cannot be distinguished, and null is returned, without deleting the prefix and triggering rewriting.
      */
     fun fieldText(n: AccessibilityNodeInfo, placeholder: String? = null, typing: String? = null): String? {
         if (n.isPassword) return null
@@ -296,7 +296,7 @@ internal object ScreenReader {
         return text
     }
 
-    /** 没名字的可点容器用子节点的文字当名字。 */
+    /** Clickable containers without names use the text of the child nodes as names. */
     private fun descendantLabel(n: AccessibilityNodeInfo): String {
         val parts = mutableListOf<String>()
         fun walk(c: AccessibilityNodeInfo, depth: Int) {
@@ -313,11 +313,11 @@ internal object ScreenReader {
         return if (joined.length > AGGREGATE_MAX) joined.take(AGGREGATE_MAX) + "…" else joined
     }
 
-    // 每个节点都要判一次,正则只编译一回
+    // Each node must be judged once, and the regular expression is only compiled once.
     private val ID_WORD = Regex("^[A-Za-z0-9_]{4,}$")
     private val ID_LETTERS = Regex("[A-Za-z]{3}")
 
-    /** `com.x:id/cart_icon` → `cart_icon`;混淆过的短名认不出用途,不给。 */
+    /** `com.x:id/cart_icon` → `cart_icon`; The confusing short name cannot be recognized and will not be used. */
     private fun readableResourceId(id: String?): String? {
         val short = id?.substringAfterLast('/') ?: return null
         return short.takeIf { ID_WORD.matches(it) && ID_LETTERS.containsMatchIn(it) }
@@ -326,10 +326,10 @@ internal object ScreenReader {
     private const val FNV_OFFSET = -0x340d631b7bdddcdbL
     private const val FNV_PRIME = 0x100000001b3L
 
-    // 每段之后混一个分隔值,免得相邻两段的内容挪个位置算出同样的结果
+    // Mix a separation value after each paragraph to prevent the content of two adjacent paragraphs from being moved and calculating the same result.
     private fun end(h: Long) = (h xor 0x1f) * FNV_PRIME
 
-    /** 文字逐字符混入;null 和空串区分开。 */
+    /** Text is mixed character by character; null is distinguished from the empty string. */
     private fun mix(h0: Long, s: CharSequence?): Long {
         if (s == null) return end(h0 * FNV_PRIME) // 等于混入一个 0 字符
         var h = h0
@@ -337,7 +337,7 @@ internal object ScreenReader {
         return end(h)
     }
 
-    /** 整数按 4 个字节混入。 */
+    /** Integers are mixed in by 4 bytes. */
     private fun mixInt(h0: Long, v: Int): Long {
         var h = h0
         for (shift in 0 until 32 step 8) h = (h xor ((v ushr shift) and 0xff).toLong()) * FNV_PRIME

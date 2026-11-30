@@ -7,19 +7,19 @@ import java.net.ServerSocket
 import java.security.Provider
 import kotlin.concurrent.thread
 
-/** JVM 测试里的 TLS:与 Android 平台同源的实现,提供 TLS 1.3 和导出密钥。 */
+/** JVM The TLS: and Android implementations in the test have the same platform as Android, providing TLS 1.3 and export keys. */
 object TestTls {
     val provider: Provider by lazy { Conscrypt.newProvider() }
     val exporter = KeyingMaterialExporter { s, label, len -> Conscrypt.exportKeyingMaterial(s, label, null, len) }
 
-    /** 测试共用的钥匙(生成 RSA-2048 较慢,一次就够)。 */
+    /** Test shared keys (generating RSA-2048 is slower, once is enough). */
     val client: AdbIdentity by lazy { AdbIdentity.generate("mika@test") }
     val device: AdbIdentity by lazy { AdbIdentity.generate("device") }
 
     fun tls(identity: AdbIdentity) = AdbTls(identity, exporter, provider)
 }
 
-/** 进程内的假配对服务端,按设备端的流程走一遍。[behavior] 用来造各种异常情况。 */
+/** For the fake pairing server in the process, follow the process of the device side. [behavior] is used to create various abnormal situations. */
 class FakePairingServer(
     private val code: String,
     private val behavior: Behavior = Behavior.NORMAL,

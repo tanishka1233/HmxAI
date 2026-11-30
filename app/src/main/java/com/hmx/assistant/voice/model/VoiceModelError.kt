@@ -54,13 +54,13 @@ sealed class VoiceModelError(
     class NoSpeechDetected :
         VoiceModelError(VoiceErrorCategory.SYSTEM_UNAVAILABLE, "No speech detected")
 
-    /** 选中的(或备援链里的)本机语音包没装、文件不全,或清单里已经没有它;界面提示「需要下载」。 */
+    /** The selected local voice package (or the one in the backup chain) is not installed, the file is incomplete, or it is no longer in the list; the interface prompts "download required". */
     class PackMissing(val packId: String) :
         VoiceModelError(VoiceErrorCategory.INCOMPLETE_CONFIG, "Voice pack is not installed: $packId")
 
     /**
-     * 本机识别失败(文件损坏、内存不足、超时、设备跑不了、模型被释放)。原因链里不带服务商错误([ModelError]):
-     * [VoiceFailover.canTryNext] 先看原因链里的 ModelError,本机失败不能被当成网络错误。
+     * Local recognition failed (file corruption, insufficient memory, timeout, device cannot run, model was released). There is no service provider error in the cause chain ([ModelError]):
+     * [VoiceFailover.canTryNext] First look at ModelError in the cause chain. The failure of this machine cannot be regarded as a network error.
      */
     class OnDeviceFailed(detail: String, cause: Throwable? = null) :
         VoiceModelError(VoiceErrorCategory.SYSTEM_UNAVAILABLE, detail, cause?.takeUnless(::hasModelError))
@@ -104,7 +104,7 @@ sealed class VoiceModelError(
             else -> Protocol(VoiceErrorCategory.PROTOCOL_ERROR, detailOf(error), error)
         }
 
-        /** 本机识别的失败:文件不在是「需要下载」,其余都是本机不可用(都换下一个,见 [VoiceFailover])。 */
+        /** Failure of local recognition: the file is no longer "need to download", and the rest are unavailable on this machine (replace them with the next one, see [VoiceFailover]). */
         fun from(error: OnDeviceSttException, packId: String): VoiceModelError = when (error.kind) {
             OnDeviceSttException.Kind.Missing -> PackMissing(packId)
             OnDeviceSttException.Kind.Corrupt,

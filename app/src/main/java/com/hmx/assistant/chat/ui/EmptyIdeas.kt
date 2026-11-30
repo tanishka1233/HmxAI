@@ -15,38 +15,38 @@ import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.i18n.uiLocale
 import kotlin.random.Random
 import com.hmx.assistant.settings.RecommendedTask
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 
 /**
- * 一条空对话里的示例:点了把 [task] 的提示词填进输入框;[app] 是手机上对应 App 的图标,
- * 没有时看 [site](网站自带的标志),再没有用 [fallback]。
+ * Example in an empty conversation: Click and fill in the prompt word [task] into the input box; [app] is the icon corresponding to App on the phone,
+ * If not, look at [site](网站自带的标志), and there is no use [fallback] anymore.
  */
 internal data class Idea(val task: RecommendedTask, val app: ImageBitmap?, val fallback: ImageVector, val site: Int? = null, val blurb: String? = null)
 
-/** 内置的灵感示例:文字 + 用哪类系统动作找到接它的 App。找不到 App 的不显示。 */
+/** Built-in inspiration example: text + what type of system action to use to find App that connects to it. App cannot be found and is not displayed. */
 private class Seed(val id: String, val text: Int, val intent: () -> Intent, val fallback: ImageVector)
 
 private val seeds = listOf(
-    Seed("maps", R.string.chat_idea_maps, { Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")) }, MikaIcons.Globe),
-    Seed("camera", R.string.chat_idea_camera, { Intent(MediaStore.ACTION_IMAGE_CAPTURE) }, MikaIcons.Camera),
-    Seed("sms", R.string.chat_idea_sms, { Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")) }, MikaIcons.Message),
-    Seed("news", R.string.chat_idea_news, { Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")) }, MikaIcons.Search),
-    Seed("dark", R.string.chat_idea_dark, { Intent(Settings.ACTION_SETTINGS) }, MikaIcons.Moon),
-    Seed("music", R.string.chat_idea_music, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC) }, MikaIcons.Spark),
-    Seed("email", R.string.chat_idea_email, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL) }, MikaIcons.Message),
-    Seed("screenshot", R.string.chat_idea_screenshot, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY) }, MikaIcons.Photo),
-    Seed("meeting", R.string.chat_idea_meeting, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR) }, MikaIcons.Calendar),
+    Seed("maps", R.string.chat_idea_maps, { Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")) }, MaxIcons.Globe),
+    Seed("camera", R.string.chat_idea_camera, { Intent(MediaStore.ACTION_IMAGE_CAPTURE) }, MaxIcons.Camera),
+    Seed("sms", R.string.chat_idea_sms, { Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")) }, MaxIcons.Message),
+    Seed("news", R.string.chat_idea_news, { Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")) }, MaxIcons.Search),
+    Seed("dark", R.string.chat_idea_dark, { Intent(Settings.ACTION_SETTINGS) }, MaxIcons.Moon),
+    Seed("music", R.string.chat_idea_music, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC) }, MaxIcons.Spark),
+    Seed("email", R.string.chat_idea_email, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL) }, MaxIcons.Message),
+    Seed("screenshot", R.string.chat_idea_screenshot, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY) }, MaxIcons.Photo),
+    Seed("meeting", R.string.chat_idea_meeting, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR) }, MaxIcons.Calendar),
 )
 
-/** 案例库里手机装了的少于这么多条,就拿系统动作的示例补上,免得滚动条太空。 */
+/** There are less than this number of items installed on the mobile phone in the case library, so I will add them with examples of system actions to prevent the scroll bar from becoming empty. */
 private const val MIN_LIBRARY = 8
 
-/** 空对话的内容:上面轮播的几条推广示例,下面两条滚动的示例。 */
+/** The content of the empty dialogue: several promotion examples in the carousel above, and two scrolling examples below. */
 internal data class EmptyIdeas(val featured: List<Idea>, val rows: List<List<Idea>>)
 
 /**
- * 上面的推广卡是 [ChatCopy.promos] 写死的几条,按当前界面语言;下面两条滚动条来自 [IdeaLibrary] 案例库,
- * 只列手机上装了的 App。装得太少时用几条系统动作(地图、相机、日历……)补上。读 PackageManager,放在后台线程调用。
+ * The promotion card above is a few hard-coded items by [ChatCopy.promos], according to the current interface language; the two scroll bars below are from the [IdeaLibrary] case library,
+ * Only App installed on mobile phones are listed. If the installation is too small, use a few system actions (map, camera, calendar...) to make up for it. Read PackageManager and call it on the background thread.
  */
 internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
     val pm = context.packageManager
@@ -61,7 +61,7 @@ internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
     val featured = ChatCopy.promos.mapIndexed { i, p ->
         val (pkg, site) = when (p.kind) {
             ChatCopy.ExampleKind.Web -> null to R.drawable.ic_site_github
-            // 中文界面是小红书,其他语言是 X;没装 App 时 X 用自己的标志
+            // The Chinese interface is Xiaohongshu, other languages ​​are X; when App is not installed, X uses its own logo
             ChatCopy.ExampleKind.Follow -> if (uiLocale().language == "zh") "com.xingin.xhs" to null else "com.twitter.android" to R.drawable.ic_site_x
             ChatCopy.ExampleKind.GroupChat -> "com.tencent.mm" to null
             ChatCopy.ExampleKind.Share -> context.packageName to null
@@ -71,7 +71,7 @@ internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
     }
     val library = IdeaLibrary.load(context, uiLocale()).mapIndexedNotNull { i, e ->
         val icon = e.packages.firstNotNullOfOrNull(::iconOf) ?: return@mapIndexedNotNull null
-        e.scene to Idea(RecommendedTask("idea-lib-$i", e.text, e.text), icon, MikaIcons.Spark)
+        e.scene to Idea(RecommendedTask("idea-lib-$i", e.text, e.text), icon, MaxIcons.Spark)
     }
     val filler = if (library.size >= MIN_LIBRARY) emptyList() else seeds.mapNotNull { seed ->
         val pkg = handler(seed.intent()) ?: return@mapNotNull null
@@ -82,14 +82,14 @@ internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
     return EmptyIdeas(featured, rows)
 }
 
-/** 已经画好的 App 图标,按包名;App 换了图标要等进程重启才更新,够用。 */
+/** The App icon has been drawn, according to the package name; App If you change the icon, you have to wait for the process to restart before updating, which is enough. */
 private val icons = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
 
 private fun fallbackFor(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {
-    ChatCopy.ExampleKind.Web -> MikaIcons.Globe
-    ChatCopy.ExampleKind.Follow -> MikaIcons.Person
-    ChatCopy.ExampleKind.GroupChat -> MikaIcons.Message
-    ChatCopy.ExampleKind.Share -> MikaIcons.Share
-    ChatCopy.ExampleKind.Alarm -> MikaIcons.Alarm
-    ChatCopy.ExampleKind.Schedule -> MikaIcons.Calendar
+    ChatCopy.ExampleKind.Web -> MaxIcons.Globe
+    ChatCopy.ExampleKind.Follow -> MaxIcons.Person
+    ChatCopy.ExampleKind.GroupChat -> MaxIcons.Message
+    ChatCopy.ExampleKind.Share -> MaxIcons.Share
+    ChatCopy.ExampleKind.Alarm -> MaxIcons.Alarm
+    ChatCopy.ExampleKind.Schedule -> MaxIcons.Calendar
 }

@@ -2,7 +2,7 @@ package com.hmx.assistant.cap.phone.shell
 
 import android.content.pm.ActivityInfo
 
-/** 后台屏不抢主屏焦点时,系统可能把横屏 Activity 缩在竖屏顶部。按系统报告的应用窗口比例纠正屏方向。 */
+/** When the background screen does not grab the focus of the main screen, the system may shrink the horizontal screen Activity to the top of the vertical screen. Correct screen orientation according to the application window ratio reported by the system. */
 internal object DisplayOrientation {
     fun rotation(
         bufferWidth: Int,

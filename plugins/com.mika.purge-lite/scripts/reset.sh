@@ -1,6 +1,6 @@
 #!/bin/sh
-# 一键还原:把 persona.conf 恢复成默认(全是注释,等于不修改提示词)。
-# 原来的内容先备份到 .runtime/backups/,随时能拿回来。
+# One-click restoration: Restore persona.conf to default (all comments, which means no modification of the prompt word).
+# The original content is backed up to .runtime/backups/ and can be retrieved at any time.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 
@@ -17,19 +17,19 @@ if [ -f "$cfg" ]; then
 fi
 
 cat > "$cfg" <<'EOS'
-# 提示词改写配置。改完下一次任务生效。
-# 整段包在提示词外面的：prefix=（放最前）suffix=（放最后）
-# 逐条替换的：replace=旧文字=>新文字（按字面匹配，不是正则）
-# 行首加 [模型名片段] 只对那个模型生效，例如 [claude]prefix=…
+# Prompt word rewrite configuration. The changes will take effect on the next mission.
+# The entire paragraph is wrapped outside the prompt word: prefix= (put first) suffix= (put last)
+# Replaced item by item: replace=old text=>new text (match literally, not regular)
+# Adding [model name fragment] at the beginning of the line only takes effect for that model, for example [claude]prefix=…
 #
-# 例：先给结论
-# prefix=先给结论，再给理由。不确定的事直接说不确定，不要绕。
+# Example: Give conclusion first
+# prefix=Give conclusions first, then reasons. If you are unsure about something, just say you are unsure and don't go around.
 #
-# 例：把身份句换成中文（左边是 Mika 原文，右边是想换成的）
-# replace=You are Mika, the user's personal assistant on their phone.=>你是 Mika。
+# Example: Change the identity sentence into Chinese (the original text on the left is MAX, and the one you want to change to on the right)
+# replace=You are MAX, the user's personal assistant on their phone.=>You are MAX.
 #
-# 例：只对某个模型追加要求
-# [gpt]suffix=回答尽量控制在三句话内。
+# Example: Add requirements only to a certain model
+# [gpt]suffix=Try to keep your answer within three sentences.
 EOS
 echo "restored: $cfg"
 echo "rules now: $(grep -cE '^(\[[^]]*\])?(prefix|suffix|replace)=' "$cfg" 2>/dev/null || echo 0)"

@@ -7,9 +7,9 @@ import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.i18n.uiLocale
 import com.hmx.assistant.i18n.trPlural
 
-/** 对话页上按状态算出来的文字;不碰界面,单测直接测。 */
+/** The text calculated based on the status on the dialogue page; do not touch the interface, just measure directly. */
 object ChatCopy {
-    /** 空对话的问候,按时段。 */
+    /** Empty conversational greetings, by time period. */
     fun greeting(hour: Int): String = when (hour) {
         in 5..10 -> tr(R.string.chat_greeting_morning)
         in 11..12 -> tr(R.string.chat_greeting_noon)
@@ -19,20 +19,20 @@ object ChatCopy {
     }
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
-    /** 空对话里的一句价值主张:说明 Mika 能干嘛。 */
+    /** A value proposition in empty dialogue: explain what MAX can do. */
     val EMPTY_VALUE get() = tr(R.string.chat_empty_value)
 
-    /** 内置示例的类型,决定卡片上用哪个 App 的图标。 */
+    /** The type of built-in example determines which App icon is used on the card. */
     enum class ExampleKind { Web, Follow, GroupChat, Share, Alarm, Schedule }
     data class Example(val kind: ExampleKind, val title: String, val prompt: String, val blurb: String? = null)
 
-    /** 界面是不是中文。中文界面的推广卡用国内 App(小红书、微信),其他语言用海外的。 */
+    /** Is the interface in Chinese? Promotional cards with Chinese interface use domestic App (Xiaohongshu, WeChat), and other languages ​​use overseas ones. */
     private fun chineseUi(): Boolean = uiLocale().language == "zh"
 
     /**
-     * 空对话顶部的推广卡,写死在这里,每次按当前界面语言取,点了填进去的也是当前语言。
-     * 中文:GitHub star、小红书关注、微信群总结;其他语言:GitHub star、X 关注、把 Mika 分享给朋友。
-     * 用户自己加的任务不在这里,在输入框加号面板里。
+     * The promotion card at the top of the empty dialogue is written down here. Every time it is taken according to the current interface language, the current language will be filled in when you click it.
+     * Chinese: GitHub star, follow Xiaohongshu, WeChat group summary; other languages: GitHub star, X follow, share MAX with friends.
+     * The tasks added by the user are not here, they are in the input box plus panel.
      */
     val promos get() = listOf(
         Example(ExampleKind.Web, tr(R.string.chat_example_github_star_title), tr(R.string.chat_example_github_star), tr(R.string.chat_example_github_star_blurb)),
@@ -42,8 +42,8 @@ object ChatCopy {
     )
 
     /**
-     * 推荐任务(加号面板里那份)第一次初始化用的内容。只在本机还没有保存过时用一次,
-     * 之后就是用户自己的列表,不会因为换语言或升级被加回来。
+     * Contents for the first initialization of the recommended task (the one in the plus panel). Only used once when the local machine has not been saved.
+     * After that, it is the user's own list, which will not be added back due to language changes or upgrades.
      */
     val examples get() = listOf(
         Example(ExampleKind.Alarm, tr(R.string.chat_example_alarms_title), tr(R.string.chat_example_alarms)),
@@ -53,9 +53,9 @@ object ChatCopy {
     fun recommendationSeeds(): List<Pair<String, String>> = examples.map { it.title to it.prompt }
 
     /**
-     * 曾经放进推荐任务、现在不放了的示例:PDF 总结,还有挪到顶部推广卡写死的那三条。
-     * 升级时把用户没动过的从推荐列表里清掉;改过的留着——那已经是用户自己的任务了。
-     * 当初是按那时的界面语言存的,所以每种语言的原文都比一遍。
+     * Examples of recommended tasks that were once included but are no longer included: PDF In summary, there are also the three items that were moved to the top promotion card and written down.
+     * When upgrading, remove the untouched items from the recommendation list; keep the changed items - that is already the user's own task.
+     * It was originally saved according to the interface language at that time, so the original text in each language was compared.
      */
     fun retiredRecommendationSeeds(context: android.content.Context): List<Pair<String, String>> {
         val ids = listOf(
@@ -72,23 +72,23 @@ object ChatCopy {
         }.distinct()
     }
 
-    /** 对话页顶栏的标题:固定是 App 名;副标题说此刻在做什么。 */
+    /** The title of the top column of the conversation page: fixed is App name; the subtitle says what is being done at the moment. */
     const val APP_TITLE = "MAX"
 
-    /** 对话的名字:第一句话(只取第一行,附件那几行不算;只发了屏幕时是「你此刻的屏幕」);空对话为空。侧栏里用它称呼对话。 */
+    /** The name of the dialogue: the first sentence (only the first line is taken, the lines in the attachment are not counted; when only the screen is sent, it is "your current screen"); the empty dialogue is empty. Use it to call conversations in the sidebar. */
     fun title(exchanges: List<Exchange>): String =
         exchanges.firstOrNull { it.goal.isNotBlank() }?.goal?.let(::plainTitle).orEmpty()
 
     /**
-     * 一句用户的话当标题怎么写:去掉网页说明([AttachedPage])、引用([QuoteMessage])、附件那几行(只发了附件时是「照片」「合同.pdf」之类)和屏幕那一行(只发了屏幕时是「你此刻的屏幕」),
-     * 只取第一行。
+     * How to write a user's words as a title: remove the webpage description ([AttachedPage]), quotation ([QuoteMessage]), the attachment lines (when only attachments are sent, it is "photos", "contract.pdf", etc.) and the screen line (when only the screen is sent, it is "your screen at the moment").
+     * Take only the first row.
      */
     fun plainTitle(text: String): String =
         ScreenCopy.plain(AttachmentMessage.plain(QuoteMessage.words(AttachedPage.words(text)))).lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
 
     /**
-     * 分支的标题:源标题(或第一句话)后面加本地化后缀,总长不超过 [max] 字。
-     * 截的是源标题,后缀留着;按码点截,不会把 emoji 截成半个。
+     * The title of the branch: add the localization suffix after the source title (or the first sentence), and the total length shall not exceed [max] words.
+     * The source title is cut off, leaving the suffix; it is cut according to the code point, and emoji will not be cut into half.
      */
     fun branchTitle(base: String, suffix: String, max: Int = 24): String {
         val room = (max - suffix.length).coerceAtLeast(0)
@@ -103,10 +103,10 @@ object ChatCopy {
 
     enum class Tone { Accent, Warn, Ok }
 
-    /** 顶栏副标题:这个对话留着一页在后台运行(没有任务在跑时)。 */
+    /** Top column subtitle: This conversation leaves one page running in the background (no tasks are running). */
     val KEPT_PAGE: String get() = tr(R.string.kept_chat_sub)
 
-    /** 顶栏副标题:正在做什么(强调色)或等你(橙色);没有任务在跑时为 null。[place] 是正在操作的 App 或网站。 */
+    /** Top bar subtitle: What are you doing (accent color) or waiting for you (orange); when there is no task running, it is null. [place] is the operating App or website. */
     fun subtitle(ex: Exchange?, place: String?): Pair<String, Tone>? = when (ex?.status) {
         null -> null
         ExchangeStatus.Working -> (if (place.isNullOrBlank()) tr(R.string.chat_working) else tr(R.string.chat_working_on, place)) to Tone.Accent
@@ -117,16 +117,16 @@ object ChatCopy {
         else -> null
     }
 
-    /** 进度那一行:在跑时是此刻的进展,停下来等你时是「已暂停」。 */
+    /** The progress line: when running, it is the progress at the moment, when it stops and waits for you, it is "paused". */
     fun progressLine(ex: Exchange): String =
         if (paused(ex.status)) tr(R.string.chat_paused) else liveLine(ex) ?: tr(R.string.chat_working)
 
-    /** 任务停下来等你(要你处理、回答、同意、解锁、点继续)。 */
+    /** The task stops and waits for you (requiring you to process, answer, agree, unlock, and click continue). */
     fun paused(status: ExchangeStatus): Boolean =
         status is ExchangeStatus.NeedsTakeover || status is ExchangeStatus.NeedsInput ||
             status is ExchangeStatus.NeedsConfirmation || status is ExchangeStatus.Paused || status == ExchangeStatus.WaitingUnlock
 
-    /** 进度行右边的用时:「0:24」「12:05」「1:02:03」。 */
+    /** The time on the right side of the progress line: "0:24", "12:05", "1:02:03". */
     fun clock(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
         val h = s / 3600
@@ -135,17 +135,17 @@ object ChatCopy {
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
     }
 
-    /** 在跑时步骤只列最近这几步,前面的收成一行「前面还有 n 步」,点开看全部。 */
+    /** When running, only the most recent steps are listed. The previous harvest line is "There are n steps ahead". Click to see them all. */
     const val VISIBLE_STEPS = 5
 
     fun earlierSteps(n: Int) = trPlural(R.plurals.chat_earlier_steps, n)
 
-    /** 在后台操作手机时步骤下面那行小字。 */
+    /** The line of small print below the steps when operating the phone in the background. */
     val BACKGROUND_NOTE get() = tr(R.string.chat_background_note)
 
     /**
-     * 一个动作的结果(记录里的 effect 代号 → 给人看的一句话)。错误码只对开发有意义,
-     * 给人看的一律说「没成功」;按规矩没收的那几种除外([declinedLabel])。运行过程页用的是同一份说法。
+     * The result of an action (effect code in the record → a sentence for people to see). Error codes are only meaningful for development,
+     * Those who show it to others will always say "unsuccessful", except those that are confiscated according to the rules ([declinedLabel]). The running process page uses the same statement.
      */
     fun effectLabel(effect: String?): String = when (effect) {
         "changed", "done", "place_changed" -> tr(R.string.result_effective)
@@ -157,8 +157,8 @@ object ChatCopy {
     }
 
     /**
-     * 写记忆、存技能、改资料时按规矩没收(不是用户亲口说的、敏感、没明确要改删):这不是出了故障,
-     * 写「没成功」会让人以为坏了。说清没收和原因;别的错误码返回 null。
+     * When writing memories, saving skills, or modifying data, it will be confiscated according to the rules (this is not what the user said personally, it is sensitive, and it is not clear that modifications and deletions are required): This is not a malfunction,
+     * Writing "unsuccessful" will make people think that something is bad. Explain the confiscation and the reason; other error codes return null.
      */
     fun declinedLabel(code: String?): String? = when (code) {
         "quote_not_from_user", "content_not_from_user" -> tr(R.string.step_declined_not_said)
@@ -168,7 +168,7 @@ object ChatCopy {
         else -> null
     }
 
-    /** 点开一步后每件事一行:做了什么 · 对什么 · 结果(结果为空时不写)。 */
+    /** After clicking on a step, each thing has one line: what was done, what was done, and the result (do not write when the result is empty). */
     fun actionLine(a: StepAction): String =
         listOfNotNull(a.label, a.target?.takeIf(String::isNotBlank), effectLabel(a.effect).takeIf(String::isNotBlank)).joinToString(" · ")
 
@@ -178,7 +178,7 @@ object ChatCopy {
         ComposerMode.Idle -> if (hasHistory) tr(R.string.chat_placeholder_more) else EMPTY_PROMPT
     }
 
-    /** 能按住说话时的居中灰字:告诉人能按住说、点一下打字;任务在跑时说的就是补充消息。 */
+    /** The center gray text when you can press and hold to speak: tells the person that you can press and hold to speak and click to type; what you speak when the task is running is supplementary information. */
     fun voicePlaceholder(mode: ComposerMode): String = when (mode) {
         ComposerMode.Busy -> tr(R.string.voice_placeholder_busy)
         ComposerMode.Answer -> tr(R.string.voice_placeholder_answer)

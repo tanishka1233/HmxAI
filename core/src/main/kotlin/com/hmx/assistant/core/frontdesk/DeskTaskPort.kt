@@ -3,42 +3,42 @@ package com.hmx.assistant.core.frontdesk
 import com.hmx.assistant.core.agent.TaskState
 import kotlinx.coroutines.flow.StateFlow
 
-/** 前台能对后台任务做的几件事;任务编号就是这件任务的子会话编号。 */
+/** There are several things that the front desk can do for background tasks; the task number is the sub-session number of this task. */
 interface DeskTaskPort {
-    /** 派一件新任务:[words] 是用户原话,[note] 是前台补的说明(两者分开交给后台),挂在 [parentConversation] 下。 */
+    /** Send a new task: [words] is the user's original words, [note] is the instructions provided by the front desk (the two are handed over to the backend separately), hung under [parentConversation]. */
     fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome
 
     /**
-     * 派一件要带文件的新任务(用户在输入框带着附件发来的一句):先开好子会话(挂在 [parentConversation] 下),
-     * [prepare] 把文件放进子会话的工作区,给出交给后台的原话(用户的话后面接上文件行);它返回 null(文件没放进去)
-     * 或出错时删掉子会话、不派。没有说明:这一句不经前台模型。不支持带文件的端口回 Failed。
+     * To send a new task with a file (a sentence sent by the user with an attachment in the input box): first open a sub-session (hang under [parentConversation],
+     * [prepare] puts the file into the child session's workspace and gives the original words handed to the background (the user's words are followed by the file line); it returns null (the file was not put in)
+     * Or delete the sub-session and not send it when an error occurs. No explanation: This sentence does not go through the front-end model. Ports with files returning Failed are not supported.
      */
     suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome =
         DispatchOutcome.Failed("files_unsupported")
 
-    /** 这件任务的状态;不认识这个编号时为 null。 */
+    /** The status of this task; null when this number is not recognized. */
     fun state(taskId: String): StateFlow<TaskState>?
 
     /**
-     * 运行 [runKey] 是不是这个端口正跟着的那件任务的运行,是的话给出任务编号。一件任务的子会话里之后再开的运行
-     * 不算;端口不分运行时为 null。
+     * Run [runKey] Is the task that this port is following running? If so, give the task number. Run a task later in a subsession
+     * Does not count; the port is null regardless of runtime.
      */
     fun followedTaskOf(runKey: String): String? = null
 
-    /** 还在开始队列里时排第几(从 1 起);已经开始或不认识时为 null。 */
+    /** The number (from 1) when it is still in the start queue; it is null when it has already started or is unknown. */
     fun queuePosition(taskId: String): Int?
 
-    /** 给在做的任务补一句用户的话;没被接受时返回 false。 */
+    /** Add a user's message to the task being done; if it is not accepted, return false. */
     fun steer(taskId: String, words: String): Boolean
 
-    /** 回答任务正在问的问题;任务没在等回答时返回 false。 */
+    /** Answer the question the task is asking; return false if the task is not waiting for an answer. */
     fun answer(taskId: String, words: String): Boolean
 
-    /** 取消任务;已经收尾或不认识时返回 false。 */
+    /** Cancel the task; return false when it has been completed or is not recognized. */
     fun cancel(taskId: String): Boolean
 }
 
-/** 派单的结果:开始了、排在后面([position] 从 1 起)、或者没派成。 */
+/** The result of order dispatch: started, placed at the back ([position] starting from 1), or not dispatched. */
 sealed interface DispatchOutcome {
     data class Started(val taskId: String) : DispatchOutcome
     data class Queued(val taskId: String, val position: Int) : DispatchOutcome

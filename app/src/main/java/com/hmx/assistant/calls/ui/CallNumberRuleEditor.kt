@@ -28,10 +28,10 @@ import android.content.Intent
 import android.provider.Settings
 import com.hmx.assistant.calls.CallPolicy
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaSpace
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxSpace
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.hmx.assistant.chat.ui.draft
@@ -75,7 +75,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
         }
         PageBackground {
             Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-                TopBar(title, MikaIcons.Back, close, stringResource(R.string.calls_cancel), right = {
+                TopBar(title, MaxIcons.Back, close, stringResource(R.string.calls_cancel), right = {
                     TextButton(enabled = !busy && draft.valid && (!showTypes || types.isNotEmpty()) && permission?.actionLabel == null, onClick = {
                         busy = true
                         scope.launch {
@@ -86,7 +86,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                     }) { Text(stringResource(R.string.calls_save)) }
                 })
                 if (saveFailed) FooterNote(stringResource(R.string.calls_action_failed), color = MaterialTheme.colorScheme.error)
-                LazyColumn(contentPadding = PaddingValues(horizontal = MikaSpace.Page, vertical = 10.dp),
+                LazyColumn(contentPadding = PaddingValues(horizontal = MaxSpace.Page, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (personal) item { FooterNote(stringResource(R.string.calls_bypass_note)) }
                     else item {
@@ -119,7 +119,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                                     types = if (it) types + type else types - type
                                 }.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(stringResource(type.title), Modifier.weight(1f), style = MikaType.Body)
+                                    Text(stringResource(type.title), Modifier.weight(1f), style = MaxType.Body)
                                     Checkbox(checked, onCheckedChange = null, enabled = !busy)
                                 }
                             }
@@ -129,7 +129,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                         val delayLabel = stringResource(R.string.calls_rule_delay_summary, seconds)
                         GroupCard {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                Text(delayLabel, style = MikaType.Body)
+                                Text(delayLabel, style = MaxType.Body)
                                 Slider(value = seconds.toFloat(), onValueChange = { seconds = it.roundToInt() },
                                     valueRange = min.toFloat()..max.toFloat(), steps = max - min - 1, enabled = !busy,
                                     modifier = Modifier.fillMaxWidth().testTag("call-answer-delay")
@@ -144,7 +144,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                                 Text(stringResource(if (personal) R.string.calls_number else R.string.calls_allowlist),
                                     Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 Text(stringResource(R.string.drawer_selected_count, draft.keys.size) + " / " + CallPolicy.MAX_ALLOWED_NUMBERS,
-                                    style = MaterialTheme.typography.bodySmall, color = MikaTheme.colors.ink3)
+                                    style = MaterialTheme.typography.bodySmall, color = MaxTheme.colors.ink3)
                             }
                         }
                         item {
@@ -157,7 +157,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                                 color = MaterialTheme.colorScheme.error)
                         }
                         if (manual) item {
-                            MikaTextField(text, { text = it; saveFailed = false },
+                            MaxTextField(text, { text = it; saveFailed = false },
                                 Modifier.fillMaxWidth().testTag(if (personal) "call-bypass-numbers" else "call-allowlist"),
                                 label = { Text(stringResource(R.string.calls_number)) },
                                 supportingText = { Text(stringResource(R.string.calls_allowlist_hint)) },
@@ -168,15 +168,15 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                             if (contacts.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                             contacts.message?.let { message -> item {
                                 GroupCard {
-                                    Column(Modifier.padding(start = MikaSpace.S16, end = MikaSpace.S16,
-                                        top = MikaSpace.S8, bottom = MikaSpace.S16)) {
+                                    Column(Modifier.padding(start = MaxSpace.S16, end = MaxSpace.S16,
+                                        top = MaxSpace.S8, bottom = MaxSpace.S16)) {
                                         contacts.actionLabel?.let { label ->
                                             TextButton(onClick = contacts.action, enabled = !busy,
                                                 contentPadding = PaddingValues(horizontal = 0.dp)) {
                                                 Text(stringResource(label))
                                             }
                                         }
-                                        Text(stringResource(message), style = MikaType.Hint, color = MikaTheme.colors.ink3)
+                                        Text(stringResource(message), style = MaxType.Hint, color = MaxTheme.colors.ink3)
                                     }
                                 }
                             } }
@@ -199,7 +199,7 @@ internal fun CallNumberRuleEditor(config: CallConfig, personal: Boolean, onDismi
                                             if (contact.name.isNotBlank() && contact.name != contact.number)
                                                 Text(contact.name, style = MaterialTheme.typography.bodyMedium)
                                             Text("\u2066${contact.number}\u2069", style = MaterialTheme.typography.bodyMedium,
-                                                color = MikaTheme.colors.ink2)
+                                                color = MaxTheme.colors.ink2)
                                         }
                                         Checkbox(checked, onCheckedChange = null, enabled = enabled)
                                     }

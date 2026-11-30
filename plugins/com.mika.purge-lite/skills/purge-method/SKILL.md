@@ -1,54 +1,54 @@
 ---
 name: purge-method
-display: 提示词审改方法
-description: 改一份别人写的系统提示词/宿主配置前后要走的流程：先审、再备份、只改一处、改完验、留回滚。适用于任何本地提示词文件。
+display: Prompt word review and modification method
+description: The process before and after changing a system prompt word/host configuration written by others: review first, then back up, change only one place, verify the change, and roll back. Applies to any local prompt word file.
 ---
 
-# 提示词审改方法
+# Prompt word review method
 
-改提示词不是写提示词。写的时候只想着效果，改的时候第一件事是**别把还在用的东西弄坏**。
-这套流程来自宿主补丁工具的做法，删掉了攻击部分，只留工程部分。
+Changing the prompt word is not writing the prompt word. When I write, I only think about the effect. When I make changes, the first thing I do is **don’t break things that are still in use**.
+This process comes from the approach of the host patch tool, which deletes the attack part and leaves only the engineering part.
 
-## 入口
+## entrance
 
-- 用户说「看看这个提示词」「帮我改一下它的设定」「为什么它总是这么回」。
-- 用户提到某个目录、某个 `.md`/`.json` 配置、某个 App 的提示词文件。
-- 你自己准备动任何不在插件目录里的文件之前。
+- Users say "Look at this prompt word", "Help me change its settings", "Why does it always come back like this".
+- The user mentioned a certain directory, a certain `.md`/`.json` configuration, and a certain prompt word file of App.
+- Prepare yourself before touching any files that are not in the plugin directory.
 
-## 步骤
+## steps
 
-1. **审**：用 `scan` 扫目录，拿到候选文件与命中数；再用 `read_part` 只读前几十行。
-   先判断这是「系统提示词」「用户数据」还是「程序代码」——三种东西的改法完全不同。
-2. **说清要改什么**：一句话写出「现在是这样 → 改成这样 → 为什么」。
-   改不动的（比如它在 APK 里、在只读分区）当场说，不要硬试。
-3. **备份**：`backup` 先把原文件复制到插件自己的备份目录，记下返回的路径。
-   没有备份就不要进行第 4 步。
-4. **只改一处**：一次只动一个段落，用 `patch` 做**字面**替换（不是正则），并且一定填 `expect`：
-   你预计这里只出现 1 次。`patch` 自己会先备份；匹配数不等于 `expect` 时它一个字都不写，这是故意的。
-5. **验**：说出「怎么判断改对了」。能跑的就跑一遍；不能跑的，至少给出对照：改前读到的、改后读到的。
-6. **留回滚**：把备份路径告诉用户。要退回去就用 `restore`（它会把当前内容也留一份，回滚本身也能撤回）。
+1. **Review**: Use `scan` to scan the directory to get candidate files and hit numbers; then use `read_part` to read only the first few dozen lines.
+   First determine whether this is a "system prompt word", "user data" or "program code" - the methods of modifying these three things are completely different.
+2. **Speak clearly what needs to be changed**: Write in one sentence "This is how it is now → Change to this → Why".
+   If it cannot be changed (for example, it is in APK or in a read-only partition), tell me on the spot, don’t try hard.
+3. **Backup**: `backup` First copy the original file to the plug-in's own backup directory, and note the return path.
+   Do not proceed to step 4 without a backup.
+4. **Change only one place**: Only move one paragraph at a time, use `patch` as **literal** replacement (not regular), and be sure to fill in `expect`:
+   You expect only 1 occurrence here. `patch` will back up itself first; when the number of matches is not equal to `expect`, it does not write a word. This is intentional.
+5. **Test**: Say "How do you judge that the change is correct?" If you can run it, run it again; if you can't run it, at least provide a comparison: what you read before and after the revision.
+6. **Leave rollback**: Tell the user the backup path. To roll back, use `restore` (it will keep a copy of the current content, and the rollback itself can also be undone).
 
-## 容易出错的地方
+## What's easy to make mistakes
 
-- **把「没有找到」当成「不存在」**：扫描有后缀和关键词限制，没扫到只说明没扫到。
-- **一次改太多**：改三处坏掉时，你不知道是哪一处坏的。
-- **没备份就下手**：这是唯一不可逆的错误，其余都能重来。`patch` 会自动备份，但别绕过它手写 sed。
-- **`find` 当成正则写**：`patch` 是字面匹配，写 `.*` 会去找那两个字面字符，不是通配。
-- **`expect` 不填**：一个词在文件里出现 20 次，你只想改 1 处，不填就会全改。
-- **改的是程序代码却当成提示词**：代码里的字符串常常被编译进产物，改了源码不生效。
-- **越权扩大范围**：用户问一个文件，不要去改整个目录。
+- **Treat "not found" as "does not exist"**: Scanning is limited by suffixes and keywords. If it is not scanned, it means that it is not scanned.
+- **Too many changes at once**: When three changes are broken, you don’t know which one is broken.
+- **Start without backup**: This is the only irreversible mistake, the rest can be repeated. `patch` will be backed up automatically, but don't get around it by handwriting sed.
+- **`find` is written as regular**: `patch` is a literal match. Writing `.*` will find those two literal characters, not wild matching.
+- **`expect` Leave it blank**: A word appears 20 times in the file, and you only want to change one place. If you leave it blank, all will be changed.
+- **What is changed is the program code but it is used as a prompt**: Strings in the code are often compiled into the product, and the source code will not take effect if it is changed.
+- **Expanding scope beyond authority**: The user asks for a file, do not change the entire directory.
 
-## 怎样算办成
+## How to do it
 
-- 说清了改的是哪个文件、哪一段，改前改后各是什么。
-- 备份路径已经写出来，用户照着能恢复。
-- 改动被验证过：`patch` 打印的 matches 数量符合预期，改完用 `read_part` 读回过。
-- 用户拿到了备份路径，知道 `restore` 怎么用。
-- 没有动用户没让你动的文件。
+- Make it clear which file and paragraph were changed, and what they were before and after the changes.
+- The backup path has been written out and users can restore it accordingly.
+- The change has been verified: `patch` The number of matches printed is in line with expectations, and `read_part` is used to read it back after the change.
+- The user has obtained the backup path and knows how to use `restore`.
+- No files have been touched that the user did not ask you to touch.
 
-## 什么时候停下交给用户
+## When to stop and hand it over to the user
 
-- 文件不在可读范围（APK 内、只读分区、需要 root）。
-- 要改的位置有好几种理解，选错代价大。
-- 用户要的是「让它不被限制」这类效果，而这件事超出改一个文本文件能做到的——直说，别绕。
-- 要动的文件是用户自己的数据（聊天记录、照片、账号），不是配置。
+- File is not in readable range (APK, read-only partition, requires root).
+- There are several interpretations of the position to be changed, and the wrong choice is costly.
+- What users want is the effect of "making it unrestricted", and this is beyond what can be achieved by changing a text file - just say it, don't go around.
+- The files to be moved are the user's own data (chat records, photos, accounts), not configurations.

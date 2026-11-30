@@ -17,7 +17,7 @@ class ApkIntegrityTest {
         for (url in listOf(
             "http://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "https://github.com.evil.test/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
-            "https://github.com/other/Mika/releases/download/v0.2.0/Mika.apk",
+            "https://github.com/other/MAX/releases/download/v0.2.0/Mika.apk",
             "https://github.com/wangzan101/Mika/releases/download/../../other.apk",
             "https://github.com/wangzan101/Mika/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
             "https://objects.githubusercontent.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
@@ -28,7 +28,7 @@ class ApkIntegrityTest {
         )) rejects { ApkIntegrity.requireOfficialUrl(url) }
     }
 
-    /** 下载地址只信 GitHub 官方,或「镜像前缀 + 官方地址」这个精确形式;别的主机、路径和参数都不行。 */
+    /** The download address only needs to be GitHub official, or the exact form of "image prefix + official address"; other hosts, paths and parameters will not work. */
     @Test fun acceptsOnlyOfficialOrConfiguredMirrorUrls() {
         val official = "https://github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk"
         val mirrors = listOf(UpdateMirror("m", "GhFast", "https://ghfast.top/"))
@@ -69,7 +69,7 @@ class ApkIntegrityTest {
 
     @Test fun signerMustMatchInstalledOrCarryItInHistory() {
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("a"), setOf("a"))
-        // 新包轮换到新证书,旧证书在签名历史里
+        // The new package is rotated to the new certificate, and the old certificate is in the signature history
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("b"), setOf("a", "b"))
         for ((installed, archive, history) in listOf(
             Triple(setOf("a"), setOf("b"), setOf("b")),

@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hmx.assistant.R
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -43,36 +43,36 @@ import java.util.Locale
 import com.hmx.assistant.chat.ui.sourceLabel
 import com.hmx.assistant.memory.ui.Row
 
-internal val LibraryTitleStyle = MikaType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
+internal val LibraryTitleStyle = MaxType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
 
-/** 文件库顶栏:和其它页面一样,左边返回、标题居中、右边「多选」。 */
+/** Top bar of the file library: Like other pages, return on the left, title in the center, and "multi-select" on the right. */
 @Composable
 internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> Unit, onSelect: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val enabled = canSelect && !working
     Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(60.dp)) {
         Text(
             stringResource(R.string.file_library_title), Modifier.align(Alignment.Center).padding(horizontal = 92.dp),
-            style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaxType.Title, color = c.ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Row(
             Modifier.fillMaxSize().padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            BarIconButton(MikaIcons.Back, stringResource(R.string.back), onBack)
+            BarIconButton(MaxIcons.Back, stringResource(R.string.back), onBack)
             TextButton(
                 onClick = onSelect, enabled = enabled,
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.testTag("file-library-select"),
             ) {
-                Text(stringResource(R.string.file_library_select), style = MikaType.Body, color = if (enabled) c.ink else c.ink3)
+                Text(stringResource(R.string.file_library_select), style = MaxType.Body, color = if (enabled) c.ink else c.ink3)
             }
         }
     }
 }
 
-/** 多选顶栏:左边取消、中间已选数量、右边全选 / 取消全选。 */
+/** Multi-select top bar: Cancel on the left, selected quantity in the middle, select/cancel all on the right. */
 @Composable
 internal fun LibrarySelectionTopBar(
     count: Int,
@@ -82,12 +82,12 @@ internal fun LibrarySelectionTopBar(
     onCancel: () -> Unit,
     onSelectAll: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(60.dp)) {
         Text(
             if (count == 0) stringResource(R.string.file_library_select_title) else stringResource(R.string.file_library_selected_count, count),
             Modifier.align(Alignment.Center).padding(horizontal = 92.dp).testTag("file-library-selected-count"),
-            style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaxType.Title, color = c.ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Row(
             Modifier.fillMaxSize().padding(horizontal = 4.dp),
@@ -99,7 +99,7 @@ internal fun LibrarySelectionTopBar(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.testTag("file-library-select-cancel"),
             ) {
-                Text(stringResource(R.string.cancel), style = MikaType.Body, color = if (working) c.ink3 else c.accent)
+                Text(stringResource(R.string.cancel), style = MaxType.Body, color = if (working) c.ink3 else c.accent)
             }
             TextButton(
                 onClick = onSelectAll, enabled = !working && canSelectAll,
@@ -108,14 +108,14 @@ internal fun LibrarySelectionTopBar(
             ) {
                 Text(
                     stringResource(if (allSelected) R.string.file_library_select_none else R.string.file_library_select_all),
-                    style = MikaType.Body, color = if (working || !canSelectAll) c.ink3 else c.accent, maxLines = 1,
+                    style = MaxType.Body, color = if (working || !canSelectAll) c.ink3 else c.accent, maxLines = 1,
                 )
             }
         }
     }
 }
 
-/** 筛选胶囊:描边圆角、内容宽度;展开时浮出一张圆角菜单,选中项用强调色和勾标出。 */
+/** Filter capsule: Stroke rounded corners, content width; when expanded, a rounded menu pops up, and selected items are highlighted with accent colors and checkmarks. */
 @Composable
 internal fun LibraryFilterPill(
     label: String,
@@ -126,12 +126,12 @@ internal fun LibraryFilterPill(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = MikaTheme.colors
-    val shape = RoundedCornerShape(MikaRadius.Bubble)
+    val c = MaxTheme.colors
+    val shape = RoundedCornerShape(MaxRadius.Bubble)
     Box(modifier) {
         Row(
             Modifier.heightIn(min = 40.dp).clip(shape)
-                // 不描边:选中(或展开)时底色加深一级,其余是白底
+                // No stroke: When selected (or expanded), the background color deepens one level, and the rest is white.
                 .background(if (active || expanded) (if (c.isDark) c.ink.copy(alpha = 0.2f) else c.greySoft) else c.surface)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .padding(start = 14.dp, end = 10.dp),
@@ -140,15 +140,15 @@ internal fun LibraryFilterPill(
         ) {
             Text(
                 label, Modifier.weight(1f, fill = false),
-                style = if (active) MikaType.Caption.copy(fontWeight = FontWeight.Medium) else MikaType.Caption, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (active) MaxType.Caption.copy(fontWeight = FontWeight.Medium) else MaxType.Caption, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Icon(MikaIcons.Chevron, null, Modifier.size(13.dp).rotate(90f), tint = if (active) c.ink else c.ink3)
+            Icon(MaxIcons.Chevron, null, Modifier.size(13.dp).rotate(90f), tint = if (active) c.ink else c.ink3)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismiss,
             offset = DpOffset(0.dp, 6.dp),
-            shape = MikaShapes.Card,
+            shape = MaxShapes.Card,
             containerColor = c.surface,
             tonalElevation = 0.dp,
             shadowElevation = 10.dp,
@@ -159,12 +159,12 @@ internal fun LibraryFilterPill(
     }
 }
 
-/** 筛选菜单里的一行:选中时浅强调底、文字强调色、右端一个勾。 */
+/** A row in the filter menu: when selected, it has a light emphasis on the bottom, text emphasis color, and a check mark on the right end. */
 @Composable
 internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
-        Modifier.fillMaxWidth().clip(MikaShapes.Chip)
+        Modifier.fillMaxWidth().clip(MaxShapes.Chip)
             .background(if (selected) c.accentSoft else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -172,10 +172,10 @@ internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Uni
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            label, Modifier.weight(1f), style = MikaType.Body,
+            label, Modifier.weight(1f), style = MaxType.Body,
             color = if (selected) c.accent else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (selected) Icon(MikaIcons.Check, null, Modifier.size(16.dp), tint = c.accent)
+        if (selected) Icon(MaxIcons.Check, null, Modifier.size(16.dp), tint = c.accent)
         else Spacer(Modifier.size(16.dp))
     }
 }
@@ -184,11 +184,11 @@ internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Uni
 internal fun LibraryDayHeader(label: String) {
     Text(
         label, Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 13.dp, bottom = 5.dp),
-        style = MikaType.Label, color = MikaTheme.colors.ink3,
+        style = MaxType.Label, color = MaxTheme.colors.ink3,
     )
 }
 
-/** 日期分组标题,按系统语言显示月日。 */
+/** Date group title, displays month and day according to system language. */
 @Composable
 internal fun dayLabel(at: Long?): String {
     if (at == null) return stringResource(R.string.file_library_unknown_time)
@@ -200,8 +200,8 @@ internal fun dayLabel(at: Long?): String {
 }
 
 /**
- * 文件行:左边类型块(多选时换成勾选框),中间名称、类型/大小/来源、会话,
- * 右边「…」更多操作(多选时是「预览」)。长按进入多选。
+ * File line: Type block on the left (replaced with a check box when multiple selections are made), middle name, type/size/source, session,
+ * "..." on the right provides more operations ("Preview" when selecting multiple items). Long press to enter multiple selection.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -212,7 +212,7 @@ internal fun LibraryFileRow(
     selecting: Boolean,
     working: Boolean,
     conversationLabel: String,
-    /** 这个文件至少有一个来源对话已经归档:会话名旁边标出来。 */
+    /** This file has at least one source conversation already archived: marked next to the conversation name. */
     fromArchived: Boolean,
     sourceLabel: String,
     divider: Boolean,
@@ -221,8 +221,8 @@ internal fun LibraryFileRow(
     onToggle: () -> Unit,
     onMore: () -> Unit,
 ) {
-    val c = MikaTheme.colors
-    val shape = MikaShapes.Chip
+    val c = MaxTheme.colors
+    val shape = MaxShapes.Chip
     Column(Modifier.fillMaxWidth()) {
         if (divider && !selected) {
             Box(Modifier.fillMaxWidth().padding(start = 70.dp, end = 4.dp).height(0.5.dp).background(c.hair))
@@ -258,7 +258,7 @@ internal fun LibraryFileRow(
                 FileTypeTile(item.name)
             }
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
-                Text(item.name, style = MikaType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.name, style = MaxType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(
                         fileBadge(item.name).second,
@@ -267,7 +267,7 @@ internal fun LibraryFileRow(
                         if (available == false) stringResource(R.string.file_library_missing) else null,
                     ).joinToString(" · "),
                     Modifier.padding(top = 3.dp),
-                    style = MikaType.Hint, color = if (available == false) c.bad else c.ink3,
+                    style = MaxType.Hint, color = if (available == false) c.bad else c.ink3,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (conversationLabel.isNotBlank()) {
@@ -278,7 +278,7 @@ internal fun LibraryFileRow(
                     ) {
                         Text(
                             conversationLabel, Modifier.weight(1f, fill = false),
-                            style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         if (fromArchived) ArchivedTag()
                     }
@@ -286,17 +286,17 @@ internal fun LibraryFileRow(
             }
             if (selecting) {
                 Box(
-                    Modifier.width(56.dp).height(48.dp).clip(MikaShapes.Tile).clickable(enabled = !working, onClick = onOpen),
+                    Modifier.width(56.dp).height(48.dp).clip(MaxShapes.Tile).clickable(enabled = !working, onClick = onOpen),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.file_library_preview), style = MikaType.Label, color = c.accent)
+                    Text(stringResource(R.string.file_library_preview), style = MaxType.Label, color = c.accent)
                 }
             } else {
                 Box(
-                    Modifier.width(56.dp).height(48.dp).clip(MikaShapes.Tile).clickable(enabled = !working, onClick = onMore),
+                    Modifier.width(56.dp).height(48.dp).clip(MaxShapes.Tile).clickable(enabled = !working, onClick = onMore),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(MikaIcons.More, stringResource(R.string.more), Modifier.size(20.dp), tint = c.ink3)
+                    Icon(MaxIcons.More, stringResource(R.string.more), Modifier.size(20.dp), tint = c.ink3)
                 }
             }
             Spacer(Modifier.width(4.dp))
@@ -304,52 +304,52 @@ internal fun LibraryFileRow(
     }
 }
 
-/** 文件来自已归档的对话:会话名旁边的小标签,和侧栏里的归档图标一个意思。 */
+/** Files come from archived conversations: the small label next to the conversation name has the same meaning as the archive icon in the sidebar. */
 @Composable
 private fun ArchivedTag() {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
-        Modifier.clip(RoundedCornerShape(MikaRadius.BubbleTail)).background(c.accentSoft).padding(horizontal = 5.dp, vertical = 1.dp)
+        Modifier.clip(RoundedCornerShape(MaxRadius.BubbleTail)).background(c.accentSoft).padding(horizontal = 5.dp, vertical = 1.dp)
             .testTag("file-library-archived"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(MikaIcons.Archive, null, Modifier.size(10.dp), tint = c.ink3)
-        Text(stringResource(R.string.drawer_archived), style = MikaType.Hint, color = c.ink3, maxLines = 1)
+        Icon(MaxIcons.Archive, null, Modifier.size(10.dp), tint = c.ink3)
+        Text(stringResource(R.string.drawer_archived), style = MaxType.Hint, color = c.ink3, maxLines = 1)
     }
 }
 
-/** 文件类型块:上面一个图形,下面扩展名。 */
+/** File type block: a graphic above, an extension below. */
 @Composable
 internal fun FileTypeTile(name: String) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val (icon, label) = fileBadge(name)
     Column(
-        Modifier.size(width = 48.dp, height = 54.dp).clip(MikaShapes.Chip).background(c.fill),
+        Modifier.size(width = 48.dp, height = 54.dp).clip(MaxShapes.Chip).background(c.fill),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = c.ink2)
         Text(
             label, Modifier.padding(top = 2.dp),
-            style = MikaType.Micro.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp),
+            style = MaxType.Micro.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp),
             color = c.ink2, maxLines = 1,
         )
     }
 }
 
-/** 文件块的图形和扩展名;图片、代码、文档各一种图形。 */
+/** Graphics and extensions for file blocks; one graphic for pictures, codes, and documents. */
 internal fun fileBadge(name: String): Pair<ImageVector, String> {
     val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)
-    val icon = if (LibraryFileType.of(name) == LibraryFileType.Image) MikaIcons.Photo else when (ext) {
+    val icon = if (LibraryFileType.of(name) == LibraryFileType.Image) MaxIcons.Photo else when (ext) {
         "HTML", "HTM", "CSS", "JS", "JSX", "TS", "TSX", "JSON", "KT", "KTS", "JAVA", "PY", "SH",
-        "XML", "YAML", "YML", "TOML", "GO", "RS", "RB", "C", "CPP", "H" -> MikaIcons.Code
-        else -> MikaIcons.Doc
+        "XML", "YAML", "YML", "TOML", "GO", "RS", "RB", "C", "CPP", "H" -> MaxIcons.Code
+        else -> MaxIcons.Doc
     }
     return icon to ext.take(4).ifBlank { "FILE" }
 }
 
-/** 多选底部操作条:次按钮分享,主按钮把所选加入待发栏;进行中显示进度。 */
+/** Multi-select bottom operation bar: secondary button to share, main button to add the selected selection to the pending column; display progress while in progress. */
 @Composable
 internal fun LibraryBatchBar(
     count: Int,
@@ -360,7 +360,7 @@ internal fun LibraryBatchBar(
     onShare: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val enabled = count > 0 && !working
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
@@ -371,21 +371,21 @@ internal fun LibraryBatchBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.height(48.dp).clip(MikaShapes.Button).background(c.fill)
+                Modifier.height(48.dp).clip(MaxShapes.Button).background(c.fill)
                     .clickable(enabled = enabled, role = Role.Button, onClick = onShare)
                     .testTag("file-library-share-selected")
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Icon(MikaIcons.Share, null, Modifier.size(18.dp), tint = if (enabled) c.ink else c.ink3)
+                Icon(MaxIcons.Share, null, Modifier.size(18.dp), tint = if (enabled) c.ink else c.ink3)
                 Text(
-                    stringResource(R.string.file_library_share), style = MikaType.BodyStrong,
+                    stringResource(R.string.file_library_share), style = MaxType.BodyStrong,
                     color = if (enabled) c.ink else c.ink3,
                 )
             }
             Row(
-                Modifier.weight(1f).height(48.dp).clip(MikaShapes.Button)
+                Modifier.weight(1f).height(48.dp).clip(MaxShapes.Button)
                     .background(if (enabled) c.accent else c.accent.copy(alpha = 0.35f))
                     .clickable(enabled = enabled, role = Role.Button, onClick = onAdd)
                     .testTag("file-library-add-selected")
@@ -398,17 +398,17 @@ internal fun LibraryBatchBar(
                     Text(
                         stringResource(if (sharing) R.string.file_library_sharing else R.string.file_library_adding, done, total),
                         Modifier.padding(start = 8.dp),
-                        style = MikaType.Label, color = c.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaxType.Label, color = c.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 } else {
                     Icon(
-                        MikaIcons.ListPlus, null, Modifier.size(18.dp),
+                        MaxIcons.ListPlus, null, Modifier.size(18.dp),
                         tint = if (enabled) c.onAccent else c.onAccent.copy(alpha = 0.6f),
                     )
                     Text(
                         if (count > 0) stringResource(R.string.file_library_add_selected, count) else stringResource(R.string.file_library_add),
                         Modifier.padding(start = 7.dp),
-                        style = MikaType.BodyStrong,
+                        style = MaxType.BodyStrong,
                         color = if (enabled) c.onAccent else c.onAccent.copy(alpha = 0.6f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

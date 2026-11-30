@@ -12,7 +12,7 @@ import com.hmx.assistant.calls.CallConfig
 import com.hmx.assistant.calls.CallRuntimeState
 import com.hmx.assistant.calls.IncomingCallType
 import com.hmx.assistant.calls.IncomingScope
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ class CallTypeRulesUiTest {
     @Test fun ruleRowsOpenTheirEditorWithOneTap() {
         val opened = mutableListOf<String>()
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     CallReceivePage(CallConfig(incomingScope = IncomingScope.STRANGERS), CallRuntimeState(),
                         ready = true, missing = emptyList(), controlsEnabled = true, canStartStandby = false, standbyNeedsSetup = false,
@@ -41,7 +41,7 @@ class CallTypeRulesUiTest {
         val original = CallConfig(allowedIncomingNumbers = setOf("13800138000"))
         var saved: CallConfig? = null
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 CallNumberRuleEditor(original, personal = false, onDismiss = {}) { mode, numbers, types, delay ->
                     saved = original.copy(incomingScope = mode, allowedIncomingNumbers = numbers,
                         allowedCallTypes = types, autoAnswerDelaySeconds = delay)

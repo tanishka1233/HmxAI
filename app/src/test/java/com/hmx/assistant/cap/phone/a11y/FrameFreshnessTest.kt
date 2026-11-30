@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
-/** 假时钟:每次「睡」都直接把时钟推过去,等待循环同步走完,不需要协程测试框架。 */
+/** Fake clock: Push the clock directly every time you "sleep" and wait for the synchronization of the cycle to complete, without the need for a coroutine testing framework. */
 private class FakeClock(start: Long = 1_000L) {
     var now = start
         private set
@@ -22,7 +22,7 @@ class FrameFreshnessTest {
     fun awaitsNothingWhenTheFrameIsAlreadyNewer() {
         val (c, f) = clock(frameAt = 1_400L)
         runBlocking { assertTrue(FrameFreshness.awaitNewFrame({ c.now }, c.sleep, f, since = 1_000L)) }
-        // 一次都没睡:已经在手上的新帧不白等
+        // Didn't sleep even once: the new frame already in hand is waiting in vain
         assertTrue(c.slept.isEmpty())
     }
 
@@ -54,10 +54,10 @@ class FrameFreshnessTest {
     @Test
     fun aStaleFrameIsGuardedInsideTheWindow() {
         val (c, f) = clock(frameAt = 900L)
-        // 启动后 1 秒,还没有新帧:不给旧帧
+        // 1 second after startup, there is no new frame: old frames are not given
         c.advance(1_000L)
         assertEquals(FrameFreshness.Serve.Guarded, FrameFreshness.serve(f, since = 1_000L))
-        // 没有过帧也一样拦着
+        // Even if there is no passing frame, it will still be blocked.
         val (c2, f2) = clock(frameAt = null)
         c2.advance(1_000L)
         assertEquals(FrameFreshness.Serve.Guarded, FrameFreshness.serve(f2, since = 1_000L))
@@ -68,7 +68,7 @@ class FrameFreshnessTest {
         val (c, f) = clock(frameAt = 900L)
         c.advance(60_000L)
         assertEquals(FrameFreshness.Serve.Guarded, FrameFreshness.serve(f, since = 1_000L))
-        // 只有这次启动之后的新帧能解除保护。
+        // Only new frames after this start can lift the protection.
         val newer = FrameFreshness.serve({ 1_001L }, since = 1_000L)
         assertEquals(FrameFreshness.Serve.Fresh, newer)
     }

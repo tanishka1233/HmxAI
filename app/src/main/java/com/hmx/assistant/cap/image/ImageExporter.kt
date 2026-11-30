@@ -14,9 +14,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一张图片存到手机的「相册/Mika」(MediaStore,不需要存储权限)。 */
+/** Save a picture to the "Album/MAX" of your phone (MediaStore, no storage permission is required). */
 class ImageExporter(private val context: Context) {
-    /** [name] 是想要的文件名;系统重名时自动加序号。返回相册里的实际名字和 content URI。 */
+    /** [name] is the desired file name; the system automatically adds a serial number when the name is duplicated. Returns the actual name in the album and content URI. */
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedImage = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val display = if (name.substringAfterLast('.', "").isEmpty()) "$name.${extensionOf(mime)}" else name
@@ -49,7 +49,7 @@ class ImageExporter(private val context: Context) {
         SavedImage("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** 删掉本 App 在「相册/Mika」里留下的、没写完的条目(写到一半进程被杀会留下 IS_PENDING 的空壳)。启动时调用。 */
+    /** Delete the unfinished entries left by this App in "Album/MAX" (if the process is killed in the middle of writing, an empty shell of IS_PENDING will be left behind). Called on startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {
@@ -77,6 +77,6 @@ class ImageExporter(private val context: Context) {
     }
 
     private companion object {
-        const val DIRECTORY = "Pictures/Mika"
+        const val DIRECTORY = "Pictures/MAX"
     }
 }

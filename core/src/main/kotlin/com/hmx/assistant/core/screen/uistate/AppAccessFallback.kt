@@ -2,12 +2,12 @@ package com.hmx.assistant.core.screen.uistate
 
 import com.hmx.assistant.core.device.access.AppAccessDenied
 
-/** 读屏的尽力而为兜底不能把权限拒绝降级成没有内容。 */
+/** The best efforts of screen readers cannot reduce permission denial to no content. */
 internal fun Exception.rethrowAppAccess() {
     if (this is AppAccessDenied) throw this
 }
 
-/** 普通采集失败可降级;权限拒绝和取消必须回到调用方。 */
+/** Ordinary collection failure can be downgraded; permission denial and cancellation must be returned to the caller. */
 internal suspend inline fun <T> screenAttempt(body: () -> T): T? = try {
     body()
 } catch (e: kotlinx.coroutines.CancellationException) {

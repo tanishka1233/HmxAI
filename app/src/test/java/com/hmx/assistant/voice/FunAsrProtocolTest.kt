@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自建 Fun-ASR 实时服务的消息;样例取自真实服务的回应(说的是一句中文)。 */
+/** Self-built Fun-ASR real-time service message; the sample is taken from the response of the real service (it is a sentence in Chinese). */
 class FunAsrProtocolTest {
     @Test fun openingAndClosingAreThePlainTextCommands() {
         val p = FunAsrProtocol()
@@ -14,13 +14,13 @@ class FunAsrProtocolTest {
         assertEquals(0L, p.packetGapMs)
     }
 
-    // 指定语言时先发 LANGUAGE(服务端提示词用中文语言名),再发 START;自动时不发
+    // When specifying the language, send LANGUAGE first (the server prompt word uses the Chinese language name), then send START; do not send when automatic
     @Test fun languageIsSentBeforeStart() {
         assertEquals(listOf("LANGUAGE:中文", "START"), FunAsrProtocol(AsrLanguage.Chinese).opening())
         assertEquals(listOf("LANGUAGE:英文", "START"), FunAsrProtocol(AsrLanguage.English).opening())
         assertEquals(listOf("LANGUAGE:粤语", "START"), FunAsrProtocol(AsrLanguage.Cantonese).opening())
         assertEquals(listOf("START"), FunAsrProtocol(AsrLanguage.Auto).opening())
-        // 服务端对 LANGUAGE 的确认排在 started 前面,不算开始
+        // The server's confirmation of LANGUAGE is ranked in front of started and does not count as the beginning.
         assertEquals(LiveAsrUpdate.None, FunAsrProtocol(AsrLanguage.Chinese).read("""{"event": "language_set", "language": "中文"}"""))
     }
 
@@ -38,13 +38,13 @@ class FunAsrProtocolTest {
         assertEquals(LiveAsrUpdate.Ended("先打开微信。给张三发一条消息。"), p.read("""{"event": "stopped"}"""))
     }
 
-    // 一段话说得长、还没切句时服务端只解最近 15 秒:窗口往后挪掉出去的字留在预览里,不被删掉;怎么接见 PartialStitchTest
+    // The server only interprets the last 15 seconds when a sentence is long and has not yet been cut into sentences: the words moved out of the window remain in the preview and will not be deleted; how to access PartialStitchTest
     @Test fun textThatSlidesOutOfThePartialWindowIsKept() {
         val p = FunAsrProtocol()
         fun partial(text: String, start: Long, duration: Long) =
             p.read("""{"sentences": [], "partial": "$text", "partial_start_ms": $start, "duration_ms": $duration, "is_final": false}""")
         assertEquals(LiveAsrUpdate.Text("", "今天我们来聊一聊语音识别的问题，首先需要打开设置页面。"), partial("今天我们来聊一聊语音识别的问题，首先需要打开设置页面。", 0, 15000))
-        // 窗口挪了:新的一份从「我们」开始;重叠那截的开头沿用已显示的,到两份一样的地方才换成新的
+        // The window has been moved: the new one starts with "us"; the beginning of the overlapping section continues to be the one shown, and is replaced with the new one when the two copies have the same place.
         assertEquals(
             LiveAsrUpdate.Text("今天我们来聊一聊语音", "识别的问题，首先需要打开设置页面，然后"),
             partial("我们来聊一聊语音识别的问题，首先需要打开设置页面，然后", 1000, 16000),
@@ -53,12 +53,12 @@ class FunAsrProtocolTest {
             LiveAsrUpdate.Text("今天我们来聊一聊语音识别的问题，", "首先需要打开设置页面，然后找到"),
             partial("聊语音识别的问题。首先需要打开设置页面，然后找到", 2000, 17000),
         )
-        // 窗口没挪、同一截又解了一遍:留住的不动,后面跟着新的
+        // The window was not moved, and the same section was solved again: it remained unchanged, followed by a new one.
         assertEquals(
             LiveAsrUpdate.Text("今天我们来聊一聊语音识别的问题，", "首先需要打开设置页面，然后找到模型"),
             partial("聊语音识别的问题，首先需要打开设置页面，然后找到模型", 2000, 17500),
         )
-        // 这段整段放进 sentences:留下的字作废,只用服务端的句子;下一段从头来,不和上一段对齐
+        // Put the entire paragraph into sentences: and the words left behind will be invalidated, and only the server-side sentences will be used; the next paragraph will start from the beginning and will not be aligned with the previous paragraph.
         val whole = "今天我们来聊一聊语音识别的问题，首先需要打开设置页面，然后找到模型。"
         assertEquals(
             LiveAsrUpdate.Text(whole, ""),
@@ -70,7 +70,7 @@ class FunAsrProtocolTest {
         )
     }
 
-    // 留着掉出去的字时松开:终结果只用服务端整段重解的句子,不拼留下的那截
+    // Release while retaining the dropped words: the final result is only to use the entire sentence re-interpreted by the server, not the remaining part.
     @Test fun finalIgnoresCarriedText() {
         val p = FunAsrProtocol()
         p.read("""{"sentences": [], "partial": "今天我们来聊一聊", "partial_start_ms": 0, "duration_ms": 15000, "is_final": false}""")
@@ -85,7 +85,7 @@ class FunAsrProtocolTest {
         assertEquals(LiveAsrUpdate.Ended("今天我们来聊一聊语音识别。"), p.read("""{"event": "stopped"}"""))
     }
 
-    // 窗口挪了但这一份是空的(这一刻没在说话):留住的字还在,后面不跟字
+    // The window has been moved but the one is empty (no one is talking at this moment): the words left are still there, but there are no words following them.
     @Test fun emptyPartialKeepsCarriedText() {
         val p = FunAsrProtocol()
         p.read("""{"sentences": [], "partial": "今天我们来聊一聊", "partial_start_ms": 0, "duration_ms": 15000, "is_final": false}""")
@@ -96,8 +96,8 @@ class FunAsrProtocolTest {
         )
     }
 
-    // 真实服务对一段 40 多秒不停顿的话的全部回应(手机录的音):服务端定下这段之前,每一份预览去掉标点后都是终结果的开头——
-    // 没有接缝处重出来的字,也没有窗口开头解错的字;定下之后和终结果都只用服务端的句子
+    // The entire response of the real service to a non-stop speech of more than 40 seconds (recorded by mobile phone): Before the server determines this paragraph, every preview minus the punctuation is the beginning of the final result——
+    // There are no words repeated at the seams, and no words misinterpreted at the beginning of the window; only the sentences on the server are used after setting and final results.
     @Test fun recordedLongUtterancePreviewNeverStraysFromTheFinalText() {
         val lines = FunAsrProtocolTest::class.java.getResource("/voice/funasr-long-utterance.jsonl")!!.readText().trim().lines()
         fun letters(text: String) = text.filter(Char::isLetterOrDigit).lowercase()
@@ -117,13 +117,13 @@ class FunAsrProtocolTest {
         assertEquals(LiveAsrUpdate.Ended(final), p.read("""{"event": "stopped"}"""))
     }
 
-    // 设置页「部署说明」打开的是仓库里这份文档:挪了文档要一起改
+    // The "Deployment Instructions" on the settings page opens this document in the warehouse: if the document is moved, it must be modified together.
     @Test fun deployGuidePointsAtADocInThisRepo() {
         val path = FunAsrProtocol.DEPLOY_GUIDE.substringAfter("/blob/main/", "")
         assertTrue(path, path.isNotEmpty() && java.io.File("..", path).isFile)
     }
 
-    // 没送过音频(或太短)时服务端不给终结果,直接回 stopped:当没听清
+    // When the audio is not sent (or is too short), the server does not give a final result and directly returns stopped: as if it was not heard clearly.
     @Test fun stoppedWithoutFinalIsEmpty() {
         assertEquals(LiveAsrUpdate.Ended(""), FunAsrProtocol().read("""{"event": "stopped"}"""))
     }
@@ -147,7 +147,7 @@ class FunAsrProtocolTest {
         assertEquals("ws://asr.lan:8080/asr", FunAsrProtocol.normalize("http://asr.lan:8080/asr/"))
         assertEquals("wss://asr.example.com/ws?room=1", FunAsrProtocol.normalize("https://asr.example.com/ws?room=1"))
         assertEquals("ws://[fd00::5]:10095", FunAsrProtocol.normalize("ws://[fd00::5]:10095"))
-        // 规范过的地址再规范一次不变
+        // The standardized address will remain unchanged after being standardized again.
         for (url in listOf("ws://192.168.1.10:10095", "wss://asr.example.com/ws?room=1", "ws://[fd00::5]:10095")) {
             assertEquals(url, FunAsrProtocol.normalize(url))
         }

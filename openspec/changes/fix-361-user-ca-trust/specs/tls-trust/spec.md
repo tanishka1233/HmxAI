@@ -1,17 +1,17 @@
 ## ADDED Requirements
 
-### Requirement: 出站 HTTPS 信任用户安装的 CA
+### Requirement: Outbound HTTPS Trust user-installed CA
 
-App 的全部出站 HTTPS 连接（模型 API、网页搜索、下载、内置浏览器、MCP 等）除系统证书外，还 MUST 信任用户在系统设置里安装的 CA 证书，让企业内网自签端点（内部 CA 签发的 OpenAI 兼容服务）无需 root 即可直连。明文 http 许可维持现状不变。
+All outbound HTTPS connections of App (model API, web search, download, built-in browser, MCP, etc.), in addition to the system certificate, also MUST trust the CA certificate installed by the user in the system settings, allowing the enterprise intranet to self-sign endpoints (CA signed OpenAI compatible services) without root to connect directly. The express http permission is to maintain the status quo.
 
-#### Scenario: 连接内部 CA 签发的端点
-- **WHEN** 用户在系统设置里装了公司内部 CA，并配置自签 HTTPS 的 OpenAI 兼容端点为服务商
-- **THEN** 模型连接、对话收发正常工作，不出证书校验失败
+#### Scenario: Endpoint signed by CA inside the connection
+- **WHEN** The user installed the company's internal CA in the system settings and configured the OpenAI compatible endpoint of the self-signed HTTPS as the service provider
+- **THEN** Model connection and conversation sending and receiving work normally, but no certificate verification failure occurs.
 
-#### Scenario: 未装用户 CA 的设备
-- **WHEN** 设备上没有任何用户安装的 CA
-- **THEN** 全部出站 HTTPS 行为与改动前完全一致（只信系统证书的公共端点照常可连，自签端点照常失败）
+#### Scenario: No device installed for user CA
+- **WHEN** There are no user-installed CA on the device
+- **THEN** All outbound HTTPS The behavior is exactly the same as before the change (only public endpoints that trust the system certificate can still be connected, and self-signed endpoints still fail)
 
-#### Scenario: 公共端点不受影响
-- **WHEN** 连接 Let's Encrypt 等公共 CA 签发的正常端点
-- **THEN** 证书校验照常通过，无额外提示或降级
+#### Scenario: Public endpoints are not affected
+- **WHEN** Connect to normal endpoints issued by Let's Encrypt and other public CA
+- **THEN** Certificate verification passed as usual, no additional prompts or downgrades

@@ -1,26 +1,26 @@
 ## Why
 
-#314：用户把 Mika 装进模拟器、用桥接程序经官方 CLI 遥控时撞上两类版本不匹配，报错都不足以定位：新版 CLI 对无 `task_recovery` 能力的旧 App 只说「Update the phone app to submit a recoverable request」——不指名缺哪个能力、不报手机当前版本（`discover()` 明明已从 `GET /api/v1` 拿到 `server_version`）、更不说「去掉 `--request-id` 即可照常提交」这个立即可用的绕过手段；steer / export / task_files 三处门禁同样只有一句笼统的「update the phone app」。维护者分诊（TRIAGE-2026-11-18 §2.3）已圈定范围：只做这两种不匹配的**明确报错**，不碰模拟器场景本身。
+#314: When the user installed MAX into the simulator and used the official CLI remote control through the bridge program, the two versions did not match, and the error was not enough to locate: the new version CLI only said "Update the phone app for the old App without `task_recovery` capabilities to submit a recoverable request" - does not name which ability is missing, does not report the current version of the phone (`discover()` obviously has `server_version` from `GET /api/v1`), let alone "remove `--request-id` Submit as usual" is an immediately available bypass method; steer / export / task_files The three access controls also only have a general sentence "update the phone app". The maintainer triage (TRIAGE-2026-11-18 §2.3) has delineated the scope: only do these two mismatched **explicit errors**, without touching the simulator scene itself.
 
 ## What Changes
 
-- CLI 四处能力门禁（`--request-id`→`task_recovery`、`steer`→`task_steer`、`export`→`run_export`、附件/下载→`task_files`）触发 `incompatible_api` 时，报错文案统一为「手机 Mika 版本（已知时）+ 缺失能力名 + 可执行补救」；`--request-id` 的补救必须写明可去掉该参数照常提交。
-- 错误 JSON（`--json` 输出与退出码 2 的 stderr）新增结构化字段 `capability`、`server_version`（已知时），桥接程序可据此自动降级（#314 报告人正是靠错误码分支绕过的）。
-- `companions/mika/SKILL.md` 错误表中 `incompatible_api` 一行同步为配对指引（能力 → 需更新手机 App / 或去掉参数重试）。
-- 旧 CLI 不认 `--request-id`（argparse 拒绝）方向：已发布的旧 CLI 无法追改，只在 SKILL.md 配对说明中写明，不改代码。
+- CLI When the four ability access control (`--request-id`→`task_recovery`, `steer`→`task_steer`, `export`→`run_export`, attachment/download→`task_files`) triggers `incompatible_api`, the error text will be unified as "Mobile phone MAX version (when known) + missing ability name + "Executable remediation"; `--request-id` remediation must indicate that this parameter can be removed and submitted as usual.
+- Error JSON (`--json` output with exit code 2 stderr) adds structured fields `capability`, `server_version` (when known), so that the bridge program can automatically downgrade accordingly (the #314 reporter relied on the error code branch to bypass it).
+- `companions/mika/SKILL.md` A row of `incompatible_api` in the error table is synchronized as pairing guide (capability → need to update the phone App / or remove the parameters and try again).
+- Old CLI does not recognize `--request-id` (argparse rejects) Direction: The old CLI that has been released cannot be retroactively modified. It is only stated in the SKILL.md pairing description without changing the code.
 
 ## Capabilities
 
 ### New Capabilities
-- `cli-capability-errors`: CLI 在手机 App 能力不足时的报错契约——必须可诊断（含手机版本与能力名）、可行动（给出补救），并为机器调用方提供结构化字段。
+- `cli-capability-errors`: CLI Error reporting contract when mobile phone App has insufficient capabilities - must be diagnosable (including mobile version and capability name), actionable (give remediation), and provide structured fields for machine callers.
 
 ### Modified Capabilities
 
-（无——`openspec/specs/` 尚无主规格，本变更首次为该能力立规格。）
+(None - `openspec/specs/` There is no main specification yet. This change establishes a specification for this ability for the first time.)
 
 ## Impact
 
-- `companions/mika/scripts/mika_cli.py`：新增 `incompatible(info, capability, remedy)` 辅助函数；替换 4 处门禁的 `CliError` 构造（`run_with_files`、`execute` 的 steer/export 分支、`require_files`）。`discover()` 404 / api_version 不符两条路径保持原文案（此时无 server_version 可报）。
-- `companions/mika/tests/test_mika_cli.py`：既有 3 处 `incompatible_api` 断言补文案与结构化字段检查；新增 export 门禁文案断言。
-- `companions/mika/SKILL.md`：错误表 1 行 + `--request-id` 段落 1 句。
-- 不改 App 侧（Kotlin）：API 已正确广播 capabilities，旧 APK 无法追改；`RemoteCliContractTest` 走的happy path 不受影响。
+- `companions/mika/scripts/mika_cli.py`: Added `incompatible(info, capability, remedy)` auxiliary function; replaced the `CliError` structure of 4 access control (`run_with_files`, steer/export branch of `execute`, `require_files`). `discover()` 404 / api_version If the two paths do not match, keep the original text (there is no server_version to report at this time).
+- `companions/mika/tests/test_mika_cli.py`: There are 3 `incompatible_api` assertion supplements and structured field checks; a new export access control copy assertion is added.
+- `companions/mika/SKILL.md`: error table 1 line + `--request-id` paragraph 1 sentence.
+- Unmodified App side (Kotlin): API has correctly broadcast capabilities, the old APK cannot be retroactively modified; `RemoteCliContractTest`'s happy path will not be affected.

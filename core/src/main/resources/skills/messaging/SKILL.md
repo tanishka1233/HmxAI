@@ -1,35 +1,35 @@
 ---
 name: messaging
-display: 消息与邮件
-description: 读聊天记录和邮件、拟回复,发给对的人并确认已发出
-aliases: ["发消息", "回消息", "发邮件", "看未读"]
+display: Messages and Emails
+description: Read chat history and emails, prepare a reply, send to the right person and confirm that it has been sent
+aliases: ["Send message", "Reply message", "Send email", "View unread"]
 apps: ["wechat", "feishu"]
 sites: ["instagram.com"]
-terms: ["发消息", "回复", "邮件", "聊天", "群", "未读", "转告", "草稿"]
+terms: ["Send message", "Reply", "Email", "Chat", "Group", "Unread", "Forward", "Draft"]
 ---
-## 入口
+## entrance
 
-先分清用户要读、要拟稿还是要发,以及用哪个 App、哪个账号。用户点名的 App 就用那个 App;它打不开或没登录时,如实告诉用户。
+First, distinguish whether the user wants to read, draft or publish, as well as which App and which account to use. The App named by the user is App; when it cannot be opened or is not logged in, the user will be told the truth.
 
-## 步骤
+## steps
 
-1. **读**:先看会话列表或收件箱,找到对的会话后打开读正文;需要时往上翻更早的记录,留意发件人、时间、群成员和附件。未读以列表里的红点和数字为准。
-2. **找对象**:按备注名、昵称、群名或邮箱找到收件人,遇到同名的联系人、群或公众号,打开资料核对。邮件地址用通讯录或往来邮件里的真实地址。
-3. **拟稿**:按用户的意思写好。用户只要稿子时把稿子给用户,到这里为止;用户要发的,写好就发,不用先问。
-4. **发**:进到正确的会话或写信页,输入正文、加附件,发出前再看一遍收件人和全文。
-5. **核对**:发出后在会话里找到这条消息的气泡,或在邮箱的「已发送」里找到这封信,并看有没有发送失败的标记。
+1. **Read**: First look at the conversation list or inbox, find the right conversation and open it to read the text; scroll up to earlier records if necessary, pay attention to the sender, time, group members and attachments. The unread information is determined by the red dots and numbers in the list.
+2. **Find the recipient**: Find the recipient by the note name, nickname, group name or email address. If you encounter a contact, group or public account with the same name, open the information to check. Use the real address in your address book or correspondence as your email address.
+3. **Draft**: Written according to the user's wishes. When the user only wants to write a manuscript, the manuscript is given to the user and ends there; if the user wants to send it, it is sent as soon as it is written without asking first.
+4. **Send**: Go to the correct conversation or writing page, enter the text, add attachments, and read the recipient and the full text again before sending.
+5. **Check**: After sending, find the bubble of this message in the conversation, or find the letter in "Sent" in the mailbox, and check whether there is a mark of failure to send.
 
-## 容易出错的地方
+## What's easy to make mistakes
 
-- 搜索结果里的同名对象很多,头像和备注不一样,点错就发错人。
-- 输入框清空不等于发出去了;网络差时消息可能停在「发送中」或带红色感叹号。没看到发出的消息,先回会话里查状态,再决定要不要重发,免得发两遍。
-- 有的输入法或键盘设置下按回车就直接发送,多行内容要用换行键或分段输入。
-- 会话列表里的预览只有开头一截,不等于全文。
+- There are many objects with the same name in the search results, and the avatars and notes are different. If you click on the wrong one, you will be sent to the wrong person.
+- Clearing the input box does not mean it has been sent; when the network is poor, the message may stop at "Sending" or have a red exclamation mark. If you don’t see the message you sent, go back to the conversation and check the status first, and then decide whether to resend it to avoid sending it twice.
+- Under some input methods or keyboard settings, pressing Enter will send it directly. Multiple lines of content need to be entered using the line feed key or segmented.
+- The preview in the session list is only the beginning, not the full text.
 
-## 怎样算办成(核实证据)
+## How to calculate it (verify evidence)
 
-读:给出的要点和时间都来自打开后的会话或邮件正文。发:会话里能看到这条已发出的消息,或「已发送」里有这封信,收件人和内容都对。
+Read: The key points and times given are from the opened conversation or email body. Send: You can see this sent message in the conversation, or this letter is in "Sent", and the recipient and content are correct.
 
-## 什么时候停下交给用户
+## When to stop and hand it over to the user
 
-需要登录、输入验证码,或者对象和内容有不止一种可能、要用户来选的时候,交给用户。
+When you need to log in and enter a verification code, or when there is more than one possibility for the object and content and you want the user to choose, leave it to the user.

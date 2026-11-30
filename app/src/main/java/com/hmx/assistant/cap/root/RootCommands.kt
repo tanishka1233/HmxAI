@@ -17,12 +17,12 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Agent 的 root 命令:经 `su -c` 以 root 跑,标准输出、标准错误分开收(各最多 1 MB),到时限结束。
- * 命令先编成 base64 再在 root 的 sh 里解开交给 `sh -c`:外层那一行总是合法的 sh,命令里的引号、换行原样到达,
- * 写错的命令由里层 sh 报错,和「su 拒绝了」分得开(外层先打一行标记,拿不到标记就是 su 没跑)。
- * Root 侧独立监督命令进程组。App 到时限或取消时关闭标准输入，通知 Root 侧结束进程组。
- * [allowed] 每次执行前都重新检查:任务装着端口时用户关掉设置,后面的调用也不能再启动 su。
- * [su] 给出 su 的完整路径(找不到为 null);su 没跑这条命令时经 [refused] 报出去(null 是 su 不在了),由设置那边记下并关掉这一项。
+ * Agent's root command: Run root via `su -c`, standard output and standard error will be collected separately (maximum 1 for each MB), until the time limit ends.
+ * The command is first compiled into base64 and then unpacked in root in sh and handed over to `sh -c`: the outer line is always legal sh, and the quotation marks and line breaks in the command arrive unchanged.
+ * The wrong command is reported by the inner layer sh, which is separated from "su rejected" (the outer layer first marks a line, if the mark cannot be obtained, it means su did not run).
+ * Root side independently supervises the command process group. App Closes the standard input when the time limit is reached or cancels, and notifies the Root side to end the process group.
+ * [allowed] Recheck before each execution: When the task is installed with a port, the user turns off the settings, and subsequent calls cannot be started again su.
+ * [su] gives the full path of su (cannot be found as null); su is reported by [refused] when this command is not run (null is su and is no longer there). Note it down and turn off this item from the settings.
  */
 class RootCommands(
     private val su: () -> String?,
@@ -30,7 +30,7 @@ class RootCommands(
     private val refused: (SuAnswer?) -> Unit,
 ) : RootPort {
     override suspend fun run(command: String, timeoutMs: Long): RootRun = runInterruptible(Dispatchers.IO) {
-        // 设置是任务运行期间也能改的;端口只是装配结果,不是长期有效的授权凭证
+        // The settings can be changed while the task is running; the port is only the assembly result, not a long-term valid authorization credential.
         if (!allowed()) return@runInterruptible RootRun.Denied
         val su = su() ?: return@runInterruptible RootRun.Unavailable.also { refused(null) }
         val started = SystemClock.elapsedRealtime()
@@ -47,7 +47,7 @@ class RootCommands(
         val (stdout, outDropped) = awaitOutput(out)
         val (stderr, errDropped) = awaitOutput(err)
         if (!stdout.startsWith(MARK)) {
-            // 标记都没打出来:su 没跑这条命令
+            // The mark was not printed: su This command was not run.
             val a = if (!exited) SuAnswer.NoAnswer else SuAnswer.Denied
             refused(a)
             return@runInterruptible if (a == SuAnswer.NoAnswer) RootRun.NoAnswer else RootRun.Denied
@@ -57,7 +57,7 @@ class RootCommands(
     }
 
     private fun stop(p: Process) {
-        // 即使 su 是守护进程的客户端，关闭管道也会通知实际执行命令的 Root 端。
+        // Even if su is a client of the daemon, closing the pipe will notify the Root side that actually executed the command.
         runCatching { p.outputStream.close() }
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(STOP_GRACE_MS)
         var interrupted = false
@@ -71,7 +71,7 @@ class RootCommands(
                 try {
                     if (p.waitFor(remaining, TimeUnit.NANOSECONDS)) return
                 } catch (_: InterruptedException) {
-                    // 给监督脚本时间处理 EOF，避免先杀掉还没开始监听的 su。
+                    // Give the supervisory script time to process EOF to avoid killing su that has not yet started monitoring.
                     interrupted = true
                 }
             }
@@ -97,7 +97,7 @@ class RootCommands(
         "" to 0L
     }
 
-    /** 读完一个流,最多留 [MAX_BYTES],多的数着丢掉。 */
+    /** After reading a stream, at most [MAX_BYTES] will be retained, and more will be discarded as they are counted. */
     private fun drain(stream: InputStream): Pair<String, Long> =
         drainBounded(stream, MAX_BYTES).let { (kept, dropped) -> String(kept, Charsets.UTF_8) to dropped }
 

@@ -54,36 +54,36 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.about.CheckStatus
-import com.hmx.assistant.about.MikaLinks
+import com.hmx.assistant.about.MaxLinks
 import com.hmx.assistant.about.QrImage
 import com.hmx.assistant.about.ReleaseInfo
 import com.hmx.assistant.about.UpdateState
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaSwitch
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxSwitch
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.memory.ui.Link
 import com.hmx.assistant.ui.DiagnosticsSheet
 import com.hmx.assistant.ui.MarkdownText
 
-/** 关于页上点开的底部面板。 */
+/** Click the bottom panel on the About page. */
 private enum class AboutSheet { Update, Changelog, Feedback, Group, Diagnostics }
 
 /**
- * 关于 Mika:顶上图标、名字、一句话介绍、版本(Beta 标记、构建编号);下面是检查更新与更新记录、
- * 反馈问题、开源仓库与使用说明;一段数据说明;最底下许可证与作者。
- * 外部链接都交给 [onOpenUrl](系统浏览器);手动检查的结果到了([UpdateState.manualRounds] 变了)才提示。
- * [diagnostics] 写出诊断信息(反馈面板里「复制诊断信息」点开预览时在后台线程调)。
+ * About MAX: The top icon, name, one-sentence introduction, version (Beta tag, build number); below is the check for updates and update records,
+ * Feedback questions, open source warehouse and usage instructions; a data description; the bottom license and author.
+ * External links are handed over to [onOpenUrl](系统浏览器); the manual check result is not prompted until the result ([UpdateState.manualRounds] has changed.
+ * [diagnostics] Write diagnostic information (called in the background thread when "Copy Diagnostic Information" in the feedback panel is clicked to open the preview).
  */
 @Composable
 fun AboutScreen(
@@ -105,10 +105,10 @@ fun AboutScreen(
     onMirrorEnabled: (Boolean) -> Unit = {},
     onOpenMirrors: () -> Unit = {},
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     var sheet by rememberSaveable { mutableStateOf<AboutSheet?>(null) }
-    // 点了「检查更新」后等这一轮结果:有新版直接弹出说明,没有就提示一句
+    // After clicking "Check for Updates", wait for the results of this round: if there is a new version, a pop-up explanation will pop up directly, if not, a prompt will be given.
     var waitingRound by remember { mutableIntStateOf(-1) }
     LaunchedEffect(update.manualRounds) {
         if (waitingRound >= 0 && update.manualRounds > waitingRound) {
@@ -130,7 +130,7 @@ fun AboutScreen(
         GroupCard {
             val v = AboutCopy.checkValue(update)
             ListRow(
-                MikaIcons.Refresh, AboutCopy.CHECK, if (update.hasUpdate) AboutCopy.CHECK_SUB_NEW else AboutCopy.CHECK_SUB, first = true,
+                MaxIcons.Refresh, AboutCopy.CHECK, if (update.hasUpdate) AboutCopy.CHECK_SUB_NEW else AboutCopy.CHECK_SUB, first = true,
                 onClick = {
                     if (update.hasUpdate) sheet = AboutSheet.Update
                     else if (update.status != CheckStatus.Checking) {
@@ -143,45 +143,45 @@ fun AboutScreen(
                 RowChevron()
             }
             ListRow(
-                MikaIcons.Refresh,
+                MaxIcons.Refresh,
                 stringResource(R.string.about_auto_update),
                 note = stringResource(R.string.about_auto_update_detail),
             ) {
-                MikaSwitch(autoUpdate, onAutoUpdate, Modifier.testTag("auto-update-switch"))
+                MaxSwitch(autoUpdate, onAutoUpdate, Modifier.testTag("auto-update-switch"))
             }
             ListRow(
-                MikaIcons.Link,
+                MaxIcons.Link,
                 stringResource(R.string.about_mirror_download),
                 note = stringResource(R.string.about_mirror_download_detail),
             ) {
-                MikaSwitch(mirrorEnabled, onMirrorEnabled, Modifier.testTag("mirror-download-switch"))
+                MaxSwitch(mirrorEnabled, onMirrorEnabled, Modifier.testTag("mirror-download-switch"))
             }
             ListRow(
-                MikaIcons.Shield,
+                MaxIcons.Shield,
                 stringResource(R.string.about_mirror_sources),
                 onClick = onOpenMirrors,
             ) {
                 RowValue(stringResource(R.string.about_mirrors_count, mirrorCount))
                 RowChevron()
             }
-            ListRow(MikaIcons.Lines, AboutCopy.CHANGELOG, onClick = { sheet = AboutSheet.Changelog }) { RowChevron() }
+            ListRow(MaxIcons.Lines, AboutCopy.CHANGELOG, onClick = { sheet = AboutSheet.Changelog }) { RowChevron() }
         }
         GroupCard {
-            ListRow(MikaIcons.Chats, AboutCopy.GROUP, first = true, onClick = { sheet = AboutSheet.Group }) { RowChevron() }
-            ListRow(MikaIcons.XMark, AboutCopy.FOLLOW, onClick = { onOpenUrl(MikaLinks.X) }) { RowChevron() }
-            ListRow(MikaIcons.Bug, AboutCopy.FEEDBACK, onClick = { sheet = AboutSheet.Feedback }) { RowChevron() }
+            ListRow(MaxIcons.Chats, AboutCopy.GROUP, first = true, onClick = { sheet = AboutSheet.Group }) { RowChevron() }
+            ListRow(MaxIcons.XMark, AboutCopy.FOLLOW, onClick = { onOpenUrl(MaxLinks.X) }) { RowChevron() }
+            ListRow(MaxIcons.Bug, AboutCopy.FEEDBACK, onClick = { sheet = AboutSheet.Feedback }) { RowChevron() }
         }
         GroupCard {
-            ListRow(MikaIcons.Code, AboutCopy.REPO, first = true, onClick = { onOpenUrl(MikaLinks.REPO) }) { RowChevron() }
-            ListRow(MikaIcons.Book, AboutCopy.GUIDE, onClick = { onOpenUrl(MikaLinks.README) }) { RowChevron() }
+            ListRow(MaxIcons.Code, AboutCopy.REPO, first = true, onClick = { onOpenUrl(MaxLinks.REPO) }) { RowChevron() }
+            ListRow(MaxIcons.Book, AboutCopy.GUIDE, onClick = { onOpenUrl(MaxLinks.README) }) { RowChevron() }
         }
 
         Row(
-            Modifier.fillMaxWidth().padding(top = 2.dp).background(c.okSoft, MikaShapes.Button).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(top = 2.dp).background(c.okSoft, MaxShapes.Button).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(MikaIcons.Shield, null, Modifier.padding(top = 1.dp).size(18.dp), tint = c.ok)
-            Text(AboutCopy.DATA_NOTE, style = MikaType.Caption, color = c.ink2)
+            Icon(MaxIcons.Shield, null, Modifier.padding(top = 1.dp).size(18.dp), tint = c.ok)
+            Text(AboutCopy.DATA_NOTE, style = MaxType.Caption, color = c.ink2)
         }
 
         Column(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -192,11 +192,11 @@ fun AboutScreen(
                     withStyle(SpanStyle(color = c.accent)) { append(AboutCopy.LICENSE_LINK) }
                     append(after)
                 },
-                Modifier.clip(RoundedCornerShape(MikaRadius.BubbleTail)).clickable(onClick = onOpenLicense).padding(horizontal = 6.dp, vertical = 2.dp)
+                Modifier.clip(RoundedCornerShape(MaxRadius.BubbleTail)).clickable(onClick = onOpenLicense).padding(horizontal = 6.dp, vertical = 2.dp)
                     .testTag("about-license"),
-                style = MikaType.Hint, color = c.ink3, textAlign = TextAlign.Center,
+                style = MaxType.Hint, color = c.ink3, textAlign = TextAlign.Center,
             )
-            Text(AboutCopy.AUTHOR, Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.ink3)
+            Text(AboutCopy.AUTHOR, Modifier.padding(top = 2.dp), style = MaxType.Hint, color = c.ink3)
         }
     }
 
@@ -205,7 +205,7 @@ fun AboutScreen(
         AboutSheet.Update -> update.update?.let { r ->
             UpdateSheet(r, versionName, beta, onOpenUrl = { close(); onOpenUrl(it) }, onDismiss = close)
         }
-        AboutSheet.Changelog -> ChangelogSheet(update.latest, onOpenAll = { close(); onOpenUrl(MikaLinks.RELEASES) }, onDismiss = close)
+        AboutSheet.Changelog -> ChangelogSheet(update.latest, onOpenAll = { close(); onOpenUrl(MaxLinks.RELEASES) }, onDismiss = close)
         AboutSheet.Feedback -> FeedbackSheet(
             onGitHub = { close(); onOpenUrl(issueUrl) },
             onDiagnostics = { sheet = AboutSheet.Diagnostics },
@@ -219,81 +219,81 @@ fun AboutScreen(
 
 @Composable
 private fun Hero(versionName: String, build: String, beta: Boolean) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(
         Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
             painterResource(R.drawable.mika_launcher_art), contentDescription = null,
-            Modifier.size(72.dp).clip(RoundedCornerShape(MikaRadius.Bubble)),
+            Modifier.size(72.dp).clip(RoundedCornerShape(MaxRadius.Bubble)),
         )
-        Text("MAX", Modifier.padding(top = 12.dp), style = MikaType.Title, fontWeight = FontWeight.Bold, color = c.ink)
-        Text(AboutCopy.TAGLINE, Modifier.padding(top = 4.dp), style = MikaType.Caption, color = c.ink2, textAlign = TextAlign.Center)
+        Text("MAX", Modifier.padding(top = 12.dp), style = MaxType.Title, fontWeight = FontWeight.Bold, color = c.ink)
+        Text(AboutCopy.TAGLINE, Modifier.padding(top = 4.dp), style = MaxType.Caption, color = c.ink2, textAlign = TextAlign.Center)
         Row(Modifier.padding(top = 10.dp).testTag("about-version"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(AboutCopy.version(versionName), style = MikaType.Hint, color = c.ink3)
+            Text(AboutCopy.version(versionName), style = MaxType.Hint, color = c.ink3)
             if (beta) {
                 Text(
-                    AboutCopy.BETA, Modifier.background(c.accentSoft, MikaShapes.Tile).padding(horizontal = 7.dp, vertical = 1.dp),
-                    style = MikaType.Hint, fontWeight = FontWeight.SemiBold, color = c.accent,
+                    AboutCopy.BETA, Modifier.background(c.accentSoft, MaxShapes.Tile).padding(horizontal = 7.dp, vertical = 1.dp),
+                    style = MaxType.Hint, fontWeight = FontWeight.SemiBold, color = c.accent,
                 )
             }
-            Text("· ${AboutCopy.buildLabel(build)}", style = MikaType.Hint, color = c.ink3)
+            Text("· ${AboutCopy.buildLabel(build)}", style = MaxType.Hint, color = c.ink3)
         }
     }
 }
 
-/** 行尾的值:转圈、红点加文字,或一段普通的值。 */
+/** The value at the end of the line: a circle, a red dot plus text, or a normal value. */
 @Composable
 internal fun RowScope.TrailingValue(v: AboutCopy.CheckValue) {
     if (v.spinner) {
-        CircularProgressIndicator(Modifier.size(16.dp).testTag("update-spinner"), color = MikaTheme.colors.accent, strokeWidth = 2.dp)
+        CircularProgressIndicator(Modifier.size(16.dp).testTag("update-spinner"), color = MaxTheme.colors.accent, strokeWidth = 2.dp)
         return
     }
     if (v.dot) UpdateDot()
     v.text?.let { RowValue(it, if (v.highlight) ValueTone.Link else ValueTone.Plain) }
 }
 
-/** 有新版本时的小红点。 */
+/** A little red dot when there is a new version. */
 @Composable
 internal fun UpdateDot(modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).background(MikaTheme.colors.bad, CircleShape).testTag("update-dot"))
+    Box(modifier.size(8.dp).background(MaxTheme.colors.bad, CircleShape).testTag("update-dot"))
 }
 
 
-// ---------- 底部面板 ----------
+// ---------- Bottom panel ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AboutSheetFrame(title: String, sub: String?, tag: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
-        // 面板内容太高(矮屏、大字号)时整体能滚,底下的按钮总够得着
+        // When the content of the panel is too high (short screen, large font size), the entire panel can be scrolled, and the buttons underneath are always within reach.
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp).testTag(tag),
         ) {
-            Text(title, style = MikaType.Title, color = c.ink)
-            sub?.let { Text(it, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3) }
+            Text(title, style = MaxType.Title, color = c.ink)
+            sub?.let { Text(it, Modifier.padding(top = 2.dp), style = MaxType.Caption, color = c.ink3) }
             content()
         }
     }
 }
 
-/** 更新说明(Markdown),浅底、太长时在框里滚。 */
+/** Update instructions (Markdown), shallow bottom, scroll in the box when too long. */
 @Composable
 private fun NotesBox(notes: String) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
         Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(max = 280.dp)
-            .background(c.fill, MikaShapes.Chip).verticalScroll(rememberScrollState()).padding(12.dp),
+            .background(c.fill, MaxShapes.Chip).verticalScroll(rememberScrollState()).padding(12.dp),
     ) {
-        MarkdownText(notes, MikaType.Caption.copy(color = c.ink2))
+        MarkdownText(notes, MaxType.Caption.copy(color = c.ink2))
     }
 }
 
@@ -302,29 +302,29 @@ internal fun UpdateSheet(r: ReleaseInfo, current: String, beta: Boolean, onOpenU
     AboutSheetFrame(AboutCopy.updateTitle(r.version), AboutCopy.updateSub(current, beta, r.date), "update-sheet", onDismiss) {
         if (r.notes.isNotBlank()) NotesBox(r.notes)
         if (r.apkUrl != null) UpdateDownloadControls(r)
-        else MikaButton(AboutCopy.UPDATE_DOWNLOAD, { onOpenUrl(r.pageUrl) }, Modifier.fillMaxWidth().padding(top = 14.dp))
+        else MaxButton(AboutCopy.UPDATE_DOWNLOAD, { onOpenUrl(r.pageUrl) }, Modifier.fillMaxWidth().padding(top = 14.dp))
         Text(
             AboutCopy.UPDATE_LATER,
-            Modifier.fillMaxWidth().padding(top = 8.dp).clip(MikaShapes.Tile).clickable(onClick = onDismiss).padding(vertical = 10.dp),
-            style = MikaType.Caption, color = MikaTheme.colors.ink3, textAlign = TextAlign.Center,
+            Modifier.fillMaxWidth().padding(top = 8.dp).clip(MaxShapes.Tile).clickable(onClick = onDismiss).padding(vertical = 10.dp),
+            style = MaxType.Caption, color = MaxTheme.colors.ink3, textAlign = TextAlign.Center,
         )
     }
 }
 
 @Composable
 private fun ChangelogSheet(latest: ReleaseInfo?, onOpenAll: () -> Unit, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     AboutSheetFrame(AboutCopy.CHANGELOG, null, "changelog-sheet", onDismiss) {
         if (latest == null) {
-            Text(AboutCopy.CHANGELOG_EMPTY, Modifier.padding(top = 10.dp), style = MikaType.Caption, color = c.ink3)
+            Text(AboutCopy.CHANGELOG_EMPTY, Modifier.padding(top = 10.dp), style = MaxType.Caption, color = c.ink3)
         } else {
             Text(
                 latest.version + (latest.date?.let { " · $it" } ?: ""), Modifier.padding(top = 10.dp),
-                style = MikaType.Label, color = c.ink,
+                style = MaxType.Label, color = c.ink,
             )
             if (latest.notes.isNotBlank()) NotesBox(latest.notes)
         }
-        MikaButton(AboutCopy.CHANGELOG_ALL, onOpenAll, Modifier.fillMaxWidth().padding(top = 14.dp), kind = ButtonKind.Tonal)
+        MaxButton(AboutCopy.CHANGELOG_ALL, onOpenAll, Modifier.fillMaxWidth().padding(top = 14.dp), kind = ButtonKind.Tonal)
     }
 }
 
@@ -332,8 +332,8 @@ private fun ChangelogSheet(latest: ReleaseInfo?, onOpenAll: () -> Unit, onDismis
 private fun FeedbackSheet(onGitHub: () -> Unit, onDiagnostics: () -> Unit, onDismiss: () -> Unit) {
     AboutSheetFrame(AboutCopy.FEEDBACK, AboutCopy.FEEDBACK_SHEET_SUB, "feedback-sheet", onDismiss) {
         Column(Modifier.padding(top = 6.dp)) {
-            FeedbackOption(MikaIcons.Code, AboutCopy.FEEDBACK_GITHUB, AboutCopy.FEEDBACK_GITHUB_SUB, first = true, onGitHub)
-            FeedbackOption(MikaIcons.Copy, AboutCopy.DIAGNOSTICS, AboutCopy.DIAGNOSTICS_SUB, first = false, onDiagnostics)
+            FeedbackOption(MaxIcons.Code, AboutCopy.FEEDBACK_GITHUB, AboutCopy.FEEDBACK_GITHUB_SUB, first = true, onGitHub)
+            FeedbackOption(MaxIcons.Copy, AboutCopy.DIAGNOSTICS, AboutCopy.DIAGNOSTICS_SUB, first = false, onDiagnostics)
         }
     }
 }
@@ -346,11 +346,11 @@ private fun FeedbackOption(icon: ImageVector, title: String, sub: String, first:
 }
 
 /**
- * 联系作者面板:作者的微信二维码,长按或按钮存进相册。二维码最高占屏幕约三分之一,常见手机上不用滚就能看到按钮。
+ * Contact author panel: Author's WeChat QR code, long press or button to save to album. QR codes occupy up to about one-third of the screen, and you can see the buttons on common mobile phones without scrolling.
  */
 @Composable
 internal fun GroupSheet(onSave: () -> Unit, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val qrHeight = (LocalConfiguration.current.screenHeightDp * 0.34f).coerceAtMost(280f).dp
     val qr = painterResource(QrImage.RES)
     AboutSheetFrame(AboutCopy.GROUP_SHEET_TITLE, AboutCopy.GROUP_SHEET_SUB, "group-sheet", onDismiss) {
@@ -358,11 +358,11 @@ internal fun GroupSheet(onSave: () -> Unit, onDismiss: () -> Unit) {
             qr, contentDescription = AboutCopy.GROUP_SHEET_TITLE,
             Modifier.padding(top = 12.dp, bottom = 6.dp).align(Alignment.CenterHorizontally)
                 .height(qrHeight).aspectRatio(qr.intrinsicSize.width / qr.intrinsicSize.height)
-                .clip(MikaShapes.Chip)
+                .clip(MaxShapes.Chip)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { onSave() }) }
                 .testTag("wechat-qr"),
         )
-        Text(AboutCopy.GROUP_HINT, Modifier.fillMaxWidth(), style = MikaType.Hint, color = c.ink3, textAlign = TextAlign.Center)
-        MikaButton(AboutCopy.SAVE_QR, onSave, Modifier.fillMaxWidth().padding(top = 14.dp), kind = ButtonKind.Tonal)
+        Text(AboutCopy.GROUP_HINT, Modifier.fillMaxWidth(), style = MaxType.Hint, color = c.ink3, textAlign = TextAlign.Center)
+        MaxButton(AboutCopy.SAVE_QR, onSave, Modifier.fillMaxWidth().padding(top = 14.dp), kind = ButtonKind.Tonal)
     }
 }

@@ -1,11 +1,11 @@
 package com.hmx.assistant.settings.ui
 
-/** 设置里能进入的子页面;[Home] 是设置首页,[Advanced] 集中放置连接、维护和工程能力。 */
+/** The subpages that can be entered in the settings; [Home] is the home page of the settings, [Advanced] centrally places connection, maintenance and engineering capabilities. */
 internal enum class SettingsPage { Home, Advanced, AppAccess, SmsLogin, PhoneOps, Calls, Wechat, DuringWork, AppPace, Capsule, Language, Notifications, Recommendations, Checklists, Workflows, Sandbox, Plugins, EnvVars, Recovery, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, Backup, Pause }
 
 /**
- * 子页的上一层。顶栏返回按钮和系统返回键都按这张表走,不要在各子页各记一遍——
- * 两处各写一套就会漏,返回时直接跳回设置首页。[Home] 没有上一层,返回自己。
+ * One level above the subpage. The return button on the top bar and the system return key all follow this table. Don’t write them down again on each sub-page——
+ * If you write one set in each place, it will be missed. When you return, you will jump directly to the settings home page. [Home] If there is no previous level, return to itself.
  */
 internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.Home -> SettingsPage.Home

@@ -8,7 +8,7 @@ import com.hmx.assistant.core.prompt.Prompts
 import com.hmx.assistant.core.tool.AgentTool
 import com.hmx.assistant.core.tool.ToolContext
 
-/** 图片能力:生成、改图、存相册。没有配置图片模型时整个能力不装,工具也不发给模型。 */
+/** Picture capabilities: generate, modify pictures, and save photo albums. If the image model is not configured, the entire capability will not be installed, and the tools will not be sent to the model. */
 const val IMAGE = "image"
 
 internal class ImageCapability(
@@ -34,7 +34,7 @@ internal class ImageCapability(
         ctx[KEY] = this
     }
 
-    /** 本任务已经生成/要生成的张数;超过上限时工具直接拒绝,不去花服务商的钱。 */
+    /** The number of pictures that have been generated/to be generated for this task; when the upper limit is exceeded, the tool directly rejects it without spending the service provider's money. */
     @Synchronized fun reserve(count: Int): Boolean {
         if (count < 1 || used + count > maxPerTask) return false
         used += count

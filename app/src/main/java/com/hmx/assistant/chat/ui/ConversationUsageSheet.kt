@@ -50,9 +50,9 @@ import com.hmx.assistant.settings.ui.rememberAllowanceQuery
 import com.hmx.assistant.settings.ui.UsageCopy
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.RowChevron
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -61,14 +61,14 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun ConversationUsageSheet(
     id: String?, onDismiss: () -> Unit,
-    /** 「查看 Token 用量」:跳到设置里的 Token 用量页;不传时这行照常显示,点了只关面板。 */
+    /** "View Token Usage": Jump to the Token usage page in the settings; when not uploading, this line will still be displayed as usual. Click to close the panel. */
     onOpenUsage: () -> Unit = {},
-    /** 依赖注入留给设备测试;不传用应用里那份。 */
+    /** Dependency injection is left for device testing; do not use the application version. */
     store: ProviderStore? = null,
-    /** 本对话自己存的主模型选择(输入框上方的主模型入口);不传按全局主模型算。 */
+    /** Select the main model saved in this dialog (the main model entrance above the input box); if it is not transmitted, it will be calculated as the global main model. */
     mainOverride: ModelChoice? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     BackHandler(onBack = onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)) {
@@ -76,12 +76,12 @@ internal fun ConversationUsageSheet(
     }
 }
 
-/** 面板正文:面板本身只是 ModalBottomSheet 的薄壳,正文单独一层让设备测试不进对话框也能测。 */
+/** Panel text: The panel itself is just a thin shell of ModalBottomSheet. The text is a separate layer so that the device can be tested without entering the dialog box. */
 @Composable
 internal fun ConversationUsageContent(
     id: String?, onDismiss: () -> Unit, onOpenUsage: () -> Unit, store: ProviderStore?, mainOverride: ModelChoice? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     val providers = remember(context, store) { store ?: ProviderStore.get(context) }
     val updates = remember(id, context) {
@@ -92,9 +92,9 @@ internal fun ConversationUsageContent(
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
         .padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("conversation-usage-sheet")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.chat_usage_title), Modifier.weight(1f), style = MikaType.Title, color = c.ink)
+            Text(stringResource(R.string.chat_usage_title), Modifier.weight(1f), style = MaxType.Title, color = c.ink)
             IconButton(onClick = onDismiss, modifier = Modifier.testTag("close-conversation-usage")) {
-                Icon(MikaIcons.Close, stringResource(R.string.report_close), tint = c.ink2)
+                Icon(MaxIcons.Close, stringResource(R.string.report_close), tint = c.ink2)
             }
         }
         val usage = result?.getOrNull()
@@ -107,25 +107,25 @@ internal fun ConversationUsageContent(
             result == null -> CircularProgressIndicator(Modifier.padding(top = 12.dp).size(24.dp))
             else -> Text(stringResource(R.string.usage_allowance_unavailable), color = c.ink2)
         }
-        // 明细、历史和各家全量额度都留在「Token 用量」页,面板只给一个就近入口
+        // The details, history and full quota of each company are left on the "Token Usage" page, and the panel only provides one nearby entrance.
         UsageDetailLink { onDismiss(); onOpenUsage() }
     }
 }
 
 @Composable
 private fun ConversationTokens(usage: ConversationUsage) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val total = "${UsageCopy.compactTokens(usage.input + usage.output)} ${UsageCopy.UNIT}"
     Text(stringResource(if (usage.partial) R.string.chat_conversation_tokens_partial else R.string.chat_conversation_tokens, total),
-        Modifier.padding(top = 16.dp), style = MikaType.BodyStrong, color = c.ink)
+        Modifier.padding(top = 16.dp), style = MaxType.BodyStrong, color = c.ink)
     CountRow(stringResource(R.string.metrics_input_tokens), UsageCopy.compactTokens(usage.input))
     CountRow(stringResource(R.string.metrics_output_tokens), UsageCopy.compactTokens(usage.output))
     CountRow(stringResource(R.string.chat_cache_rate), usage.cacheRate?.let(UsageCopy::percent) ?: stringResource(R.string.trace_unknown))
     if (usage.cacheRate != null) Text(stringResource(R.string.chat_cache_coverage, UsageCopy.compactTokens(usage.cached),
-        UsageCopy.compactTokens(usage.cacheReportedInput)), style = MikaType.Hint, color = c.ink2)
+        UsageCopy.compactTokens(usage.cacheReportedInput)), style = MaxType.Hint, color = c.ink2)
 }
 
-/** 本对话的主模型和它服务商的余额:面板打开时现查,不缓存旧值;没有可用的主模型时整个区不显示。 */
+/** The balance of the main model of this dialog and its service provider: check now when the panel is opened, old values are not cached; the entire area is not displayed when there is no available main model. */
 @Composable
 private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?) {
     val roles by store.roles.collectAsState()
@@ -133,11 +133,11 @@ private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?
     val groups by store.groups.collectAsState()
     val providers by store.providers.collectAsState()
     val revisions by store.providerKeyRevisions.collectAsState()
-    // 收集这四个流只为在全局选择、配置、组、服务商变化时重算;取值与解析覆盖走 store 同一刻的快照
+    // These four streams are collected only for recalculation when the global selection, configuration, group, and service provider change; the value and parsing coverage take store snapshots at the same moment
     val current = remember(roles, configs, groups, providers, mainOverride) { currentModelAllowance(store, mainOverride) }
         ?: return
     GroupLabel(stringResource(R.string.chat_current_model), Modifier.padding(top = 12.dp))
-    Text(current.modelLabel, Modifier.padding(top = 2.dp), style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
+    Text(current.modelLabel, Modifier.padding(top = 2.dp), style = MaxType.BodyStrong, color = MaxTheme.colors.ink)
     current.providers.forEach { provider ->
         AllowanceLine(provider, store, revisions[provider.id] ?: 0L)
     }
@@ -168,22 +168,22 @@ private fun UsageDetailLink(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.chat_usage_view_details), Modifier.weight(1f), style = MikaType.Caption, color = MikaTheme.colors.ink2)
+        Text(stringResource(R.string.chat_usage_view_details), Modifier.weight(1f), style = MaxType.Caption, color = MaxTheme.colors.ink2)
         RowChevron()
     }
 }
 
 @Composable
 private fun RequestContextDetails(usage: ConversationUsage) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     GroupLabel(stringResource(R.string.chat_request_context), Modifier.padding(top = 12.dp))
     val snapshot = usage.latest
     if (snapshot == null) {
-        Text(stringResource(R.string.chat_no_context), style = MikaType.Caption, color = c.ink2)
+        Text(stringResource(R.string.chat_no_context), style = MaxType.Caption, color = c.ink2)
         return
     }
     Text(stringResource(R.string.chat_request_size, snapshot.model, snapshot.step, UsageCopy.compactTokens(snapshot.total),
-        UsageCopy.compactTokens(snapshot.window.toLong())), style = MikaType.Caption, color = c.ink2)
+        UsageCopy.compactTokens(snapshot.window.toLong())), style = MaxType.Caption, color = c.ink2)
     val parts = listOf(R.string.chat_context_instructions to snapshot.instructions, R.string.chat_context_dialogue to snapshot.dialogue,
         R.string.chat_context_references to snapshot.references, R.string.chat_context_tools to snapshot.toolsAndMedia,
         R.string.chat_context_runtime to snapshot.runtime)
@@ -204,7 +204,7 @@ private fun CountRow(label: String, value: String, color: Color? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (color != null) Spacer(Modifier.size(8.dp).background(color, CircleShape))
-        Text(label, Modifier.weight(1f), style = MikaType.Caption, color = MikaTheme.colors.ink2)
-        Text(value, style = MikaType.Label, color = MikaTheme.colors.ink)
+        Text(label, Modifier.weight(1f), style = MaxType.Caption, color = MaxTheme.colors.ink2)
+        Text(value, style = MaxType.Label, color = MaxTheme.colors.ink)
     }
 }

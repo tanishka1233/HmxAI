@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,16 +30,16 @@ import com.hmx.assistant.cap.sandbox.SandboxState
 import kotlinx.coroutines.launch
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.components.MikaSwitch
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.components.MaxSwitch
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.focusHighlightTarget
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.sandbox.SandboxDirs
 import com.hmx.assistant.cap.sandbox.SandboxUsage
 import com.hmx.assistant.cap.sandbox.SandboxUsageReader
@@ -56,8 +56,8 @@ import com.hmx.assistant.chat.ui.ChatCopy
 import com.hmx.assistant.memory.ui.Link
 
 /**
- * 设置 › 文件与计算环境 的文案(纯函数,便于测试)。运行环境对用户是看不见的实现细节(产品决定):
- * 字面上只说「脚本」「处理文件」「运行环境」,不出现沙箱、Linux、PRoot、Alpine 等技术名词。
+ * Copywriting for Settings › Files and Computing Environment (pure function, easy for testing). The runtime environment is an implementation detail that is invisible to the user (product decisions):
+ * Literally, it only says "script", "processing file" and "running environment", without technical terms such as sandbox, Linux, PRoot, Alpine, etc.
  */
 object SandboxCopy {
     val NETWORK_TITLE: String get() = tr(R.string.sandbox_network)
@@ -73,7 +73,7 @@ object SandboxCopy {
 
     fun clearBody(w: WorkspaceUsage): String = tr(R.string.sandbox_usage_clear_body, workspaceTitle(w))
 
-    /** 工作区那一行的名字:项目工作区标明项目共用;普通对话用标题,删了的写明。 */
+    /** The name of the row in the workspace: the project workspace is marked as shared by the project; the title is used for ordinary conversations, and the deleted ones are marked. */
     fun workspaceTitle(w: WorkspaceUsage): String {
         val name = w.title?.let(ChatCopy::plainTitle)?.takeIf(String::isNotBlank) ?: tr(R.string.sandbox_usage_deleted_chat)
         return if (w.projectId != null) "${tr(R.string.chat_project_shared)} · $name" else name
@@ -86,7 +86,7 @@ object SandboxCopy {
         tr(R.string.sandbox_usage_workspaces) to u.workspacesTotal,
     )
 
-    /** 字节数按人看得懂的单位写。 */
+    /** The number of bytes is written in human-readable units. */
     fun size(bytes: Long): String = when {
         bytes >= 1L shl 30 -> "%.1f GB".format(Locale.ROOT, bytes.toDouble() / (1L shl 30))
         bytes >= 1L shl 20 -> "%.1f MB".format(Locale.ROOT, bytes.toDouble() / (1L shl 20))
@@ -97,7 +97,7 @@ object SandboxCopy {
     val RESET_TITLE: String get() = tr(R.string.sandbox_reset_title)
     val RESET_BODY: String get() = tr(R.string.sandbox_reset_body)
 
-    /** 「重置运行环境」下面的一行:平时说明会怎样,准备中或准备失败时如实说。 */
+    /** The line below "Reset the operating environment": explain what will happen in normal times, tell the truth when preparing or when preparation fails. */
     fun resetSubtitle(s: SandboxStatus): String = when (s) {
         is SandboxStatus.Installing -> tr(R.string.runtime_preparing)
         is SandboxStatus.Broken -> tr(R.string.sandbox_broken, s.reason)
@@ -106,8 +106,8 @@ object SandboxCopy {
 }
 
 /**
- * 接上真实状态的「文件与计算环境」页内容:联网开关读写 [SandboxState];代理统一在高级与其他页修改,这里不重复显示;
- * 已用空间进页面时在后台读一遍,清理经 [SandboxUsageReader](有任务在跑的对话不清);重置后马上在后台重新准备。
+ * Connected to the real status of the "File and Computing Environment" page content: Network switch read and write [SandboxState]; the agent is modified in the advanced and other pages, and is not repeated here;
+ * Read the used space in the background when entering the page, clean it up [SandboxUsageReader](有任务在跑的对话不清); reset it and prepare it again in the background immediately.
  */
 @Composable
 fun AdvancedSettings() {
@@ -115,7 +115,7 @@ fun AdvancedSettings() {
     val state = remember { SandboxState.get(context) }
     val status by state.status.collectAsState()
     var network by remember { mutableStateOf(state.networkAllowed) }
-    val app = context.applicationContext as MikaApp
+    val app = context.applicationContext as MaxApp
     val usageReader = remember {
         SandboxUsageReader(
             SandboxDirs(context),
@@ -159,7 +159,7 @@ fun AdvancedSettings() {
     )
 }
 
-/** 不带状态的「文件与计算环境」页内容,便于测试。不支持的设备整组不显示。 */
+/** The content of the "File and Computing Environment" page without status is convenient for testing. The entire group of unsupported devices is not displayed. */
 @Composable
 fun AdvancedSection(
     status: SandboxStatus,
@@ -167,7 +167,7 @@ fun AdvancedSection(
     isolationIssue: Boolean,
     onNetworkChange: (Boolean) -> Unit,
     onReset: () -> Unit,
-    /** 已用空间;还没读出来为 null(这一组先不显示)。 */
+    /** Used space; not yet read out as null (this group will not be displayed yet). */
     usage: SandboxUsage? = null,
     onOpenTerminal: (WorkspaceUsage) -> Unit = {},
     onClearWorkspace: (WorkspaceUsage) -> Unit = {},
@@ -180,16 +180,16 @@ fun AdvancedSection(
 
     GroupCard {
         ListRow(
-            MikaIcons.Link, SandboxCopy.NETWORK_TITLE, first = true,
+            MaxIcons.Link, SandboxCopy.NETWORK_TITLE, first = true,
             modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SANDBOX_NETWORK),
         ) {
-            MikaSwitch(networkAllowed, onNetworkChange, Modifier.testTag("sandbox-network"))
+            MaxSwitch(networkAllowed, onNetworkChange, Modifier.testTag("sandbox-network"))
         }
-        Note(SandboxCopy.NETWORK_EXPLAIN, if (networkAllowed) MikaTheme.colors.warn else MikaTheme.colors.ink3)
-        if (isolationIssue) Note(SandboxCopy.ISOLATION_UNAVAILABLE, MikaTheme.colors.bad)
+        Note(SandboxCopy.NETWORK_EXPLAIN, if (networkAllowed) MaxTheme.colors.warn else MaxTheme.colors.ink3)
+        if (isolationIssue) Note(SandboxCopy.ISOLATION_UNAVAILABLE, MaxTheme.colors.bad)
         ListRow(
-            MikaIcons.Close, tr(R.string.sandbox_reset), SandboxCopy.resetSubtitle(status),
-            titleColor = MikaTheme.colors.bad, tone = TileTone.Bad,
+            MaxIcons.Close, tr(R.string.sandbox_reset), SandboxCopy.resetSubtitle(status),
+            titleColor = MaxTheme.colors.bad, tone = TileTone.Bad,
             onClick = if (status is SandboxStatus.Installing) null else ({ confirming = true }),
             modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SANDBOX_RESET),
         )
@@ -198,30 +198,30 @@ fun AdvancedSection(
     usage?.let { u -> UsageGroup(u, onOpenTerminal, onClear = { clearing = it }, onClearAll = { clearingAll = true }) }
 
     clearing?.let { w ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { clearing = null },
             title = { Text(SandboxCopy.CLEAR_TITLE) },
             text = { Text(SandboxCopy.clearBody(w)) },
-            confirmButton = { TextButton({ clearing = null; onClearWorkspace(w) }) { Text(SandboxCopy.CLEAR, color = MikaTheme.colors.bad) } },
+            confirmButton = { TextButton({ clearing = null; onClearWorkspace(w) }) { Text(SandboxCopy.CLEAR, color = MaxTheme.colors.bad) } },
             dismissButton = { TextButton({ clearing = null }) { Text(tr(R.string.cancel)) } },
         )
     }
     if (clearingAll) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { clearingAll = false },
             title = { Text(SandboxCopy.CLEAR_ALL_TITLE) },
             text = { Text(SandboxCopy.CLEAR_ALL_BODY) },
-            confirmButton = { TextButton({ clearingAll = false; onClearAll() }) { Text(SandboxCopy.CLEAR, color = MikaTheme.colors.bad) } },
+            confirmButton = { TextButton({ clearingAll = false; onClearAll() }) { Text(SandboxCopy.CLEAR, color = MaxTheme.colors.bad) } },
             dismissButton = { TextButton({ clearingAll = false }) { Text(tr(R.string.cancel)) } },
         )
     }
 
     if (confirming) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirming = false },
             title = { Text(SandboxCopy.RESET_TITLE) },
             text = { Text(SandboxCopy.RESET_BODY) },
-            confirmButton = { TextButton({ confirming = false; onReset() }) { Text(tr(R.string.reset), color = MikaTheme.colors.bad) } },
+            confirmButton = { TextButton({ confirming = false; onReset() }) { Text(tr(R.string.reset), color = MaxTheme.colors.bad) } },
             dismissButton = { TextButton({ confirming = false }) { Text(tr(R.string.cancel)) } },
         )
     }
@@ -229,12 +229,12 @@ fun AdvancedSection(
 
 @Composable
 private fun Note(text: String, color: Color) {
-    Text(text, Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 10.dp), style = MikaType.Hint, color = color)
+    Text(text, Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 10.dp), style = MaxType.Hint, color = color)
 }
 
 /**
- * 已用空间:合计、运行环境、技能、对话的工作区各占多少;下面按对话列出工作区(大的在前),点一行清掉它(先确认),
- * 有任务在跑的对话写明暂时不能清;最后一行清空所有工作区。
+ * Used space: Total, operating environment, skills, and dialogue workspaces each occupy; the workspaces are listed below by dialogue (largest first), click on a line to clear it (confirm first),
+ * The dialogue with tasks running indicates that it cannot be cleared at the moment; the last line clears all work areas.
  */
 @Composable
 private fun UsageGroup(
@@ -243,7 +243,7 @@ private fun UsageGroup(
     onClear: (WorkspaceUsage) -> Unit,
     onClearAll: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     GroupLabel(SandboxCopy.USAGE_TITLE)
     GroupCard {
         Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.SANDBOX_USAGE)) {
@@ -266,7 +266,7 @@ private fun UsageGroup(
                                 .clickable { onOpenTerminal(w) }
                                 .padding(end = 12.dp)
                                 .testTag("sandbox-workspace-terminal"),
-                            style = MikaType.Caption,
+                            style = MaxType.Caption,
                             color = c.accent,
                         )
                     }
@@ -278,5 +278,5 @@ private fun UsageGroup(
             }
         }
     }
-    Text(SandboxCopy.USAGE_NOTE, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MikaType.Hint, color = c.ink3)
+    Text(SandboxCopy.USAGE_NOTE, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MaxType.Hint, color = c.ink3)
 }

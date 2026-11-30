@@ -13,7 +13,7 @@ private const val PROGRESS_CALL = "task_progress"
 internal fun List<Part>.firstActionCall(): Part.ToolCall? =
     filterIsInstance<Part.ToolCall>().firstOrNull { it.name != PROGRESS_CALL }
 
-/** 保留提供方原有的调用顺序和 ID。误写成调用的进度走文字块的校验，实际动作仍只执行一个。 */
+/** Keep the provider's original calling sequence and ID. The verification of the progress text block was mistakenly written as a call, but only one actual action is still executed. */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()
     val actions = calls.filter { it.name != PROGRESS_CALL }
@@ -38,6 +38,6 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
                 put("message", Feedback["parallel_call_skipped"])
             }.toString(), isError = true)
         }
-        return Message(Role.Tool, results, Author.Mika)
+        return Message(Role.Tool, results, Author.MAX)
     }
 }

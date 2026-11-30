@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 探针页把记录广播给 Mika 进程里的测试 -->
+    <!-- The probe page broadcasts records to tests in the MAX process -->
     <queries>
         <package android:name="com.hmx.assistant" />
-        <!-- 重现「开到用户主屏上」的页面要拿别的 App 的启动入口 -->
+        <!-- To reproduce the page "Open to the user's home screen", you need to use another App startup entry -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -13,8 +13,8 @@
         <activity android:name="com.hmx.assistant.cap.phone.display.RotationTestActivity"
             android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@android:style/Theme.Material.NoActionBar" />
-        <!-- 测试用页面,由测试用 am start 打开到虚拟屏。它们运行在测试包自己的进程里、不带 Kotlin 标准库,
-             所以用 Java 写;类名必须和源文件里的一致(ManifestProvidersTest 会查) -->
+        <!-- The test page is opened to the virtual screen by testing am start. They run in the test package's own process, without the Kotlin standard library,
+             So use Java to write; the class name must be consistent with the one in the source file (ManifestProvidersTest will check)-->
         <activity android:name="com.hmx.assistant.cap.phone.a11y.SecureTestActivity" android:exported="true" />
         <activity android:name="com.hmx.assistant.cap.phone.a11y.PlainTestActivity" android:exported="true" />
         <activity android:name="com.hmx.assistant.cap.phone.a11y.GestureTapTestActivity" android:exported="true" />
@@ -28,17 +28,17 @@
             android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name="com.hmx.assistant.cap.phone.a11y.PointFocusEditorActivity"
             android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
-        <!-- 滚轮测试页:两个原版数字滚轮 -->
+        <!-- Scroll wheel test page: two original digital scroll wheels -->
         <activity android:name="com.hmx.assistant.cap.phone.a11y.WheelPickerTestActivity" android:exported="true" />
-        <!-- 从应用上下文打开别的 App:重现「开到用户主屏上」 -->
+        <!-- Open another App: from the application context to reproduce "Open to user's home screen" -->
         <activity android:name="com.hmx.assistant.cap.phone.a11y.SpillTestActivity" android:exported="true" />
-        <!-- 对话框样式的页面:重现登录验证一类要用户在主屏点确认的弹窗 -->
+        <!-- Dialog-style page: Reproduce login verification pop-up window that requires users to confirm by clicking on the home screen -->
         <activity android:name="com.hmx.assistant.cap.phone.a11y.DialogSpillTestActivity" android:exported="true"
             android:theme="@android:style/Theme.Material.Dialog" />
-        <!-- 整屏的账号登录页:形状和普通 App 页面一样,只有「所在的包是没有桌面图标的账号认证器」能认出它 -->
+        <!-- Full-screen account login page: The shape is the same as the ordinary App page. Only "the package it is in is an account authenticator without a desktop icon" can recognize it. -->
         <activity android:name="com.hmx.assistant.cap.phone.a11y.FullScreenAuthTestActivity" android:exported="true" />
-        <!-- 测试包的账号认证器:默认关着,只在 AuthSpillDeviceTest 里打开、测完关掉,别的挪回测试不受它影响。
-             测试包没有 LAUNCHER 入口,打开后它就是一个没有桌面图标的账号认证器包 -->
+        <!-- The account authenticator of the test package: it is turned off by default. It is only turned on in AuthSpillDeviceTest and turned off after testing. Other tests will not be affected by it when moved back.
+             The test package does not have a LAUNCHER entry. After opening it, it is an account authenticator package without a desktop icon.-->
         <service android:name="com.hmx.assistant.cap.phone.a11y.TestAuthenticatorService" android:exported="true"
             android:enabled="false">
             <intent-filter>
@@ -48,7 +48,7 @@
                 android:resource="@xml/test_authenticator" />
         </service>
         <service android:name="com.hmx.assistant.cap.phone.a11y.SpillLaunchService" android:process=":spill" android:exported="false" />
-        <!-- 外壳对照测试的探针页:startApp 走启动入口(INFO,不进桌面),startView 走自定义链接 -->
+        <!-- Probe page for shell control test: startApp Take the startup entrance (INFO, do not enter the desktop), startView Take the custom link -->
         <activity android:name="com.hmx.assistant.shell.ShellProbeActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -61,7 +61,7 @@
                 <data android:scheme="mika-parity" />
             </intent-filter>
         </activity>
-        <!-- 一直在出声(循环播放无声的声音)的探针页:任务结束时正在出声的 App 默认关掉 -->
+        <!-- The probe page that keeps making sounds (looping silent sounds): App that is making sounds when the task ends is turned off by default -->
         <activity android:name="com.hmx.assistant.shell.AudioProbeActivity" android:exported="true" />
     </application>
 </manifest>

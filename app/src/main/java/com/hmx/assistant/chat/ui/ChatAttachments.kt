@@ -71,17 +71,17 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hmx.assistant.core.agent.GeneratedPhoto
 import com.hmx.assistant.ui.components.cardSurface
-import com.hmx.assistant.ui.theme.MikaColors
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxColors
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import kotlinx.coroutines.launch
 import com.hmx.assistant.browser.ui.findActivity
 import com.hmx.assistant.settings.ui.models.refresh
 
-/** 对话页附件的说法。 */
+/** The talk page attachment. */
 object AttachCopy {
     val ADD: String get() = tr(R.string.attach_add)
     val CAMERA: String get() = tr(R.string.attach_camera)
@@ -105,11 +105,11 @@ object AttachCopy {
     fun overLimit(n: Int) = tr(R.string.attach_over_limit, AttachTray.LIMIT, n)
 }
 
-// ---------- ＋ 里要系统界面的活 ----------
+// ---------- + requires system interface activities ----------
 
 /**
- * 「＋」面板里要系统界面或照片的那几件活:相机、相册、文件、照片权限(第一次打开时问一次)和最近的照片。
- * 挑完、拍完的结果交给 [onPicked];最近的照片点一下交给 [onToggle],满了(返回 false)时 [onFull]。
+ * The "+" panel requires the system interface or photos: camera, album, file, photo permissions (asked once when opening for the first time) and recent photos.
+ * After selecting and taking photos, hand them over to [onPicked]; click on the latest photos and hand them over to [onToggle], and when full (return to false) [onFull].
  */
 internal class AttachLaunchers(
     val camera: () -> Unit,
@@ -139,7 +139,7 @@ internal fun rememberAttachLaunchers(
         access = RecentPhotos.access(context)
         refresh++
     }
-    // 回到 App 时(可能刚在系统设置里改过照片权限、刚拍了照)重新看一眼;面板刚打开那一次上面已经在读
+    // Take another look when you return to App (you may have just changed the photo permissions in the system settings or just taken a photo); the panel was already reading when it was first opened.
     var resumedOnce by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         val now = RecentPhotos.access(context)
@@ -159,7 +159,7 @@ internal fun rememberAttachLaunchers(
         cameraUri = null
         if (ok) onPicked(listOf(uri)) else AttachFiles.discardCamera(context, Uri.parse(uri))
     }
-    // 声明了 CAMERA 权限后,系统相机要求应用先拿到授权;没授权时 ACTION_IMAGE_CAPTURE 会抛 SecurityException
+    // After declaring the CAMERA permission, the system camera requires the application to obtain authorization first; if there is no authorization, ACTION_IMAGE_CAPTURE will throw SecurityException
     fun startCamera() {
         val uri = AttachFiles.newCameraUri(context)
         cameraUri = uri.toString()
@@ -200,7 +200,7 @@ internal fun rememberAttachLaunchers(
             val blocked = access == PhotoAccess.None && RecentPhotos.asked(context) && activity != null &&
                 RecentPhotos.permissions().none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
             RecentPhotos.markAsked(context)
-            // 用户选过「不再询问」:系统不会再弹窗,只能去 App 信息里开
+            // The user has selected "Don't ask again": the system will not pop up the window again and can only be opened in the App message.
             if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             else permissions.launch(RecentPhotos.permissions())
         },
@@ -209,13 +209,13 @@ internal fun rememberAttachLaunchers(
 }
 
 /**
- * 最近的一张照片:方块缩略图;选中时蓝框、淡蓝罩、右上角蓝底序号,没选时右上角一个空心圈。
- * 点一下交给 [onClick](选上或取消);给了 [onPreview] 时长按看大图,选中状态不变。
+ * The most recent photo: a square thumbnail; a blue frame, a light blue cover, and a serial number with a blue background in the upper right corner when selected, and an empty circle in the upper right corner when not selected.
+ * Click to give it to [onClick](选上或取消); give it to [onPreview] and press and hold to see the larger picture. The selected status will not change.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecentCell(photo: PendingAttachment, order: Int?, onClick: () -> Unit, onPreview: (() -> Unit)? = null) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val thumb = rememberAttachImage(AttachImage.Picked(photo.uri), RECENT_PX)
     val selectLabel = stringResource(if (order != null) R.string.attach_deselect else R.string.attach_select)
     val previewLabel = stringResource(R.string.attach_view_large)
@@ -242,7 +242,7 @@ internal fun RecentCell(photo: PendingAttachment, order: Int?, onClick: () -> Un
     }
 }
 
-/** 预览一张还没发出的照片:在 App 的查看页看大图;读不到时提示一声。 */
+/** Preview a photo that has not yet been sent: View the enlarged image on the view page of App; a prompt will sound if it cannot be read. */
 @Composable
 internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     val context = LocalContext.current
@@ -258,9 +258,9 @@ internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     }
 }
 
-// ---------- 待发 ----------
+// ---------- Ready to go ----------
 
-/** 输入框上方一排待发的附件:照片是方块缩略图,文件是小卡片(类型、名字、大小),点一下预览或打开,右上角 × 去掉。 */
+/** There is a row of attachments waiting to be sent above the input box: photos are block thumbnails, files are small cards (type, name, size), click to preview or open, and remove the × in the upper right corner. */
 @Composable
 internal fun PendingTray(
     items: List<PendingAttachment>,
@@ -268,7 +268,7 @@ internal fun PendingTray(
     modifier: Modifier = Modifier,
     onOpen: ((PendingAttachment) -> Unit)? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Row(
@@ -323,18 +323,18 @@ internal fun PendingTray(
                         .semantics { contentDescription = AttachCopy.remove(a.name) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(MikaIcons.Close, null, Modifier.size(12.dp), tint = Color.White)
+                    Icon(MaxIcons.Close, null, Modifier.size(12.dp), tint = Color.White)
                 }
             }
         }
     }
 }
 
-// ---------- 发出去的 ----------
+// ---------- Sent ----------
 
 /**
- * 用户消息里带的附件:照片排成格子(见 [PhotoGrid];1 张保持比例,2 张并排,3 张起三列),文件是卡片(类型、名字、大小);
- * 点照片或卡片交给 [onOpen](在 App 里的查看页打开)。最宽 [maxWidth]。
+ * Attachments in user messages: photos arranged in a grid (see [PhotoGrid]; 1 photo to maintain proportion, 2 photos side by side, 3 photos in three columns), the file is a card (type, name, size);
+ * Click on the photo or card and give it to [onOpen](在 App 里的查看页打开). The widest [maxWidth].
  */
 @Composable
 internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: String?, maxWidth: Dp, onOpen: (AttachmentMessage.Item) -> Unit) {
@@ -344,7 +344,7 @@ internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: S
     }
 }
 
-/** 回答里模型产出的 `/workspace/...` 引用:照片排格子、文件画卡片,和回答一起左对齐。 */
+/** The `/workspace/...` citation produced by the model in the answer: photos are arranged in a grid, documents are drawn on cards, and left aligned with the answer. */
 @Composable
 internal fun OutputRefs(answer: String, conversationId: String?, onOpen: (AttachmentMessage.Item) -> Unit) {
     val parsed = remember(answer) { outputRefsParsed(answer) }
@@ -359,7 +359,7 @@ private val OutputRefMaxWidth = 320.dp
 
 @Composable
 private fun SentPhotos(photos: List<AttachmentMessage.Item>, conversationId: String?, maxWidth: Dp, onOpen: (AttachmentMessage.Item) -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val cols = PhotoGrid.columns(photos.size)
     if (cols == 1) {
         val p = photos.single()
@@ -394,15 +394,15 @@ private fun SentPhotos(photos: List<AttachmentMessage.Item>, conversationId: Str
 }
 
 /**
- * Mika 生成的照片:和用户附件一样的格子(1 张一大张,2 张并排,3 张起三列),点开在 App 的查看页看。
- * 路径来自工具结果,不解析回答文字;conversationId 为 null(旧记录没有对话)时不解码。
+ * The photos generated by MAX are in the same grid as the user attachments (1 picture in one large sheet, 2 pictures side by side, 3 pictures in three columns), click to view on the view page of App.
+ * The path comes from the tool results, and the answer text is not parsed; it is not decoded when conversationId is null (the old record has no dialogue).
  */
 @Composable
 internal fun GeneratedPhotos(photos: List<GeneratedPhoto>, conversationId: String?, maxWidth: Dp) {
     if (conversationId == null || photos.isEmpty()) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val cols = PhotoGrid.columns(photos.size)
     val gap = 4.dp
     val cell = minOf(if (cols == 1) SingleWidth else if (cols == 2) 118.dp else 96.dp, maxWidth)
@@ -431,7 +431,7 @@ internal fun GeneratedPhotos(photos: List<GeneratedPhoto>, conversationId: Strin
 }
 
 @Composable
-private fun SentFileCard(f: AttachmentMessage.Item, maxWidth: Dp, onClick: () -> Unit) {    val c = MikaTheme.colors
+private fun SentFileCard(f: AttachmentMessage.Item, maxWidth: Dp, onClick: () -> Unit) {    val c = MaxTheme.colors
     Row(
         Modifier.testTag("sent-file").widthIn(min = minOf(220.dp, maxWidth), max = maxWidth).cardSurface(c, FileCardShape).clip(FileCardShape)
             .clickable(onClickLabel = stringResource(R.string.chat_open), role = Role.Button, onClick = onClick)
@@ -447,16 +447,16 @@ private fun SentFileCard(f: AttachmentMessage.Item, maxWidth: Dp, onClick: () ->
     }
 }
 
-/** 文件类型角标:按扩展名配色,上面写扩展名。 */
+/** File type corner mark: color according to extension, write extension above. */
 @Composable
 private fun TypeBadge(name: String, modifier: Modifier, small: Boolean) {
-    val shape = RoundedCornerShape(if (small) MikaRadius.Micro else MikaRadius.Tile)
-    Box(modifier.background(badgeColor(FileBadge.kind(name), MikaTheme.colors), shape), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(if (small) MaxRadius.Micro else MaxRadius.Tile)
+    Box(modifier.background(badgeColor(FileBadge.kind(name), MaxTheme.colors), shape), contentAlignment = Alignment.Center) {
         Text(FileBadge.text(name), style = if (small) BadgeSmall else BadgeLarge, color = Color.White, maxLines = 1)
     }
 }
 
-private fun badgeColor(kind: FileBadge.Kind, c: MikaColors): Color = when (kind) {
+private fun badgeColor(kind: FileBadge.Kind, c: MaxColors): Color = when (kind) {
     FileBadge.Kind.Pdf -> c.bad
     FileBadge.Kind.Sheet -> c.ok
     FileBadge.Kind.Doc -> c.accent
@@ -464,20 +464,20 @@ private fun badgeColor(kind: FileBadge.Kind, c: MikaColors): Color = when (kind)
     FileBadge.Kind.Archive, FileBadge.Kind.Other -> NeutralBadge
 }
 
-/** 缩略图解到这么大(像素):面板格子、待发的小方块、单张大图。 */
+/** Thumbnails are explained to this size (pixels): panel grid, small squares ready to be sent, single large image. */
 private const val RECENT_PX = 256
 private const val TRAY_PX = 180
 private const val SINGLE_PX = 640
 
 private val SingleWidth = 200.dp
 private val NeutralBadge = Color(0xFF8E8E93)
-private val CellShape = RoundedCornerShape(MikaRadius.BubbleTail)
-private val ChipShape = MikaShapes.Chip
-private val GridPhotoShape = MikaShapes.Button
-private val FileCardShape = MikaShapes.Button
-private val BadgeText = MikaType.Hint.copy(fontWeight = FontWeight.SemiBold)
-private val BadgeSmall = MikaType.Micro.copy(fontWeight = FontWeight.Bold)
-private val BadgeLarge = MikaType.Micro.copy(fontWeight = FontWeight.Bold)
-private val ChipName = MikaType.Hint.copy(fontWeight = FontWeight.Medium)
-private val ChipMeta = MikaType.Micro
-private val FileCardName = MikaType.Body.copy(fontWeight = FontWeight.Medium)
+private val CellShape = RoundedCornerShape(MaxRadius.BubbleTail)
+private val ChipShape = MaxShapes.Chip
+private val GridPhotoShape = MaxShapes.Button
+private val FileCardShape = MaxShapes.Button
+private val BadgeText = MaxType.Hint.copy(fontWeight = FontWeight.SemiBold)
+private val BadgeSmall = MaxType.Micro.copy(fontWeight = FontWeight.Bold)
+private val BadgeLarge = MaxType.Micro.copy(fontWeight = FontWeight.Bold)
+private val ChipName = MaxType.Hint.copy(fontWeight = FontWeight.Medium)
+private val ChipMeta = MaxType.Micro
+private val FileCardName = MaxType.Body.copy(fontWeight = FontWeight.Medium)

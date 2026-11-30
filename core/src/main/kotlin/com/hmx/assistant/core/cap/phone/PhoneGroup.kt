@@ -4,24 +4,24 @@ import com.hmx.assistant.core.screen.uistate.ScreenFamily
 import com.hmx.assistant.core.screen.uistate.tools.ScreenTool
 import com.hmx.assistant.core.tool.AgentTool
 
-/** 手机能力的 id,也是手机那一套工具名字的前缀。 */
+/** The id of the mobile phone's capabilities is also the prefix of the name of the set of tools on the mobile phone. */
 const val PHONE = "phone"
 
-/** 手机读屏的 snapshotId 以它开头(端口的随机编号与稳定编号都是),看编号就知道是手机的。 */
+/** The snapshotId for mobile phone screen reading starts with it (both the random number and the stable number of the port). You can tell by looking at the number that it belongs to the mobile phone. */
 const val PHONE_SNAPSHOT_PREFIX = "p"
 
-/** 手机那一套屏幕工具:经验路线只记手机上的做法。 */
+/** The set of screen tools on the mobile phone: the experience route only remembers the methods on the mobile phone. */
 internal val PHONE_FAMILY = ScreenFamily(PHONE, snapshotPrefix = PHONE_SNAPSHOT_PREFIX, routable = true, sandboxCallable = true, ownPrompts = setOf("observe", "back", "scroll", "type_text", "clear_text"))
 
-/** 手机专属的工具。 */
+/** Tools specific to mobile phones. */
 internal interface PhoneTool : AgentTool {
     override val capability: String get() = PHONE
     override val sandboxCallable: Boolean get() = true
 }
 
 /**
- * 手机一组:那一套屏幕工具(读屏、看图、点、滑、输入、按键、诊断屏幕),再加列出、打开 App 与链接,
- * 标出任务结束时 App 留着还是关掉,经系统标准接口设闹钟、计时器、日程,和转滚轮。按发给模型的顺序。
+ * A set of mobile phones: a set of screen tools (screen reading, picture viewing, point, slide, input, keystrokes, diagnostic screen), plus listing, opening App and links,
+ * Mark the end of the task App to leave it on or off, and set the alarm clock, timer, schedule, and scroll wheel through the system's standard interface. In the order issued to the model.
  */
 internal object PhoneGroup {
     val tools: List<AgentTool> = ScreenTool.of(PHONE_FAMILY) + listOf(

@@ -10,9 +10,9 @@ import com.hmx.assistant.voice.model.VoiceModelRef
 import com.hmx.assistant.voice.model.VoiceService
 
 /**
- * 已安装的语音包在语音目录里的样子:固定服务 [SERVICE] 下,每个包一个模型(模型 id 就是包 id)。
- * 和其他模型一样存进目录快照(不像 android-system 那样每次临时生成),备援链、整理规则都不用特殊处理;
- * 文件不在时模型和选择照留,用到时报 [com.hmx.assistant.voice.model.VoiceModelError.PackMissing]。
+ * What the installed voice packages look like in the voice directory: Under fixed service [SERVICE], each package has a model (model id is package id).
+ * The directory snapshot is stored like other models (unlike android-system, which is temporarily generated each time), and no special processing is required for the backup chain and arrangement rules;
+ * Models and selections are retained when the file is not available, using the [com.hmx.assistant.voice.model.VoiceModelError.PackMissing].
  */
 object OnDeviceCatalog {
     const val SERVICE_ID = "on-device"

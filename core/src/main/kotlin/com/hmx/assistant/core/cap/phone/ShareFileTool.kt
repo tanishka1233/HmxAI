@@ -19,13 +19,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 把工作区里的一个文件分享给一个 App(ACTION_SEND + EXTRA_STREAM),在 Mika 的屏上打开它的分享页:
- * 只打开,不发出;收件人和「发送」由模型在那一页上用屏幕工具完成,发送仍走现有的确认关卡。
- * 音频、图片、视频三个工具只差文件种类、文案和屏上的那一个调用。
+ * Share a file in the workspace to a App(ACTION_SEND + EXTRA_STREAM) and open its sharing page on the screen of MAX:
+ * It is only opened, not sent; the recipient and "sending" are completed by the model on that page using on-screen tools, and sending still goes through the existing confirmation level.
+ * The three tools of audio, picture, and video only differ in file type, copywriting, and the call on the screen.
  *
- * @param kind 英文种类词(audio / image / video),拼进参数说明和报错
- * @param kindZh 中文种类词,拼进观察文本
- * @param pathExample 参数 path 说明里的示例路径
+ * @param kind English category words (audio / image / video), enter parameter description and error report
+ * @param kindZh Chinese category words, spelled into observation text
+ * @param pathExample Parameter path Example path in description
  */
 internal abstract class ShareFileTool(
     toolName: String,
@@ -44,7 +44,7 @@ internal abstract class ShareFileTool(
         ),
         listOf("package", "path"))
 
-    /** 屏上真正打开分享页的那一步。 */
+    /** The step that actually opens the sharing page on the screen. */
     protected abstract suspend fun share(ctx: ToolContext, packageName: String, path: String, text: String?): ActionResult
 
     override fun offered(ctx: ToolContext) = available(ctx)
@@ -58,7 +58,7 @@ internal abstract class ShareFileTool(
             throw ArgError("path", "must be a workspace $kind path under $prefix")
         }
         val text = a.str("text", max = 2000)
-        // 换了 App,之前被拒的付款申报就不是这次的了
+        // Changed App, the payment declaration that was rejected before is not this time.
         ctx.refusedPay = null
         val r = ctx.action(share(ctx, p, path, text))
         if (r.content["ok"] != JsonPrimitive(true)) return r

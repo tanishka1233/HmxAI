@@ -37,7 +37,7 @@ class VolcRealtimeDtmfTest {
             val update = nextMessage()
             assertEquals("session.update", update.type)
             val tools = update["session"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
-            // 电话里只多一个请示主人,用户前台那套工具不在
+            // There is only one more request owner on the phone, and the set of tools at the user's front desk is not there.
             assertEquals(listOf("send_dtmf", "ask_owner"), tools.map { it["name"]!!.jsonPrimitive.content })
             val tool = tools.first()
             assertEquals("function", tool["type"]!!.jsonPrimitive.content)

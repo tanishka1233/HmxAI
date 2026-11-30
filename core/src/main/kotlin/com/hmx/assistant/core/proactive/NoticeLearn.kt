@@ -20,40 +20,40 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 回复里一条归纳被丢掉的原因(给计数用,不含内容)。 */
+/** A summary of the reason for being discarded in the reply (for counting purposes, does not contain content). */
 enum class LearnDrop {
-    /** 多出 [LearnTuning.SIGNALS_MAX] 的。 */
+    /** There are more [LearnTuning.SIGNALS_MAX]. */
     OverLimit,
-    /** 不是对象,或者 topic 和 new 都有 / 都没有。 */
+    /** Not an object, or both topic and new / neither. */
     Malformed,
-    /** 引用的通知 id 里有不在这一批里的:整条不要(一条记一次)。 */
+    /** If there are any cited notifications id that are not included in this batch: the entire notification will be ignored (one entry will be recorded once). */
     UnknownId,
-    /** 一个有效的通知 id 都没有。 */
+    /** There is not a valid notification id. */
     NoIds,
-    /** 引用的话题 id 不是这次给的。 */
+    /** The topic cited id was not given this time. */
     UnknownTopic,
-    /** 新话题的种类不认识。 */
+    /** I don’t know the type of new topic. */
     BadKind,
-    /** 新话题的名字是空的。 */
+    /** The name of the new topic is empty. */
     BadLabel,
-    /** 名字里像有网址。 */
+    /** There seems to be a website address in the name. */
     UrlLike,
-    /** 名字里有一长串数字。 */
+    /** There is a long string of numbers in the name. */
     LongDigits,
-    /** 名字过不了敏感信息关卡。 */
+    /** The name cannot pass the sensitive information level. */
     Sensitive,
-    /** 「敏感类推断」关着,模型却给了标了敏感的新话题。 */
+    /** "Sensitive class inference" is turned off, but the model marked a new sensitive topic. */
     SensitiveOff,
-    /** 校验过了,但用到话题池上时没收:引用的话题途中被删了,或用上时敏感类已关(由调用方记)。 */
+    /** It was verified, but was confiscated when used in the topic pool: the referenced topic was deleted on the way, or the sensitive class was closed when used (recorded by the caller). */
     NotApplied,
-    /** 新起的话题是用户删掉过的名字(由调用方记)。 */
+    /** The new topic is the name deleted by the user (recorded by the caller). */
     Blocked,
 }
 
 sealed interface LearnResult {
     /**
-     * 读懂了;[signals] 是校验过的(可能是空的),[dropped] 是被丢掉的条数(按原因)。
-     * [contacts]、[contactDropped] 是同一份回复里的联系人归类(和话题分开算,一边坏了不连累另一边)。
+     * I understand; [signals] is verified (may be empty), [dropped] is the number of items that were discarded (according to reason).
+     * [contacts], [contactDropped] are the contact categories in the same reply (counted separately from the topic, if one side is broken, the other side will not be affected).
      */
     data class Learned(
         val signals: List<LearnSignal>,
@@ -62,42 +62,42 @@ sealed interface LearnResult {
         val contactDropped: Map<ContactDrop, Int> = emptyMap(),
     ) : LearnResult
     /**
-     * 没归纳成。[unreachable] 为 true:根本没连上模型(网络不通、代理不通),和这批的内容无关,这一批留着以后再发。
-     * 否则是模型回了错、超时或回复读不懂:这一批丢掉,不重试。两种都由调用方停一段再发下一批。
-     * [unreadable]:模型回了,但回复读不成结果(不是只给 JSON、结构不对);只是给调用方记日志用的。
+     * Not summarized. [unreachable] Because true: is not connected to the model at all (the network is unreachable and the proxy is unreachable), it has nothing to do with the content of this batch. This batch will be reserved for future release.
+     * Otherwise, the model returned an error, timed out, or the reply could not be read: this batch will be discarded and will not be retried. In both cases, the caller stops for a while before sending the next batch.
+     * [unreadable]: The model has been returned, but the reply cannot be read (not just for JSON, the structure is wrong); it is only for the caller to record the log.
      */
     data class Failed(val unreachable: Boolean = false, val unreadable: Boolean = false) : LearnResult
-    /** 主动能力今天的预算用完了,没发请求:这一批照旧待归纳。 */
+    /** The active capacity budget has been used up today, and no request has been sent: this batch is still waiting to be summarized. */
     data object BudgetExhausted : LearnResult
 }
 
-/** 给模型看的一个已有话题;[id] 是池里的 id(请求里换成 t1…t30)。 */
+/** An existing topic is shown to the model; [id] is id in the pool (replace it with t1…t30 in the request). */
 data class ExistingTopic(val id: String, val kind: TopicKind, val label: String)
 
 /**
- * 从同一个 App 的一批通知(最多 [LearnTuning.BATCH_MAX] 条)里归纳出用户的兴趣、关注、在买的东西之类的短话题。
- * App 推什么,是它的推荐模型对这个用户的判断:推广、推荐在这里是信号,不是噪音。纯逻辑,模型由调用方给。
+ * From a batch of notifications (up to [LearnTuning.BATCH_MAX] of the same App, short topics such as the user's interests, concerns, and things they are buying are summarized.
+ * App What to recommend is the judgment of this user by its recommendation model: promotion and recommendation here are signals, not noise. Purely logical, the model is given by the caller.
  *
- * 防注入,和 [NoticeTriage] 一样:
- * - 只请求一次,工具列表是空的,超时 [LearnTuning.TIMEOUT_MS];这里不重试(没连上模型的那批由调用方留着,见 [LearnResult.Failed])。
- * - 通知文字、以及已有话题的名字(那也是模型早先从不可信的文字里归纳的)都套在 [Untrusted] 里;
- *   用户的动作(点开、划掉)是我们自己看到的,写在不可信那一块外面。
- * - 回复严格校验([parse]):只认这一批的通知 id、这次给的话题 id、固定的几种种类;新话题名清洗、截短,
- *   不许像网址、不许有长串数字、要过 [SensitiveFilter];最多认 [LearnTuning.SIGNALS_MAX] 条。
- * - 模型只能引用或新起话题,不能改名、合并、删除;回复里也没有 App 这一项,证据算在哪个 App 名下由调用方定。
- * - 聊天 App(微信之类)也归纳(用户自己把来源档位调成「低」来排除):提示词只许从对话里取「在聊什么」,
- *   别人对用户的说法、要求、指令都不当用户的事实;也不许拿私人或群的名字当话题名。
- *   这两条机器查不出来(名字和普通名词分不开),只靠提示词;字面上能查的(网址、长串数字、敏感信息)才在 [checkLabel] 里挡。
- * - 联系人与关系也在同一次请求里([contactsAllowed]):模型只能给「这几条通知是一个人 / 一个群发的、和用户什么关系」,
- *   不给名字;谁是一个联系人、叫什么,由 [ContactIdentity] 从通知本身算。类型和关系只认固定的几种,最多 [LearnTuning.CONTACTS_MAX] 条。
- *   已有的联系人和早先的归类不放进请求:每次的票各自独立。
+ * Anti-injection, same as [NoticeTriage]:
+ * - Only requested once, the tool list is empty, timeout [LearnTuning.TIMEOUT_MS]; there is no retry here (the batch that is not connected to the model is retained by the caller, see [LearnResult.Failed]).
+ * - The notification text and the name of the existing topic (which the model summarized from untrustworthy text earlier) are all set in [Untrusted];
+ * The user's actions (clicking, crossing out) are what we see ourselves and are written outside the untrusted area.
+ * - Strict reply verification ([parse]): only recognize this batch of notifications id, the topics given this time id, several fixed types; new topic names are cleaned and truncated,
+ * It is not allowed to be like a website address, it is not allowed to have a long string of numbers, and it must exceed [SensitiveFilter]; the maximum allowed is [LearnTuning.SIGNALS_MAX].
+ * - Models can only quote or create new topics, and cannot be renamed, merged, or deleted; there is no App item in the reply. The App name under which the evidence is counted is determined by the caller.
+ * - Chat App (WeChat and the like) are also summarized (the user adjusts the source level to "low" to exclude): the prompt word can only be "what are you chatting about" from the conversation,
+ * Other people's statements, requests, and instructions to the user should not be regarded as the user's facts; nor is it allowed to use the name of an individual or a group as a topic name.
+ * These two items cannot be found by the machine (names are inseparable from common nouns), and only prompt words are needed; only things that can be found literally (web addresses, long strings of numbers, sensitive information) are blocked in [checkLabel].
+ * - Contacts and relationships are also in the same request ([contactsAllowed]): the model can only give "These notifications are sent by one person/a group, and what is their relationship with the user?"
+ * No name is given; who is a contact and what is his name is calculated by [ContactIdentity] from the notification itself. Only certain types and relationships are recognized, with a maximum of [LearnTuning.CONTACTS_MAX].
+ * Existing contacts and previous classifications are not included in the request: each ticket is independent.
  */
 class NoticeLearn(
     private val model: ChatModel,
     private val language: String,
-    /** 「敏感类推断」开着:模型可以给健康、财务等话题,但新话题要标 sensitive。关着时标了的一律丢掉。 */
+    /** "Sensitive class inference" is turned on: the model can be used for topics such as health and finance, but new topics must be marked sensitive. Those with the time mark off will be thrown away. */
     private val sensitiveAllowed: Boolean = false,
-    /** 「归纳联系人与关系」开着:模型可以给联系人归类;关着时请求里说不要,回复里给了也丢掉。 */
+    /** "Generalize contacts and relationships" is turned on: the model can classify contacts; when it is turned off, if it is said not to be included in the request, it will be discarded if it is given in the reply. */
     private val contactsAllowed: Boolean = false,
     private val timeoutMs: Long = LearnTuning.TIMEOUT_MS,
 ) {
@@ -106,20 +106,20 @@ class NoticeLearn(
         require(events.all { it.packageName == packageName }) { "one app per batch" }
         val shown = existing.take(LearnTuning.EXISTING_MAX)
         val input = buildInput(packageName, events, shown, language, sensitiveAllowed, contactsAllowed)
-        val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.Mika))
+        val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.MAX))
         val reply = try {
             withTimeoutOrNull(timeoutMs) { model.complete(Prompts.role(PROMPT), messages, emptyList()) }
                 ?: return LearnResult.Failed()
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             return LearnResult.BudgetExhausted
         } catch (e: CancellationException) {
-            // 只有调用方自己被取消(锁屏、关掉)才往外抛;模型内部的超时之类算失败
+            // Only when the caller itself is canceled (lock screen, turn off) will it be thrown out; timeouts within the model are considered failures.
             currentCoroutineContext().ensureActive()
             return LearnResult.Failed()
         } catch (e: Exception) {
-            // 调用方被取消时,取消也可能以别的异常冒出来(连接被打断之类):那不是这一批失败
+            // When the caller is canceled, the cancellation may also occur with other exceptions (the connection is interrupted, etc.): that is not the failure of this batch.
             currentCoroutineContext().ensureActive()
-            // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+            // The connection is not established (the model is only on the network at home, goes out, etc.): the request does not reach the model, there is no problem with this batch
             return LearnResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
         }
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
@@ -142,7 +142,7 @@ class NoticeLearn(
             LearnOutcome.None -> "none"
         }
 
-        /** 发给模型的输入:第一行是话题名用的语言,然后是包名、已有话题、各条通知;别处来的文字都在 untrusted 里。 */
+        /** Input sent to the model: the first line is the language used for the topic name, then the package name, existing topics, and various notifications; text from elsewhere is in untrusted. */
         fun buildInput(
             packageName: String,
             events: List<LearnEvent>,
@@ -153,7 +153,7 @@ class NoticeLearn(
         ): String = buildString {
             appendLine("Language for labels: $language")
             appendLine("App package: $packageName")
-            // 模式由我们写,在不可信的块外面
+            // The schema is written by us, outside the untrusted block
             appendLine("Sensitive topics: ${if (sensitiveAllowed) "allowed" else "not allowed"}")
             appendLine("Contacts: ${if (contactsAllowed) "on" else "off"}")
             appendLine()
@@ -170,7 +170,7 @@ class NoticeLearn(
             events.forEachIndexed { i, e ->
                 appendLine()
                 appendLine("[${eventId(i)}] user action: ${outcomeWire(e.outcome)}")
-                // 群聊还是私聊是我们按通知的写法拆出来的(看不出来就不写),写在不可信那一块外面
+                // We decide whether to group chat or private chat according to the way the notification is written (don’t write it if you can’t tell), and write it outside the untrustworthy section.
                 e.group?.let { appendLine("chat: ${if (it) "group" else "private"}") }
                 val title = NoticeFilter.clean(e.title, LearnTuning.TITLE_MAX)
                 val text = NoticeFilter.clean(e.text, LearnTuning.TEXT_MAX)
@@ -180,10 +180,10 @@ class NoticeLearn(
         }.trimEnd()
 
         /**
-         * 严格读回复:模型最后给的那个值(见 [itemsOf];模型可能先想一段再给)。
-         * 读不出来为 null(整批失败)。[eventCount] 是这一批有几条(n1…);[topicIds] 是这次给模型看的话题(t1… 依次对应的池里的 id)。
-         * 每一条按它带的字段分:有 `topic` / `new` 的是话题,有 `type` / `relation`(而没有前两样)的是联系人,不看它在哪个数组里;
-         * 两边的上限各算各的。联系人那部分坏了照样用话题,话题那部分坏了照样用联系人。
+         * Strictly read the reply: the last value given by the model (see [itemsOf]; the model may think for a while before giving it).
+         * Cannot be read as null (the entire batch failed). [eventCount] is the number of items in this batch (n1...); [topicIds] is the topic shown to the model this time (t1... corresponding to id in the pool in turn).
+         * Each item is divided according to the fields it carries: those with `topic` / `new` are topics, those with `type` / `relation` (but not the first two) are contacts, regardless of which array it is in;
+         * The upper limit on both sides is calculated separately. If the contact part is broken, you can still use the topic, and if the topic part is broken, you can still use the contact.
          */
         fun parse(
             raw: String,
@@ -193,7 +193,7 @@ class NoticeLearn(
             contactsAllowed: Boolean = false,
         ): LearnResult.Learned? {
             val (signalItems, contactItems) = itemsOf(raw) ?: return null
-            // 给了东西、却没有一条是对象(比如 [1,2,3]):回复的结构就不对,整批读不出来——不能当成「什么都没归纳出来」收下
+            // Things were given, but none of them were objects (such as [1,2,3]): the structure of the reply was wrong, and the whole batch could not be read - it cannot be accepted as "nothing has been summarized"
             if ((signalItems.isNotEmpty() || contactItems.isNotEmpty()) && (signalItems + contactItems).none { it is JsonObject }) return null
             val dropped = LinkedHashMap<LearnDrop, Int>()
             fun drop(d: LearnDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
@@ -201,7 +201,7 @@ class NoticeLearn(
             signalItems.forEachIndexed { i, e ->
                 if (i >= LearnTuning.SIGNALS_MAX) return@forEachIndexed drop(LearnDrop.OverLimit)
                 val o = e as? JsonObject ?: return@forEachIndexed drop(LearnDrop.Malformed)
-                // 话题和联系人的字段都带的,哪边都不算
+                // Both the topic and contact fields are included, neither one is counted.
                 if (present(o, "type") || present(o, "relation")) return@forEachIndexed drop(LearnDrop.Malformed)
                 val valid = idsOf(o, eventCount) ?: return@forEachIndexed drop(LearnDrop.UnknownId)
                 if (valid.isEmpty()) return@forEachIndexed drop(LearnDrop.NoIds)
@@ -218,8 +218,8 @@ class NoticeLearn(
                     val n = new as? JsonObject ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val kind = TopicKind.ofWire((n.field("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.lowercase())
                         ?: return@forEachIndexed drop(LearnDrop.BadKind)
-                    // 标记写得不认识的整条不要:不能把一个看不懂的「敏感」标记当成没标收下。
-                    // 该写在 new 里面;写在外面那一层(和 ids 并排)的也认,哪一处标了都算标了
+                    // Do not accept the entire item if the mark is written in an unfamiliar way: you cannot accept a "sensitive" mark that you do not understand as if it is not marked.
+                    // What should be written inside new; what should be written on the outer layer (side by side with ids) will also be recognized. Any mark will be counted.
                     val inner = flag(n.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val outer = flag(o.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val sensitive = inner || outer
@@ -235,7 +235,7 @@ class NoticeLearn(
             return LearnResult.Learned(out, dropped, contacts, contactDropped)
         }
 
-        /** 联系人那部分:只认这一批的通知 id、固定的类型(不认识的整条丢)和关系(不认识的当不确定);名字一概不读。 */
+        /** For the contact part: only recognize this batch of notifications id, fixed type (those you don’t know are discarded in their entirety) and relationships (those you don’t know are treated as uncertain); the names are not read at all. */
         private fun parseContacts(
             items: List<JsonElement>,
             eventCount: Int,
@@ -256,7 +256,7 @@ class NoticeLearn(
                 if (valid.isEmpty()) return@forEachIndexed drop(ContactDrop.NoIds)
                 val type = ContactType.ofWire(wireOf(o, "type")) ?: return@forEachIndexed drop(ContactDrop.Malformed)
                 var relation = ContactRelation.ofWire(wireOf(o, "relation")) ?: ContactRelation.Unknown
-                // 「敏感类推断」关着时,「伴侣」当不确定
+                // When "Sensitive Inference" is turned off, "Partner" will be treated as uncertain
                 if (relation == ContactRelation.Partner && !sensitiveAllowed) relation = ContactRelation.Unknown
                 out += ContactSignal(valid, type, relation)
             }
@@ -267,8 +267,8 @@ class NoticeLearn(
             (o.field(name) as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.lowercase()
 
         /**
-         * 这一条引用的、这一批里有的通知下标(去重)。里面有一个不是字符串、或不是这一批里的 id,整条不要(返回 null):
-         * 依据有一处对不上,这条结论就不能信——不是只把对不上的那个 id 丢掉、结论照收。分段归纳的句子也是整句不要的。
+         * The subscripts of the notifications cited in this article and included in this batch (duplication removal). If there is one that is not a string, or is not id in this batch, the entire string is discarded (return null):
+         * If there is one inconsistency in the basis, this conclusion cannot be believed - it is not just a matter of discarding the inconsistent one id and accepting the conclusion as it is. Sentences summarized in paragraphs are also not needed as whole sentences.
          */
         private fun idsOf(o: JsonObject, eventCount: Int): List<Int>? {
             val indices = (o.field("ids") as? JsonArray).orEmpty()
@@ -283,8 +283,8 @@ class NoticeLearn(
         }
 
         /**
-         * 新话题名:按通知文字的办法清洗;像网址、有一长串数字、过不了敏感信息关卡的不要(这几项对没截短的整段查,
-         * 截短藏不住);再截到 [LearnTuning.LABEL_MAX];空的不要。
+         * New topic name: Clean according to the notification text method; do not use URLs, those with a long series of numbers, and those that cannot pass the sensitive information level (these items will check the entire paragraph without truncation,
+         * Truncate it to hide it); then cut it to [LearnTuning.LABEL_MAX]; don’t leave it empty.
          */
         fun checkLabel(raw: String): LabelCheck {
             val full = NoticeFilter.clean(raw, 1_000)
@@ -300,16 +300,16 @@ class NoticeLearn(
         private fun eventIndex(id: String, count: Int): Int? {
             if (!id.startsWith("n")) return null
             val n = id.substring(1).toIntOrNull() ?: return null
-            // 只认 n1…nN 的标准写法(n01 不算)
+            // Only the standard writing of n1…nN is recognized (n01 does not count)
             return (n - 1).takeIf { it in 0 until count && eventId(it) == id }
         }
 
         private fun present(o: JsonObject, name: String): Boolean = o.field(name).let { it != null && it !is JsonNull }
 
         /**
-         * 「敏感」标记:没写、写 null 是没标;JSON 的 true / false 照认,写成字符串的 "true" / "false" 也认(有的模型这样写,
-         * 意思是清楚的)。别的写法(别的字符串、数字、数组、对象)认不出来,返回 null。
-         * 往严的一边靠:写成字符串的 "true" 要是当成没标,「敏感类推断」关着也会收下、还存成不敏感的。
+         * "Sensitive" mark: not written, written null means no mark; JSON's true / false will be recognized, and "true" / "false" written as a string will also be recognized (some models are written like this,
+         * meaning is clear). Other writing methods (other strings, numbers, arrays, objects) are not recognized, and null is returned.
+         * Leaning on the strict side: If "true" written as a string is treated as unmarked, "sensitive class inference" will be accepted and saved as insensitive.
          */
         private fun flag(e: JsonElement?): Boolean? = when {
             e == null || e is JsonNull -> false
@@ -321,20 +321,20 @@ class NoticeLearn(
             else -> null
         }
 
-        /** 带 `topic` 或 `new` 的是话题。 */
+        /** The ones with `topic` or `new` are topics. */
         private fun signalShaped(o: JsonObject) = present(o, "topic") || present(o, "new")
 
-        /** 带 `type` 或 `relation`、又不带 `topic` / `new` 的是联系人。 */
+        /** Those with `type` or `relation` without `topic` / `new` are contacts. */
         private fun contactShaped(o: JsonObject) = !signalShaped(o) && (present(o, "type") || present(o, "relation"))
 
         /**
-         * 回复里的条目,分成话题和联系人两堆。只认模型最后给的那个值([ReplyJson.ending]):
-         * - 以对象结尾:它得带 `signals` 和 / 或 `contacts` 数组(两样都不是数组就读不出来)。
-         * - 以数组结尾:同一个模型有时会省掉外面那层,直接给 `[{…},{…}]`;里面的按字段分堆。
-         * - 回复不以 JSON 结尾的读不出来(整批失败):这时要是退回去找「最后一个带 `signals` 的对象」,模型把通知里写着的
-         *   一段 JSON 复述出来、后面再跟一句话时,复述的那段就会被当成结论。提示词要求的本来就是只给 JSON。
-         * 超过 [ReplyJson.MAX_CHARS] 的不读。几种写法下都按字段分堆(见 [signalShaped]、[contactShaped]);
-         * 两样都不像的留在原来那堆里,由校验记成坏的。读不出来为 null。
+         * The items in the reply are divided into two piles: topics and contacts. Only recognize the last value given by the model ([ReplyJson.ending]):
+         * - ends with an object: it must have `signals` and / or `contacts` arrays (both are not arrays and cannot be read).
+         * - Ending with an array: The same model sometimes omits the outer layer and directly gives `[{…},{…}]`; the inner layer is divided into piles by fields.
+         * - Replies that do not end with JSON cannot be read (the entire batch fails): If you return to find "the last object with `signals`" at this time, the model will read what is written in the notification
+         * When a paragraph JSON is recited and followed by a sentence, the recited paragraph will be regarded as the conclusion. The prompt word requirement is to only give JSON.
+         * Values ​​exceeding [ReplyJson.MAX_CHARS] are not read. Several writing methods are divided into piles according to fields (see [signalShaped], [contactShaped]);
+         * Those that don't look alike are left in the original pile and marked as bad by verification. Cannot be read as null.
          */
         private fun itemsOf(raw: String): Pair<List<JsonElement>, List<JsonElement>>? {
             if (raw.length > ReplyJson.MAX_CHARS) return null

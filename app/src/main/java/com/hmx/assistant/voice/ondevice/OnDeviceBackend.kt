@@ -2,37 +2,37 @@ package com.hmx.assistant.voice.ondevice
 
 import java.io.File
 
-/** 一个本机推理后端,比如 sherpa-onnx。按清单里包的 [VoicePackEntry.backend] 找到它。 */
+/** A native inference backend, such as sherpa-onnx. Find it by [VoicePackEntry.backend] included in the list. */
 interface OnDeviceSttBackend {
-    /** 和清单的 `backend` 字段对应,如 `sherpa-onnx`。 */
+    /** Corresponds to the `backend` field of the list, such as `sherpa-onnx`. */
     val id: String
 
-    /** 这个后端认不认这种模型([VoicePackEntry.family])。 */
+    /** Does this backend recognize this model ([VoicePackEntry.family]). */
     fun supports(family: String): Boolean
 
-    /** 这台设备能不能跑(处理器架构)。 */
+    /** Can this device run (processor architecture)? */
     fun abiSupported(): Boolean
 
-    /** 加载一个已安装、已校验的包;失败抛 [OnDeviceSttException]。可能很慢,在后台线程调。 */
+    /** Load an installed and verified package; throw [OnDeviceSttException] on failure. May be very slow, adjusted in background thread. */
     fun load(pack: InstalledVoicePack, options: EngineOptions): OnDeviceSttEngine
 }
 
-/** 加载好的一个模型,常驻内存,直到 [close]。 */
+/** A loaded model resides in memory until [close]. */
 interface OnDeviceSttEngine : AutoCloseable {
-    /** 16 kHz 单声道 PCM 进、文字出。[language] 是 ISO 639 语言部分,null 是自动检测。 */
+    /** 16 kHz Mono PCM in, text out. [language] is ISO 639 language part, null is automatically detected. */
     suspend fun transcribe(pcm: ShortArray, language: String?): String
 }
 
 data class EngineOptions(val threads: Int) {
     companion object {
-        /** 线程数取 CPU 核数和 4 中较小的那个。 */
+        /** The number of threads is the smaller of CPU the number of cores and 4. */
         fun default() = EngineOptions(minOf(Runtime.getRuntime().availableProcessors(), 4))
     }
 }
 
-/** 清单里一个包,加上安装位置;文件按 role 取路径,不按文件名。 */
+/** For a package in the list, add the installation location; for files, use role to take the path, not the file name. */
 data class InstalledVoicePack(val entry: VoicePackEntry, val dir: File) {
-    /** [role] 对应的文件;清单里这个包没有这个 role 时抛 [OnDeviceSttException.Kind.Missing]。 */
+    /** [role] corresponding file; when the package in the list does not have this role, [OnDeviceSttException.Kind.Missing] is thrown. */
     fun file(role: String): File {
         val f = entry.files.firstOrNull { it.role == role }
             ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "voice pack ${entry.id} has no '$role' file")
@@ -40,19 +40,19 @@ data class InstalledVoicePack(val entry: VoicePackEntry, val dir: File) {
     }
 }
 
-/** 本机识别的失败,按 [kind] 分类,接入语音目录时再换成 `VoiceModelError`。 */
+/** If the local recognition fails, classify it by [kind], and then change it to `VoiceModelError` when accessing the voice directory. */
 class OnDeviceSttException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
     /**
-     * [Corrupt] 只用于加载失败(文件读不出、模型建不起来),界面会让用户重新下载;
-     * [Failed] 是模型已经加载好、这一次解码出了意外,重新下载没用,只让用户重试。
+     * [Corrupt] is only used when loading fails (the file cannot be read, the model cannot be built), and the interface will ask the user to download it again;
+     * [Failed] The model has been loaded, but an accident occurred during decoding this time. Re-downloading is useless and the user is only allowed to try again.
      */
     enum class Kind { Missing, Corrupt, OutOfMemory, Timeout, Unsupported, Failed }
 }
 
-/** 后端注册表:构造时传入列表,测试换成假的。 */
+/** Backend registry: Pass in the list when constructing, and replace it with false when testing. */
 class OnDeviceBackends(private val backends: List<OnDeviceSttBackend> = listOf(SherpaOnnxBackend())) {
     fun find(id: String): OnDeviceSttBackend? = backends.firstOrNull { it.id == id }
 
-    /** 有这个后端、而且它认这种模型;清单解析时用它筛掉当前版本跑不了的包。 */
+    /** There is this backend, and it recognizes this model; it is used to filter out packages that cannot be run by the current version when parsing the manifest. */
     fun supports(backend: String, family: String): Boolean = find(backend)?.supports(family) == true
 }

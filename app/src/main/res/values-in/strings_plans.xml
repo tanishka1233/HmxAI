@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">Pengingat Mika</string>
+    <string name="trigger_reminder">Pengingat MAX</string>
     <string name="trigger_not_started_body">Tugas terjadwal gagal dimulai. Periksa di halaman Tugas terjadwal dan jalankan lagi.</string>
     <string name="trigger_start_failed">Gagal dimulai</string>
     <string name="trigger_not_started">Tugas terjadwal tidak dimulai</string>
-    <string name="trigger_interrupted_body">Tugas terjadwal terhenti dan hasilnya tidak bisa dipastikan. Periksa dulu apa yang sebenarnya terjadi; Mika tidak akan mengulanginya otomatis.</string>
+    <string name="trigger_interrupted_body">Tugas terjadwal terhenti dan hasilnya tidak bisa dipastikan. Periksa dulu apa yang sebenarnya terjadi; MAX tidak akan mengulanginya otomatis.</string>
     <string name="trigger_unconfirmed">Hasil tugas terjadwal perlu diperiksa</string>
     <string name="trigger_unlock_failed">Tugas terjadwal tidak dapat membangunkan atau membuka kunci ponsel. Buka kunci sebelum eksekusi berikutnya, atau periksa “Izinkan bangun dan buka kunci jarak jauh” serta kredensial kunci layar tersimpan di Setelan › Hubungkan komputer.</string>
     <string name="trigger_alarm_title">Tugas terjadwal memerlukan izin “Alarm &amp; pengingat”</string>
@@ -13,7 +13,7 @@
     <string name="plans_alarm_body">Tanpa izin ini, tugas terjadwal bisa terlambat atau tidak berjalan sama sekali. Anda hanya perlu mengaktifkannya sekali.</string>
     <string name="plans_running_n">Aktif %1$d</string>
     <string name="plans_stopped_n">Nonaktif %1$d</string>
-    <string name="plans_empty">Belum ada tugas terjadwal\nKetuk + untuk membuatnya, atau bilang ke Mika di obrolan kapan harus mengingatkan Anda atau mengerjakan sesuatu untuk Anda.</string>
+    <string name="plans_empty">Belum ada tugas terjadwal\nKetuk + untuk membuatnya, atau bilang ke MAX di obrolan kapan harus mengingatkan Anda atau mengerjakan sesuatu untuk Anda.</string>
     <string name="plans_none_running">Tidak ada tugas terjadwal yang aktif</string>
     <string name="plans_none_stopped">Tidak ada tugas terjadwal yang dinonaktifkan</string>
     <string name="plans_footer">Gunakan + untuk membuat tugas, atau katakan “setiap hari pukul 8…” atau “kabari saya kalau harganya turun” di obrolan; hasilnya kembali ke obrolan itu. Eksekusi terjadwal bisa terpengaruh penghemat baterai; menonaktifkan atau menghapus hanya memengaruhi eksekusi berikutnya.</string>
@@ -27,7 +27,7 @@
     <string name="plans_add">Tugas terjadwal baru</string>
     <string name="plans_task_mode">Jalankan tugas</string>
     <string name="plans_reminder_mode">Hanya pengingat</string>
-    <string name="plans_content_task">Apa yang harus dilakukan Mika?</string>
+    <string name="plans_content_task">Apa yang harus dilakukan MAX?</string>
     <string name="plans_content_reminder">Teks pengingat</string>
     <string name="plans_repeat_interval">Interval</string>
     <string name="plans_repeat_weekly">Mingguan</string>
@@ -40,7 +40,7 @@
     <string name="plans_notify_change">Saat berubah</string>
     <string name="plans_notify_each">Setiap kali</string>
     <string name="plans_cooldown_minutes">Menit minimum antar-eksekusi (opsional)</string>
-    <string name="plans_when_idle">Tunggu hingga Mika luang</string>
+    <string name="plans_when_idle">Tunggu hingga MAX luang</string>
     <string name="plans_execution_window">Rentang waktu eksekusi</string>
     <string name="plans_window_anytime">Kapan saja</string>
     <string name="plans_window_off_peak">Di luar jam sibuk</string>
@@ -124,7 +124,7 @@
     <string name="plans_screen_off_unlock">Buka kunci untuk langkah di ponsel</string>
     <string name="plans_screen_off_fix">Perbaiki</string>
     <string name="plans_screen_off_foot">Pengingat, langkah web, dan sandbox berjalan saat layar mati tanpa membuka kunci. Kunci pola tidak dapat dibuka otomatis.</string>
-    <string name="plans_screen_off_open_failed">Halaman setelan tidak dapat dibuka. Cari Mika di Setelan sistem.</string>
+    <string name="plans_screen_off_open_failed">Halaman setelan tidak dapat dibuka. Cari MAX di Setelan sistem.</string>
     <string name="plans_preauth_call_title">Pra-otorisasi panggilan AI</string>
     <string name="plans_preauth_call_sub">Izinkan tugas terjadwal ini menelepon satu nomor persis tanpa konfirmasi langsung</string>
     <string name="plans_preauth_call_number">Nomor yang disetujui</string>

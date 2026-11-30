@@ -6,8 +6,8 @@ import androidx.core.app.ActivityCompat
 import com.hmx.assistant.browser.ui.findActivity
 
 /**
- * 录音权限被拒过的记号,和「系统不再弹框」的判定。各入口记在自己的 prefs 文件里([InputBar] 按住说话、[Call] 通话),
- * 键都是 `mic_denied`;文件名和键已经存在用户手机上,不能改。
+ * The mark indicating that the recording permission has been denied, and the judgment that "the system will no longer pop up the box". Each entry is recorded in its own prefs file ([InputBar] press and hold to talk, [Call] to talk),
+ * The keys are all `mic_denied`; the file name and key already exist on the user’s phone and cannot be changed.
  */
 internal class MicDenial private constructor(private val prefs: String) {
     fun denied(context: Context): Boolean =
@@ -16,7 +16,7 @@ internal class MicDenial private constructor(private val prefs: String) {
     fun record(context: Context, denied: Boolean) =
         context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().putBoolean(KEY, denied).apply()
 
-    /** 拒过、而且系统不再弹框也不该再解释:只能去 App 的权限页打开。 */
+    /** It was rejected, and the system no longer pops up the box and there should be no explanation: it can only be opened on the permission page of App. */
     fun blocked(context: Context): Boolean {
         val activity = context.findActivity()
         return denied(context) && activity != null &&

@@ -12,7 +12,7 @@ import android.provider.OpenableColumns
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.chat.SharedDraft
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -28,7 +28,7 @@ import com.hmx.assistant.settings.ui.models.use
 
 @RunWith(AndroidJUnit4::class)
 class SharedImageDeviceTest {
-    /** 走真实 ACTION_SEND、系统内容 URI 和生产 Activity,确认图片只进私有草稿,不自动启动任务。 */
+    /** Go to the real ACTION_SEND, system content URI and production Activity, confirm that the picture will only enter the private draft and will not automatically start the task. */
     @Test
     fun imageShareBecomesPrivateDraftWithoutStartingTask() {
         val encoded = ByteArrayOutputStream()
@@ -54,7 +54,7 @@ class SharedImageDeviceTest {
     fun multipleMixedFilesShareIntoOnePrivateDraftWithoutStartingTask() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val target = instrumentation.targetContext
-        val app = target.applicationContext as MikaApp
+        val app = target.applicationContext as MaxApp
         val resolver = target.contentResolver
         val encoded = ByteArrayOutputStream()
         val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(12, 160, 90)) }
@@ -82,7 +82,7 @@ class SharedImageDeviceTest {
             val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                 setPackage(target.packageName)
                 type = "*/*"
-                putExtra(Intent.EXTRA_TEXT, "一起整理这两份材料")
+                putExtra(Intent.EXTRA_TEXT, "Complete these two materials together")
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(photoUri, pdfUri))
                 clipData = ClipData.newRawUri(photoName, photoUri).apply { addItem(ClipData.Item(pdfUri)) }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -103,7 +103,7 @@ class SharedImageDeviceTest {
                 }
                 assertNotNull("The production activity did not save the multi-file draft", received)
                 val draft = requireNotNull(received)
-                assertEquals("一起整理这两份材料", draft.text)
+                assertEquals("Complete these two materials together", draft.text)
                 assertEquals(2, draft.attachments.size)
                 assertTrue(draft.attachments[0].photo)
                 assertEquals(false, draft.attachments[1].photo)
@@ -126,7 +126,7 @@ class SharedImageDeviceTest {
         photo: Boolean = false, clipOnly: Boolean = false) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val target = instrumentation.targetContext
-        val app = target.applicationContext as MikaApp
+        val app = target.applicationContext as MaxApp
         val resolver = target.contentResolver
         val displayName = "mika-${SystemClock.elapsedRealtimeNanos()}-$name"
         val values = ContentValues().apply {
@@ -186,12 +186,12 @@ class SharedImageDeviceTest {
         }
     }
 
-    /** 界面已在后台存活时收到分享:空输入框直接填入当前会话,已有草稿时等待用户确认替换或取消。 */
+    /** Sharing is received when the interface is alive in the background: the empty input box is directly filled in the current session, and if there is a draft, it waits for the user to confirm the replacement or cancellation. */
     @Test
     fun shareWhileActivityAliveTargetsCurrentConversationAndPromptsWhenDraftExists() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val target = instrumentation.targetContext
-        val app = target.applicationContext as MikaApp
+        val app = target.applicationContext as MaxApp
         val launchIntent = Intent(target, MainActivity::class.java)
         val scenario = ActivityScenario.launch<MainActivity>(launchIntent)
         try {

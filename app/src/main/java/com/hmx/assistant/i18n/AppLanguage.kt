@@ -12,13 +12,13 @@ import android.os.LocaleList
 import java.util.Locale
 
 /**
- * App 界面的语言:跟随系统,或者选定下面的一种。资源里英文是默认(`values/`),简体中文在 `values-zh/`、繁体中文在 `values-b+zh+Hant/`,
- * 阿拉伯语在 `values-ar/`,其他语言各在 `values-<语言>/`(印尼语沿用安卓的旧代码 `values-in/`)。安卓按语言和文字体系挑资源,
- * 所以「跟随系统」时系统语言有译文就显示它,没有就显示英文;某种语言缺了哪条,那条也显示英文。
+ * App Interface language: follow the system, or select one of the following. In the resources, English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
+ * Arabic is in `values-ar/`, and other languages ​​are in `values-<语言>/` (Indonesian follows Android’s old code `values-in/`). Android selects resources according to language and writing system,
+ * Therefore, when "following the system", if the system language has a translation, it will be displayed, if not, it will be displayed in English; if a certain language is missing, that one will also be displayed in English.
  *
- * 安卓 13 起由系统的「应用语言」管(LocaleManager):系统记住选择、套到整个进程、重建界面,
- * 系统设置里的「应用语言」和这里的开关是同一个值。安卓 11、12 没有这项,由这里记在本地,
- * 经 [wrap] 套到界面的 Context、经 [resources] 套到界面以外取文字的地方,换了之后重建当前界面。
+ * Starting from Android 13, it is managed by the system's "application language" (LocaleManager): the system remembers the selection, applies it to the entire process, and rebuilds the interface.
+ * The "Application Language" in the system settings and the switch here have the same value. Android 11 and 12 do not have this item, so remember it locally.
+ * Pass [wrap] to Context of the interface, pass [resources] to the place where text is taken outside the interface, and rebuild the current interface after replacing it.
  */
 enum class AppLanguage(val tag: String?, val speechTag: String?) {
     System(null, null),
@@ -36,7 +36,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
     Turkish("tr", "tr-TR"),
     Vietnamese("vi", "vi-VN");
 
-    /** 语言代码(不带文字体系和地区);跟随系统时为 null。 */
+    /** Language code (without script and region); when following the system, it is null. */
     val language: String? get() = tag?.let { Locale.forLanguageTag(it).language.let(::modernCode) }
 
     companion object {
@@ -44,22 +44,22 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         private const val KEY_TAG = "tag"
         private const val KEY_PROMPTED = "language_prompted"
 
-        /** 是否已经向用户展示过初次/更新语言选择提示。 */
+        /** Whether the initial/update language selection prompt has been shown to the user. */
         fun hasPrompted(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPTED, false)
 
-        /** 标记已提示或已设置，不再主动弹出询问。 */
+        /** The mark has been prompted or set, and no further prompts will pop up. */
         fun markPrompted(context: Context) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPTED, true).apply()
         }
 
-        /** 安卓 12 及以前选定的语言;null 表示跟随系统。进程里读一次,换的时候更新。 */
+        /** Selected language for Android 12 and earlier; null means follow the system. Read once in the process and update when changing. */
         @Volatile
         private var legacyTag: String? = null
         @Volatile
         private var legacyLoaded = false
 
-        /** 安卓 12 及以前按选定语言建出的资源,跟着语言换。 */
+        /** Resources created in Android 12 and earlier according to the selected language will be changed according to the language. */
         @Volatile
         private var cached: Pair<String, Resources>? = null
 
@@ -74,9 +74,9 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         )
 
         /**
-         * 实际生效的语言:选定语言直接返回;跟随系统时按系统当前语言映射到支持的某一项
-         * (中文按文字体系分简繁,不支持的落英文)。给界面上写停驻说明、语言指令等要用到
-         * 确定语言标签、又拿不到用户明确选择的地方,避免把「跟随系统」当成中文。
+         * Actual language in effect: The selected language is returned directly; when following the system, it is mapped to a supported item according to the current language of the system.
+         * (Chinese is divided into simplified and traditional according to the writing system, and English is not supported). Used to write parking instructions, language commands, etc. on the interface.
+         * Determine the language label and do not get the user's explicit selection, so as to avoid treating "following the system" as Chinese.
          */
         fun resolved(context: Context): AppLanguage {
             val cur = current(context)
@@ -84,12 +84,12 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             return fromTag(Locale.getDefault().toLanguageTag())
         }
 
-        /** 语言标签对应哪一项:见 [fromTag];标签里没写文字体系时,按 ICU 的常见写法补出来。 */
+        /** Which item the language tag corresponds to: see [fromTag]; when the text system is not written in the tag, use the common writing method of ICU to fill it in. */
         fun fromTag(tag: String?): AppLanguage = fromTag(tag) { ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script }
 
         /**
-         * 中文按文字体系分:写的或 [likelyScript] 补出的是 Hant 就是繁體中文,别的中文是简体中文;
-         * 其他语言按语言代码对上一项(地区不管),对不上的是英文。以前选「中文」存下的 zh-Hans 仍是简体中文。
+         * Chinese is divided according to the writing system: written or [likelyScript] followed by Hant is Traditional Chinese, and other Chinese is Simplified Chinese;
+         * For other languages, match the previous item according to the language code (regardless of region). The one that does not match is English. The zh-Hans saved by selecting "Chinese" before is still in Simplified Chinese.
          */
         internal fun fromTag(tag: String?, likelyScript: (String) -> String): AppLanguage {
             if (tag.isNullOrEmpty()) return System
@@ -99,7 +99,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             return entries.firstOrNull { it.tag != null && it.language == code } ?: English
         }
 
-        /** 安卓上 java.util.Locale 仍给几种语言用旧代码(印尼语是 in、希伯来语是 iw…),统一成现行代码再比。 */
+        /** On Android, java.util.Locale still uses the old code for several languages ​​(Indonesian is in, Hebrew is iw...), and they are unified into the current code for comparison. */
         internal fun modernCode(language: String): String = when (language) {
             "in" -> "id"
             "iw" -> "he"
@@ -107,7 +107,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             else -> language
         }
 
-        /** 换语言并重建界面。安卓 13 起交给系统(系统自己重建);之前记在本地,重建 [context] 所在的界面。 */
+        /** Change the language and rebuild the interface. Hand it over to the system starting from Android 13 (the system rebuilds itself); previously recorded locally, rebuild the interface where [context] is located. */
         fun set(context: Context, language: AppLanguage) {
             markPrompted(context)
             if (systemManaged) {
@@ -123,7 +123,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             context.activity()?.recreate()
         }
 
-        /** 恢复备份时把备份里的语言标签写回系统(安卓 13+)或清掉内存缓存让下次启动重读旧配置。 */
+        /** When restoring the backup, write the language tags in the backup back to the system (Android 13+) or clear the memory cache so that the old configuration can be reread at next startup. */
         fun restoreTag(context: Context, tag: String?) {
             if (systemManaged) {
                 context.getSystemService(LocaleManager::class.java).applicationLocales =
@@ -134,22 +134,22 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             cached = null
         }
 
-        /** App 启动时调:安卓 12 及以前选了语言时,把进程的默认 Locale(日期、数字的格式)也换成它。 */
+        /** App Adjust at startup: When the language is selected in Android 12 and before, change the default Locale (date and number format) of the process to it. */
         fun applyDefaultLocale(context: Context) {
             if (systemManaged) return
             val locales = legacyLocales(context) ?: Resources.getSystem().configuration.locales
             Locale.setDefault(locales[0])
         }
 
-        /** 套上 App 语言的 Context:在 Activity 的 attachBaseContext 和非 Activity 建界面的地方用。安卓 13 起原样返回。 */
+        /** The Context: of the App language is used in Activity of attachBaseContext and non-Activity to build interfaces. Returns as is since Android 13. */
         fun wrap(base: Context): Context {
             val locales = legacyLocales(base) ?: return base
             return base.createConfigurationContext(Configuration().apply { setLocales(locales) })
         }
 
         /**
-         * 界面以外取文字用的资源:跟着 App 语言。安卓 13 起也按系统记下的应用语言另建一份,
-         * 不直接用 Application 的资源:进程不是系统按 App 正常拉起时(如测试启动),那份资源还是系统语言。
+         * Resources for fetching text outside the interface: followed by App language. Starting from Android 13, another copy will be created according to the application language recorded by the system.
+         * Resources that do not directly use Application: When the process is not started normally by the system by pressing App (such as test startup), the resource is still the system language.
          */
         fun resources(app: Context): Resources {
             val tag = if (systemManaged) {

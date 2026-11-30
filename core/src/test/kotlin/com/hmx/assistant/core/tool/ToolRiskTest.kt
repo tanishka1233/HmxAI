@@ -32,11 +32,11 @@ import com.hmx.assistant.core.model.TtsResponse
 import com.hmx.assistant.core.testing.SANDBOX_TOOLS
 import com.hmx.assistant.core.testing.WEB_TOOLS
 
-/** 由工具声明的风险推出的分类,和改成声明之前按名字列的表一样;手机、网页两套屏幕工具各有一份同样的动词。 */
+/** The classification derived from the risk declared by the tool is the same as the list by name before changing to the declaration; the two sets of screen tools for mobile phones and web pages each have the same verb. */
 class ToolRiskTest {
     private fun both(vararg verbs: String) = verbs.flatMap { listOf("phone_$it", "web_$it") }.toSet()
 
-    /** 原来要过锁屏/暂停关卡的工具表。 */
+    /** It turns out that I have to go through the tool list of the lock screen/pause level. */
     private val oldWriting = both("tap", "scroll", "swipe", "type_text", "clear_text", "back", "press_key", "diagnose") + setOf(
         "phone_launch_app", "phone_share_text", "phone_share_audio", "phone_share_image", "phone_share_video", "phone_gesture", "phone_sms_login", "hand_to_user",
         "phone_set_alarm", "phone_set_timer", "phone_show_alarms", "phone_add_calendar_event", "phone_set_wheel",
@@ -63,7 +63,7 @@ class ToolRiskTest {
     private object NoVideoPort : com.hmx.assistant.core.cap.video.VideoPort {
         override suspend fun info(path: String) = com.hmx.assistant.core.cap.video.VideoInfo(path, null, 0, 0, "video/mp4", 0, false)
         override suspend fun frames(path: String, count: Int) = emptyList<com.hmx.assistant.core.cap.video.VideoFrame>()
-        override suspend fun saveToMovies(path: String, name: String?) = com.hmx.assistant.core.cap.video.SavedVideo("Movies/Mika/x.mp4", "content://x", 0)
+        override suspend fun saveToMovies(path: String, name: String?) = com.hmx.assistant.core.cap.video.SavedVideo("Movies/MAX/x.mp4", "content://x", 0)
     }
 
     private object NoVideoGeneration : com.hmx.assistant.core.cap.video.VideoGenerationPort {
@@ -85,7 +85,7 @@ class ToolRiskTest {
         override val capabilities = TtsCapabilities(maxChars = 100, formats = setOf("wav"))
         override suspend fun synthesize(request: TtsRequest) = TtsResponse(ByteArray(0), "audio/wav")
         override suspend fun store(response: TtsResponse, nameHint: String?, text: String) = StoredAudio("/workspace/out/audio/x.wav", 0, "audio/wav")
-        override suspend fun saveToMusic(path: String, name: String?) = SavedAudio("Music/Mika/x.wav", "content://x", 0)
+        override suspend fun saveToMusic(path: String, name: String?) = SavedAudio("Music/MAX/x.wav", "content://x", 0)
         override suspend fun speak(request: TtsRequest) {}
     }
 
@@ -95,7 +95,7 @@ class ToolRiskTest {
         override suspend fun generate(request: ImageRequest) = ImageResponse(emptyList())
         override suspend fun readReference(path: String) = ImageReference(ByteArray(0), "image/png")
         override suspend fun store(image: GeneratedImage, nameHint: String?, prompt: String) = StoredImage("/workspace/out/images/x.png", 0, 0, 0)
-        override suspend fun saveToGallery(path: String, name: String?) = SavedImage("Pictures/Mika/x.png", "content://x", 0)
+        override suspend fun saveToGallery(path: String, name: String?) = SavedImage("Pictures/MAX/x.png", "content://x", 0)
     }
 
     @Test fun readCallsRefuseWhatTheOldListsRefused() = runTest {
@@ -109,7 +109,7 @@ class ToolRiskTest {
                 "image_generate", "image_edit", "image_save",
                 "video_frames", "video_info", "video_save", "video_generate", "wechat_send_owner")
         assertEquals(refused, allTools().filter { !it.readOnly }.map { it.name }.toSet())
-        // root 命令、通话工具都只在给了端口时登记:各给一个,所有工具都在
+        // root Commands and call tools are only registered when a port is given: one for each, all tools are
         val d = toolDispatcher(FakeScreen(), audio = NoAudioPort, audioSaveEnabled = true, audioSpeakTool = true, transcribe = NoTranscribePort,
             image = NoImagePort, imageSaveEnabled = true, video = NoVideoPort, videoGeneration = NoVideoGeneration, root = object : com.hmx.assistant.core.cap.root.RootPort {
             override suspend fun run(command: String, timeoutMs: Long) = com.hmx.assistant.core.cap.root.RootRun.Unavailable
@@ -140,8 +140,8 @@ class ToolRiskTest {
     }
 
     /**
-     * 原来 needsCheck / classify 按名字分的几支,现在按声明的目标分;每支的判法没动,
-     * 名字到目标的对应和原来一样,判定结果就一样(具体情形由 IrreversibleDetectorTest 覆盖)。
+     * Originally needsCheck / classify were divided into several branches by name, but now they are divided according to declared goals; the judgment method of each branch has not changed.
+     * The mapping from name to target is the same as before, and the judgment result is the same (the specific situation is covered by IrreversibleDetectorTest).
      */
     @Test fun gateTargetsMatchOldNameBranches() {
         val perVerb = mapOf("tap" to GateTarget.Tap, "type_text" to GateTarget.Enter, "press_key" to GateTarget.Key, "swipe" to GateTarget.Swipe, "scroll" to GateTarget.Swipe)

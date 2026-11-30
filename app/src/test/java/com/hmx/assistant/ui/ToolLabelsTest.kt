@@ -12,7 +12,7 @@ import org.junit.Test
 class ToolLabelsTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 每个声明了 label 的工具都有界面文字,中文和声明一字不差;英文另有一份。 */
+    /** Every tool that declares label has interface text, and the Chinese and declaration are verbatim; there is another copy in English. */
     @Test
     fun everyDeclaredLabelIsLocalized() {
         val tools = knownTools()
@@ -30,7 +30,7 @@ class ToolLabelsTest {
         assertEquals("Copy device file", labels.label("copy_device_file"))
     }
 
-    /** 没声明 label 的工具按工具名查界面文字;查不到才显示工具名本身。 */
+    /** For tools that do not declare label, the interface text is searched by the tool name; if it cannot be found, the tool name itself is displayed. */
     @Test
     fun toolWithoutDeclaredLabelIsLocalizedByName() {
         val labels = ToolLabels(knownTools())

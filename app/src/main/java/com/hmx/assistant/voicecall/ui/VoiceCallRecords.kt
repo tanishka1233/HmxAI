@@ -22,31 +22,31 @@ import com.hmx.assistant.chat.ConversationCall
 import com.hmx.assistant.chat.ui.ChatCopy
 import com.hmx.assistant.chat.ui.callTime
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 /**
- * 这个对话的通话记录,新的在上:接通时刻,下面一行时长(还在通的是「通话中」,没说话的注明)。
- * 点一条到聊天里那一通开头,不另开回放页。
+ * The call record of this conversation, the new one is at the top: the connection time, and the duration in the bottom line (the ones that are still connected are "in call", and those that are not talking are marked).
+ * Click one to go to the beginning of the call in the chat without opening a new replay page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CallRecordsSheet(calls: List<ConversationCall>, current: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("voicecall-records-sheet")) {
-            Text(stringResource(R.string.voicecall_records), Modifier.padding(horizontal = 16.dp), style = MikaType.BodyStrong, color = c.ink)
+            Text(stringResource(R.string.voicecall_records), Modifier.padding(horizontal = 16.dp), style = MaxType.BodyStrong, color = c.ink)
             Text(
                 stringResource(if (calls.isEmpty()) R.string.voicecall_records_empty else R.string.voicecall_records_hint),
-                Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MikaType.Caption, color = c.ink3,
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaxType.Caption, color = c.ink3,
             )
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 itemsIndexed(calls.asReversed(), key = { _, it -> it.id }) { i, call ->
@@ -57,7 +57,7 @@ internal fun CallRecordsSheet(calls: List<ConversationCall>, current: String, on
                         else -> call.durationMs?.let(ChatCopy::clock)
                     }
                     ListRow(
-                        MikaIcons.Handset, callTime(context, call.startMs), subtitle = detail, first = i == 0,
+                        MaxIcons.Handset, callTime(context, call.startMs), subtitle = detail, first = i == 0,
                         onClick = { onPick(call.id) },
                         modifier = Modifier.testTag("voicecall-record"),
                     )

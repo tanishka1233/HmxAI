@@ -43,7 +43,7 @@ class KeepAwakeTest {
         runCurrent()
         assertFalse(lock.held)
 
-        // 用户处理完、任务继续跑:重新常亮
+        // After the user has finished processing, the task continues to run: turn on again
         awake.onState(TaskState.Running(2, ""))
         assertTrue(lock.held)
     }
@@ -63,7 +63,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    // 排在别的任务后面等虚拟屏:还在干活,不按等你处理宽限后放开
+    // Waiting behind other tasks on the virtual screen: still working, not waiting for you to handle the grace period and then release
     @Test
     fun queuedForDisplayKeepsHolding() = runTest {
         val lock = FakeLock()
@@ -98,12 +98,12 @@ class KeepAwakeTest {
         awake.onState(TaskState.Running(1, ""))
         awake.close()
         assertFalse(lock.held)
-        // 任务结束后迟到的状态发布不能把锁重新拿回来
+        // Late status release after the task ends cannot get the lock back.
         awake.onState(TaskState.Running(2, ""))
         assertFalse(lock.held)
     }
 
-    // 两个任务各持一份:第一个开始时拿锁,最后一个结束时才放
+    // Each of the two tasks holds a copy: the first one takes the lock at the beginning and releases it at the end of the last one.
     @Test
     fun refCountedAcrossRuns() = runTest {
         val lock = FakeLock()
@@ -125,7 +125,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    // 排队的任务接班:前一个收尾时先替它拿一份再放开自己的,接班的拿上自己那份后放开,中间屏幕锁不断
+    // Succession of queued tasks: When the previous one finishes, take one for it and then let go of your own. The successor takes its own and then let go. The screen lock will continue in the middle.
     @Test
     fun handoffBridgesToQueuedRun() = runTest {
         val lock = FakeLock()
@@ -139,21 +139,21 @@ class KeepAwakeTest {
         b.onState(TaskState.Running(0, ""))
         handoff.release()
         assertTrue(lock.held)
-        // 重复放开(开跑时放过、协程结束时又放一次)不多算
+        // Repeatedly letting go (let it go when the run starts, and again when the coroutine ends) does not count too much.
         handoff.release()
         assertTrue(lock.held)
         b.close()
         assertFalse(lock.held)
     }
 
-    /** 屏幕只保持开着,不锁在全亮:用户不操作时由系统照常调暗。 */
+    /** The screen only remains on, not locked at full brightness: it is dimmed by the system as usual when the user is not operating. */
     @Suppress("DEPRECATION")
     @Test
     fun screenLockLetsTheSystemDim() {
         assertEquals(android.os.PowerManager.SCREEN_DIM_WAKE_LOCK, ScreenWakeLock.LEVEL)
     }
 
-    /** 任务的 CPU 锁:开跑前就拿上,终态后也撑着(结果送达、账本记好),等你处理过了宽限照样放开,close 才真正放。 */
+    /** The CPU lock of the task: take it before running, and hold it after the final state (the results are delivered and the ledger is recorded). Release it after you have processed the grace period, and then close really release it. */
     @Test
     fun cpuLeaseHoldsThroughEndButNotWhileWaitingOnUser() = runTest {
         val lock = FakeLock()
@@ -175,7 +175,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    /** 每个任务各持一份:一份放开不影响另一份,最后一份放开才真正释放。 */
+    /** Keep one copy of each task: releasing one will not affect the other, and it is only when you release the last one that it is truly released. */
     @Test
     fun sharedCpuLockReleasesOnlyAfterLastLease() {
         val lock = FakeLock()

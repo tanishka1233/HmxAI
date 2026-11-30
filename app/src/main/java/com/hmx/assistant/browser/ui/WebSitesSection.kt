@@ -3,8 +3,8 @@ package com.hmx.assistant.browser.ui
 import com.hmx.assistant.R
 import com.hmx.assistant.i18n.tr
 import androidx.compose.foundation.layout.Column
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaNoticeDialog
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxNoticeDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,15 +22,15 @@ import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.memory.ui.Link
 
 /**
- * 设置页「网站登录」一节的数据与操作。[onOpenLogin] 为 null 时不提供「打开登录」。
- * [onLogout] 返回过期掉的 Cookie 个数。
+ * Data and operations in the "Website Login" section of the settings page. "Open Login" is not provided when [onOpenLogin] is null.
+ * [onLogout] Returns the number of expired Cookie.
  */
 class WebSitesState(
     val sites: List<SiteEntry>,
@@ -43,7 +43,7 @@ val WEB_LOGOUT_PARTIAL: String get() = tr(R.string.web_logout_partial)
 val WEB_CHALLENGED_NOTE: String get() = tr(R.string.web_challenged_note)
 val WEB_DATA_NOTE: String get() = tr(R.string.web_data_note)
 
-/** 设置页的「网站登录」:列出内置浏览器访问过的网站(登录过的在前),可以打开登录、退出单个网站、全部退出。 */
+/** "Website Login" on the settings page: Lists the websites visited by the built-in browser (logged in first), you can open login, log out of a single website, or log out all. */
 @Composable
 fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     var picked by remember { mutableStateOf<SiteEntry?>(null) }
@@ -53,12 +53,12 @@ fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     if (labeled) GroupLabel(tr(R.string.settings_web_logins))
     GroupCard {
         if (state.sites.isEmpty()) {
-            ListRow(MikaIcons.Globe, tr(R.string.web_none), subtitle = tr(R.string.web_none_sub), first = true)
+            ListRow(MaxIcons.Globe, tr(R.string.web_none), subtitle = tr(R.string.web_none_sub), first = true)
         }
         val now = System.currentTimeMillis()
         state.sites.forEachIndexed { i, s ->
             ListRow(
-                MikaIcons.Globe, s.host,
+                MaxIcons.Globe, s.host,
                 subtitle = listOfNotNull(
                     tr(R.string.web_signed_in_by_you).takeIf { s.loggedInByUser },
                     tr(R.string.web_challenged).takeIf { s.challenged(now) },
@@ -69,14 +69,14 @@ fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
             ) { RowValue(tr(R.string.web_manage), ValueTone.Link) }
         }
         ListRow(
-            MikaIcons.Close, tr(R.string.web_logout_all_title), titleColor = MikaTheme.colors.bad, tone = TileTone.Bad,
+            MaxIcons.Close, tr(R.string.web_logout_all_title), titleColor = MaxTheme.colors.bad, tone = TileTone.Bad,
             onClick = { confirmAll = true },
         )
     }
     FooterNote(WEB_DATA_NOTE)
 
     picked?.let { s ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { picked = null },
             title = { Text(s.host) },
             text = {
@@ -93,7 +93,7 @@ fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
                         picked = null
                         state.onLogout(s.host)
                         notice = if (clearing) tr(R.string.web_cleared, s.host) else tr(R.string.web_signed_out, s.host, WEB_LOGOUT_PARTIAL)
-                    }) { Text(if (clearing) tr(R.string.web_clear_site) else tr(R.string.web_sign_out_site), color = MikaTheme.colors.bad) }
+                    }) { Text(if (clearing) tr(R.string.web_clear_site) else tr(R.string.web_sign_out_site), color = MaxTheme.colors.bad) }
                 }
             },
             dismissButton = { TextButton({ picked = null }) { Text(tr(R.string.cancel)) } },
@@ -101,13 +101,13 @@ fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     }
 
     if (confirmAll) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmAll = false },
             title = { Text(tr(R.string.web_logout_all_q)) },
             text = { Text(tr(R.string.web_logout_all_body)) },
             confirmButton = {
                 TextButton({ confirmAll = false; state.onLogoutAll(); notice = tr(R.string.web_logged_out_all) }) {
-                    Text(tr(R.string.web_logout_all), color = MikaTheme.colors.bad)
+                    Text(tr(R.string.web_logout_all), color = MaxTheme.colors.bad)
                 }
             },
             dismissButton = { TextButton({ confirmAll = false }) { Text(tr(R.string.cancel)) } },
@@ -115,7 +115,7 @@ fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     }
 
     notice?.let { n ->
-        MikaNoticeDialog(n, onDismiss = { notice = null })
+        MaxNoticeDialog(n, onDismiss = { notice = null })
     }
 }
 

@@ -21,7 +21,7 @@ data class CallTranscriptLine(val role: String, val text: String) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
 
     companion object {
-        /** 主人在通知里回了,但没能转告对方(被打断两次或通话已断):记下原文,不算通话里任何一方说的话。 */
+        /** The host replied in the notification, but failed to tell the other party (interrupted twice or the call was disconnected): write down the original text, not counting what either party said in the call. */
         const val OWNER_UNRELAYED = "owner_unrelayed"
     }
 }
@@ -86,7 +86,7 @@ data class CallAudioReport(
     @Serializable
     enum class Turn { NONE, SPEECH_DETECTED, TRANSCRIPT_RECEIVED, REPLY_AUDIO_RECEIVED }
 
-    fun supportSummary(): String = "Mika audio: speech_starts=$speechStarts " +
+    fun supportSummary(): String = "MAX audio: speech_starts=$speechStarts " +
         "complete_transcripts=$completeTranscripts last_observed_turn=${lastObservedTurn.name} " +
         "reply_bytes=$receivedAudioBytes pipe_bytes=$pipeWrittenBytes device_bytes=${deviceAcceptedBytes ?: "unknown"} " +
         "input_frames_after_audio_done=${inputFramesAfterLastReply ?: "unknown"} " +

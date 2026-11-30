@@ -17,21 +17,21 @@ import com.hmx.assistant.core.device.CredentialKind
 import com.hmx.assistant.core.device.DeviceCredential
 
 /**
- * 只由已认证的 Mika Binder 调用。主屏专用;凭据从不进命令行、剪贴板、截图或日志。
- * 凭据的每个按键都经 [injectTo] 只投给 SystemUI 拥有的焦点窗口:锁屏上方另有窗口(锁屏时显示的 App、来电、
- * 全屏通知)或已经解锁回到 App 时,系统拒绝注入,按键不会落到别处。[inject] 只用于不含秘密的亮屏键。
+ * Only called by authenticated MAX Binder. Home screen only; credentials never enter the command line, clipboard, screenshots, or logs.
+ * Each keystroke of the certificate is cast [injectTo] only to the focus window owned by SystemUI: There are also windows above the lock screen (App, incoming calls,
+ * Full screen notification) or when it has been unlocked and returned to App, the system refuses injection and the keys will not fall elsewhere. [inject] Only used for bright keys without secrets.
  */
 internal class DeviceUnlockInput(private val context: Context, private val inject: (InputEvent) -> Boolean,
     private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    /** 锁屏界面属于 SystemUI;查不到它的 uid 时不输入凭据。 */
+    /** The lock screen interface belongs to SystemUI; do not enter credentials when its uid cannot be found. */
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SYSTEM_UI, 0) }.getOrNull() }
 
     @Suppress("DEPRECATION")
     fun wake(): Boolean {
-        // WakeLock + ACQUIRE_CAUSES_WAKEUP 是旧式但兼容的亮屏路;注入 KEYCODE_WAKEUP / input keyevent 224 在部分 ROM 上失效(#618)。
-        // 这里只负责「尽力唤醒」，是否真亮屏由 DeviceAccess 读系统状态判断。
+        // WakeLock + ACQUIRE_CAUSES_WAKEUP is the old but compatible way to brighten the screen; injecting KEYCODE_WAKEUP / input keyevent 224 breaks on parts of ROM (#618).
+        // This is only responsible for "trying to wake up". Whether the screen is really bright is determined by reading the system status DeviceAccess.
         val woken = runCatching {
             power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mika:wake").acquire(1_000)
         }.isSuccess
@@ -48,7 +48,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         return Rect(0, 0, size.x, size.y)
     }
 
-    /** 安全锁屏仍停在通知/指纹页时做一次通用的上滑。事件定向给 SystemUI,解锁中途完成也不会落进前台 App。 */
+    /** When the security lock screen is still on the notification/fingerprint page, do a general swipe up. The event is directed to SystemUI, and the unlock will not fall into the foreground App if it is completed halfway. */
     fun reveal(): Boolean {
         val target = systemUiUid ?: return false
         if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
@@ -83,7 +83,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         }
     }
 
-    /** 对 SystemUI 做一次定向点击,用于点「用密码解锁」这类回退按钮;不含凭据。 */
+    /** Make a directed click on SystemUI, used to click a back button such as "Unlock with password"; does not include credentials. */
     fun tap(x: Int, y: Int): Boolean {
         val target = systemUiUid ?: return false
         if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
@@ -115,8 +115,8 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
             if (!DeviceCredential.valid(type, chars)) return false
             val map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
             val events = if (type == CredentialKind.Password) map.getEvents(chars) ?: return false else null
-            // 已由调用方确认 SystemUI 的凭据输入框。只按已有输入的长度回删残留半截,空框不删:
-            // 部分系统在空输入框上收到 DEL 会直接关掉密码页,盲发 16 次 DEL 会让后面的数字全部落空。
+            // Credentials input box for SystemUI confirmed by the caller. Only the remaining half of the input length will be deleted, and empty boxes will not be deleted:
+            // Some systems will directly close the password page when receiving DEL on an empty input box. Blindly sending DEL 16 times will cause all subsequent numbers to be lost.
             if (type == CredentialKind.Pin) {
                 repeat(clear.coerceIn(0, MAX_CLEAR)) { if (!key(KeyEvent.KEYCODE_DEL, send = ::toKeyguard)) return false }
             } else if (!key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON, ::toKeyguard) ||
@@ -132,12 +132,12 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
                     if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !power.isInteractive || !toKeyguard(event)) return false
                 }
             }
-            // 某些系统在最后一位自动提交。回车同样只投给 SystemUI:这期间已经解锁回到 App 时被系统拒绝,不会发进 App。
+            // Some systems automatically commit on the last digit. Enter is also only voted for SystemUI:, which has been unlocked during this period. When returning to App, it will be rejected by the system and will not be sent to App.
             SystemClock.sleep(200)
             return !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked || key(KeyEvent.KEYCODE_ENTER, send = ::toKeyguard)
         } finally {
             bytes.fill(0); chars.fill('\u0000')
-            // 密码里的符号可能用到修饰键;发过按键才释放,同样只投给 SystemUI,不往前台 App 发任何事件。
+            // The symbols in the password may use modifier keys; they are released only after pressing the key. They are also only sent to SystemUI and do not send any events to the foreground App.
             if (sent && target != null) for (code in MODIFIERS) {
                 val now = SystemClock.uptimeMillis()
                 injectTo(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0,

@@ -1,27 +1,27 @@
-# 电脑连接（MCP）：让电脑上的 AI 工具把任务交给 Mika
+# Computer connection (MCP): Let AI tools on your computer delegate tasks to MAX
 
-简体中文 | [English](mcp.en.md)
+Simplified Chinese | [English](mcp.en.md)
 
-> 从电脑使用 Mika，先看[从电脑使用 Mika](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。想在终端或通过 Skill 使用，见 [CLI 与 Skill](cli.md)。
+> 从电脑使用 MAX，先看[从电脑使用 MAX](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。想在终端或通过 Skill 使用，见 [CLI 与 Skill](cli.md)。
 
-打开「电脑连接」后，Mika 就是一个 MCP 服务器：电脑上支持 MCP 的 AI 工具（MCP 客户端）可以把一件事交给 Mika，Mika 在手机上用自己的方式去做（操作 App、用内置浏览器、处理文件），做完把结果交回去。电脑说「要办成什么」，怎么做由手机上的 Mika 决定。
+After turning on "Computer Connection", MAX is a MCP server: the AI tool (MCP client) that supports MCP on the computer can hand over a thing to MAX, and MAX can do it in his own way on the mobile phone (operate App, use the built-in browser, process files), and hand back the result after completion. The computer says "what needs to be done", and how to do it is decided by MAX on the mobile phone.
 
-有两种连法，各有各的开关和令牌，可以都开：
+There are two connection methods, each with its own switch and token, you can turn on both:
 
-- **经 USB（推荐）**：手机用数据线连着电脑、开着 USB 调试，电脑上一条命令就能打开，不用碰手机。只在手机本机上监听，Wi-Fi 上连不到。
-- **经 Wi-Fi 或私有网络**：在手机的设置里打开，默认关着。电脑和手机在同一个 Wi-Fi，或在同一个私有 VPN 网络（组网工具建的虚拟局域网）里就能连上，不用路由器端口转发；这也是远程使用 Mika 的办法。
+- **According to USB (recommended)**: Connect the mobile phone to the computer with a data cable and enable USB debugging. It can be opened with a command on the computer without touching the phone. Only monitor on the mobile phone itself, cannot connect to Wi-Fi.
+- **Via Wi-Fi or private network**: Turn on in the phone's settings, turned off by default. Computers and mobile phones can be connected in the same Wi-Fi, or in the same private VPN network (a virtual LAN created by a networking tool) without router port forwarding; this is also a way to use MAX remotely.
 
-## 经 USB 连接（推荐）
+## Connected via USB (recommended)
 
-前提：电脑上有 adb，`adb devices` 里有这台手机；Mika 至少打开过一次（它要把脚本写到手机上）。
+Prerequisite: There is adb on the computer, and the mobile phone is in `adb devices`; MAX has been opened at least once (it needs to write the script to the mobile phone).
 
-1. 在电脑上运行：
+1. Run on your computer:
 
    ```
    adb shell sh /sdcard/Android/data/com.hmx.assistant/files/connect-computer.sh
    ```
 
-   它先启动 Mika 的手机助手（和「用电脑启动」一样，已经在运行就跳过），再打开 USB 方式，最后打印连接信息，形如：
+   It first starts the mobile assistant of MAX (same as "Start with computer", skip if it is already running), then opens the USB mode, and finally prints the connection information, in the form:
 
    ```json
    {
@@ -37,7 +37,7 @@
    }
    ```
 
-2. 把电脑上的 8765 端口转到手机上：
+2. Transfer port 8765 on the computer to the mobile phone:
 
    ```
    adb forward tcp:8765 tcp:8765
@@ -45,28 +45,28 @@
 
 3. 在 MCP 客户端里添加一个 Streamable HTTP（也叫「HTTP」）类型的服务器：地址 `http://127.0.0.1:8765/mcp`，请求头 `Authorization: Bearer <令牌>`。配置文件的写法见下面「经 Wi-Fi 或私有网络连接」里的例子，把地址换成 `http://127.0.0.1:8765/mcp` 即可。
 
-之后想再看连接信息：
+If you want to see the connection information later:
 
 ```
 adb shell cat /sdcard/Android/data/com.hmx.assistant/files/mcp-usb.json
 ```
 
-打开以后：
+After opening:
 
-- 通知栏里常驻一条「电脑连接已打开」；Mika 退到后台也一直开着。手机上的 设置 › 连接电脑 顶部先显示「等待电脑连接」，收到请求后才显示「已收到电脑请求」及时间。
-- **拔插数据线**（或电脑上的 adb 重启过）之后，要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
-- 已经开着时再运行第 1 步的命令，令牌不变，已经配好的客户端照常能用。
-- **重启手机后自动关掉**，要再运行一次第 1 步的命令；这时令牌会换新的，客户端配置里的令牌也要换上。
+- There is a permanent message "Computer connection is open" in the notification bar; MAX remains open even after it goes to the background. On the mobile phone, Settings > Connect to Computer will first display "Waiting for computer connection" at the top, and only after receiving the request will display "Computer request received" and the time.
+- After **unplugging and unplugging the data cable** (or adb restarting the computer), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
+- If you run the command in step 1 when it is already enabled, the token will remain unchanged and the configured client can still be used.
+- **Automatically shut down after restarting the phone**, you need to run the command in step 1 again; at this time, the token will be replaced with a new one, and the token in the client configuration must also be replaced.
 
-关掉（任一种都行，关掉后旧令牌立即作废，连接信息文件也删掉；下次打开换一个新令牌）：
+Turn it off (any one will do. After turning it off, the old token will be invalidated immediately and the connection information file will be deleted; use a new token next time you open it):
 
 ```
 adb shell sh /sdcard/Android/data/com.hmx.assistant/files/connect-computer.sh off
 ```
 
-或者在手机的 设置 › 连接电脑 › 高级设置 里关掉「经 USB 连接」，或者点通知上的「关闭」（Wi-Fi 那种开着的话也一起关）。
+Or turn off "Connect via USB" in your phone's Settings › Connect to Computer › Advanced Settings, or click "Close" on the notification (if the Wi-Fi is on, turn it off as well).
 
-脚本做的事也可以直接用命令做（打开后等一两秒连接信息文件才写好）：
+What the script does can also be done directly with commands (wait a second or two after opening for the connection information file to be written):
 
 ```
 adb shell am start-foreground-service -n com.hmx.assistant/.mcp.McpService -a com.hmx.assistant.mcp.USB_ON
@@ -74,24 +74,24 @@ adb shell cat /sdcard/Android/data/com.hmx.assistant/files/mcp-usb.json
 adb shell am start-foreground-service -n com.hmx.assistant/.mcp.McpService -a com.hmx.assistant.mcp.USB_OFF
 ```
 
-## 经 Wi-Fi 或私有网络连接
+## Via Wi-Fi or private network connection
 
-### 打开
+### open
 
-1. 打开 Mika 的 设置 › 连接电脑，选择「MCP」›「Wi-Fi / VPN」，点「开启网络访问」。网络访问默认关闭，切换引导不会自动开启。
-2. 打开后通知栏里会常驻一条「电脑连接已打开」，表示 Mika 在后台监听；通知上的「关闭」可以直接关掉。
-3. 选择电脑能访问的地址，然后点「复制配置」添加到 MCP 客户端。配置包含地址和令牌；「查看配置」默认收起，展开也只显示令牌占位符。
-4. 客户端连接或刷新工具后，确认页面顶部出现「已收到电脑请求」及请求时间。
+1. Open MAX's Settings › Connect to the computer, select "MCP" › "Wi-Fi / VPN", and click "Turn on network access". Network access is turned off by default, and switching boot will not be turned on automatically.
+2. After opening, there will be a permanent message "Computer connection is open" in the notification bar, indicating that MAX is monitoring in the background; "Close" on the notification can be turned off directly.
+3. Select an address that the computer can access, then click "Copy Configuration" to add it to the MCP client. The configuration includes the address and token; "View Configuration" is collapsed by default, and when expanded, only the token placeholder is displayed.
+4. After the client connects or refreshes the tool, "Computer request received" and the request time appear at the top of the confirmation page.
 
-访问开关、令牌的复制与更换、远程亮屏与解锁都在「高级设置」中，默认收起。「CLI / Skill」与「MCP」共用 USB / Wi-Fi / VPN 连接方式选择。「CLI / Skill」只有安装和连接两步，connect 会验证连接；网络方式使用 HTTP 根地址和令牌文件，使用 CLI 不需要 MCP 配置。
+Access switches, token copying and replacement, remote screen lighting and unlocking are all in "Advanced Settings" and are closed by default. "CLI / Skill" is shared with "MCP" USB / Wi-Fi / VPN connection method selection. "CLI / Skill" only have two steps: installation and connection. connect will verify the connection; the network method uses HTTP root address and token file, and CLI does not require MCP configuration.
 
-令牌和服务商的 API Key 一样加密存在手机上。关掉开关，端口就关了（USB 那种还开着的话，只留本机上的监听）。默认端口 8765 被手机上其他服务占用时，可以在「高级设置 › 监听端口」里换一个（1024–65535），改完立即生效；电脑上的 `connect` 和 `adb forward` 都以手机上显示的端口为准。
+The token is encrypted and stored on the phone like the service provider's API Key. Turn off the switch, and the port will be closed (if the USB kind is still open, only the monitoring on the local machine will be left). When the default port 8765 is occupied by other services on the mobile phone, you can change it to (1024–65535) in "Advanced Settings › Listening Port". The change will take effect immediately; `connect` and `adb forward` on the computer are subject to the ports displayed on the mobile phone.
 
-### 从电脑连接
+### Connect from computer
 
-- **同一个 Wi-Fi**：用列表里那个 Wi-Fi 地址（通常是 `192.168.*.*` 或 `10.*.*.*`）。
-- **私有 VPN 网络**：手机和电脑都加入同一个网络后，用列表里那个网络的地址（这类网络常用 `100.64.*.*` 到 `100.127.*.*` 一段）。
-- 手机走移动数据、或者对方是公网地址时，Mika 不接受连接。
+- **Same Wi-Fi**: Use the Wi-Fi address in the list (usually `192.168.*.*` or `10.*.*.*`).
+- **Private VPN network**: After both the mobile phone and the computer join the same network, use the address of the network in the list (the period from `100.64.*.*` to `100.127.*.*` is commonly used in this type of network).
+- When the phone uses mobile data or the other party is a public network address, MAX does not accept the connection.
 
 在 MCP 客户端里添加一个「HTTP」（也叫 Streamable HTTP）类型的服务器，填地址，并加上请求头 `Authorization: Bearer <令牌>`。不同客户端的配置文件写法略有不同，大多是这个样子：
 
@@ -107,7 +107,7 @@ adb shell am start-foreground-service -n com.hmx.assistant/.mcp.McpService -a co
 }
 ```
 
-也可以先用命令行试一下（把地址和令牌换成自己的）：
+You can also try it using the command line first (replace the address and token with your own):
 
 ```sh
 curl -s http://192.168.1.23:8765/mcp \
@@ -117,81 +117,81 @@ curl -s http://192.168.1.23:8765/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-## 自托管远程连接
+## Self-hosted remote connection
 
 公网远程连接可使用自托管网关：在「MCP → 远程」配对后显式开启访问，复制 HTTPS 配置到支持 Authorization 请求头的客户端。手机主动连接，不需要同一 Wi-Fi 或 VPN。CLI / Skill 也可选择远程，共用手机的局域网访问令牌，由手机鉴权；网关不管理访问令牌，不提供 OAuth 流程。首版为单用户、单设备，部署见[自托管远程 CLI / MCP](dev/remote-mcp.md)。网关终止 HTTPS，可读取转发内容，请使用可信网关。
 
-## 工具
+## Tools
 
-| 工具 | 参数 | 做什么 |
+| Tools | Parameters | What to do |
 | --- | --- | --- |
-| `mika_run_task` | `goal`（必填）、`conversation`、`"request_id"`（可选） | 把一件事交给 Mika，马上返回任务编号 `task_id`。任务记在一个对话里，手机上的对话列表看得到。想接着上一件事说，就把上一个任务返回的 `conversation` 带上。 |
-| `mika_task_status` | `task_id` | 任务此刻的状态、最近的进度、在等什么、做完时的回答。 |
-| `mika_wait_task` | `task_id`、`timeout_s`（可选，默认 30，最多 50） | 等到状态变了（比如开始等你回答、做完了）或者到时间，再返回状态。进度说明变了不算，不会一步一返回。 |
-| `mika_answer` | `task_id`、`text` | 回答 Mika 在这个任务里问的问题。 |
-| `mika_steer_task` | `task_id`、`text` | 向 running 任务追加要求（最多 4000 字符），保留任务 ID 和上下文。返回 accepted 与 message_id，不代表已经执行。 |
-| `mika_cancel_task` | `task_id` | 停下这个任务。 |
-| `mika_list_tasks` | `limit`（可选，默认 10） | 电脑交来的最近几个任务，新的在前。 |
+| `mika_run_task` | `goal` (required), `conversation`, `"request_id"` (optional) | Give a thing to MAX and return the task number `task_id` immediately. Tasks are recorded in a conversation and can be seen in the conversation list on your phone. If you want to continue talking about the previous thing, bring the `conversation` returned from the previous mission. |
+| `mika_task_status` | `task_id` | The current status of the task, the latest progress, what you are waiting for, and the answer when it is completed. |
+| `mika_wait_task` | `task_id`, `timeout_s` (optional, default 30, maximum 50) | Wait until the status changes (such as starting to wait for your answer, finishing) or the time is up, and then return to the status. It does not matter if the progress description changes, and we will not go back step by step. |
+| `mika_answer` | `task_id`, `text` | Answer the question MAX asked in this quest. |
+| `mika_steer_task` | `task_id`, `text` | Append requirements (up to 4000 characters) to the running task, preserving the task ID and context. Returning accepted and message_id does not mean that it has been executed. |
+| `mika_cancel_task` | `task_id` | Stop this task. |
+| `mika_list_tasks` | `limit` (optional, default 10) | The most recent tasks handed over by the computer, the new ones first. |
 
-状态有这几种：
+The statuses are as follows:
 
-- `starting`：刚交给手机，还没开始。
-- `running`：正在做，带着最近的进度说明。
-- `queued`：还没开始，排在前面的任务后面（同时进行的任务已满，或这个对话里已有任务在做），轮到时自动开始；只能等或者停掉。
-- `paused`：在等一个条件，比如手机锁屏了，解锁后自动接着做。
-- `waiting_for_answer`：Mika 问了一个问题，用 `mika_answer` 回答（在手机上回答也行）。等太久没人回答，Mika 会当作没有回答接着做。
-- `waiting_on_phone`：这一步只能由人在手机上处理，比如交给你亲手操作的一步。电脑这边没法代答，只能等或者停掉任务；手机上会照常弹出通知。
-- `done`：做完了，带着回答；`verified` 表示回答核对过。
-- `failed`：没做成，带着原因。
-- `cancelled`：停掉了。
+- `starting`: Just handed over the phone, it hasn’t started yet.
+- `running`: In progress, with the latest progress notes.
+- `queued`: It has not started yet, it is behind the previous task (the tasks in progress at the same time are full, or there are already tasks being done in this conversation), it will start automatically when it is your turn; you can only wait or stop it.
+- `paused`: Waiting for a condition, such as the phone is locked, and will automatically continue after unlocking.
+- `waiting_for_answer`: MAX asked a question and answered with `mika_answer` (you can also answer on your mobile phone). If no one answers after waiting for too long, MAX will treat it as if there is no answer and continue.
+- `waiting_on_phone`: This step can only be handled by people on the mobile phone, such as a step that is left to you to do by yourself. The computer cannot answer the question and can only wait or stop the task; notifications will pop up on the phone as usual.
+- `done`: Finished, with answer; `verified` means the answer has been checked.
+- `failed`: Not done, with reasons.
+- `cancelled`: Stopped.
 
-支持任务恢复的手机会在 `mika_run_task` 的输入结构里列出 `"request_id"`。调用方可先生成并保存一个小写 UUID，丢回执后用它调用 `mika_task_status`。同一编号、目标和对话参数只启动一次，换目标或换对话需要新编号。进程重启后仍能读终态，未完成的任务会报告 `failed` 和 `failure_kind=interrupted`。已收尾的记录保留 30 天、至多最近 1000 条。
+Phones that support task recovery will list `"request_id"` in the input structure of `mika_run_task`. The caller can first generate and save a lowercase UUID and use it to call `mika_task_status` after discarding the receipt. The same number, target and dialogue parameters can only be started once. Changing targets or dialogues requires a new number. The final state can still be read after the process is restarted, and unfinished tasks will be reported `failed` and `failure_kind=interrupted`. Closed records are retained for 30 days, up to the most recent 1,000 records.
 
-建议的用法：`mika_run_task` → 反复 `mika_wait_task` → 遇到 `waiting_for_answer` 用 `mika_answer` → 直到 `done` / `failed` / `cancelled`。
+Suggested usage: `mika_run_task` → repeat `mika_wait_task` → encounter `waiting_for_answer` with `mika_answer` → until `done` / `failed` / `cancelled`.
 
-追加要求后，用 `mika_task_status` 查看 `steers` 中对应 `message_id` 的去向：`received` 已收到、`joined` 已加入上下文、`not_applied` 结束或取消前未用上。正在执行的动作会先做完，追加不会撤销已做的事。排队/暂停、等待回答/审批/接管和终态均拒绝追加；收尾时未消费的远程插话不另开任务。响应丢失不要自动重发。旧 APK 的工具列表没有 `mika_steer_task`，需要升级手机 App。
+After adding the request, use `mika_task_status` to view the destination of the corresponding `message_id` in `steers`: `received` has been received, `joined` has been added to the context, `not_applied` has not been used before ending or canceling. The action being executed will be completed first, and appending will not undo what has been done. Queuing/pausing, waiting for answer/approval/takeover and final status are all refused to add; remote interruption that is not consumed at the end will not open another task. Do not automatically resend if the response is lost. The old APK tool list does not have `mika_steer_task`, and you need to upgrade your phone App.
 
-## 远程亮屏与解锁
+## Remotely brighten and unlock the screen
 
-在手机的 设置 › 连接电脑 › 高级设置 中打开「允许远程亮屏与解锁」，默认关闭。经自托管网关连进来的客户端还要在远程页另开「允许经网关唤醒和解锁」（默认关），否则看不到这三个工具。没有密码的锁屏不需要填写凭据；PIN 或密码在这页的「锁屏凭据」中输入两次保存，电脑不能设置或读取它。
+Turn on "Allow remote screen lighting and unlocking" in the phone's Settings › Connect to Computer › Advanced Settings. It is turned off by default. Clients connected through the self-hosted gateway must also turn on "Allow wake-up and unlocking via gateway" on the remote page (off by default), otherwise these three tools will not be visible. A lock screen without a password does not require filling in credentials; PIN or the password must be entered twice and saved in the "Lock Screen Credentials" on this page, and the computer cannot set or read it.
 
-| 工具 | 参数 | 做什么 |
+| Tools | Parameters | What to do |
 | --- | --- | --- |
-| `mika_device_state` | 无 | 读取亮屏、锁屏、手机助手状态，以及是否允许远程解锁。 |
-| `mika_wake_device` | 无 | 只唤醒主屏，不自动认证。 |
-| `mika_unlock_device` | 无 | 唤醒并解除滑动锁屏，或使用手机上保存的正确 PIN/密码认证。 |
+| `mika_device_state` | None | Read the bright screen, lock screen, mobile assistant status, and whether to allow remote unlocking. |
+| `mika_wake_device` | None | Only wakes up the main screen and does not automatically authenticate. |
+| `mika_unlock_device` | None | Wake up and unlock the sliding lock screen, or authenticate with the correct PIN/ password saved on your phone. |
 
-先调用 `mika_unlock_device`，返回 `status: unlocked` 且 `device.ready: true` 后再派任务；因锁屏而 `paused` 的任务在系统确认解锁后自动继续。`mika_wake_device` 的 `awake` 仅表示已经亮屏，不代表已经解锁。
+Call `mika_unlock_device` first, return `status: unlocked` and `device.ready: true` before dispatching the task; tasks that are `paused` due to lock screen will automatically continue after the system confirms the unlock. `mika_wake_device` and `awake` only means that the screen has been turned on, but does not mean that it has been unlocked.
 
-- PIN 支持 4–16 位数字；密码支持 4–64 位英文字母、数字、空格和常见 ASCII 符号。图案锁屏、SIM PIN、无法识别的厂商凭据页不输入，返回 `unsupported_keyguard`。
-- 输入 PIN/密码需要安卓 13 及以上：按键只投给系统锁屏界面，锁屏上方另有窗口（锁屏时显示的 App、来电等）时系统拒绝，凭据不会输进别的 App。安卓 12 只能解除滑动或无密码锁屏。
-- 需先完成手机操作设置，内置手机助手和无障碍服务正常运行。有的手机还要在开发者选项里另外打开允许模拟输入的开关。
-- 凭据加密保存在本机，不发给模型、电脑或日志。接口拒绝任何参数，包括 `pin`、`password` 等。
-- 凭据提交前先持久化占位。失败、超时、取消或进程中断后，后续尝试返回 `attempt_blocked`，请在手机上检查并重新保存凭据；关开开关或重启 App 不会清掉这个保护。
-- `disabled` 表示手机上未允许；`helper_unavailable` 表示手机助手未连接；`credential_required` 表示需在手机上保存凭据；`unlock_failed` 表示系统没有确认解锁，不会把按键注入成功当作解锁成功。
-- 不支持重启后的首次解锁之前远程启动 Mika。重启后请先亲手解锁一次。这里不改变系统锁屏配置，不放行任务中的付款或确认。
+- PIN supports 4–16 digits; password supports 4–64 digits of English letters, numbers, spaces, and common ASCII symbols. Pattern lock screen, SIM PIN, unrecognized manufacturer credentials page does not enter, returns `unsupported_keyguard`.
+- Entering the PIN/ password requires Android 13 and above: the button will only be sent to the system lock screen. If there are other windows above the lock screen (App displayed on the lock screen, incoming calls, etc.), the system will reject it, and the credentials will not be entered into other App. Android 12 can only unlock swipe or passwordless screen lock.
+- It is necessary to complete the mobile phone operation settings first, so that the built-in mobile assistant and accessibility services can run normally. Some mobile phones also need to turn on the switch to allow analog input in the developer options.
+- Credentials are encrypted and stored locally and are not sent to models, computers or logs. The interface rejects any parameters, including `pin`, `password`, etc.
+- Persist the placeholder before submitting the credentials. After failure, timeout, cancellation or process interruption, subsequent attempts will return `attempt_blocked`. Please check and re-save the credentials on your phone; turning the switch off or restarting App will not clear this protection.
+- `disabled` means that it is not allowed on the phone; `helper_unavailable` means that the mobile assistant is not connected; `credential_required` means that the credentials need to be saved on the phone; `unlock_failed` means that the system has not confirmed the unlocking and will not regard successful key injection as successful unlocking.
+- Remote boot MAX before first unlock after reboot is not supported. After restarting, please unlock it yourself first. The system lock screen configuration is not changed here, and the payment or confirmation in the task is not released.
 
-## 安全
+## Safety
 
-- **默认关闭**，打开后才监听；关掉立即停止。
-- **USB 方式只在本机（127.0.0.1）上监听**，Wi-Fi 和别的网络上连不到，电脑经 adb 的端口转发进来。手机上别的 App 也能连本机端口，所以照样要令牌，而且 USB 的令牌只认本机来的连接。
-- **只有电脑能打开 USB 方式、拿到它的令牌**：Mika 的这个服务只接受持有 `INTERACT_ACROSS_USERS_FULL` 权限的调用方，adb shell 有，普通 App 拿不到（这个权限也没法用 adb 授给别的 App）。令牌写在 Mika 的外部文件目录里（`/sdcard/Android/data/com.hmx.assistant/files/mcp-usb.json`），安卓 11 起别的 App 读不到这个目录，只有 Mika 和 adb shell 读得到。
-- **每个请求都要带令牌**。令牌是 32 字节的随机数，按常量时间比较；同一个地址一分钟内错 5 次，就先封一分钟。
-- **不接受浏览器的请求**：带 `Origin` 请求头的一律拒绝，网页没法借你的浏览器碰到这个端口。
-- **只接受私有网络**：两端都必须是局域网、私有 VPN 网络或本机的地址，公网地址来的连接当场断开。
-- **花钱和确认只能在手机上**：电脑交来的任务里，付款、需要你同意的操作永远不会执行，不管「自主模式」开没开；交给你亲手处理的那一步也只能在手机上处理。`mika_answer` 只能回答问题，回答不了这些。
-- **只碰电脑自己交来的任务**：电脑看不到、也停不了你在手机上发起的任务；电脑开的对话编号带固定前缀，接不上你手机上的对话。
-- 每次运行的记录里写明是电脑（MCP）发起的。
-- 传输是明文 HTTP，只适合在自己信任的网络里用；令牌别发给别人，怀疑泄露就「换一个」。
+- **Close by default**, monitor only after turning it on; stop immediately after turning it off.
+- **USB method only monitors on the local machine (127.0.0.1)**. Wi-Fi cannot be connected to other networks. The computer forwards it through the port of adb. Other App on the mobile phone can also connect to the local port, so the token is still required, and the token of USB only recognizes connections from the local machine.
+- **Only the computer can open the USB mode and get its token**: The service of MAX only accepts callers with `INTERACT_ACROSS_USERS_FULL` permissions, adb shell have it, but ordinary App cannot get it (this permission cannot be granted to other App using adb). The token is written in the external file directory of MAX (`/sdcard/Android/data/com.hmx.assistant/files/mcp-usb.json`). Starting from Android 11, other App cannot read this directory, only MAX and adb shell can read it.
+- **Every request comes with a token**. The token is a 32-byte random number that is compared in constant time; if the same address is incorrect five times within a minute, it will be blocked for one minute.
+- **Do not accept requests from browsers**: Request headers with `Origin` will be rejected. Web pages cannot access this port through your browser.
+- **Only accept private networks**: Both ends must be LAN, private [[0]]] network or the address of this machine. The connection from the public network address will be disconnected on the spot.
+- **Spending money and confirmation can only be done on the mobile phone**: Among the tasks assigned by the computer, payment and operations that require your consent will never be executed, regardless of whether the "autonomous mode" is turned on or not; the step that is left to you to handle can only be processed on the mobile phone. `mika_answer` can only answer questions, not these.
+- **Only touch tasks handed over by the computer**: The computer cannot see or stop the tasks you initiate on your mobile phone; the conversation numbers opened by the computer have a fixed prefix and cannot connect to the conversations on your mobile phone.
+- The record of each run indicates that it was initiated by the computer (MCP).
+- The transmission is in clear text HTTP, which is only suitable for use in networks you trust; do not send the token to others, and "change it" if you suspect it has been leaked.
 
-## 用不了时
+## When no longer needed
 
-- **列表里没有地址**：手机没连 Wi-Fi，也没连私有 VPN 网络。
-- **状态写「没能开启」**：端口可能被别的 App 占了；关掉再打开试试。
-- **USB 方式的脚本提示文件不存在**：先打开一次 Mika，等几秒再试；还是没有的话，手机上的 Mika 版本还不带这个功能。
-- **经 USB 连不上**（`curl` 报连接被拒或断开）：再运行一次 `adb forward tcp:8765 tcp:8765`；手机重启过的话，先再运行一次打开的命令。
-- **电脑上 8765 端口被别的程序占了**（转发报 `cannot bind`，或者连上后返回的不是 Mika 的内容）：电脑这边换一个空闲端口，比如 `adb forward tcp:18765 tcp:8765`，再把配置里的地址改成 `http://127.0.0.1:18765/mcp`。手机那边不用改。
-- **返回 429**：同一个地址错的令牌试了太多次，等一分钟再试。经 USB 时手机上所有连本机端口的都算同一个地址。
-- **电脑连不上**：确认两边在同一个网络；有的 Wi-Fi（比如访客网络）不让设备之间互相访问。
-- **任务没开始**（交任务时就报错，或者过两分钟变成 `failed`）：打开一下手机上的 Mika 再试。安卓有时不让后台的 App 自己开始干活，打开过 Mika 之后就好了。
-- **任务一直是 `paused`**：多半是手机锁屏了。先在手机上解锁，或在手机已允许远程解锁时调用 `mika_unlock_device`；仅调用亮屏不一定能解除锁屏。
+- **No address in the list**: The phone is not connected to Wi-Fi, nor is it connected to the private VPN network.
+- **Status reads "Failed to open"**: The port may be occupied by other App; turn it off and try opening it again.
+- **USB script prompt file does not exist**: Open MAX first, wait a few seconds and try again; if it still does not exist, the MAX version on the mobile phone does not have this function.
+- **Unable to connect via USB** (`curl` reports that the connection is refused or disconnected): Run `adb forward tcp:8765 tcp:8765` again; if the phone has been restarted, run the open command again.
+- **Port 8765 on the computer is occupied by another program** (forwarding report `cannot bind`, or content other than MAX is returned after connection): Change a free port on the computer, such as `adb forward tcp:18765 tcp:8765`, and then change the address in the configuration to `http://127.0.0.1:18765/mcp`. There is no need to change it on the mobile phone.
+- **Return 429**: The wrong token with the same address has been tried too many times, please wait a minute and try again. After USB, all the local ports on the mobile phone are considered to have the same address.
+- **Computer cannot connect**: Make sure both sides are on the same network; some Wi-Fi (such as guest network) do not allow devices to access each other.
+- **The task did not start** (an error will be reported when submitting the task, or it will become `failed` after two minutes): Open MAX on your phone and try again. Android sometimes doesn't let App in the background start working on its own, but it will be fine after opening MAX.
+- **The task has always been `paused`**: Most likely the phone screen is locked. Unlock the phone first, or call `mika_unlock_device` when the phone has allowed remote unlocking; just calling the bright screen may not unlock the screen.

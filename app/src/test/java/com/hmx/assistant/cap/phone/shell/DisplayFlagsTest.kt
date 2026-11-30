@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 建虚拟屏的标志:有可信屏权限时和原来完全一样;没有时(有的系统里 shell 没有 ADD_TRUSTED_DISPLAY)
- * 只去掉依赖它的那几项,其余照旧。只有 SecurityException 才值得退回。
+ * The sign of creating a virtual screen: when there is trusted screen permission, it is exactly the same as before; when there is no trusted screen permission (in some systems shell there is no ADD_TRUSTED_DISPLAY)
+ * Only remove the few items that depend on it, and leave the rest as usual. Only SecurityException is worth returning.
  */
 class DisplayFlagsTest {
     // DisplayManager.VIRTUAL_DISPLAY_FLAG_*
@@ -35,11 +35,11 @@ class DisplayFlagsTest {
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)
-        // 不能带上的几项
+        // Things you can’t bring with you
         for (bit in listOf(trusted, ownDisplayGroup, alwaysUnlocked, ownFocus, stealTopFocusDisabled)) {
             assertEquals("flag $bit must be dropped", 0, flags and bit)
         }
-        // 不依赖可信屏的照旧留下
+        // Those who do not rely on trustworthy screens will remain as usual.
         for (bit in listOf(public, ownContentOnly, supportsTouch, rotatesWithContent, destroyContentOnRemoval, touchFeedbackDisabled)) {
             assertEquals("flag $bit must stay", bit, flags and bit)
         }

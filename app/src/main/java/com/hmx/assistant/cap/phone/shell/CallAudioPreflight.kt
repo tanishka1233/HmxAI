@@ -8,7 +8,7 @@ import kotlin.system.exitProcess
 /**
  * Read-only diagnostics; no recorder, track, call, role, or app-op is opened or changed.
  * From an authorized adb shell:
- * CLASSPATH=<Mika base.apk> app_process /system/bin com.hmx.assistant.cap.phone.shell.CallAudioPreflight
+ * CLASSPATH=<MAX base.apk> app_process /system/bin com.hmx.assistant.cap.phone.shell.CallAudioPreflight
  */
 @Keep
 object CallAudioPreflight {

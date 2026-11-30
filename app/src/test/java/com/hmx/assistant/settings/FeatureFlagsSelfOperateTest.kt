@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「允许 Mika 操作自己的界面」默认关,只能用户改;它不在模型能改的设置白名单里。 */
+/** "Allow MAX to operate own interface" is off by default and can only be changed by the user; it is not in the whitelist of settings that can be changed by the model. */
 class FeatureFlagsSelfOperateTest {
     @Test fun defaultsOffAndToggles() {
         val flags = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())

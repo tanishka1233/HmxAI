@@ -8,16 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
 /**
- * 主动能力读哪些 App 的通知:包名白名单,自己一个 JSON 文件,整份原子替换。默认空:一个都不读。
+ * Active ability to read notifications of which App: package name whitelist, own JSON file, complete atomic replacement. Default is empty: read none.
  *
- * 文件读不出来(坏了、是更新的版本写的)按空的算——宁可少读;但这不等于用户一个都没选:[readable] 这时为 false,
- * 别处不能凭这份空名单去删已经攒下的东西(见 LearnRunner.poke)。用户下一次改名单时照常写,之后就读得出来了。
+ * The file cannot be read (it is broken, it was written by a newer version) and is counted as empty - I would rather read less; but this does not mean that the user has not selected any one: [readable] At this time, it is false,
+ * You cannot use this empty list to delete things that have been saved elsewhere (see LearnRunner.poke). The next time the user changes the list, write it as usual, and it will be readable later.
  *
- * 写不下去(存储满了之类)时往少读的一边靠:去掉一个 App 照样在内存里生效(这次运行里不再读它),加一个 App 不生效;
- * 两种都如实说没存下来([setAllowed] 返回 false),不抛出去。没存下来的「去掉」重启后要补做,见 [AllowEdits]。
+ * When writing cannot continue (the storage is full, etc.), lean to the side with less reading: removing a App will still take effect in the memory (it will no longer be read in this run), adding a App will not take effect;
+ * Both methods truthfully say that they are not saved ([setAllowed] return false) and are not thrown out. The unsaved "removal" must be made up after restarting, see [AllowEdits].
  */
 class NoticeAllowStore(private val file: File) {
-    /** 名单是不是真的读出来了(没有文件算读出来了:就是空的)。 */
+    /** Is the list really read out (if there is no file, it means it is read out: it is empty). */
     @Volatile var readable: Boolean = true
         private set
 
@@ -27,15 +27,15 @@ class NoticeAllowStore(private val file: File) {
     fun current(): Set<String> = mutable.value
 
     /**
-     * 内存里的名单比文件里的少(有「去掉」没存下来):下次改名单时不管变没变都再写一遍。
-     * 页面看这个提示用户再选一次——只要还没写成就一直提示,不看最近那一次改动成没成。
+     * The list in the memory is less than the list in the file (there are "removed" names that are not saved): The next time you change the list, write it again regardless of whether it has changed or not.
+     * The page prompts the user to make another selection - as long as it has not been written, it will continue to prompt, regardless of whether the most recent change was successful or not.
      */
     @Volatile var dirty = false
         private set
 
     /**
-     * 读不读这个 App 的通知。返回是不是已经存下来了(名单本来就是这样、文件也对得上的,不用写,算存下来了)。
-     * 没存下来时:去掉的照样在内存里去掉,加的不加(这个 App 本来就在名单里的不受影响,仍算成)。
+     * Read or not read this App notification. Return whether it has been saved (the list is already like this and the files are correct, so there is no need to write it down, it is considered saved).
+     * When it is not saved: the removed items will still be removed from the memory, and the added items will not be added (this App is not affected and is still counted as it is already in the list).
      */
     @Synchronized fun setAllowed(pkg: String, allowed: Boolean): Boolean {
         val now = current()
@@ -47,7 +47,7 @@ class NoticeAllowStore(private val file: File) {
             dirty = true
             return false
         }
-        // 没写成的只是补写别的 App 的「去掉」:这个 App 本来就在名单里,文件里也在
+        // What is not written is just the "remove" of other App: this App is already in the list and is also in the file.
         return next == now
     }
 
@@ -58,7 +58,7 @@ class NoticeAllowStore(private val file: File) {
         return false
     }
 
-    /** 整份写下去;成了才换内存里的那份。写不下去(存储满了、目录不可写)返回 false,内存里的不动。 */
+    /** Write down the whole copy; only replace the copy in memory when it is done. If writing cannot continue (the storage is full and the directory cannot be written), false will be returned, and the memory will not move. */
     private fun persist(next: Set<String>): Boolean {
         try {
             file.parentFile?.mkdirs()
@@ -66,7 +66,7 @@ class NoticeAllowStore(private val file: File) {
                 put("version", 1)
                 put("allowed", JsonArray(next.sorted().map(::JsonPrimitive)))
             }
-            // 先落盘再替换:断电后不会留下一个空文件顶替原来的名单
+            // First download and then replace: After a power outage, an empty file will not be left to replace the original list.
             AtomicFiles.write(file, json.toString(), durable = true)
         } catch (e: java.io.IOException) {
             return false
@@ -92,20 +92,20 @@ class NoticeAllowStore(private val file: File) {
     }
 }
 
-/** 用户选了「不读」、名单文件却没写成的 App(只有包名):存在偏好里,重启后先照办。 */
+/** The user selected "Don't read" and the list file was not written App (only the package name): It is stored in the preferences and will be followed after restarting. */
 interface AllowRevokes {
     var allowRevoked: Set<String>
 }
 
 /**
- * 改名单的两步:写名单文件;「不读」没写成时把这个 App 记进 [AllowRevokes]。
- * 不记的话,这次运行里是不读了,可文件里还留着它,进程一重启又读起来,用户并不知道。
+ * Two steps to change the list: write the list file; if "not read" is not written, record this App into [AllowRevokes].
+ * If you don't remember it, it will not be read in this run, but it is still in the file. It will be read again when the process is restarted, and the user does not know.
  *
- * 这一记只是尽力而为:名单写不下去多半是存储满了,那时偏好多半也写不下去(写没写成这里不知道)。
- * 真正兜底的是页面上那句「没存下来,请再选一次」——只要名单还没写成就一直在([NoticeAllowStore.dirty])。
+ * This note is just my best effort: if the list cannot be written down, it is probably because the storage is full, and at that time, the preferences may not be written down (I don’t know whether it is written down or not).
+ * The real clue is the sentence on the page "Not saved, please choose again" - as long as the list has not been written, it will always be there ([NoticeAllowStore.dirty]).
  */
 internal object AllowEdits {
-    /** 读不读这个 App:返回名单文件存下来没有(见 [NoticeAllowStore.setAllowed])。 */
+    /** Read or not read this App: returns whether the list file is saved (see [NoticeAllowStore.setAllowed]). */
     fun set(store: NoticeAllowStore, revokes: AllowRevokes, pkg: String, allowed: Boolean): Boolean {
         val saved = store.setAllowed(pkg, allowed)
         val pending = revokes.allowRevoked
@@ -118,7 +118,7 @@ internal object AllowEdits {
         return saved
     }
 
-    /** 启动时:上次没存下来的「不读」先从内存里的名单去掉,再试着写一遍;写成了的不再记。要在读任何通知之前调。 */
+    /** When starting up: Remove the "not read" items that were not saved last time from the list in the memory, and then try to write them again; those that have been written will not be remembered. Tune in before reading any notifications. */
     fun replay(store: NoticeAllowStore, revokes: AllowRevokes) {
         val pending = revokes.allowRevoked
         if (pending.isEmpty()) return

@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
 import com.hmx.assistant.chat.*
 import com.hmx.assistant.ui.components.*
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,19 +61,19 @@ internal fun SavedChecklistsScreen(
         onBack = back,
     ) {
         if (readError) {
-            FooterNote(stringResource(R.string.checklist_read_failed), color = MikaTheme.colors.bad)
-            MikaButton(stringResource(R.string.retry), { scope.launch { withContext(Dispatchers.IO) { store.load() } } })
+            FooterNote(stringResource(R.string.checklist_read_failed), color = MaxTheme.colors.bad)
+            MaxButton(stringResource(R.string.retry), { scope.launch { withContext(Dispatchers.IO) { store.load() } } })
         } else if (!loaded) {
             CircularProgressIndicator(Modifier.padding(16.dp))
         } else if (selected == null) {
             GroupCard {
-                ListRow(MikaIcons.Plus, stringResource(R.string.checklist_new), first = true, onClick = {
+                ListRow(MaxIcons.Plus, stringResource(R.string.checklist_new), first = true, onClick = {
                     val source = incoming.takeIf { choosingUpdate }
                     editing = ChecklistEdit(UUID.randomUUID().toString(), 0,
                         source?.text?.lineSequence()?.firstOrNull().orEmpty().take(60), source?.text.orEmpty(), source)
                 })
                 items.forEach { item ->
-                    ListRow(MikaIcons.ListChecks, item.current.title, item.current.body.lineSequence().firstOrNull()?.take(60), onClick = {
+                    ListRow(MaxIcons.ListChecks, item.current.title, item.current.body.lineSequence().firstOrNull()?.take(60), onClick = {
                         if (choosingUpdate) editing = ChecklistEdit(item.id, item.current.version, item.current.title, incoming!!.text, incoming)
                         else selectedId = item.id
                     })
@@ -91,19 +91,19 @@ internal fun SavedChecklistsScreen(
         } else {
             val current = selected.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MikaButton(stringResource(R.string.checklist_reuse), { action = current to false }, modifier = Modifier.weight(1f).testTag("checklist-reuse"))
-                MikaButton(stringResource(R.string.checklist_update), { action = current to true }, modifier = Modifier.weight(1f).testTag("checklist-update"), kind = ButtonKind.Secondary)
+                MaxButton(stringResource(R.string.checklist_reuse), { action = current to false }, modifier = Modifier.weight(1f).testTag("checklist-reuse"))
+                MaxButton(stringResource(R.string.checklist_update), { action = current to true }, modifier = Modifier.weight(1f).testTag("checklist-update"), kind = ButtonKind.Secondary)
             }
             SelectionContainer {
-                Text(current.body, Modifier.fillMaxWidth().padding(vertical = 16.dp).testTag("checklist-body"), color = MikaTheme.colors.ink)
+                Text(current.body, Modifier.fillMaxWidth().padding(vertical = 16.dp).testTag("checklist-body"), color = MaxTheme.colors.ink)
             }
             GroupCard {
-                ListRow(MikaIcons.Edit, stringResource(R.string.checklist_edit), first = true, onClick = {
+                ListRow(MaxIcons.Edit, stringResource(R.string.checklist_edit), first = true, onClick = {
                     editing = ChecklistEdit(selected.id, current.version, current.title, current.body, null)
                 })
-                ListRow(MikaIcons.Copy, stringResource(R.string.chat_copy), onClick = { copyMessage(context, current.body) })
-                ListRow(MikaIcons.ListChecks, stringResource(R.string.checklist_history), onClick = { history = true })
-                ListRow(MikaIcons.Trash, stringResource(R.string.recommendations_delete), onClick = { deleting = selected; error = null })
+                ListRow(MaxIcons.Copy, stringResource(R.string.chat_copy), onClick = { copyMessage(context, current.body) })
+                ListRow(MaxIcons.ListChecks, stringResource(R.string.checklist_history), onClick = { history = true })
+                ListRow(MaxIcons.Trash, stringResource(R.string.recommendations_delete), onClick = { deleting = selected; error = null })
             }
         }
     }
@@ -118,10 +118,10 @@ internal fun SavedChecklistsScreen(
     revision?.let { (current, before) -> ChecklistRevisionDialog(current, before) { revision = null } }
     deleting?.let { item ->
         var busy by remember { mutableStateOf(false) }
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { if (!busy) deleting = null },
             title = { Text(stringResource(R.string.checklist_delete_question)) },
-            text = error?.let { failure -> { Text(checklistError(failure), color = MikaTheme.colors.bad) } },
+            text = error?.let { failure -> { Text(checklistError(failure), color = MaxTheme.colors.bad) } },
             confirmButton = { TextButton({
                 busy = true
                 scope.launch {
@@ -142,16 +142,16 @@ private fun ChecklistEditor(store: SavedChecklistStore, initial: ChecklistEdit, 
     var error by remember { mutableStateOf<ChecklistError?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(if (initial.version == 0) R.string.checklist_new else R.string.checklist_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                MikaTextField(title, { title = it; error = null }, label = { Text(stringResource(R.string.recommendations_title_label)) },
+                MaxTextField(title, { title = it; error = null }, label = { Text(stringResource(R.string.recommendations_title_label)) },
                     singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("checklist-title"))
-                MikaTextField(body, { body = it; error = null }, label = { Text(stringResource(R.string.checklist_content)) },
+                MaxTextField(body, { body = it; error = null }, label = { Text(stringResource(R.string.checklist_content)) },
                     minLines = 5, maxLines = 10, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("checklist-input"))
-                error?.let { Text(checklistError(it), color = MikaTheme.colors.bad, modifier = Modifier.padding(top = 8.dp)) }
+                error?.let { Text(checklistError(it), color = MaxTheme.colors.bad, modifier = Modifier.padding(top = 8.dp)) }
             }
         },
         confirmButton = { TextButton({
@@ -170,10 +170,10 @@ private fun ChecklistEditor(store: SavedChecklistStore, initial: ChecklistEdit, 
 private fun ChecklistActionDialog(current: ChecklistRevision, update: Boolean, onDismiss: () -> Unit, onUse: ((String) -> Unit)?) {
     var text by rememberSaveable(current.version, update) { mutableStateOf("") }
     val context = LocalContext.current
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (update) R.string.checklist_update else R.string.checklist_reuse)) },
-        text = { MikaTextField(text, { text = it }, label = { Text(stringResource(if (update) R.string.checklist_supplement else R.string.checklist_next)) },
+        text = { MaxTextField(text, { text = it }, label = { Text(stringResource(if (update) R.string.checklist_supplement else R.string.checklist_next)) },
             minLines = 3, maxLines = 6, modifier = Modifier.fillMaxWidth().testTag("checklist-action-input")) },
         confirmButton = {
             if (onUse != null) {
@@ -191,7 +191,7 @@ private fun ChecklistActionDialog(current: ChecklistRevision, update: Boolean, o
 private fun ChecklistRevisionDialog(current: ChecklistRevision, before: ChecklistRevision?, onDismiss: () -> Unit) {
     var showSource by remember { mutableStateOf(false) }
     val changes = remember(current, before) { before?.let { checklistChanges(it.body, current.body) } }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.checklist_version, current.version)) },
         text = {

@@ -18,7 +18,7 @@ import com.hmx.assistant.R
 import com.hmx.assistant.core.personal.PersonalTask
 import com.hmx.assistant.personal.PersonalPhonePreview
 import com.hmx.assistant.personal.PersonalReplayFrame
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,7 +49,7 @@ class PersonalHeaderTest {
         saved.outputStream().use { olderFrame.compress(Bitmap.CompressFormat.JPEG, 80, it) }
         val recordings = listOf(PersonalReplayFrame(1_000, saved), PersonalReplayFrame(11_000, saved))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 val latest by preview.collectAsState()
                 var openedPreview by remember { mutableStateOf<PersonalPhonePreview?>(null) }
                 PersonalHeader(listOf(first, second), preview, onOpenDrawer = {}, onActivity = {}, onTask = {

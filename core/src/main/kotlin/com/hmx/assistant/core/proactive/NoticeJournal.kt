@@ -3,11 +3,11 @@ package com.hmx.assistant.core.proactive
 import kotlinx.serialization.Serializable
 
 /**
- * 收到过的一段通知文字。[title] 是会话的名字(人或群,或「到账通知」这类),[sender] 是群里说话的人(没有就是 null),
- * [text] 是那句话。文字都是别的 App、别人写的。
+ * A notification text received. [title] is the name of the conversation (person or group, or something like "account notification"), [sender] is the person speaking in the group (if not, just null),
+ * [text] is that sentence. The words are all written by other App, others.
  *
- * [keyId] 是通知键的哈希([NoticeDedup.idOf],倒推不出原来的键),[sig] 是这一段内容的指纹,[styled] 说它来自带会话样式的通知:
- * 这三样只用来认「这条通知的这段话记过没有」,存下来之后重启也认得。
+ * [keyId] is the hash of the notification key ([NoticeDedup.idOf], the original key cannot be deduced backwards), [sig] is the fingerprint of this content, [styled] says it comes from a notification with session style:
+ * These three items are only used to identify "whether this sentence in this notification has been recorded or not." They can also be recognized after being saved and restarted.
  */
 @Serializable
 data class NoticeEntry(
@@ -19,32 +19,32 @@ data class NoticeEntry(
     val keyId: String = "",
     val sig: Int = 0,
     val styled: Boolean = false,
-    /** 这一段已经做过分段归纳(第 1 级,见 [NoticeNotes]);归纳没成的也算做过,不再发。 */
+    /** This section has been summarized in sections (Level 1, see [NoticeNotes]); any failure to summarize is considered done and will not be posted again. */
     val noted: Boolean = false,
-    /** 群聊(true)、私聊(false),看不出来为 null(见 [NoticeRecord.group])。 */
+    /** Group chat (true), private chat (false), cannot be seen as null (see [NoticeRecord.group]). */
     val group: Boolean? = null,
 )
 
 /**
- * 通知日志存下来的样子:[sinceMs] 是这一份从什么时候开始记的,[entries] 由旧到新;
- * [cutMs] 是因为条数满了被挤掉的里面最晚的一段的时间(没挤掉过为 0)。
+ * How the notification log is saved: [sinceMs] When was this log started? [entries] From old to new;
+ * [cutMs] is the latest period of time that was squeezed out because the number of entries was full (it is 0 if it has not been squeezed out).
  */
 @Serializable
 data class NoticeJournalData(val version: Int = 1, val sinceMs: Long, val entries: List<NoticeEntry> = emptyList(), val cutMs: Long = 0)
 
 /**
- * 通知日志(当日消息归纳的第 0 级):收进来的每一段通知文字按时间记下(已经过了白名单、筛选、去重、清洗、拆分)。
- * 和 [NoticeInbox] 不同,用户点开、划掉通知之后这里的还在——「今天都收到了什么」读的是它。
+ * Notification log (level 0 of the day's message summary): Each piece of notification text received is recorded according to time (it has been whitelisted, filtered, deduplicated, cleaned, and split).
+ * Different from [NoticeInbox], after the user clicks on and crosses out the notification, it is still here - "What have I received today" is what is read.
  *
- * 纯逻辑,不是线程安全的(在 ProactiveRuntime 那条串行协程上用)。存不存盘、什么时候存由调用方定([data] 给出要存的样子,
- * 构造时给回来就接着上次的)。锁屏期间不读通知(解锁后只补得回还留在通知栏里的),所以 [sinceMs] 记着这一份是从什么时候开始记的,
- * 读的人要把「从几点起、可能不全」说清楚。
+ * Pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine). Whether to save to disk and when to save are decided by the caller ([data] gives the appearance of saving,
+ * When it comes back during construction, it will continue from the last time). Notifications are not read while the screen is locked (only those left in the notification bar can be retrieved after unlocking), so [sinceMs] remember when this one was recorded,
+ * Readers should make it clear "from what point it starts, it may not be complete".
  *
- * 只留最近 [keepMs] 的([expire];没有新通知来也要有人调),最多 [capacity] 条,满了丢最旧的。
+ * Only keep the most recent [keepMs] ([expire]; if there are no new notifications, someone will adjust them), up to [capacity], and when it is full, the oldest ones will be discarded.
  *
- * 同一条通知里同样的内容只记一次:带会话样式的通知每次重发都带着前面几条消息,按(谁说的、文字、时间)认;
- * 别的通知(微信、QQ 每来一句把同一条通知重发一遍)按会话名、说话人、正文认,和这条通知上一次的一样就不记。
- * 认的依据([NoticeEntry.keyId]、[NoticeEntry.sig])跟着条目存着,重启之后同一条通知原样重发也不会再记一遍。
+ * The same content in the same notification is only remembered once: notifications with conversational style will carry the previous messages every time they are resent. Press (who said it, text, time) to recognize;
+ * Other notifications (WeChat, QQ resend the same notification for each sentence) are recognized by conversation name, speaker, and text, and will not be remembered if they are the same as the previous notification.
+ * The recognition basis ([NoticeEntry.keyId], [NoticeEntry.sig]) is stored with the entry, and the same notification will not be remembered again after the restart.
  */
 class NoticeJournal(
     data: NoticeJournalData? = null,
@@ -54,19 +54,19 @@ class NoticeJournal(
 ) {
     private val entries = ArrayDeque<NoticeEntry>()
 
-    /** 这一份从什么时候开始记(第一次建出来、或上次 [clear] 的时间)。 */
+    /** When did this record start (the first time it was built, or the last time it was [clear]? */
     var sinceMs: Long = data?.sinceMs ?: clock()
         private set
 
-    /** 条数满了被挤掉的里面最晚的一段的时间;没挤掉过为 0。 */
+    /** The latest period of time when the number of items is full and has been squeezed out; it is 0 if the number of items has not been squeezed out. */
     private var cutMs: Long = data?.cutMs ?: 0L
 
-    /** 从什么时候起这一份是全的:开始记的时间,条数满了挤掉过旧的就是被挤掉的那些之后。 */
+    /** Since when does this portion become complete: when it starts to be recorded, after the number of entries is full and the old ones are squeezed out, it means the ones that have been squeezed out. */
     val completeSinceMs: Long get() = maxOf(sinceMs, cutMs)
 
     /**
-     * 读进来的那份里有没有过了保留期的(建出来时已经从内存里去掉)。有的话文件里还留着它们:
-     * 读的人要马上存一次,不然之后 [expire] 再也不会说「有改动」,过期的原文就一直躺在文件里。
+     * Have any of the copies read in passed the retention period (they have been removed from the memory when they were created). If there are any, they are still in the file:
+     * People who read it must save it immediately, otherwise [expire] will never say "changed" again, and the expired original text will always lie in the file.
      */
     val expiredOnLoad: Boolean
 
@@ -81,7 +81,7 @@ class NoticeJournal(
 
     fun data(): NoticeJournalData = NoticeJournalData(sinceMs = sinceMs, entries = entries.toList(), cutMs = cutMs)
 
-    /** 记下一条已清洗、拆好的记录里新的内容。返回新记了几段。 */
+    /** Write down the new content in a cleaned and unpacked record. Go back and jot down a few paragraphs. */
     fun add(record: NoticeRecord): Int {
         val keyId = NoticeDedup.idOf(record.key)
         var added = 0
@@ -90,11 +90,11 @@ class NoticeJournal(
             for (m in record.messages) {
                 if (m.text.isBlank()) continue
                 val sig = listOf(m.sender, m.text, m.atMs).hashCode()
-                // 指纹只有 32 位,不同的两句会撞上:撞上了再比一遍原文(日志里留着原文),真一样才算记过
+                // Fingerprints only have 32 digits, so two different sentences will collide: If they collide, compare the original text again (the original text is retained in the log), and only if they are the same will it be considered a demerit.
                 if (seen.any { it.sig == sig && it.sender == m.sender && it.text == m.text }) continue
                 entries += NoticeEntry(
-                    // 消息自己带的时间是发通知的 App 填的:没有就用通知的发出时间,比通知还晚的(填错、故意填到将来)也按通知的算,
-                    // 不然它过不了期,还会被算到将来的某一天里
+                    // The time included in the message is the time when the notification was sent App If filled in: If not, the time when the notification was sent will be used. If it is later than the notification (wrongly filled in, intentionally filled into the future), it will also be calculated according to the notification.
+                    // Otherwise, it will not pass the expiration date and will be counted to a certain day in the future.
                     record.packageName, m.atMs.takeIf { NoticeDedup.trusted(it, record.postedAtMs) }?.coerceAtMost(record.postedAtMs) ?: record.postedAtMs, record.title, m.sender, m.text,
                     keyId = keyId, sig = sig, styled = true, group = record.group,
                 )
@@ -104,8 +104,8 @@ class NoticeJournal(
         } else if (record.title.isNotBlank() || record.text.isNotBlank()) {
             val sig = listOf(record.title, record.sender, record.text).hashCode()
             val last = entries.lastOrNull { !it.styled && it.keyId == keyId }
-            // 和这条通知上一次的一样就不记(每来一句把同一条通知原样重发一遍的 App)。「一样」要原文真一样(指纹只有 32 位),
-            // 而且隔得不久:隔了半天以上的是新的一次(第二天又发来的同一句话),要记,不然那一天的归纳里就没有它
+            // The notification will not be remembered if it is the same as the previous one (the same notification will be resent as it is every time App). "Same" must be the same as the original text (the fingerprint only has 32 digits),
+            // And it’s not long ago: it’s a new one after more than half a day (the same sentence was sent again the next day), so remember it, otherwise it won’t be included in that day’s summary
             val repeat = last != null && last.sig == sig && last.title == record.title && last.sender == record.sender &&
                 last.text == record.text && record.postedAtMs - last.atMs < LearnTuning.REPEAT_WINDOW_MS
             if (!repeat) {
@@ -122,26 +122,26 @@ class NoticeJournal(
         return added
     }
 
-    /** [fromMs](含)到 [toMs](不含)之间的,由旧到新。 */
+    /** Between [fromMs](含) to [toMs](不含), from oldest to newest. */
     fun between(fromMs: Long, toMs: Long): List<NoticeEntry> = entries.filter { it.atMs in fromMs until toMs }.sortedBy { it.atMs }
 
     /**
-     * 一句分段归纳([DigestNote])是照着哪些通知写的:它只记了 App、会话名和起止时间,没有记是哪几段——所以给的是
-     * 这个 App 在 [fromMs] 到 [toMs](都含)之间的通知;[title] 不为 null 时只要这个会话的(按存句子时同样的办法从标题算出
-     * 会话名来比,见 [ContactIdentity.displayName])。可能比当时依据的多几段(同一段时间里没被引用的)。由旧到新。
+     * One sentence summary ([DigestNote]) is based on which notifications are written: it only records App, session name and start and end time, but does not record which paragraphs it is - so what is given is
+     * This App is a notification between [fromMs] to [toMs](都含); when [title] is not null, only the conversation (calculated from the title in the same way as when saving a sentence
+     * To compare session names, see [ContactIdentity.displayName]). There may be a few more paragraphs than were based on at the time (that were not quoted during the same period). From old to new.
      */
     fun around(packageName: String, title: String?, fromMs: Long, toMs: Long): List<NoticeEntry> = entries
         .filter { it.packageName == packageName && it.atMs in fromMs..toMs && (title == null || ContactIdentity.displayName(it.title) == title) }
         .sortedBy { it.atMs }
 
-    // ---- 分段归纳(第 1 级)要用的:哪些还没归纳过 ----
+    // ---- What to use for segmented summary (level 1): What has not been summarized yet ----
 
-    /** 还没归纳过的有几段。 */
+    /** There are a few paragraphs that haven’t been summarized yet. */
     val pendingCount: Int get() = entries.count { !it.noted }
 
     /**
-     * 现在该归纳哪个 App:只看 [eligible] 认的 App 里还没归纳过的;攒够 [dueCount] 段,或最旧的一段已过了 [dueAgeMs],就算到期。
-     * 几个都到期时先做最旧的那个。没有到期的为 null。不计时:由调用方在有事发生时来问。
+     * Which App: should be summarized now? Just look at [eligible] recognized App that have not been summarized yet; if you have accumulated enough [dueCount] segments, or the oldest segment has passed [dueAgeMs], it will be considered expired.
+     * When several are due, do the oldest one first. Those that have not expired are null. Untimed: Asked by the caller when something happens.
      */
     fun due(nowMs: Long, eligible: (String) -> Boolean, dueCount: Int, dueAgeMs: Long): String? = entries
         .filter { !it.noted && eligible(it.packageName) }
@@ -150,15 +150,15 @@ class NoticeJournal(
         .minByOrNull { (_, list) -> list.minOf { it.atMs } }
         ?.key
 
-    /** [fromMs](含)到 [toMs](不含)之间还有没有没归纳过的([eligible] 认的 App 里):有的话这段时间的当日归纳先等等。 */
+    /** Is there anything between [fromMs](含) to [toMs](不含) that has not been summarized ([eligible] recognized in App): If there is, the daily summary during this period will wait. */
     fun hasPending(fromMs: Long, toMs: Long, eligible: (String) -> Boolean): Boolean =
         entries.any { !it.noted && it.atMs in fromMs until toMs && eligible(it.packageName) }
 
-    /** 这个 App 还没归纳过的,由旧到新,最多 [limit] 段。 */
+    /** This App has not been summarized yet, from oldest to newest, up to [limit] paragraphs. */
     fun pending(packageName: String, limit: Int): List<NoticeEntry> =
         entries.filter { !it.noted && it.packageName == packageName }.sortedBy { it.atMs }.take(limit)
 
-    /** [done] 这几段做过分段归纳了(成没成都算)。有改动返回 true。 */
+    /** [done] These paragraphs have been summarized in sections (success or failure will not count). Returns true if changed. */
     fun markNoted(done: List<NoticeEntry>): Boolean {
         if (done.isEmpty()) return false
         val ids = done.mapTo(HashSet()) { identity(it) }
@@ -175,26 +175,26 @@ class NoticeJournal(
 
     private fun identity(e: NoticeEntry) = listOf(e.packageName, e.keyId, e.sig, e.atMs, e.styled)
 
-    /** 过了保留期的去掉。有去掉的返回 true。不只在来新通知时调:没有新通知,到期的也得删。 */
+    /** Those that have expired will be removed. Returns true if removed. Not only when new notifications come in: if there are no new notifications, expired ones will also be deleted. */
     fun expire(): Boolean = removeBefore(clock() - keepMs)
 
-    /** [beforeMs] 之前的去掉(过了保留期的、已经归纳完的那一天)。有去掉的返回 true。 */
+    /** [beforeMs] Remove the previous ones (the day after the retention period and the summary has been completed). Returns true with removal. */
     fun removeBefore(beforeMs: Long): Boolean = entries.removeAll { it.atMs < beforeMs }
 
-    /** 某个 App 不再归纳(取消勾选、被禁用、不从它归纳、清掉它的)时,它的记录一并去掉。有去掉的返回 true。 */
+    /** When a certain App is no longer summarized (unchecked, disabled, not summarized from it, cleared), its records will be removed as well. Returns true with removal. */
     fun removePackages(keep: (String) -> Boolean): Boolean = entries.removeAll { !keep(it.packageName) }
 
     /**
-     * 这个键([keyId] 是通知键的哈希)其实是一条被反复重发的状态显示(见 [LiveUpdates]):它从 [sinceMs] 起记下、还没做分段归纳的那几段去掉。
-     * 更早的(同一个键上以前的正常通知)和已经归纳过的不动(句子已经写出来了,原文留着给它作依据)。有去掉的返回 true。
+     * This key ([keyId] is the hash of the notification key) is actually a status display that is retransmitted repeatedly (see [LiveUpdates]): it removes the segments starting from [sinceMs] that have not been summarized into segments.
+     * Earlier (previous normal notification on the same key) and already summarized immobility (the sentence has already been written, and the original text is left as a basis for it). Returns true if removed.
      */
     fun removeKey(keyId: String, sinceMs: Long, untilMs: Long = Long.MAX_VALUE): Boolean =
         entries.removeAll { it.keyId == keyId && !it.noted && it.atMs in sinceMs..untilMs }
 
-    /** 现在留着哪些 App 的通知原文(只有包名,不带内容)。 */
+    /** Which original notification text of App is retained now (only the package name, without content). */
     fun packages(): Set<String> = entries.mapTo(LinkedHashSet()) { it.packageName }
 
-    /** 全部清掉,从现在重新开始记。 */
+    /** Clear them all and start recording again from now on. */
     fun clear() {
         entries.clear()
         sinceMs = clock()
@@ -203,7 +203,7 @@ class NoticeJournal(
 
     companion object {
         const val CAPACITY = 2_000
-        /** 原文留多久:今天和昨天。 */
+        /** How long to keep the original text: today and yesterday. */
         const val KEEP_MS = 48 * 3_600_000L
     }
 }

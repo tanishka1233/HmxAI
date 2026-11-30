@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.net.InetAddress
 
 /**
- * HTTP 与 MCP 每次请求都从同一个已认证归属构造任务服务,避免某条协议路径绕过任务、文件或导出权限。
- * 只读 Web 控制台([RemoteCompanion])与任务 API 并列,同样走这里的认证入口。
+ * HTTP and MCP construct task services from the same authenticated owner on every request, preventing a protocol path from bypassing task, file, or export permissions.
+ * Read-only Web The console ([RemoteCompanion]) is juxtaposed with the task API. Also use the authentication entrance here.
  */
 class RemoteEndpoints(
     private val tasks: RemoteTasks,
@@ -20,7 +20,7 @@ class RemoteEndpoints(
     private val records: RunExportSource? = null,
     private val calls: com.hmx.assistant.core.calls.PhoneCallPort? = null,
     private val companion: RemoteCompanion? = null,
-    /** 用户暂停了 Mika:MCP 与 CLI 接口共用这一个标记([refuseRemote])。 */
+    /** The user paused MAX:MCP and the CLI interface share this tag ([refuseRemote]). */
     private val paused: com.hmx.assistant.core.run.PauseFlag = com.hmx.assistant.core.run.PauseFlag.Never,
 ) {
     private val companionApi = companion?.let(::CompanionApi)

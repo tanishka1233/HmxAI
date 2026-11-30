@@ -1,8 +1,8 @@
 package com.hmx.assistant.core.export
 
 /**
- * 导出文档里给人看的文字。core 取不到 Android 资源,由 app 用当前语言构造后传进来;
- * JSON 后端尽量不用这些标签,保持机器可读的稳定英文键。
+ * Export the text in the document for human viewing. core cannot obtain the Android resource, which is constructed by app in the current language and passed in;
+ * JSON The backend should try not to use these tags and maintain stable machine-readable English keys.
  */
 data class ExportLabels(
     val user: String,
@@ -30,9 +30,9 @@ data class ExportLabels(
     val step: String,
 ) {
     companion object {
-        /** 测试和没有本地化时的英文兜底。 */
+        /** Testing and English coverage without localization. */
         val English = ExportLabels(
-            user = "User", mika = "Mika", steer = "Message during the task", answer = "Answer",
+            user = "User", mika = "MAX", steer = "Message during the task", answer = "Answer",
             toolSteps = "Tool steps", attachments = "Attachments", screens = "Screenshots", files = "Files",
             quote = "Quoted", page = "From page", exportedAt = "Exported", model = "Model", unknown = "Unknown",
             warnings = "Warnings", truncated = "truncated, original length %d", missingAsset = "Missing: %s", tooLarge = "Too large: %s", runRecordMissing = "Run record no longer available",

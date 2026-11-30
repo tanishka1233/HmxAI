@@ -76,7 +76,7 @@ class TeachDraftTest {
         assertTrue(md.contains(TeachSkill.STOP_IF_UNMATCHED))
     }
 
-    /** 目标是什么语言，模型就按什么语言写；技能正文不带中文的「观察到」也不能因此丢掉模型稿。 */
+    /** The model should be written in whatever language the target is; if the skill text does not include "observation" in Chinese, the model draft cannot be discarded. */
     @Test fun modelDraftInTheGoalLanguageIsKeptWithoutChineseEvidenceLabels() = runBlocking {
         val reply = """
             ---
@@ -87,17 +87,17 @@ class TeachDraftTest {
             aliases: [save a xiaohongshu note]
             source: demonstrated
             ---
-            ## 入口
+            ## entrance
             Open Xiaohongshu directly. The search icon is at the top of the home feed.
-            ## 步骤
+            ## steps
             1. Open Xiaohongshu.
             2. Search for the requested keyword and open the first note.
             3. Tap the star at the bottom right to save it.
-            ## 容易出错的地方
+            ## What's easy to make mistakes
             The star is the third icon in the bottom bar, not the heart.
-            ## 怎样算办成(核实证据)
+            ## How to calculate it (verify evidence)
             The star turns yellow and a "Saved" toast appears.
-            ## 什么时候停下交给用户
+            ## When to stop and hand it over to the user
             Stop if a login wall appears.
         """.trimIndent()
         val skill = drafted(reply)
@@ -107,7 +107,7 @@ class TeachDraftTest {
         assertTrue("保留的模型稿要标成模型写的", skill.byModel)
     }
 
-    /** 模型稿不成形时仍然退回本机整理，不因此丢掉整次示范。 */
+    /** When the model draft is not formed, it can still be returned to the machine for sorting, so the entire demonstration will not be lost. */
     @Test fun brokenModelDraftFallsBackToLocalAssembly() = runBlocking {
         val skill = drafted("Just a sentence, no sections at all.")
         assertNotNull(skill)
@@ -115,7 +115,7 @@ class TeachDraftTest {
         assertFalse("本机整理的稿不能被标成模型写的", skill.byModel)
     }
 
-    /** 模型说「试跑成功」就不收它的稿：补上的出处提示不能把这句话洗白。 */    @Test fun modelClaimingATrialRunFallsBackToTheLocalAssembly() = runBlocking {
+    /** The model will not accept its manuscript if it says "the test run was successful": the supplementary source reminder cannot whitewash this sentence. */ @Test fun modelClaimingATrialRunFallsBackToTheLocalAssembly() = runBlocking {
         val reply = """
             ---
             name: xhs-search-save
@@ -125,15 +125,15 @@ class TeachDraftTest {
             aliases: []
             source: demonstrated
             ---
-            ## 入口
+            ## entrance
             直接打开小红书。
-            ## 步骤
+            ## steps
             1. 点搜索，输入关键词。
-            ## 容易出错的地方
+            ## What's easy to make mistakes
             收藏在右下角，不是小心心。
-            ## 怎样算办成(核实证据)
+            ## How to calculate it (verify evidence)
             已经试跑成功，底部显示已收藏。
-            ## 什么时候停下交给用户
+            ## When to stop and hand it over to the user
             遇到登录页就停。
         """.trimIndent()
         val skill = drafted(reply)
@@ -142,7 +142,7 @@ class TeachDraftTest {
         assertTrue(skill.skill.markdown.contains("这份由本机按示范路线整理"))
     }
 
-    /** 只剩「启动 App」的路线整不出技能:没有真实操作的示范不该变成一份空壳。 */
+    /** The only route left is "activate App", which cannot produce skills: a demonstration without real operation should not become an empty shell. */
     @Test fun aRouteWithoutAnyRealActionProducesNoSkill() = runBlocking {
         val onlyLaunch = TeachRoute(
             steps = listOf(RouteStep("com.xingin.xhs", "启动 com.xingin.xhs", null)),

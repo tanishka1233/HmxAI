@@ -69,7 +69,7 @@ class UpdateCheckerTest {
         assertEquals(listOf("/api"), hits)
         val req = server.takeRequest()
         assertEquals("application/vnd.github+json", req.getHeader("Accept"))
-        assertTrue(req.getHeader("User-Agent")!!.startsWith("Mika/"))
+        assertTrue(req.getHeader("User-Agent")!!.startsWith("MAX/"))
     }
 
     @Test
@@ -82,7 +82,7 @@ class UpdateCheckerTest {
         assertEquals("0.1.0", c.state.value.latest?.version)
     }
 
-    /** GitHub 限流(403)就是这次没查到:只问 GitHub 一次,不去别处找。 */
+    /** GitHub Current limit (403) is not found this time: just ask GitHub once, don't look elsewhere. */
     @Test
     fun gitHubRateLimitIsAFailure() = runTest {
         github = MockResponse().setResponseCode(403).setBody("""{"message":"API rate limit exceeded"}""")
@@ -93,7 +93,7 @@ class UpdateCheckerTest {
         assertNull(c.state.value.update)
     }
 
-    /** 开了镜像后,镜像和官方并行问;官方失败、镜像成功时照样拿到新版本。 */
+    /** After turning on the mirror, the mirror and the official version will run in parallel; if the official version fails and the mirror succeeds, you will still get the new version. */
     @Test
     fun enabledMirrorIsQueriedInParallelAndCanWin() = runTest {
         val mirror = UpdateMirror("m", "Mirror", server.url("/mirror/").toString())
@@ -124,7 +124,7 @@ class UpdateCheckerTest {
         assertEquals("0.3.0", c.state.value.update?.version)
     }
 
-    /** 同版本先由镜像给出说明、官方后到:以官方的说明为准。 */
+    /** For the same version, the mirror will give instructions first, and the official instructions will come later: the official instructions shall prevail. */
     @Test
     fun officialNotesReplaceMirrorNotesForSameVersion() = runTest {
         val mirror = UpdateMirror("m", "Mirror", server.url("/mirror/").toString())
@@ -157,7 +157,7 @@ class UpdateCheckerTest {
             withContext(Dispatchers.Default) { withTimeout(3_000) { while (c.state.value.manualRounds == 0) delay(10) } }
             assertEquals(CheckStatus.Done, c.state.value.status)
             assertEquals("0.2.0", c.state.value.update?.version)
-            // 等待首次写盘完成，再用另一个实例验证检查仍在进行时可恢复。
+            // Wait for the first disk write to complete and then use another instance to verify that the check is still in progress before resuming.
             withContext(Dispatchers.Default) {
                 withTimeout(3_000) { while (!tmp.root.resolve("update.json").exists()) delay(10) }
             }
@@ -546,7 +546,7 @@ class UpdateCheckerTest {
         assertEquals("Mika v0.2.0", c.state.value.latest?.name)
     }
 
-    /** 关掉镜像时一个镜像请求都不发。 */
+    /** When mirroring is turned off, no mirroring request is sent. */
     @Test
     fun disabledMirrorsAreNotContacted() = runTest {
         github = release("v0.2.0")
@@ -565,7 +565,7 @@ class UpdateCheckerTest {
         assertNull(c.state.value.update)
     }
 
-    /** 自动检查失败不改界面上的状态;每次打开都查,只挡住两分钟内连着来的。 */
+    /** If the automatic check fails, the status on the interface will not be changed; it will be checked every time it is opened, and only those that come within two minutes will be blocked. */
     @Test
     fun autoCheckIsSilentAndRunsOnEveryOpenButNotInBursts() = runTest {
         val c = checker()
@@ -583,7 +583,7 @@ class UpdateCheckerTest {
         assertEquals(CheckStatus.Idle, c.state.value.status)
     }
 
-    /** 查到的版本存盘:重开 App 不联网也有红点;装上新版后红点消失;上次自动检查的时间也记着。 */
+    /** Save the found version: Reopen App There are red dots even when not connected to the Internet; the red dots disappear after installing the new version; the time of the last automatic check is also remembered. */
     @Test
     fun foundUpdateSurvivesRestart() = runTest {
         github = release("v0.2.0")
@@ -601,7 +601,7 @@ class UpdateCheckerTest {
         assertNotNull(upgraded.state.value.latest)
     }
 
-    /** 同时进来的两次自动检查(查还没完)只真的查一次;隔十分钟再打开照样查。 */
+    /** The two automatic checks that come in at the same time (the check is not finished yet) are only really checked once; they will still be checked when opened after ten minutes. */
     @Test
     fun concurrentAutoChecksHitGitHubOnce() = runTest {
         github = release("v0.2.0")

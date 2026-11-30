@@ -5,7 +5,7 @@ import com.hmx.assistant.core.selfcheck.CheckStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 主屏不受打扰:虚拟屏没有自己的焦点时,主屏被动到是已知的系统限制,报部分支持而不是失败(#393、#80)。 */
+/** The main screen is not disturbed: When the virtual screen does not have its own focus, the main screen is passive due to known system limitations, and partial support is reported instead of failure (#393, #80). */
 class MainScreenOutcomeTest {
     @Test fun unchangedMainScreenPasses() {
         val outcome = MainScreenOutcome.of(emptyList(), focusShared = true, who = "Mika")

@@ -16,17 +16,17 @@ class SkillOutcomesTest {
     }
 
     @Test fun trialSingleFailureStaysTrial() {
-        // 一次失败(可能是任务别处的问题)不停用试用技能,只记下这次结果(#569)
+        // If a failure occurs (it may be a problem elsewhere in the task), the trial skill will not be stopped and only the result will be recorded (#569)
         val draft = personalSkill("trial-skill", status = SkillStatus.trial)
         val once = SkillOutcomes.record(draft, SkillResult.failed, followed = false)
         assertEquals(SkillStatus.trial, once.status)
         assertEquals(listOf("failed"), once.outcomes)
-        // 照着做被核查退回仍是强信号:一次就停
+        // If you follow the instructions and are checked back, it is still a strong signal: stop once.
         assertEquals(SkillStatus.suspended, SkillOutcomes.record(draft, SkillResult.verifier_rejected, followed = true).status)
     }
 
     @Test fun trialTwoBadInThreeSuspends() {
-        // 试用和正式一样:最近几次里多次不灵才停用
+        // The trial version is the same as the official version: it has been discontinued after it failed to work many times in the past few times.
         var cur = personalSkill("trial-skill", status = SkillStatus.trial)
         cur = SkillOutcomes.record(cur, SkillResult.failed, followed = false)
         assertEquals(SkillStatus.trial, cur.status)
@@ -54,7 +54,7 @@ class SkillOutcomesTest {
 
     @Test fun followedRejectionSuspendsImmediately() {
         assertEquals(SkillStatus.suspended, SkillOutcomes.record(s, SkillResult.verifier_rejected, followed = true).status)
-        // 没照着它做(只是推荐过)时一次退回不停用
+        // If you don’t follow it (it’s just recommended), return it once and don’t stop using it.
         assertEquals(SkillStatus.active, SkillOutcomes.record(s, SkillResult.verifier_rejected, followed = false).status)
     }
 
@@ -62,17 +62,17 @@ class SkillOutcomesTest {
         assertNull(SkillOutcomes.resultOf(TaskState.Cancelled, RunOutcome.Unknown))
         assertEquals(SkillResult.verified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = true), RunOutcome.Done))
         assertEquals(SkillResult.unverified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, note = "x"), RunOutcome.Done))
-        // 判下来办成、没跑核查:和核实过一样算好(试用据此转正式)
+        // The judgment is completed and no verification is carried out: it is considered as good as the verification (the trial will be converted to official accordingly)
         assertEquals(SkillResult.verified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Done))
         assertEquals(SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Unknown))
         assertEquals(SkillResult.verifier_rejected, SkillOutcomes.resultOf(TaskState.Failed("核查未通过:没发出去", FailKind.GaveUp), RunOutcome.Unknown))
-        // 回答如实说没办成、只办了一部分:算失败;没判成:不算灵也不算不灵
+        // The answer truthfully is that it didn’t work, or only part of it worked: it’s considered a failure; it’s not considered successful: it’s neither effective nor ineffective.
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("找不到这个菜单", verified = true), RunOutcome.NotPossible))
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("只看了两条", verified = true), RunOutcome.Partial))
         assertEquals(SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = true), RunOutcome.Unknown))
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("找不到", FailKind.GaveUp), RunOutcome.Unknown))
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("步数用完", FailKind.StepLimit), RunOutcome.Unknown))
-        // 模型出错、运行环境出问题、操作保护停下、Token 预算用完:说明不了技能或知识灵不灵
+        // Model errors, operating environment problems, operation protection stopped, Token budget used up: it cannot explain whether skills or knowledge are effective
         for (k in listOf(FailKind.Model, FailKind.Environment, FailKind.Guard, FailKind.Interrupted, FailKind.TokenLimit))
             assertEquals(k.name, SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Failed("x", k), RunOutcome.Unknown))
     }

@@ -63,11 +63,11 @@ class ReportPolicyTest {
         assertTrue(short.shouldReport(DeskEvent.Progress("t1", "在找")))
     }
 
-    /** 没人在看时:开始、排队、进度不发通知;收尾和前置条件才发。 */
+    /** When no one is watching: no notifications will be sent for start, queue, and progress; only notifications for ending and preconditions will be sent. */
     @Test
     fun onlyEndingsAndPrerequisitesNotify() {
-        // 回答、确认、接管任务自己会发带按钮的「需要你处理」通知,前台兜底只写回会话,不再发第二条;
-        // 前置条件任务不另发提醒,由前台发这一条。
+        // When you answer, confirm, or take over a task, you will receive a "Need You to Handle" notification with a button. The front desk will only write back to the conversation and will not send a second message;
+        // No additional reminder will be issued for precondition tasks, this one will be issued by the front desk.
         val quiet = listOf(
             DeskEvent.Started("t1"), DeskEvent.Queued("t1", 2), DeskEvent.Progress("t1", "打开设置"),
             DeskEvent.NeedsAnswer("t1", "选哪家?", null),
@@ -84,7 +84,7 @@ class ReportPolicyTest {
         loud.forEach { assertTrue(it.toString(), ReportPolicy.notifies(it)) }
     }
 
-    /** [ReportPolicy.saysEnding] 和 [ReportPolicy.shouldReport] 对每种结局的判断一致。 */
+    /** [ReportPolicy.saysEnding] and [ReportPolicy.shouldReport] agree on each ending. */
     @Test
     fun saysEndingMatchesWhatTheDeskReports() {
         val ends = listOf(TaskState.Succeeded("好了"), TaskState.Failed("没成", FailKind.Environment), TaskState.Cancelled)

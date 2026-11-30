@@ -13,8 +13,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 一份人格:名字、简介、一组选项和一段提示词正文。选项和正文由 [com.hmx.assistant.core.prompt.PersonaPrompt] 拼进系统提示词,
- * 固定头尾由代码写死。人格不带工具、权限、记忆或模型,也不参与它们的选择。
+ * A personality: name, introduction, a set of options and a prompt text. The options and text are spelled into the system prompt words by [com.hmx.assistant.core.prompt.PersonaPrompt].
+ * The fixed header and tail are hard-coded. Personality carries no tools, powers, memories, or models, nor does it participate in their selection.
  */
 @Serializable
 data class Persona(
@@ -22,22 +22,22 @@ data class Persona(
     val name: String,
     val description: String = "",
     val prompt: String,
-    /** 界面上选的选项;旧文件里没有这一项时全是默认值。 */
+    /** The option selected on the interface; if there is no such item in the old file, it will be the default value. */
     val style: PersonaStyle = PersonaStyle.DEFAULT,
-    /** 称呼:助理的自称;空着就是默认的 Mika。进提示词前由 [PersonaPrompt.nickname] 清洗。 */
+    /** Title: The assistant’s self-proclaimed name; if left blank, the default is MAX. The prompt word is preceded by [PersonaPrompt.nickname] to clean it. */
     val nickname: String = "",
-    /** 每次保存 +1;v1 只保留最新正文,旧修订不保留。 */
+    /** +1 for each save; v1 Only the latest text will be retained, old revisions will not be retained. */
     val revision: Int = 1,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,
-    /** v1 不发内置示例;字段预留给以后随包发布。 */
+    /** v1 Do not publish built-in examples; fields are reserved for future release with the package. */
     val builtin: Boolean = false,
 )
 
-/** 这一套的自称:清洗过的称呼,没填就是 Mika。 */
+/** This set of self-titles: a cleaned title, if not filled in, it is MAX. */
 val Persona.assistant: String get() = PersonaPrompt.nickname(nickname)
 
-/** 这一套实际上什么都不改:选项全默认、没有指令、称呼也是默认的。 */
+/** In fact, nothing is changed in this set: all options are default, there are no instructions, and the title is also default. */
 val Persona.changesNothing: Boolean
     get() = style.isDefault && prompt.isBlank() && assistant == PersonaPrompt.DEFAULT_NICKNAME
 
@@ -45,19 +45,19 @@ val Persona.changesNothing: Boolean
 private data class PersonaFile(
     val version: Int = 1,
     val personas: List<Persona> = emptyList(),
-    /** 设置里选的、现在在用的那一套的 id;没有为 null(旧文件没有这一项,等于没有在用的)。 */
+    /** The id of the set currently in use selected in the settings; is not null (the old file does not have this item, which means it is not in use). */
     val active: String? = null,
 )
 
 /**
- * 人格设置:`files/settings/personas.json`。原子写、带版本号,读不懂时把原文件另存成 `.bad-<时间>` 并当空列表。
- * 除了人格列表,还记着设置里选的「在用的那一套」([activeId]);它和列表在同一次写盘里一起落下,
- * 所以不会出现在用的指向一个已经不在的人格。
- * 不含密钥,不加密;同一进程一份,由 [com.hmx.assistant.MikaApp] 给出。
+ * Personality settings: `files/settings/personas.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<时间>` and use it as an empty list.
+ * In addition to the personality list, also remember the "current set" selected in the settings ([activeId]); it is dropped together with the list in the same disk write.
+ * Therefore, it will not appear that the current use refers to a personality that is no longer there.
+ * Does not contain a key and is not encrypted; a copy of the same process is given by [com.hmx.assistant.MaxApp].
  */
 class PersonaStore(private val dir: File) {
     private val file = File(dir, "personas.json")
-    // coerceInputValues:选项里不认识的取值(以后的版本、手改的文件)按默认读,不让整份文件被当成坏文件
+    // coerceInputValues:Unrecognized values in the options (future versions, manually modified files) are read by default to prevent the entire file from being regarded as a bad file.
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
     private val _personas: MutableStateFlow<List<Persona>>
     private val _activeId: MutableStateFlow<String?>
@@ -70,13 +70,13 @@ class PersonaStore(private val dir: File) {
 
     val personas: StateFlow<List<Persona>> = _personas.asStateFlow()
 
-    /** 设置里选的在用的那一套的 id;没有选、或选的那一套被删了为 null。 */
+    /** The currently used set selected in the settings is id; it is not selected, or the selected set has been deleted as null. */
     val activeId: StateFlow<String?> = _activeId.asStateFlow()
 
-    /** 在用的那一套;没有为 null(Mika 按平常的方式说话)。 */
+    /** That's what's going on; there's no way for null (MAX to speak in the usual way). */
     fun active(): Persona? = get(_activeId.value)
 
-    /** 选用一套([id] 必须在列表里),或传 null 回到没有在用的。写进去了返回 true。 */
+    /** Select a set ([id] must be in the list), or pass null to return the one not in use. If written, return true. */
     @Synchronized fun setActive(id: String?): Boolean {
         if (id != null && get(id) == null) return false
         if (id == _activeId.value) return true
@@ -100,8 +100,8 @@ class PersonaStore(private val dir: File) {
     }
 
     /**
-     * 改在用的那一套,当场写下去。还没有在用的时,用 [defaultName] 新建一套并设为在用(同一次写盘),
-     * 用户不用先「建一个人格」再调;但改完仍然什么都不改变(选项全默认、指令为空、称呼是默认的)时不建,免得留下一套空的。
+     * Change the one you are currently using and write it down on the spot. If it is not in use yet, use [defaultName] to create a new set and set it as in use (write to the disk at the same time).
+     * Users do not need to "create a personality" first and then adjust it; if nothing changes after modification (the options are all default, the command is empty, and the title is default), do not create it to avoid leaving an empty set.
      */
     @Synchronized fun editActive(defaultName: String, change: (Persona) -> Persona): Result<Persona> = runCatching {
         val current = active()
@@ -115,7 +115,7 @@ class PersonaStore(private val dir: File) {
         created
     }
 
-    /** 新建一套全默认的并设为在用:用户新建就是为了马上去调,全默认的一套不会让 Mika 变样。 */
+    /** Create a new set of all defaults and set it to be in use: the user creates a new set for immediate adjustment. The all default set will not change MAX. */
     @Synchronized fun create(name: String): Result<Persona> = runCatching {
         val now = System.currentTimeMillis()
         val persona = Persona(name = name.trim(), prompt = "", createdAt = now, updatedAt = now)
@@ -132,7 +132,7 @@ class PersonaStore(private val dir: File) {
     @Synchronized fun update(persona: Persona): Result<Persona> = runCatching {
         validate(persona)
         val existing = _personas.value.firstOrNull { it.id == persona.id } ?: error("persona not found")
-        // 内容没变就不写、不涨修订号(界面上点了现在已经选着的那一档)
+        // If the content has not changed, it will not be written or the revision number will not be increased (click on the currently selected one on the interface)
         if (persona.copy(revision = existing.revision, createdAt = existing.createdAt, updatedAt = existing.updatedAt, builtin = existing.builtin) == existing) {
             return@runCatching existing
         }
@@ -146,7 +146,7 @@ class PersonaStore(private val dir: File) {
         next
     }
 
-    /** 复制一份,名称由界面给(各语言的「副本」写法不一样),太长就截;复制出来的不是在用的。 */
+    /** Make a copy, and the name will be given by the interface ("copy" is written differently in each language). If it is too long, it will be cut off; the copied one is not for use. */
     @Synchronized fun duplicate(id: String, name: (String) -> String = { "$it (copy)" }): Result<Persona> = runCatching {
         val source = get(id) ?: error("persona not found")
         val now = System.currentTimeMillis()
@@ -164,7 +164,7 @@ class PersonaStore(private val dir: File) {
         val existing = get(id) ?: return false
         if (existing.builtin) return false
         val next = _personas.value.filterNot { it.id == id }
-        // 删的正是在用的那一套:同一次写盘里把在用的清掉
+        // The one you are deleting is exactly the one you are using: clear the one you are using in the same write session.
         return runCatching { save(next, _activeId.value.takeIf { it != id }); true }.getOrDefault(false)
     }
 
@@ -194,10 +194,10 @@ class PersonaStore(private val dir: File) {
         return runCatching {
             val stored = json.decodeFromString<PersonaFile>(file.readText())
             val personas = stored.personas.filter { ID.matches(it.id) }
-            // 在用的必须指向列表里还在的一套(手改的文件、旧版本留下的悬空 id 都当没有)
+            // The one in use must point to a set that is still in the list (hand-modified files and dangling id left by old versions are treated as none)
             Loaded(personas, stored.active?.takeIf { id -> personas.any { it.id == id } })
         }.getOrElse {
-            // 读不懂的旧文件留着,别被下一次保存直接盖掉
+            // Keep old files that you can't read and don't overwrite them the next time you save them.
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameBad, dedupe = false) }
             Loaded(emptyList(), null)
         }
@@ -205,7 +205,7 @@ class PersonaStore(private val dir: File) {
 
     companion object {
         const val MAX_DESCRIPTION = 160
-        /** 最多存这么多套;够用,又不至于让列表没法看。 */
+        /** You can save up to this many sets; it’s enough, but it won’t make the list unreadable. */
         const val MAX_PERSONAS = 20
         private val ID = Regex("[A-Za-z0-9_-]{1,64}")
 

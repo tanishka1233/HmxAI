@@ -1,119 +1,119 @@
-# 模型与登录
+# Models and Login
 
-简体中文 | [English](models.en.md)
+Simplified Chinese | [English](models.en.md)
 
-Mika 不带模型，用你自己选的模型服务商：填一把 API Key，或者用账号登录。主模型要支持工具调用。
+MAX Without a model, use the model service provider of your choice: fill in API Key, or log in with your account. The main model must support tool calls.
 
-## 添加模型
+## Add model
 
-打开设置里的「模型」（第一次打开 App 时也会引导你）。内置了一批常见服务商的预设，清单见 [README](readme/README.zh-CN.md) 里「支持的模型服务商」；其他服务商选「自定义」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
+Open "Model" in settings (you will also be guided when opening App for the first time). It has built-in presets for a number of common service providers. For the list, see "Supported Model Service Providers" in [README](readme/README.zh-CN.md); for other service providers, select "Custom", OpenAI compatible, Anthropic, Gemini, OpenAI Responses interfaces can all be connected.
 
-1. 添加服务商：选一个预设，或选「自定义」填接口地址；填 API Key。Ollama、LM Studio 这类自己机器上跑的服务，地址预填了默认端口，改成那台机器的地址即可，Key 可不填。
-2. 点「测试并保存」，Mika 读取并保存服务商的模型列表。还没有主模型时（首次上手、连第一家），再让推荐的模型（手填了模型名的用它）试调用一次工具，通过才设为主模型；没通过时服务商照样保存，说明原因并给出「选主模型」。服务商没有模型列表时，可手填文档中的模型 ID，再点「不测试，直接保存」。之后选主模型时，Mika 先让选中的这一个模型试调用一次工具，通过才换，没通过原来的主模型不变；已经是主模型的不再重复测试；从「仅用于朗读」改回主模型时会重新测试。从列表里选看图、轻量模型和备援不试调用；手填的模型名（任何用途、任何备援，包括在服务商详情「用作」里手填的）都先试调用一次才生效，看图模型只回话也算通过；从跳过测试存下的服务商里选主模型的备援，也会先试调用。把模型组设为主模型、用账号登录时自动选主模型，不试调用。
-3. 主模型要支持工具调用。可选：看图模型（看懂界面、看图找按钮）、轻量模型（便宜快的即可，处理判断结局、提取记忆等小事）、语音转文字（见下文）。
+1. Add a service provider: Select a default, or select "Custom" to fill in the interface address; fill in API Key. Ollama, LM Studio For services running on your own machine, the address is pre-filled with the default port. Just change it to the address of that machine. Key does not need to be filled in.
+2. Click "Test and Save", MAX to read and save the service provider's model list. When there is no main model (first time to use, first connection), let the recommended model (use it if you fill in the model name by hand) try to call the tool once, and set it as the main model only if it passes; if it fails, the service provider will still save it, explain the reason and give "select the main model". If the service provider does not have a model list, you can manually fill in the model ID in the document, and then click "Don't test, save directly". When selecting the main model later, MAX first let the selected model try to call the tool once, and then change it if it passes. If it fails, the original main model will remain unchanged; if it is already the main model, it will not be tested again; when it is changed from "Only for reading" to the main model, it will be retested. Selecting the image view, lightweight model and backup from the list does not attempt to call; the manually filled model name (any use, any backup, including manually filled in the service provider details "Use") will be tried to call once before it will take effect. The image view model only responds and it will be considered passed; the backup of the main model selected from the service provider that skipped the test will also be tried to call first. Set the model group as the main model, and automatically select the main model when logging in with an account, without trying to call it.
+3. The main model must support tool calls. Optional: picture-reading model (understand the interface, look at pictures to find buttons), lightweight model (cheap and fast is enough, handles trivial matters such as judging the ending, retrieving memories, etc.), speech-to-text (see below).
 
-使用语音合成时，到服务商详情点模型，打开「仅用于朗读」。标为仅朗读的模型只出现在「声音模型」里，不再用于对话；它正被主模型等用途或备援用着时，会先确认要清空哪些用途。进入「声音模型」选择服务商、模型和音色，再点「说一句测试」试听。要改回对话用途，到同一服务商详情打开该模型，点「用作 → 主模型」等用途，或关闭「仅用于朗读」；声音模型正在用它时，会提示声音模型已取消。
+When using speech synthesis, go to the service provider details, click the model, and turn on "For reading only". A model marked as reading only only appears in the "Sound Model" and is no longer used for dialogue; when it is being used by the main model or backup, it will first confirm which uses it wants to clear. Enter "Sound Model" to select the service provider, model and tone, and then click "Say a Test" to listen. To change back to dialogue use, go to the same service provider details to open the model, click "Use → Main Model" and other uses, or turn off "Only for reading"; when the sound model is using it, it will prompt that the sound model has been cancelled.
 
 前三个用途分别是：**主模型**（办事，要支持工具调用）、**看图模型**（描述界面、看图定位；新装默认不用，可选「用主模型」）、**轻量模型**（判断结局、提取记忆、理解意图等小事，默认用主模型）。「测试并保存」具体怎么试、模型列表上的能力标签怎么来，见[贡献指南里的模型配置细节](../.github/CONTRIBUTING.zh-CN.md#模型配置细节)。
 
-模型能不能看图：服务商的模型列表写了就照它，没写（不少中转、自建服务都不写）按预设初值，自定义服务商默认当它看不了。在服务商详情里点一个模型，面板下面有「能看图」开关，你说了算，列表写了的也能改。主模型能看图时，截图直接附给它看，不必另调一次看图模型；看图模型选的就是主模型（或选「用主模型」）也算你说了主模型能看图，换走了就恢复。
+Whether the model can view pictures: If the service provider's model list is written, it will be viewed. If it is not written (many transfers and self-built services do not write it), the default value will be used. The custom service provider will treat it as invisible by default. Click on a model in the service provider details. There is a "can view pictures" switch under the panel. You have the final say, and you can change the list. When the main model can view pictures, you can directly attach screenshots to it for viewing. There is no need to adjust the image viewing model again; the model you select for viewing pictures is the main model (or select "Use Master Model"). You have said that the main model can view images, and it will be restored after changing it.
 
 ### OpenDesign Go
 
-订阅 [OpenDesign Go](https://go.open-design.ai/)，按[API 接入说明](https://open-design.ai/help/cloud-api/)创建工作区 Key。在 Mika 添加 **OpenDesign Go** 预设，填写这把 Key，点「测试并保存」。预设使用 Chat Completions，地址为 `https://amr-link.open-design.ai/v1`；Mika 会读取这把 Key 可用的模型。手填模型名时使用目录里的准确 ID，主模型须支持工具调用。看图能力取决于具体模型，屏幕任务请配置合适的视觉模型。
+订阅 [OpenDesign Go](https://go.open-design.ai/)，按[API 接入说明](https://open-design.ai/help/cloud-api/)创建工作区 Key。在 MAX 添加 **OpenDesign Go** 预设，填写这把 Key，点「测试并保存」。预设使用 Chat Completions，地址为 `https://amr-link.open-design.ai/v1`；MAX 会读取这把 Key 可用的模型。手填模型名时使用目录里的准确 ID，主模型须支持工具调用。看图能力取决于具体模型，屏幕任务请配置合适的视觉模型。
 
-## 查看任务费用
+## View task costs
 
-用 DeepSeek 官方 API 时，可以在 **设置 › 任务运行** 打开「显示任务费用」。新任务结束后，Token 数旁会显示人民币估算。Mika 按官方价目表和本轮已记录的模型用量计算，工作日可能的高峰时段会显示峰谷价区间。部分请求无法估算时，金额旁会标「部分」。实际扣费以 DeepSeek 账单为准。
+When using DeepSeek official API, you can turn on "Show task cost" in **Settings › Task Run**. After the new task is completed, the RMB estimate will be displayed next to the Token number. MAX Based on the official price list and the recorded model usage in this round, the peak and valley price ranges will be displayed during possible peak hours on weekdays. When part of the request cannot be estimated, "Partial" will be marked next to the amount. The actual deduction will be based on the DeepSeek bill.
 
-## Jev 决策模型（可选）
+## Jev Decision model (optional)
 
-在「设置 › 模型 › 决策模型 · Jev」单独配置，默认关闭，不改变主模型、看图模型或轻量模型的选择。
+Configure it separately in "Settings › Model › Decision Model · Jev". It is turned off by default and does not change the selection of the main model, graph model or lightweight model.
 
-| 服务商 | 完整请求地址 | 默认模型 ID |
+| Service provider | Complete request address | Default model ID |
 |---|---|---|
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
-| 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
+| Custom | Complete System One Compatible interface address | Fill in by service provider |
 
-填入这家服务商的 API Key，打开开关并点「保存」，从下一次任务生效。切换服务商预设时重新填写对应的 Key。「测试连接」只发送固定的问候语做分类，不发送聊天或屏幕，不保存或开启配置；这次测试也可能计入服务商用量。自定义地址须使用 HTTPS，本机和局域网服务允许 HTTP；聊天接口 `/chat/completions` 不能直接用在这里。
+Fill in the API Key of this service provider, turn on the switch and click "Save" to take effect from the next task. Refill the corresponding Key when switching service provider defaults. "Test connection" only sends fixed greetings for classification, does not send chats or screens, and does not save or open configurations; this test may also be included in the service provider's usage. Custom addresses must use HTTPS, local and LAN services allow HTTP; the chat interface `/chat/completions` cannot be used directly here.
 
-开启后，Jev 用于聊天入口的意图判断（讨论、读取、执行），以及已开启经验回放时的历史路线选择。意图判断会发送本次请求和少量近期对话；路线选择会发送请求、候选路线模板及从原话提取的参数。API Key 与配置加密保存在手机上。主模型仍负责规划、文字生成和工具调用，Jev 不直接操作手机，也不替代确认关卡。
+When enabled, Jev is used for intention judgment (discussion, reading, execution) at the chat entrance, and for historical route selection when experience playback is enabled. Intent judgment will send this request and a small number of recent conversations; route selection will send the request, candidate route templates and parameters extracted from the original conversation. API Key and configuration are saved encrypted on the phone. The main model is still responsible for planning, text generation and tool invocation. Jev does not directly operate the mobile phone, nor does it replace the confirmation level.
 
-没有合适候选、参数无法唯一提取、概率不足、接口出错或超时，都会回到原有模型流程。Jev 明确选择不复用路线时，则跳过回放，由主模型继续规划。关闭并保存后，新任务不再调用 Jev；已开始的任务使用启动时的配置。用量页按模型名记录这些请求；运行记录中的 `jev_intent` / `jev_route` 标明采用了决策、跳过回放还是回退。此版本没有接入图片、Box 定位、逐步界面动作选择或记忆生成。
+If there are no suitable candidates, parameters cannot be extracted uniquely, there is insufficient probability, interface errors or timeouts occur, the original model process will be returned. Jev When you explicitly choose not to reuse the route, the playback will be skipped and the main model will continue planning. After closing and saving, new tasks no longer call Jev; already started tasks use the configuration at startup. The usage page logs these requests by model name; `jev_intent` / `jev_route` in the run log indicates whether decision, skip playback, or rollback was used. This version does not have access to images, Box positioning, step-by-step interface action selection, or memory generation.
 
-## 语音转文字
+## speech to text
 
-按住说话时用的第四个用途，在「设置 › 模型 › 语音输入」里选。默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，可以选服务商的语音模型：说完再转成字，用你的额度；列表里只列名字像语音模型的，没列出来的可以在每家下面手动填模型名。选的时候会先试转一小段静音，通了才选上，不通当场说原因。手机自带的识别如果按住后一直没有反应，Mika 会提示你来这里选一个，不会自己换成要花钱的模型。
+For the fourth purpose of pressing and holding to speak, select it in "Settings › Model › Voice Input". By default, the phone's built-in speech recognition is used to produce words while speaking, free of charge. If you don’t have a mobile phone, or you can’t recognize it accurately, you can choose the voice model of the service provider: after you finish speaking, convert it into words, and use your credit. Only the names of the voice models are listed in the list. For those that are not listed, you can manually fill in the model name under each company. When choosing, I will first try to mute a short period of time, and then select it if it works. If it doesn't work, I will tell you the reason on the spot. If the built-in recognition on the phone does not respond after pressing and holding it, MAX will prompt you to come here to choose one, and you will not switch to a model that costs money.
 
-### 离线语音包
+### Offline voice package
 
-手机没有能用的自带识别、又不想用服务商的语音模型时，可以下载一个离线语音包：识别在手机上完成，不联网也能按住说话，声音不离开手机，也不花额度。
+If your phone doesn’t have built-in recognition and you don’t want to use the service provider’s voice model, you can download an offline voice package: the recognition is done on your phone, and you can press and hold to speak even when you’re not connected to the Internet. Your voice doesn’t leave your phone, and you don’t spend credit.
 
-- **在哪里**：「设置 › 模型 › 语音输入 › 离线语音包」。每个语音包一张卡片，写着能识别的语言、大小和许可；推荐给你界面语言的那个排在最前，标着「推荐」。只支持 64 位 ARM（arm64）手机，别的手机会写明不支持。
-- **下载**：点「下载」。来源依次是你在「关于」里设的 GitHub 镜像（开着时）、Mika 的发布页、模型的原始仓库（HuggingFace，固定版本）；走「设置 › 网络代理」。用移动数据或热点时会先问一句、写明大小。可以随时取消，之后再下。
-- **从文件导入**：手机上下不动、或者完全离线时，点「复制下载地址」，在电脑上把这些文件下好（打成一个 zip，或者分别选几个文件都行），拷到手机上，再点「从文件导入」选它们。
-- **不管下载还是导入，每个文件都要和 App 里自带的大小、校验值对上**才会装上；对不上会说是哪个文件。
-- **占多少空间**：SenseVoice Small 约 240 MB，Dolphin Base 约 104 MB，Whisper Base 约 161 MB，Whisper Small 约 375 MB；下载、导入前要多留 50 MB 左右的空余。语音包不进备份，换手机或从备份恢复后要重新下载，之前的选择会留着、标「需要下载」，下好就能直接用。
-- **怎么用上**：语音转文字选「自动」时，手机自带识别能用就仍然用它；用不了才用装好的语音包，先用推荐给这次识别语言的，没有就用装好的任意一个。也可以在列表里直接选它（标「本机 · 离线」），或者把它放进备援链的最后，云端模型连不上时由它接手。离线识别是说完再出字，不会边说边出。
-- **通话不用语音包**：应用内通话和 AI 接打电话的听写仍用原来的识别方式，选择列表里也不显示语音包。
-- **繁体中文**：选繁体中文时，识别出来的字目前是简体。
-- 删除语音包时，如果语音输入正选着它，会回到「自动」。
+- **Where**: "Settings › Model › Voice Input › Offline Voice Pack". Each voice pack has a card with the recognized language, size and permission written on it; the one that recommends the interface language to you is listed first and is marked "Recommended". Only 64-bit ARM (arm64) mobile phones are supported. Other mobile phones will indicate that they are not supported.
+- **Download**: Click "Download". The sources are the GitHub mirror you set in "About" (when it is open), the release page of MAX, and the original warehouse of the model (HuggingFace, fixed version); go to "Settings › Network Proxy". When using mobile data or hotspot, you will be asked first and indicate the size. You can cancel at any time and try again later.
+- **Import from file**: When the phone is stationary or completely offline, click "Copy Download Address", download these files on the computer (type them into a zip, or select several files separately), copy them to the phone, and then click "Import from file" to select them.
+- **Whether downloading or importing, each file must match the size and check value in App** before it can be installed; if it doesn't match, it will tell which file it is.
+- **How much space**: SenseVoice Small About 240 MB, Dolphin Base About 104 MB, Whisper Base About 161 MB, Whisper Small About 375 MB; Please leave about 50 MB before downloading and importing. The voice package is not saved in the backup. You need to download it again after changing the phone or restoring from the backup. The previous selection will be retained and marked "requires download", and you can use it directly after downloading it.
+- **How ​​to use it**: When "Auto" is selected for speech-to-text, if the built-in recognition of the phone is available, use it; only use the installed voice package if it is not available. Use the one recommended for this recognition language first. If not, use any of the installed ones. You can also select it directly in the list (marked "Local·Offline"), or put it at the end of the backup chain so that it can take over when the cloud model cannot be connected. Offline recognition is done after speaking, not while speaking.
+- **Voice packets are not used for calls**: In-app calls and AI dictation for incoming and outgoing calls still use the original recognition method, and voice packets are not displayed in the selection list.
+- **Traditional Chinese**: When selecting Traditional Chinese, the characters recognized are currently Simplified Chinese.
+- When deleting a voice pack, it will return to "Auto" if it is currently selected for voice input.
 
-## 用账号登录（不用填 Key）
+## Log in with your account (no need to fill in Key)
 
-添加服务商最上面是「用账号登录 · 不用填 Key」一组，点一家先看说明，再去浏览器里登录，登录后回到 Mika，能看到账号、可用的模型，可以直接设为主模型。
+At the top of the list of adding service providers is the group "Log in with account · No need to fill in Key". Click on one to read the instructions first, then log in in the browser. After logging in, return to MAX, where you can see the account number and available models, and you can directly set it as the main model.
 
-- **ChatGPT**（Plus 或 Pro，用你的套餐额度）：点「使用 ChatGPT 继续」，在浏览器里登录。
-- **xAI / Grok**（SuperGrok 或 X Premium+ 订阅）：浏览器里打开 xAI 的确认页，核对手机上显示的短码后同意。这项登录借用 xAI 官方命令行工具的公开登录入口，不是 xAI 专门给 Mika 开的，xAI 可能限制这种用法；有的订阅档位登录后仍不能调用（提示 403），那时改用 xAI 的 API Key。
-- **OpenRouter**：OpenRouter 官方给第三方应用的授权。同意后 OpenRouter 给 Mika 一把属于你的 Key（名字是 Mika），用量从你的 OpenRouter 余额里扣；不想用了，在 OpenRouter 的 Keys 页面删掉它。
+- **ChatGPT** (Plus or Pro, use your package quota): Click "Use ChatGPT to continue" and log in in the browser.
+- **xAI / Grok** (SuperGrok or X Premium + subscription): Open the xAI confirmation page in the browser, check the short code displayed on your phone and agree. This login borrows the public login entrance of the xAI official command line tool, and is not xAI specially opened for MAX. xAI may restrict this usage; some subscription files still cannot be called after logging in (prompt 403), then use xAI's API Key instead.
+- **OpenRouter**: OpenRouter Official authorization for third-party applications. After agreeing OpenRouter give MAX a Key that belongs to you (named MAX), and the usage will be deducted from your OpenRouter balance; if you no longer want to use it, delete it on the OpenRouter page of Keys.
 
-退出登录只清这台手机上的登录信息。
+Logging out only clears the login information on this phone.
 
-## 查看当前额度
+## View current limit
 
-打开 **设置 › 模型 › Token 用量**。顶部按已配置的服务商显示当前额度，下方可以按日期查看本机记录的历史 Token 用量。
+Open **Settings › Models › Token Usage**. The current quota is displayed by configured service provider at the top, and the historical Token usage recorded by the machine can be viewed by date at the bottom.
 
-DeepSeek、Kimi 和硅基流动显示账户余额。OpenRouter 显示当前 Key 剩余可支出金额，点该行可在 OpenRouter 查看账户余额。ChatGPT 等服务商可点「管理用量」打开官方页面。点「刷新」可以重新查询当前额度。
+DeepSeek, Kimi and silicon-based flows display account balances. OpenRouter displays the current Key remaining amount that can be spent. Click this line to view the account balance in OpenRouter. ChatGPT and other service providers can click "Manage Usage" to open the official page. Click "Refresh" to re-query the current balance.
 
-## 思考强度
+## thinking intensity
 
-用 ChatGPT 登录、xAI 登录或 Responses 接口的模型，可在各用途卡片下调整「思考强度」；OpenAI 兼容、Anthropic Messages、Gemini 接口的模型，服务商在模型列表里写明了这个模型的档位时也可以调。默认用服务商默认值；选「用主模型」时也跟随它的强度，明确选同一个模型则可分别设置。档位优先采用服务商报告的列表（Anthropic 的模型列表逐个写明支持哪些档位，只能按预算思考的模型没有档位）；没报告时只有 Responses 一类提供手动选项，实际支持情况以服务端为准，OpenAI 兼容、Anthropic、Gemini 不猜。更高强度通常更慢、消耗更多 token。
+For models that use ChatGPT login, xAI login, or Responses interface, the "Thinking Intensity" can be adjusted under each purpose card; for models that are compatible with OpenAI, Anthropic, Messages, Gemini interface, the service provider can also adjust the model's gear when the service provider states the model's level in the model list. By default, the service provider's default value is used; when "Use Main Model" is selected, its strength will also be followed. If you explicitly select the same model, you can set it separately. The gears are given priority based on the list reported by the service provider (the model list of Anthropic states which gears are supported one by one, and models that can only be considered based on budget have no gears); if there is no report, only the Responses category provides manual options. The actual support situation is subject to the server. OpenAI compatible, Anthropic, Gemini do not guess. Higher intensities are generally slower and more draining token.
 
-## 响应速度
+## Response speed
 
-打开「设置 → 模型 → 服务商」，点开 OpenAI（API Key）或 ChatGPT 服务商里的具体模型，在「用作」面板里选「响应速度」。默认沿用服务端设置，也可以选 Fast 或 Ultrafast。这个设置随服务商和模型保存，对使用该模型的各个用途生效。加速档位由 OpenAI 按模型、项目或订阅授权，可能增加 API 费用或套餐用量。服务端拒绝某个档位时，可以切回「默认」。
+Open "Settings → Model → Service Provider", click OpenAI (API Key) or ChatGPT the specific model in the service provider, and select "Response Speed" in the "Use" panel. The server settings are inherited by default. You can also select Fast or Ultrafast. This setting is saved with the service provider and model and takes effect for each purpose using the model. Acceleration tiers are authorized by OpenAI on a per-model, project, or subscription basis and may increase API fees or plan usage. When the server rejects a certain gear, you can switch back to "default".
 
-## 上下文窗口与压缩
+## Context windows and compression
 
-在「设置 › 模型」的用途卡片下打开「上下文与压缩」。窗口留空时沿用所选模型的窗口，压缩触发点留空时自动计算；也可以分别填入 token 数。触发点按整份请求计，包含系统提示词、工具定义和消息。比如窗口填 1,000,000 时，自动触发点为 967,000，也可以手填 600,000 提前压缩。输入时只写数字。界面显示允许范围和实际生效值，压缩后会留出一段余量再触发。
+Open "Context and Compression" under the Purpose card in "Settings > Model". If the window is left blank, the window of the selected model will be used, and if the compression trigger point is left blank, it will be automatically calculated; you can also fill in the token numbers separately. Trigger points are calculated based on the entire request, including system prompt words, tool definitions and messages. For example, when the window is filled with 1,000,000, the automatic trigger point is 967,000, or you can manually fill in 600,000 for early compression. Just write numbers when entering. The interface displays the allowable range and actual effective value. After compression, a margin will be left before triggering.
 
-设置按服务商和模型保存，使用同一模型的各用途共享，下次任务生效。「重置」后保存即可恢复自动。以后重新选择模型导致窗口变小时，实际触发点会限制在新窗口的允许范围内。窗口覆盖只影响本地预算，服务端仍有自己的上下文上限。
+The settings are saved by service provider and model, and are shared among various uses using the same model, and will take effect next time the task is completed. "Reset" and save to restore automatically. If the model is reselected in the future and the window becomes smaller, the actual trigger point will be limited to the allowable range of the new window. Window coverage only affects the local budget, the server still has its own context cap.
 
-## 用自己电脑或局域网里跑的模型
+## Run the model on your own computer or local area network
 
-添加服务商时选「自定义」，接口地址填 `http://` 开头的也行，比如 `http://192.168.1.10:11434/v1`（手机和那台电脑在同一个 Wi-Fi 下）。本机和局域网的地址不加提示；不加密又不在局域网里的地址会提醒一句：API Key 和对话内容可能被同一网络里的人看到，能用 `https://` 就用。
+Select "Custom" when adding a service provider, and the interface address starts with `http://`, such as `http://192.168.1.10:11434/v1` (the phone and the computer are under the same Wi-Fi). The address of the local machine and the LAN will not be prompted; the address that is not encrypted and not in the LAN will be reminded: API Key and the conversation content may be seen by people on the same network. If you can use `https://`, use `https://`.
 
-## 网络代理
+## network proxy
 
 不想开全局 VPN、又需要代理才能连上模型服务时，在「设置 › 网络代理」填一个地址：`http://主机:端口` 或 `socks5://主机:端口`（`socks5h` 也行，域名都交给代理解析），需要账号密码时写成 `http://用户:密码@主机:端口`。地址加密保存在手机上，界面上只显示协议、主机和端口。
 
-- 走这个代理的：调模型（对话、语音转文字、连接测试）、列模型、查询服务商额度、用账号登录时换令牌、在 App 里下载更新、内置浏览器，以及「文件与计算环境」里的命令（那里允许联网时）。
-- 始终直连的：这台手机和局域网里的地址（localhost、127.x、10.x、172.16–31.x、192.168.x、100.64–127.x、`.local`、`.lan` 结尾的名字、不带点的机器名），所以 Ollama、LM Studio 这类本地模型不受影响。
-- 连不上代理、或代理拒了账号密码时，会直接说是代理的问题，不会说成 Key 或模型不对。
-- `https://` 开头的代理（先和代理本身建加密连接）只有「文件与计算环境」里的命令用得上，Mika 自己的连接照旧直连；想全部走代理请用 `http://` 或 `socks5://`。
-- 内置浏览器要手机的 WebView 支持单独设代理才会走它；带账号密码的 SOCKS 代理浏览器用不了。这两种情况设置页那一行会写明浏览器直连。
+- Use this agent: adjust models (conversations, speech-to-text, connection tests), list models, query service provider quotas, exchange tokens when logging in with an account, download updates in App, built-in browser, and commands in "File and Computing Environment" (when the Internet is allowed there).
+- Always directly connected: this phone and the addresses in the LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, `.local`, `.lan` ending names, machine names without dots), so local models such as Ollama, LM Studio are not affected.
+- When the agent cannot be connected, or the agent rejects the account and password, it will be directly said that it is a problem with the agent. It will not be said that Key or the model is wrong.
+- Proxies starting with `https://` (first establish an encrypted connection with the proxy itself) can only be used by the commands in "File and Computing Environment". MAX's own connection is still directly connected; if you want to use all proxies, please use `http://` or `socks5://`.
+- The built-in browser requires the phone's WebView to support setting up a separate proxy before it can be used; the SOCKS proxy browser with an account and password cannot be used. In both cases, the line on the settings page will indicate browser direct connection.
 
-## ChatGPT 换账号后提示工作区无权访问
+## ChatGPT After changing the account, it prompts that the workspace does not have permission to access.
 
-如果浏览器提示“此应用仅对其工作区成员可用”，诊断代码为 `3p_login_workspace_scope_denied`，先确认选的是原先授权的 ChatGPT 账号及工作区。这个错误表示当前登录不符合该应用注册的工作区范围；不要仅凭它判断密码错误或套餐额度耗尽。
+If the browser prompts "This application is only available to members of its workspace" and the diagnostic code is `3p_login_workspace_scope_denied`, first make sure that the originally authorized ChatGPT account and workspace are selected. This error means that the current login does not comply with the workspace scope registered by the application; do not rely solely on it to determine that the password is incorrect or the plan quota is exhausted.
 
-Mika 的 ChatGPT“退出登录”会保留注册的 `client_id`，供同一个账号再次登录。若你确实要换到另一个账号／工作区，反复退出再登录可能仍沿用旧绑定。可以重新建立连接：
+MAX's ChatGPT "Logout" will retain the registered `client_id` for the same account to log in again. If you do want to switch to another account/workspace, logging out and logging in repeatedly may still retain the old binding. The connection can be re-established:
 
-1. 回到 Mika，取消仍在等待的登录。
-2. 记下当前主模型、看图模型和轻量模型的选择。
-3. 打开“设置 › 模型 › ChatGPT”，点底部的“删除这个服务商”并确认。它会删除该服务商的本机凭据、模型配置及注册 ID，正在使用它的用途需要重新选择；聊天记录保留。无需卸载 Mika 或清除整个 App 的数据。
-4. 重新添加 ChatGPT 服务商，点“使用 ChatGPT 继续”，在浏览器选择要用的账号及工作区，完成授权后回到 Mika。
-5. 重新选择各用途的模型，再发一条简短请求验证。取得模型列表只能证明登录／列模型成功，不能代替实际调用测试。
+1. Return to MAX to cancel pending logins.
+2. Note down the current selection of main model, graph model and lightweight model.
+3. Open "Settings › Model › ChatGPT", click "Delete this service provider" at the bottom and confirm. It will delete the local credentials, model configuration and registration of the service provider ID, and the purpose of using it needs to be re-selected; chat records are retained. No need to uninstall MAX or clear the entire App data.
+4. Re-add the ChatGPT service provider, click "Continue using ChatGPT", select the account and workspace to be used in the browser, and return to MAX after completing the authorization.
+5. Re-select the model for each purpose and send a brief request for verification. Obtaining the model list can only prove the success of logging in/listing the model, and cannot replace the actual call test.
 
-这条路径用于更换账号／工作区，不是绕过工作区访问控制。若新建连接后仍被拒绝，请确认账号有该工作区的访问权限，或联系工作区管理员；反馈时提供错误代码和 Mika 版本，遮掉邮箱、授权码及令牌。
+This path is used to change accounts/workspaces, not to bypass workspace access control. If the connection is still rejected after creating a new connection, please confirm that the account has access rights to the workspace, or contact the workspace administrator; provide the error code and MAX version when giving feedback, and cover up the email address, authorization code and token.

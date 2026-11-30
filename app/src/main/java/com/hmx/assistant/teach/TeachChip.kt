@@ -25,14 +25,14 @@ import com.hmx.assistant.cap.phone.a11y.OverlayPlacement
 import com.hmx.assistant.cap.phone.a11y.OverlayWindow
 import com.hmx.assistant.cap.phone.a11y.ScreenAccessibility
 import com.hmx.assistant.core.learn.teach.TeachPhase
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * 采集和暂停时贴在屏幕上方的一条。用的是无障碍浮层，和悬浮胶囊同一类窗口，不申请通知权限，也不申请「显示在其他应用上层」。
- * 加不上就返回 false。这条属于 Mika 自己的界面，轨迹里会丢掉。
+ * A strip affixed to the top of the screen when collecting and pausing. It uses a barrier-free floating layer, which is the same type of window as the floating capsule. It does not apply for notification permissions, nor does it apply for "display on top of other applications".
+ * If it cannot be added, it returns false. This interface belongs to MAX and will be lost in the track.
  */
 class TeachChip(
     private val onPause: () -> Unit,
@@ -45,7 +45,7 @@ class TeachChip(
 
     fun visible(): Boolean = window?.isOpen == true
 
-    /** 必须在主线程调用。已经显示时只换文案。 */
+    /** Must be called on the main thread. Only the text is changed when it is already displayed. */
     fun show(target: TeachPhase): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) return false
         if (target != TeachPhase.Recording && target != TeachPhase.Paused) {
@@ -82,16 +82,16 @@ private fun TeachChipBar(
 ) {
     val current by phase.collectAsState()
     val recording = current == TeachPhase.Recording
-    MikaTheme {
-        val c = MikaTheme.colors
+    MaxTheme {
+        val c = MaxTheme.colors
         Row(
-            Modifier.testTag("teach-chip").clip(RoundedCornerShape(MikaRadius.Bubble)).background(c.ink).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.testTag("teach-chip").clip(RoundedCornerShape(MaxRadius.Bubble)).background(c.ink).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(if (recording) R.string.teach_learning else R.string.teach_paused),
-                style = MikaType.Body,
+                style = MaxType.Body,
                 color = c.bg,
             )
             ChipAction(stringResource(if (recording) R.string.teach_pause else R.string.teach_resume)) {
@@ -107,7 +107,7 @@ private fun ChipAction(label: String, onClick: () -> Unit) {
     Text(
         label,
         Modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
-        style = MikaType.Body,
-        color = MikaTheme.colors.bg,
+        style = MaxType.Body,
+        color = MaxTheme.colors.bg,
     )
 }

@@ -19,12 +19,12 @@ import com.hmx.assistant.core.frontdesk.DeskTaskView
 import com.hmx.assistant.takeover.Takeover
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 前台派出去、此刻要你处理的每件任务([DeskTaskView.need] 不为空)在对话末尾一张问题卡;行 key 见 [needCardKey]。 */
+/** Each task sent out by the front desk for you to handle at the moment ([DeskTaskView.need] is not empty) has a question card at the end of the dialogue; line key see [needCardKey]. */
 internal fun LazyListScope.deskNeedRows(
     tasks: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean,
     answer: (taskId: String, words: String) -> Unit, cancel: (taskId: String) -> Unit, vm: ChatViewModel,
@@ -40,9 +40,9 @@ internal fun LazyListScope.deskNeedRows(
 }
 
 /**
- * 一件任务在等你:有选项时「要你选」(点一个直接回给这件事,都不是就在下面打字);只问不给选项时「要你回答」;
- * 要你接管、同意一次或先办好一件事时,就在这张卡片上办:和聊天页同一种按钮([NeedStatusCard]),只作用于这一件,
- * 不再跳去别的页面。这件事的状态一时读不到时只给「停止这件事」。
+ * A task is waiting for you: when there are options, "I want you to choose" (click one to reply directly to the task, instead of just typing below); when it just asks but does not give options, "I want you to answer";
+ * When you want you to take over, agree once, or do something first, do it on this card: the same button as the chat page ([NeedStatusCard]), only affects this one thing.
+ * No more jumping to other pages. When the status of this matter cannot be read at the moment, only "Stop this matter" will be given.
  */
 @Composable
 private fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> Unit, onCancel: () -> Unit, vm: ChatViewModel) {
@@ -84,13 +84,13 @@ private fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> 
             footer = foot?.let { res ->
                 {
                     Text(
-                        stringResource(res), Modifier.fillMaxWidth(), style = MikaType.Hint, color = MikaTheme.colors.ink3,
+                        stringResource(res), Modifier.fillMaxWidth(), style = MaxType.Hint, color = MaxTheme.colors.ink3,
                         textAlign = TextAlign.Center,
                     )
                 }
             },
             options = if (asking && options.isNotEmpty()) ({
-                options.forEach { o -> MikaButton(o, { onAnswer(o) }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal, size = ButtonSize.Medium) }
+                options.forEach { o -> MaxButton(o, { onAnswer(o) }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal, size = ButtonSize.Medium) }
             }) else null,
             buttons = if (asking) null else ({
                 CardButton(stringResource(R.string.desk_need_stop), onClick = onCancel)

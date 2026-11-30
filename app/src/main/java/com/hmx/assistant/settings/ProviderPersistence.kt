@@ -41,8 +41,8 @@ import com.hmx.assistant.settings.ProviderStore.Companion.USE_MAIN
 import com.hmx.assistant.settings.ProviderStore.Companion.USE_NONE
 import com.hmx.assistant.settings.ProviderStore.Companion.get
 
-// 服务商存储:读写配置文件、迁移与修复旧数据
-/** 删掉没有用途、组或对话在用的模型配置。Key 存在服务商上,不受影响。 */
+// Service provider storage: reading and writing configuration files, migrating and repairing old data
+/** Delete model configurations that have no purpose, group, or dialog in use. Key exists on the service provider and will not be affected. */
 internal fun ProviderStore.prune() {
     val used = _roles.value.referenced + _groups.value.flatMap { g -> g.members.map { it.configId } } + externalConfigReferences()
     _configs.value = _configs.value.filter { it.id in used }
@@ -65,13 +65,13 @@ internal fun ProviderStore.load() {
     }
     migrate()
     repairStaleContextDefaults()
-    // 组成员指向的配置不在了(旧文件、服务商被删):从组里去掉;成员全没了的组删掉
+    // The configuration pointed to by the group members no longer exists (old files and service providers were deleted): Removed from the group; delete the group with all members gone.
     val validConfigIds = _configs.value.map { it.id }.toSet()
     _groups.value = _groups.value
         .map { g -> g.copy(members = g.members.filter { it.configId in validConfigIds }) }
         .filter { it.members.isNotEmpty() }
     repairGroupRoles()
-    // 指向不存在的配置/组的选择退回默认,没人用的配置删掉;和文件里的不一样(含刚迁移的用途)才写回
+    // Selections pointing to non-existent configurations/groups are returned to default, and configurations that are no longer used are deleted; they are written back only if they are different from those in the file (including the purpose of the new migration).
     _roles.value = _roles.value.keepOnly(validConfigIds, usableGroupIds())
     dropMainFromFallbacks()
     repairUnavailableReasoningEfforts()
@@ -83,8 +83,8 @@ internal fun ProviderStore.load() {
 }
 
 /**
- * 旧版本的 `roles` 只记显式指定的配置 id,没指定的按默认规则分配:主模型取第一个配置,看图在主模型能看图时由它兼任,
- * 轻量跟随主模型。这里把那时实际生效的分配写明成 [RoleChoices],之后不再有隐含的规则。
+ * The old version `roles` only remembers the explicitly specified configuration id, and the unspecified ones are allocated according to the default rules: the main model takes the first configuration, and when the main model can view pictures, it is also responsible for it.
+ * Lightweight follows the main model. Here, the allocation that actually takes effect at that time is written as [RoleChoices], and there will be no implicit rules thereafter.
  */
 internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
     val ids = _configs.value.map { it.id }.toSet()
@@ -99,9 +99,9 @@ internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
 }
 
 /**
- * 把没有归属的模型配置(旧版本的文件)归到服务商下:按 [ProviderConnection.keyOf] 分组,每组一个服务商,
- * Key 取组里任一条按配置 id 存的(密文原样搬过去)。先写含新旧两份的 Key 文件,再写配置,最后清掉不属于任何服务商的 Key;
- * 中途断掉的话,下次读入时没归属的配置还在,会重做。都归好了就只清理残留的 Key。
+ * Group unowned model configurations (old version files) under service providers: group by [ProviderConnection.keyOf], one service provider per group,
+ * Key Take any item in the group and save it according to the configuration id (the ciphertext is moved over as it is). First write the old and new Key files, then write the configuration, and finally clear out the Key files that do not belong to any service provider;
+ * If it is interrupted midway, the unowned configuration will still be there the next time it is read, and will be redone. Once everything is done, just clean up the remaining Key.
  */
 internal fun ProviderStore.migrate() {
     val known = _providers.value.map { it.id }.toSet()
@@ -128,12 +128,12 @@ internal fun ProviderStore.migrate() {
 }
 
 /**
- * 模型目录或客户端认识的档位变化后,旧选择不能继续原样发给服务端:能确定当前选项时,失效项退回默认;
- * 没有档位元数据、协议本就不提供这项设置的旧配置不动,避免把仍可由服务端处理的值误删。
+ * After the model directory or the gear recognized by the client changes, the old selection cannot continue to be sent to the server as it is: when the current option can be determined, the invalid item will return to the default;
+ * Old configurations without gear metadata and protocols that do not provide this setting are left unchanged to avoid accidentally deleting values that can still be processed by the server.
  */
 internal fun ProviderStore.repairUnavailableReasoningEfforts() {
     val repaired = _roles.value.reasoningEfforts.mapNotNull { (role, effort) ->
-        // 组里只要有一个成员支持这个档位就留着:路由到不支持的成员时由 memberReasoningEffort 去掉
+        // As long as there is one member in the group that supports this gear, it will be retained: when routing to an unsupported member, it will be removed by memberReasoningEffort
         val cfgs = groupFor(role)?.enabledMembers?.mapNotNull { m -> _configs.value.firstOrNull { it.id == m.configId } }
             ?: listOfNotNull(configFor(role))
         if (cfgs.isEmpty()) return@mapNotNull null
@@ -148,9 +148,9 @@ internal fun ProviderStore.repairUnavailableReasoningEfforts() {
 }
 
 /**
- * 预设的默认上下文更新后,把当年按旧默认存下的配置跟上去:仅当存着的正是旧默认、这家预设现在的默认已经不同、
- * 用户没给这个模型单独写过窗口时才改;用户改过的任何值一律不动。只在 [load] 读入后跑一次,
- * 改动随读入后的统一写回落盘。窗口按旧值 64k 时,压缩会频繁改写请求前缀,服务商的前缀缓存整段失效(见 [ProviderPresets])。
+ * After the default context of the default is updated, the configuration saved as the old default will be updated: only if the old default is saved, the current default of this default is different.
+ * Changes are made only when the user has not written a separate window for this model; any value changed by the user will not be changed. Only run once after [load] is read in,
+ * Changes are written back to the disk after being read. When the window is set to the old value of 64k, compression will frequently rewrite the request prefix, and the entire prefix cache of the service provider will become invalid (see [ProviderPresets]).
  */
 internal fun ProviderStore.repairStaleContextDefaults() {
     val fixed = _configs.value.mapNotNull { c ->
@@ -171,7 +171,7 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     name = o.str("name"),
     kind = ProviderConfig.Kind.valueOf(o.str("kind")),
     baseUrl = o.str("baseUrl"),
-    // 旧版本存下的没有这一项:按地址对得上的预设补上(读入后写回文件时记进去)
+    // This item is not saved in the old version: fill it in according to the default address that matches the address (note it when writing back the file after reading it)
     sessionHeader = o["sessionHeader"]?.jsonPrimitive?.content ?: ProviderPresets.forBaseUrl(o.str("baseUrl"))?.sessionHeader,
     signIn = o["signIn"]?.jsonPrimitive?.content,
     dailyTokenBudget = o.positiveLong("dailyTokenBudget")?.takeIf(TokenBudgetLimits::valid),
@@ -193,9 +193,9 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     ttsModels = (o["ttsModels"] as? JsonArray).orEmpty().mapNotNull {
         (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content?.trim()?.takeIf(String::isNotEmpty)
     }.toSet(),
-    // 旧版本存下的没有这一项:没起备注
+    // There is no such item saved in the old version: no remarks
     nickname = Provider.cleanNickname((o["nickname"] as? JsonPrimitive)?.takeIf { it.isString }?.content),
-    // 旧版本存下的没有这一项:那时每一家都走过「测试并保存」,按测过算
+    // There is no such item saved in the old version: at that time, every company had gone through the "test and save" process, and it was calculated based on the test.
     savedUntested = o["untested"]?.jsonPrimitive?.booleanOrNull ?: false,
     models = o["models"]?.jsonArray?.map { e ->
         val m = e.jsonObject
@@ -265,7 +265,7 @@ internal fun ProviderStore.groupOf(o: JsonObject) = ModelGroup(
     } ?: GroupLimits(),
 )
 
-/** `uses` 里的一个用途:`{"use":"model","config":id}`、`{"use":"group","group":id}`、`{"use":"main"}` 或 `{"use":"none"}`;认不出的按默认。 */
+/** A use in `uses`: `{"use":"model","config":id}`, `{"use":"group","group":id}`, `{"use":"main"}` or `{"use":"none"}`; if not recognized, press default. */
 internal fun ProviderStore.choicesOf(o: JsonObject): RoleChoices {
     fun choice(role: ModelRole): RoleChoice? {
         val c = runCatching { o[role.name]?.jsonObject }.getOrNull() ?: return null

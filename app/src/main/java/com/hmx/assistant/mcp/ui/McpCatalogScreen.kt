@@ -44,15 +44,15 @@ import com.hmx.assistant.ui.components.SearchField
 import com.hmx.assistant.ui.components.SelectChip
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.memory.ui.Link
 import com.hmx.assistant.ui.Route
 
 /**
- * 目录的粗分类:25 个细分 key 归并成约 10 个粗类,stdio(在本机运行)单独一类。
- * 粗类只决定「服务放哪个分类页」;细分 key 仍留在目录数据里,不影响连接。
+ * Coarse classification of the directory: 25 subdivisions key merged into about 10 coarse categories, stdio (running on this machine) into a single category.
+ * The coarse category only determines "which category page the service is placed on"; the subdivision key remains in the directory data and does not affect the connection.
  */
 internal object McpCategory {
     const val ALL = "all"
@@ -67,7 +67,7 @@ internal object McpCategory {
     const val MAPS = "maps"
     const val LOCAL = "local"
 
-    /** 分类胶囊顺序(不含「全部」,它固定在最前)。 */
+    /** Classification capsule order (excluding "all", which is fixed at the front). */
     val order = listOf(AI, DATA, DEV, COMM, PROD, DESIGN, CLOUD, WEB, MAPS, LOCAL)
 
     private val fineToCoarse = mapOf(
@@ -86,17 +86,17 @@ internal object McpCategory {
         if (preset.transport == "stdio") LOCAL else (fineToCoarse[preset.category] ?: PROD)
 
     fun icon(category: String): ImageVector = when (category) {
-        AI -> MikaIcons.Spark
-        DATA -> MikaIcons.Chart
-        DEV -> MikaIcons.Code
-        COMM -> MikaIcons.Chats
-        PROD -> MikaIcons.ListChecks
-        DESIGN -> MikaIcons.Photo
-        CLOUD -> MikaIcons.Globe
-        WEB -> MikaIcons.Search
-        MAPS -> MikaIcons.Route
-        LOCAL -> MikaIcons.Terminal
-        else -> MikaIcons.Link
+        AI -> MaxIcons.Spark
+        DATA -> MaxIcons.Chart
+        DEV -> MaxIcons.Code
+        COMM -> MaxIcons.Chats
+        PROD -> MaxIcons.ListChecks
+        DESIGN -> MaxIcons.Photo
+        CLOUD -> MaxIcons.Globe
+        WEB -> MaxIcons.Search
+        MAPS -> MaxIcons.Route
+        LOCAL -> MaxIcons.Terminal
+        else -> MaxIcons.Link
     }
 
     fun labelRes(category: String): Int = when (category) {
@@ -114,7 +114,7 @@ internal object McpCategory {
     }
 }
 
-/** 设置 › MCP 服务器 › 服务目录:搜索、按粗分类筛选、点开一条进引导式连接;自定义入口始终可见。 */
+/** Settings › MCP Server › Service Catalog: Search, filter by rough category, click on a guided link; custom entry is always visible. */
 @Composable
 fun McpCatalogScreen(
     catalog: McpCatalog,
@@ -127,7 +127,7 @@ fun McpCatalogScreen(
     val logos = remember(context) { McpLogos.load(context) }
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(McpCategory.ALL) }
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
 
     val q = query.trim()
     val filtered = remember(catalog, q, category, langTag) {
@@ -141,14 +141,14 @@ fun McpCatalogScreen(
 
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(stringResource(R.string.mcp_catalog_title), MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(stringResource(R.string.mcp_catalog_title), MaxIcons.Back, onBack, stringResource(R.string.back))
             Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
                 SearchField(query, { query = it }, stringResource(R.string.mcp_catalog_search_hint), Modifier.testTag("mcp-catalog-search"))
             }
             CategoryChips(category) { category = it }
             GroupCard(Modifier.padding(top = 12.dp)) {
                 ListRow(
-                    MikaIcons.Link, stringResource(R.string.mcp_catalog_custom), first = true,
+                    MaxIcons.Link, stringResource(R.string.mcp_catalog_custom), first = true,
                     titleColor = c.accent, tone = TileTone.Accent, onClick = onCustomServer,
                     modifier = Modifier.testTag("mcp-catalog-custom"),
                 ) { RowChevron() }
@@ -201,9 +201,9 @@ private fun CategoryChips(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** When a card is split into lazy-loaded rows, the corners of each row will be rounded: the first row will be rounded at the top, and the last row will be rounded at the bottom. */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
-    val r = MikaRadius.Card
+    val r = MaxRadius.Card
     return RoundedCornerShape(
         topStart = if (i == 0) r else 0.dp, topEnd = if (i == 0) r else 0.dp,
         bottomStart = if (i == n - 1) r else 0.dp, bottomEnd = if (i == n - 1) r else 0.dp,

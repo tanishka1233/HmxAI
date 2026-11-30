@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RootCommandsTest {
-    /** 任务已经拿到端口后再关掉设置,旧端口也不能再启动 su,更不能把它记成授权被拒绝。 */
+    /** If you turn off the setting after the task has obtained the port, the old port cannot be re-activated su, nor can it be recorded as authorization denied. */
     @Test
     fun turningTheSettingOffStopsAnExistingPort() = runBlocking {
         var suCalls = 0

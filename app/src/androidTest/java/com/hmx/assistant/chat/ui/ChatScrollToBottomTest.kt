@@ -20,7 +20,7 @@ import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.settings.Prerequisites
 import com.hmx.assistant.settings.RecommendedTaskStore
 import com.hmx.assistant.takeover.Takeover
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,8 +33,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 聊天页上滑离开末尾时在输入栏上方浮出「回到底部」玻璃圆按钮；
- * 点击后平滑滚回末尾（含最后一条超过一屏的情况）并隐藏按钮；右下角有小窗时避开它。
+ * When sliding away from the end of the chat page, a "Back to Bottom" glass round button will appear above the input field;
+ * After clicking, smoothly scroll back to the end (including the last item that exceeds one screen) and hide the button; avoid it if there is a small window in the lower right corner.
  */
 @RunWith(AndroidJUnit4::class)
 class ChatScrollToBottomTest {
@@ -79,7 +79,7 @@ class ChatScrollToBottomTest {
 
     private fun show(vm: ChatViewModel, reduceMotion: Boolean = false) {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 ChatScreen(
                     vm,
                     Prerequisites.Check(emptyList()),
@@ -182,7 +182,7 @@ class ChatScrollToBottomTest {
             vm.openConversation("pip")
             vm.send("正在执行的任务", Prerequisites.Check(emptyList()))
         }
-        // 和服务一样:任务登记进任务列表,带着它所在的对话报状态
+        // Same as service: the task is registered in the task list, and the status is reported with the dialog where it is located.
         compose.runOnUiThread {
             active.value = listOf("pip")
             shownTask.value = "pip" to TaskState.Running(step = 1, note = "正在操作手机")

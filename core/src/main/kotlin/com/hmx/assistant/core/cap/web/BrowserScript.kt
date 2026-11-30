@@ -18,11 +18,11 @@ import com.hmx.assistant.core.tool.SubActions
 const val SCRIPT_CODE_MAX_CHARS = 8_000
 const val SCRIPT_DEFAULT_TIMEOUT_MS = 30_000
 const val SCRIPT_MAX_TIMEOUT_MS = 60_000
-/** 一次脚本里最多几个动作(点、输入、打开网址)。 */
+/** There are at most several actions in a script (click, enter, open URL). */
 const val SCRIPT_MAX_ACTIONS = 20
-/** 一次脚本里最多几次 mika.navigate;整页跳走本来就会结束脚本,这条只管同页内跳转后继续的情况。 */
+/** The maximum number of times in a script is mika.navigate; jumping the entire page will end the script. This only takes into account the situation of continuing after jumping within the same page. */
 const val SCRIPT_MAX_NAVIGATIONS = 3
-/** 一次脚本里最多几次读(snapshot、read):每次都进运行记录。 */
+/** The maximum number of times to read in a script (snapshot, read): each time the running record is entered. */
 const val SCRIPT_MAX_READS = 40
 private const val MAX_LOGS = 50
 private const val MAX_LOG_CHARS = 500
@@ -38,12 +38,12 @@ private const val TEXT_MAX_CHARS = 30_000
 private const val TEXT_DEFAULT_CHARS = 4_000
 private const val WAIT_DEFAULT_MS = 5_000
 
-/** 这些错误一出现整个脚本就停:剩下的动作不再做,交回模型。 */
+/** As soon as these errors occur, the entire script stops: no further actions are performed, and the model is returned. */
 private val FATAL = setOf(com.hmx.assistant.core.run.ManualControl.CHANGED, "confirmation_required", "guard_stopped", "handed_over", "tab_crashed", "no_tab_open")
 
 /**
- * 一次 web_script 的 `mika.*` 调用:校验参数、计上限、翻译成工具调用交给 [sub](子步编号 `<callId>.<n>`),
- * 把结果整理成脚本拿到的值;记下每一步的结局,最后整理成工具结果。
+ * A `mika.*` call of web_script: verification parameters, upper limit calculation, and translation into tool calls are handed over to [sub](子步编号 [[[1]]]),
+ * Organize the results into values obtained by the script; write down the outcome of each step, and finally organize them into tool results.
  */
 internal class ScriptCalls(private val callId: String, private val sub: SubActions?, private val tools: ToolIndex) : ScriptBridge {
     private val steps = mutableListOf<JsonObject>()
@@ -57,7 +57,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
     private var abort: ScriptAbort? = null
     private var abortExtra: JsonObject = JsonObject(emptyMap())
 
-    /** 做这个动作的工具。 */
+    /** Tools to do this action. */
     private fun tool(verb: Verb): String = tools.nameOf(verb, WEB)!!
 
     override fun log(text: String) {
@@ -133,7 +133,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
             }
             return fail(error ?: "failed", message)
         }
-        // 写操作之后页面变了,旧编号作废;要再点就再 snapshot
+        // The page has changed after the write operation, and the old number is invalid; if you want to click again, just click snapshot
         if (write) snapshotId = null
         return when (op) {
             "snapshot" -> {
@@ -162,8 +162,8 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
     }
 
     /**
-     * mika.query / queryAll / text:校验、计数,交回 `{ok, read:{mode, selector, fields, limit, maxChars}}`,由端口在读取世界里读。
-     * 按 value 属性选元素不行(能一位一位猜出隐藏字段的值),转义、注释、命名空间的写法也认([SelectorPolicy])。
+     * mika.query / queryAll / text: Check, count, return `{ok, read:{mode, selector, fields, limit, maxChars}}`, read by the port in the read world.
+     * It is not possible to select elements by value attributes (you can guess the values ​​of hidden fields one by one), and the writing methods of escaping, comments, and namespaces are also recognized ([SelectorPolicy]).
      */
     private fun pageRead(op: String, args: JsonObject): JsonObject {
         val selector = str(args, "selector")?.takeIf { it.length <= SELECTOR_MAX_CHARS } ?: return bad("mika.$op needs a CSS selector (at most $SELECTOR_MAX_CHARS characters)")
@@ -198,7 +198,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
         }
     }
 
-    /** 整理成 web_script 的工具结果。 */
+    /** Tool results organized into web_script. */
     fun content(run: ScriptRun): JsonObject {
         val stopped = abort
         return buildJsonObject {
@@ -251,7 +251,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
 
     private fun str(o: JsonObject, k: String): String? = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 
-    /** 没给为 0;给了但不合法为 null。 */
+    /** If it is not given, it is 0; if it is given but it is illegal, it is null. */
     private fun int(o: JsonObject, k: String, min: Int, max: Int): Int? {
         val v = o[k] ?: return 0
         if (v is JsonNull) return 0

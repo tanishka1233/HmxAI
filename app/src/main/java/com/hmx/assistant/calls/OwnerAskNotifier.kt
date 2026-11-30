@@ -12,10 +12,10 @@ import com.hmx.assistant.task.TaskService
 import com.hmx.assistant.ui.MainActivity
 
 /**
- * 电话里请示主人:问题登记进 [questions](写进这通电话所属的会话 [conversationId]),
- * 同时在请示频道([CallNotifications.OWNER_ASK_CHANNEL],高重要性,会弹出)发一条带直接回复(RemoteInput,标准 API)的通知。
- * 主人在会话里回、或在通知里回,先到的算数;另一边随即作废(通知撤掉)。
- * 频道被关了:问题照样进会话(那一行提醒去打开),通话告诉对方回头答复;连会话也没有才算没送到。
+ * Ask the owner for instructions on the phone: the problem is registered in [questions](写进这通电话所属的会话 [conversationId]),
+ * At the same time, a notification with a direct reply (RemoteInput, standard API) is sent to the request channel ([CallNotifications.OWNER_ASK_CHANNEL], high importance, will pop up).
+ * The owner replies in the session or in the notification, whichever comes first counts; the other side is immediately invalidated (the notification is removed).
+ * The channel is closed: the question still enters the conversation (the line reminds you to open it), and the caller tells the other party to reply back; it is not sent even if there is no conversation.
  */
 internal class OwnerAskNotifier(
     private val context: Context,
@@ -25,7 +25,7 @@ internal class OwnerAskNotifier(
     private var token: String? = null
 
     override fun ask(question: String, onReply: (String) -> Unit): OwnerReach {
-        // 又问了一句:旧的那个悄悄换掉(新问题那一行会写进会话)
+        // Asked again: replace the old one quietly (the line with the new question will be written into the conversation)
         token?.let {
             questions.cancel(it)
             dismiss(context)
@@ -43,7 +43,7 @@ internal class OwnerAskNotifier(
         return OwnerReach.Unreachable
     }
 
-    /** 通话结束:还没回的问题撤掉,会话里补一行「已撤回」,通知一并撤掉。 */
+    /** End of the call: Questions that have not yet been answered will be removed. Add a line "Withdrawn" to the conversation and the notification will be removed as well. */
     override fun cancel() {
         val id = token ?: return
         token = null
@@ -58,7 +58,7 @@ internal class OwnerAskNotifier(
         const val ACTION_REPLY = "com.hmx.assistant.calls.OWNER_REPLY"
         private const val NOTIFICATION_ID = 90_118
 
-        /** 通知里回了一句:对得上就交给提问方;空回复不算,原样再发一次让主人重填(系统等着这条通知更新,不然回复框一直转圈)。 */
+        /** There was a reply in the notice: If it is correct, please hand it over to the person who asked the question; empty replies will not count, and will be sent again as is for the owner to refill (the system is waiting for this notification to be updated, otherwise the reply box will keep spinning). */
         fun deliver(context: Context, questions: OwnerQuestions, token: String?, reply: String?, conversationId: String?) {
             if (token == null) return
             if (questions.answer(token, reply.orEmpty())) return
@@ -71,7 +71,7 @@ internal class OwnerAskNotifier(
 
         private fun post(context: Context, token: String, question: String, conversationId: String?): Boolean = runCatching {
             val input = RemoteInput.Builder(KEY_REPLY).setLabel(context.getString(R.string.calls_owner_ask_hint)).build()
-            // RemoteInput 要往 Intent 里填回复,PendingIntent 必须可变;Intent 指明接收方,不导出
+            // RemoteInput To fill in the reply in Intent, PendingIntent must be variable; Intent specifies the recipient and is not exported
             val replyIntent = Intent(context, OwnerReplyReceiver::class.java).setAction(ACTION_REPLY)
                 .putExtra(EXTRA_TOKEN, token).putExtra(EXTRA_CONVERSATION, conversationId)
             val reply = PendingIntent.getBroadcast(
@@ -81,9 +81,9 @@ internal class OwnerAskNotifier(
                 .addRemoteInput(input)
                 .setAllowGeneratedReplies(false)
                 .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY)
-            // 锁着屏也能直接回,对方还在电话那头等
+            // You can reply directly even if the screen is locked, while the other party is still waiting on the phone.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) action.setAuthenticationRequired(false)
-            // 点开:有所属会话就进会话(在那里也能回),没有就进 AI 电话页
+            // Click to open: If there is a conversation, enter the conversation (you can also reply there), if not, enter the AI phone page
             val open = if (conversationId != null) TaskService.openApp(context, conversationId)
             else PendingIntent.getActivity(context, NOTIFICATION_ID, Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

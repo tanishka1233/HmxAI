@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 四份加密存盘读不出来时:拿得出证据是坏了的才删(或另存),别的出错文件一概不动(见 [StoreCodec])。 */
+/** When the four encrypted save disks cannot be read out: delete them (or save them separately) only if you have proof that they are corrupted, and leave other error files untouched (see [StoreCodec]). */
 class StoreCodecTest {
     @get:Rule val tmp = TemporaryFolder()
     private val dir get() = File(tmp.root, "proactive")
@@ -27,7 +27,7 @@ class StoreCodecTest {
         override fun decrypt(data: ByteArray) = data
     }
 
-    /** 四份存盘:文件名,和拿一个 cipher 去读它。 */
+    /** Four copies of the save: the file name, and a cipher to read it. */
     private val stores: List<Pair<String, (KeyCipher) -> Any?>> = listOf(
         DigestFile.FILE to { c -> DigestFile(tmp.root, c).load() },
         NoticeJournalFile.FILE to { c -> NoticeJournalFile(tmp.root, c).load() },
@@ -38,7 +38,7 @@ class StoreCodecTest {
     private fun seed(name: String, text: String = "encrypted bytes that are perfectly fine") =
         File(dir, name).apply { parentFile.mkdirs(); writeText(text) }
 
-    // 取钥、解密这一步出的错,除了「认证没过」「短得不成密文」,都不说明密文坏了:照常抛出,文件原样留着
+    // Errors in the key retrieval and decryption steps, except for "authentication failed" and "too short to be ciphertext", do not mean that the ciphertext is broken: throw it out as usual, and keep the file as it is.
     @Test fun troubleWhileDecryptingLeavesEveryStoreAlone() {
         val troubles: List<() -> Exception> = listOf(
             { IOException("transient keystore load failure") },
@@ -64,7 +64,7 @@ class StoreCodecTest {
         }
     }
 
-    // 解开了(认证过了)却读不懂:这是 Mika 自己写的,多半是别的版本的写法——照常抛出,文件不动
+    // Unlocked (authenticated) but unable to read: This was written by MAX himself, most likely in other versions - thrown as usual, the file does not move
     @Test fun contentThatDecryptsButCannotBeReadIsKept() {
         for ((name, load) in stores) for (text in listOf("{broken", """{"topics":"not a list","days":7,"entries":3,"contacts":1,"notes":2}""")) {
             tmp.root.listFiles()?.forEach { it.deleteRecursively() }
@@ -78,7 +78,7 @@ class StoreCodecTest {
         }
     }
 
-    // 拿得出证据的才算坏:认证没过、短得不成密文。原文和归纳直接删,话题和联系人另存一份、从空开始
+    // Only those who can provide evidence are considered bad: the authentication failed, and the text was too short to be encrypted. Delete the original text and summary directly, save the topic and contact person in another copy, and start from scratch.
     @Test fun provenCorruptionIsHandledPerStore() {
         val proofs: List<Pair<String, KeyCipher>> = listOf(
             "tag" to Failing { javax.crypto.AEADBadTagException("mac check failed") },
@@ -101,7 +101,7 @@ class StoreCodecTest {
         }
     }
 
-    // 通知原文只该留两天:一直读不了、文件又已两天没写过(里面全是过期的)就删掉;还新着的不动
+    // The original text of the notice should only be kept for two days: if it cannot be read and the file has not been written for two days (it is all expired), then delete it; if it is still new, leave it alone.
     @Test fun anUnreadableJournalDoesNotOutliveItsRetention() {
         var now = 1_800_000_000_000L
         val f = seed(NoticeJournalFile.FILE)
@@ -117,7 +117,7 @@ class StoreCodecTest {
         now += 1
         load()
         assertFalse(f.exists())
-        // 归纳留得久,读不了多久都不删
+        // Keep the summary for a long time, and don’t delete it after reading it for a long time.
         val d = seed(DigestFile.FILE)
         d.setLastModified(1L)
         try {
@@ -127,7 +127,7 @@ class StoreCodecTest {
         assertTrue(d.exists())
     }
 
-    // ---- 版本号 ----
+    // ---- Version number ----
 
     private val plainJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
     private val topics = com.hmx.assistant.core.proactive.TopicPoolData(
@@ -139,7 +139,7 @@ class StoreCodecTest {
     private val digest = com.hmx.assistant.core.proactive.DigestData(
         days = listOf(com.hmx.assistant.core.proactive.DayDigest(20_000, 1L, listOf(com.hmx.assistant.core.proactive.DigestLine("一句", apps = listOf("com.chat"))))))
 
-    /** 每份存盘:文件名、加版本检查之前的写法写出来的内容(没有 version)、存一遍、读一遍。 */
+    /** Each save: file name, content written in the previous writing method plus version check (without version), save it once, and read it once. */
     private class Case(val name: String, val old: String, val save: () -> Unit, val load: () -> Any?, val data: Any, val known: Int = 1)
     private fun cases() = listOf(
         Case(TopicPoolFile.FILE, plainJson.encodeToString(com.hmx.assistant.core.proactive.TopicPoolData.serializer(), topics),
@@ -153,7 +153,7 @@ class StoreCodecTest {
     )
     private fun root(name: String) = kotlinx.serialization.json.Json.parseToJsonElement(File(dir, name).readText()) as kotlinx.serialization.json.JsonObject
 
-    // 手机上现有的文件是加版本检查之前存的,里面没有 version:四份都照常读得出来,内容一样
+    // The existing files on the phone were saved before version checking. There is no version: in them. All four copies can be read as usual and the content is the same.
     @Test fun filesWrittenBeforeTheVersionCheckStillLoad() {
         for (c in cases()) {
             tmp.root.listFiles()?.forEach { it.deleteRecursively() }
@@ -164,7 +164,7 @@ class StoreCodecTest {
         }
     }
 
-    // 存的时候最外层总写着版本号(数据类里的默认值序列化时会被省掉,不能靠它);存了再读内容一样
+    // When saving, the outermost layer always writes the version number (the default value in the data class will be omitted during serialization, so you cannot rely on it); the content will be the same when you save it and read it again.
     @Test fun everyStoreWritesItsVersion() {
         for (c in cases()) {
             tmp.root.listFiles()?.forEach { it.deleteRecursively() }
@@ -174,9 +174,9 @@ class StoreCodecTest {
         }
     }
 
-    // 更新的版本写的文件:读的这一层不认得它的写法,不读进来、不改、不另存、不删——哪怕按现在的写法照样读得进来
-    // (读进来再存一遍会按旧写法重写,新版本加的东西就没了)。
-    // 用户自己要删的照删:「清空全部」、清掉某个 App 时读不出来的通知原文、关掉开关时的原文,以及原文两天没写过的那条规矩
+    // Files written in an updated version: the layer being read does not recognize its writing, and will not read it in, change it, save it as a file, or delete it - even if it is written according to the current writing method, it can still be read in.
+    // (Reading it in and saving it again will rewrite it according to the old writing method, and the things added in the new version will be gone).
+    // Deletions that the user wants to delete: "Clear All", the original text of the notification that cannot be read when clearing a certain App, the original text when turning off the switch, and the original rule that has not been written in two days
     @Test fun aNewerVersionIsRefusedAndLeftUntouched() {
         for (c in cases()) {
             tmp.root.listFiles()?.forEach { it.deleteRecursively() }
@@ -197,7 +197,7 @@ class StoreCodecTest {
         }
     }
 
-    // 版本号写得不成样子的当读不懂(文件不动);不比现在新的照常读
+    // If the version number is written awkwardly, it cannot be read (the file does not move); if it is not newer than the current one, read it as usual.
     @Test fun oddVersionValues() {
         val c = cases().first()
         val body = (kotlinx.serialization.json.Json.parseToJsonElement(c.old) as kotlinx.serialization.json.JsonObject)

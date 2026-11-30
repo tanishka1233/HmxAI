@@ -26,15 +26,15 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.RadioRow
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
 /**
- * 设置 › 模型 › 视频模型:选服务商、模型、默认时长/画幅/清晰度、每任务最多几个;打开后才提供 video_generate。
- * 只列能生成视频的服务商([VideoProviders.compatible]);可选的时长、画幅、清晰度来自所填模型的能力。
- * 存着的选择对不上现在的服务商时说明原因,任务里也不会用它。
- * 和语音转写、声音模型一样不在 [com.hmx.assistant.core.model.ModelRole] 里。
+ * Settings › Model › Video model: Select service provider, model, default duration/frame/definition, maximum number per task; video_generate will be provided after opening.
+ * Only service providers that can generate videos are listed ([VideoProviders.compatible]); the optional duration, frame, and resolution come from the capabilities of the filled in model.
+ * If the existing choice is not suitable for the current service provider, explain the reason, and it will not be used in the task.
+ * Like speech transcription and sound models, they are not in [com.hmx.assistant.core.model.ModelRole].
  */
 @Composable
 fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
@@ -42,7 +42,7 @@ fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
     val settings = remember { VideoSettings.get(context) }
     val state by settings.state.collectAsState()
     val providers by store.providers.collectAsState()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var model by remember { mutableStateOf(state.choice?.model.orEmpty()) }
     var duration by remember { mutableStateOf(state.durationSec.toString()) }
     var maxPerTask by remember { mutableStateOf(state.maxPerTask.toString()) }
@@ -59,7 +59,7 @@ fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
         GroupCard {
             ListRow(
                 null, tr(R.string.video_enable), tr(R.string.video_enable_note), first = true,
-                trailing = { MikaSwitch(state.enabled, settings::setEnabled) },
+                trailing = { MaxSwitch(state.enabled, settings::setEnabled) },
             )
         }
 
@@ -108,7 +108,7 @@ fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
             }
 
             if (caps != null) {
-                // 存着的偏好这个模型不支持时,显示工具实际会用的那个(和 video_generate 的退回规则一致)
+                // When the existing preference is not supported by this model, the display tool will actually use it (same as the return rule of video_generate)
                 val aspect = state.aspect.takeIf { it in caps.aspects } ?: caps.aspects.first()
                 val resolution = state.resolution.takeIf { it in caps.resolutions } ?: caps.resolutions.first()
                 GroupLabel(tr(R.string.video_aspect))

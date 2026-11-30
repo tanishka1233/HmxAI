@@ -14,24 +14,24 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * 「用电脑启动」的脚本:电脑经 USB 调试跑 `adb shell sh <外部文件目录>/usb-start.sh`,起的是和无线调试同一个助手,
- * 交接也走同一个 [HelperHub.offer](同样核对 shell 身份、口令、签名)。
- * 助手不在时写带一次性口令的脚本;助手连着时换成不带口令的说明,磁盘上不留能用的口令。
- * 外部文件目录 App 自己写不用权限,shell 也读得到;别的 App 读不到。
+ * "Start with computer" script: The computer is debugged by USB and run `adb shell sh <外部文件目录>/usb-start.sh`, which starts the same assistant as wireless debugging.
+ * The handover also goes through the same [HelperHub.offer](同样核对 shell 身份、口令、签名).
+ * Write a script with a one-time password when the assistant is not around; change it to instructions without a password when the assistant is connected, and no usable passwords will be left on the disk.
+ * The external file directory App can be written by itself without permission, and shell can also read it; other App cannot read it.
  */
 class UsbStartScript(context: Context, private val hub: HelperHub) {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
 
-    /** 脚本在手机上的位置;外部存储暂时不可用时为 null。 */
+    /** The location of the script on the phone; null when external storage is temporarily unavailable. */
     private fun file(): File? = app.getExternalFilesDir(null)?.let { File(it, HelperHandoff.USB_SCRIPT) }
 
-    /** 电脑上要跑的那条命令(引导页显示、复制的就是它)。 */
+    /** The command to be run on the computer (it is what is displayed and copied on the boot page). */
     fun command(): String =
         HelperHandoff.usbCommand(file()?.absolutePath ?: "/storage/emulated/0/Android/data/${app.packageName}/files/${HelperHandoff.USB_SCRIPT}")
 
-    /** App 启动时调:跟着助手在不在、口令有没有被作废(解除配对)重写脚本。 */
+    /** App Startup adjustment: Rewrite the script according to whether the assistant is present or not, and whether the password has been invalidated (unpaired). */
     @Synchronized
     fun start() {
         if (started) return
@@ -39,7 +39,7 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
         scope.launch { HelperHandoff.usbScriptWrites(hub.shell, hub.nonceResets).collect { write(connected = it) } }
     }
 
-    /** 有人要用助手却没有、打开引导页时调:再写一遍(口令还新就沿用,见 [HelperHub.usbNonce])。 */
+    /** Some people want to use the assistant but don't have it. When opening the boot page, call: Write it again (if the password is new, keep it, see [HelperHub.usbNonce]). */
     fun refresh() {
         scope.launch { write(connected = hub.shell.value != null) }
     }
@@ -55,18 +55,18 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
             Log.w(TAG, "cannot build ${f.name}", it)
             return
         }
-        // 先写临时文件再改名:电脑那边正在读时不会读到半截
+        // Write the temporary file first and then rename it: when the computer is reading, it will not read half of it
         runCatching {
             check(AtomicFiles.write(f, text, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.DeleteAndRetry)) { "rename failed" }
         }.onFailure { Log.w(TAG, "cannot write ${f.name}", it) }
     }
 
     private companion object {
-        const val TAG = "MikaUsbStart"
+        const val TAG = "MaxUsbStart"
     }
 }
 
-/** Mika 签名证书的指纹:助手每次交接前都拿它核对 Mika(两种启动方式共用),取自本 App 自己的安装信息。 */
+/** MAX The fingerprint of the signing certificate: the assistant checks it before each handover MAX (shared by both startup methods), taken from App's own installation information. */
 internal fun ownCertPin(context: Context): String {
     val signers = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         .signingInfo?.apkContentsSigners?.map { it.toByteArray() }

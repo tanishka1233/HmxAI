@@ -3,11 +3,11 @@ package com.hmx.assistant.calls
 /**
  * Accepts only an unambiguous closing from a caller's or assistant's final utterance. No transcript is retained.
  *
- * 中文和其他语言分两条路径各判各的,任一条认下就算:中文路径的规则和切分与原来逐字相同(只多认繁体字形),
- * 其他语言的词表、否定和转述规则都不影响中文。
+ * Chinese and other languages are divided into two paths, each of which can be recognized separately. If you recognize either one, you will be fine: the rules and segmentation of the Chinese path are the same as the original word-for-word (only traditional Chinese fonts are recognized).
+ * Vocabulary, negation, and paraphrase rules from other languages do not affect Chinese.
  */
 internal object CallFarewellPolicy {
-    // --- 中文(简体、繁体) ---
+    // ---Chinese (Simplified, Traditional) ---
     private const val ZH_THANKS = "[谢謝]{2}(?:你|您)?(?:啊|了)?|多[谢謝]|辛苦了"
     private const val ZH_COURTESY = "好(?:的|吧|啊)?|行(?:吧|啊)?|嗯{1,3}|那(?:好吧?)?|$ZH_THANKS"
     private const val ZH_CLOSING_CONTEXT = "(?:那)?就(?:先)?[这這][样樣]吧|(?:我[这這][边邊]|我)?[没沒](?:有)?[别別]的事了|不打[扰擾]了|(?:改天|回[头頭])再聊"
@@ -65,7 +65,7 @@ internal object CallFarewellPolicy {
             "tạm\\s+biệt|chào\\s+tạm\\s+biệt|hẹn\\s+gặp\\s+lại|" +
             "ลาก่อน|บ๊ายบาย|tot\\s+ziens|doei|do\\s+widzenia"
 
-    // 挂断只认自述(我要挂了)或请对方挂(你可以挂了);光一个动词「colgar」「hang up」可能是在问、在转述,不算
+    // Hanging up only recognizes self-statement (I want to hang up) or asking the other party to hang up (you can hang up); just a verb "colgar" "hang up" may be asking or paraphrasing, but it does not count.
     private const val MULTI_HANGUP =
         "(?:i(?:'m|\\s+am)\\s+)?hanging\\s+up(?:\\s+now)?|" +
             "(?:i(?:'ll|\\s+will)|i(?:'m|\\s+am)\\s+going\\s+to|i(?:'m|\\s+am)\\s+gonna|let\\s+me|you\\s+can|you\\s+may|please|go\\s+ahead\\s+and)\\s+" +
@@ -99,7 +99,7 @@ internal object CallFarewellPolicy {
             "(?:那)?(?:我)?(?:就)?(?:先)?不打[扰擾](?:您|你)?了|祝您(?:[顺順]利|生活愉快)",
     )
 
-    // --- 其他语言:按小写、保留单词间空格匹配 ---
+    // ---Other languages: match in lowercase, retain spaces between words ---
     private val multiSplitClause = Regex("[,，、。.!！；;।،·~～…]+")
     private val boundaryQuote = Regex("(?:^|[\\s:：,，(（])['’]|['’](?:$|[\\s,，.。!！)）])")
     private val alwaysQuoteOrQuestion = "?？¿؟\"“”「」『』《》〈〉＂"

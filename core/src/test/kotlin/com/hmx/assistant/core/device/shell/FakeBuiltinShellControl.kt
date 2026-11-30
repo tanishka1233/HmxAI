@@ -2,7 +2,7 @@ package com.hmx.assistant.core.device.shell
 
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 测试和还没接上真实现时用:记下调用,状态由调用方摆。[pairingResult] 是 [startPairing] 之后的状态。 */
+/** Use when testing and not yet connected to the real implementation: write down the call, the status is set by the caller. [pairingResult] is the state after [startPairing]. */
 class FakeBuiltinShellControl(
     initial: BuiltinShellStatus = BuiltinShellStatus.NotPaired,
     var pairingResult: BuiltinShellStatus = BuiltinShellStatus.Running,
@@ -41,7 +41,7 @@ class FakeBuiltinShellControl(
         status.value = retryResult
     }
 
-    /** 测试里直接拨这个标记,再调 [pauseChanged],模拟持久化的暂停标记变了。 */
+    /** In the test, dial this mark directly, and then dial [pauseChanged], and the pause mark of simulated persistence changes. */
     var pausedFlag = false
 
     override val paused: Boolean get() = pausedFlag

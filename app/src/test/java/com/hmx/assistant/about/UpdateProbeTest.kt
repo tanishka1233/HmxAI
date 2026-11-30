@@ -27,8 +27,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 检查更新的三种来源:GitHub API;镜像把 `/releases/latest` 跳转(302);镜像自己跟到发布页(200)。
- * 发布页兜底时从附件页读 APK 文件名和 sha256。
+ * Check three sources for updates: GitHub API; the mirror jumps `/releases/latest` (302); the mirror itself follows the release page (200).
+ * Read APK filenames and sha256 from the attachment page when publishing the page.
  */
 class UpdateProbeTest {
     private val server = MockWebServer()
@@ -69,7 +69,7 @@ class UpdateProbeTest {
                    "assets":[{"name":"Mika-v0.3.0.apk","browser_download_url":"https://github.com/wangzan101/Mika/releases/download/v0.3.0/Mika-v0.3.0.apk","size":123,"digest":"$digest"}]}""",
             )
         }
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "Mika/test")
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "MAX/test")
         assertNotNull(found)
         assertEquals("0.3.0", found!!.version)
         assertEquals("https://github.com/wangzan101/Mika/releases/download/v0.3.0/Mika-v0.3.0.apk", found.apkUrl)
@@ -80,7 +80,7 @@ class UpdateProbeTest {
     @Test fun rejectsOversizedMetadataWithoutAContentLength() = runTest {
         val metadata = """{"tag_name":"v0.3.0","assets":[]}"""
         server.enqueue(MockResponse().setChunkedBody(metadata.padEnd(2 * 1024 * 1024 + 1), 8192))
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test")
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test")
         assertNull(found)
         assertEquals(1, server.requestCount)
     }
@@ -94,7 +94,7 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test"))
+        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test"))
         server.dispatcher = dispatcher { path ->
             when {
                 path.endsWith("/api") -> MockResponse().setResponseCode(403)
@@ -102,10 +102,10 @@ class UpdateProbeTest {
                 else -> MockResponse().setBody(assetsPage("Mika-v0.3.0.apk" to null).padEnd(2 * 1024 * 1024 + 1))
             }
         }
-        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test"))
+        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test"))
     }
 
-    /** 镜像不代理 API(403)时退到发布页:302 的 Location 里取 tag,再从附件页取文件名和摘要。 */
+    /** When the image does not proxy API (403), it returns to the release page: 302, where tag is obtained from tag, and then the file name and summary are obtained from the attachment page. */
     @Test fun mirrorApi403FallsBackToRedirectingReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -121,8 +121,8 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        // 镜像设置下 API 的 403 只说明它不代理 API,还要继续试发布页。
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("arm64-v8a"), "Mika/test")
+        // The 403 of API under the mirror settings only means that it does not proxy API, and we need to continue to try to publish the page.
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("arm64-v8a"), "MAX/test")
         assertNotNull(found)
         assertEquals("0.3.0", found!!.version)
         assertEquals(releases.trimEnd('/') + "/download/v0.3.0/Mika-v0.3.0-arm64.apk", found.apkUrl)
@@ -130,7 +130,7 @@ class UpdateProbeTest {
         assertTrue(found.pageUrl.endsWith("/tag/v0.3.0"))
     }
 
-    /** 有的镜像自己跟到底:`/releases/latest` 直接返回 200 的发布页。 */
+    /** Some images follow it to the end by themselves: `/releases/latest` directly returns to the 200 release page. */
     @Test fun mirrorServingLatestPageDirectlyIsRead() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -142,12 +142,12 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test")
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test")
         assertEquals("0.4.0", found?.version)
         assertEquals("sha256:" + "c".repeat(64), found?.apkDigest)
     }
 
-    /** 附件页读不到时按固定命名拼出全架构包地址,至少下载时还能试。 */
+    /** When the attachment page cannot be read, spell out the full architecture package address according to the fixed name. At least you can still try it when downloading. */
     @Test fun missingAssetPageStillProducesTheUniversalApkUrl() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -157,7 +157,7 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test")
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test")
         assertEquals("0.5.0", found?.version)
         assertEquals(releases.trimEnd('/') + "/download/v0.5.0/Mika-v0.5.0.apk", found?.apkUrl)
         assertNull(found?.apkDigest)
@@ -173,25 +173,25 @@ class UpdateProbeTest {
                     else -> MockResponse().setBody(assets)
                 }
             }
-            val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("x86_64"), "Mika/test")
+            val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("x86_64"), "MAX/test")
             assertEquals("0.3.0", found?.version)
             assertEquals("$releases/tag/v0.3.0", found?.pageUrl)
             assertNull(found?.apkUrl)
         }
     }
 
-    /** 直连 GitHub 时 API 明确回了 HTTP 错误(限流等),就认这一次没查到,不再多打一个网页请求。 */
+    /** When directly connecting to GitHub, API clearly returns HTTP errors (current limiting, etc.), so it will be considered that it was not found this time and no more web page requests will be made. */
     @Test fun directGitHubApiFailureDoesNotFetchTheReleasePage() = runTest {
         var requests = 0
         server.dispatcher = dispatcher {
             requests++
             MockResponse().setResponseCode(500)
         }
-        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "Mika/test"))
+        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "MAX/test"))
         assertEquals(1, requests)
     }
 
-    /** 网络错误(不是 HTTP 回应)时直连也退到发布页:GitHub 本身可能只是 API 不通。 */
+    /** When there is a network error (not a HTTP response), the direct connection also returns to the release page: GitHub itself may just be API unavailable. */
     @Test fun directNetworkFailureFallsBackToReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -202,7 +202,7 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "Mika/test")
+        val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), "", api, releases, emptyList(), "MAX/test")
         assertEquals("0.6.0", found?.version)
         assertNull(found?.apkDigest)
     }
@@ -217,7 +217,7 @@ class UpdateProbeTest {
         server.enqueue(MockResponse().setBody("""{"tag_name":"v0.3.0","assets":[]}""")
             .setBodyDelay(3, TimeUnit.SECONDS))
         val job = launch(Dispatchers.IO) {
-            UpdateProbe.fetch(client, "", api, releases, emptyList(), "Mika/test")
+            UpdateProbe.fetch(client, "", api, releases, emptyList(), "MAX/test")
         }
         assertTrue(withContext(Dispatchers.IO) { headersReceived.await(2, TimeUnit.SECONDS) })
         delay(200) // 响应头已到,响应体仍在等待,让读取进入阻塞状态。
@@ -246,6 +246,6 @@ class UpdateProbeTest {
 
     @Test fun allSourcesFailingMeansNoResult() = runTest {
         server.dispatcher = dispatcher { MockResponse().setResponseCode(500) }
-        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Mika/test"))
+        assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "MAX/test"))
     }
 }

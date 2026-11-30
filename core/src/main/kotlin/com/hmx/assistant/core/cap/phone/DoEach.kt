@@ -21,10 +21,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * `do_each`:对列表里的每个条目跑同一段步骤(打开→操作→返回),一轮一条,不让模型逐条过脑子。
- * 循环引擎(找下一个→跳过已做→滚动找更多→到底即停)是 [EachRunner]/ScrollCursor,本工具只负责三件事:
- * 按 item 匹配当前屏的条目、把 body 整段交给 phone_run(复用它的逐步重找与条件等待)、滚动找更多。
- * 每条结束给一份紧凑摘要,N 轮压成 1 轮,而不是逐条截图。
+ * `do_each`: Run the same step for each item in the list (Open→Operation→Return), one step at a time, so that the model does not go over it one by one.
+ * The loop engine (find the next → skip what has been done → scroll to find more → stop when it reaches the end) is [EachRunner]/ScrollCursor. This tool is only responsible for three things:
+ * Press item to match the entry on the current screen, give the entire segment of body to phone_run (reusing its step-by-step search and conditional waiting), and scroll to find more.
+ * A compact summary is given at the end of each article, N and the rounds are pressed into 1 round instead of taking screenshots one by one.
  */
 internal object DoEach : PhoneTool {
     override val verb = Verb.DoEach
@@ -92,7 +92,7 @@ internal object DoEach : PhoneTool {
 
         val runner = EachRunner(role, text, onError)
         var subIndex = 0
-        // @item 按 ref 直点:read 用登记式的读屏(ref 才能被 tap 解析),并把这一屏的 snapshotId 交给这轮动作。
+        // @item Press ref to press: read Use registered screen reading (ref can be parsed by tap), and give snapshotId of this screen to this round of action.
         var currentSnapshotId: String? = null
         val summary = runner.run(
             read = {
@@ -131,7 +131,7 @@ internal object DoEach : PhoneTool {
         })
     }
 
-    /** 把 body 里指代本轮条目的 @item 换成这条的 ref + snapshotId(直接点,不靠名字回找);其余原样,整段交给 phone_run。 */
+    /** Replace the @item in body that refers to the entry of this round with this ref + snapshotId (click directly, do not search by name); leave the rest as it is, and leave the entire paragraph to phone_run. */
     private fun resolveItem(step: JsonElement, item: EachCursor.Item, snapshotId: String?): JsonElement {
         val o = step as? JsonObject ?: return step
         val tt = (o["targetText"] as? JsonPrimitive)?.takeIf { it.isString }?.content

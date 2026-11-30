@@ -16,14 +16,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * 提醒对话:用户点开提醒时,Mika 把挑出来的几条通知写成自己的一条消息放进去(消息怎么写见
- * [com.hmx.assistant.core.proactive.NoticeTalk];那一轮怎么认、怎么对待见 [NoticeTurn])。
+ * Reminder dialogue: When the user clicks on the reminder, MAX writes the selected notifications as his own message and puts them in (see how to write the message)
+ * [com.hmx.assistant.core.proactive.NoticeTalk];How to recognize and treat each other in that round [NoticeTurn]).
  *
- * - 一天一个:当天再点开,接着写在同一个对话里;过了一天、或那个对话被用户删了,就新开一个。
- *   「今天是哪一个」记在 [ProactivePrefs.hintTalk] 里(只有对话 id 和日子)。
- * - 写完把它设成「用户此刻所在的对话」:悬浮窗的卡片接着它,用户在卡片里回一句,任务就在这个对话里跑;
- *   回到 Mika 里看到的也是同一个对话,可以接着说。
- * - 通知的标题和正文到这一刻才落盘(对话文件,和别的对话一样不加密):没点开的提醒不写。
+ * - One per day: Open it again on the same day and write it in the same conversation; after one day or the conversation is deleted by the user, open a new one.
+ * "Which one is it today" is recorded in [ProactivePrefs.hintTalk] (only the dialogue id and the day).
+ * - After writing, set it to "the conversation the user is in at the moment": the card in the floating window follows it, the user replies in the card, and the task runs in this conversation;
+ * When you return to MAX, you will see the same conversation, so you can continue.
+ * - The title and text of the notification are not written until this moment (the conversation file is not encrypted like other conversations): reminders that have not been clicked will not be written.
  */
 class NoticeTalks(
     private val store: ConversationStore,
@@ -33,20 +33,20 @@ class NoticeTalks(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /**
-     * 要写的那条消息,和新开对话时用的标题。[shown] 是消息里真列出来的条数(交给它的那几条里的前几条):
-     * 只有这几条记为看过。一条消息列不下的不能跟着算看过——用户没见到它们,提醒的数字却清零了,就再也看不到了。
+     * The message to write, and the title to use when opening a new conversation. [shown] is the number of messages actually listed (the first few of the messages handed to it):
+     * These are the only ones marked as seen. A message that cannot be listed cannot be counted as viewed - the user has not seen them, but the number of reminders has been reset to zero, and they can no longer be seen.
      */
     class Draft(val message: String, val title: String, val shown: Int)
 
     private val lock = Mutex()
 
     /**
-     * 用户点开了提醒:把 [board] 里还没看的几条(新的在前)交给 [draft] 写成一条消息,放进今天的提醒对话,这几条记为看过。
-     * 返回那个对话的 id。[draft] 给 null(没有可写的):什么都不写,返回今天已有的提醒对话(没有为 null)。
+     * The user clicks on the reminder: hand over the unread items in [board] (new ones first) to [draft] to write a message and put it into today's reminder conversation. These items will be recorded as seen.
+     * Returns id for that conversation. [draft] To null (nothing to write): Write nothing, return to today's existing reminder dialogue (nothing for null).
      *
-     * 一次只做一个:连点两下、两个入口同时点,后一个要等前一个写完、记为看过,所以同样几条不会写两遍。
-     * 只把消息里列出来的那几条记为看过([Draft.shown];写的过程中新来的、一条消息列不下的都不算——再点一次接着列)。
-     * 写对话文件在 [io] 上;写不进去照常抛出,那几条不算看过。
+     * Only do one at a time: click twice in succession, click on both entries at the same time, the latter one will have to wait until the previous one is finished and will be recorded as seen, so the same items will not be written twice.
+     * Only the few items listed in the message are recorded as viewed ([Draft.shown]; new ones during the writing process and messages that cannot be listed are not counted - click again to continue the list).
+     * Write the dialogue file on [io]; if it cannot be written, it will be thrown as usual, and those few items will not be counted as read.
      */
     suspend fun open(board: NoticeHints, nowMs: Long, draft: (List<NoticeHint>) -> Draft?): String? = lock.withLock {
         val fresh = board.state.value.list.filter { !it.seen }
@@ -57,20 +57,20 @@ class NoticeTalks(
         }.also { board.markSeen(fresh.take(shown)) }
     }
 
-    /** 今天的提醒对话;没开过、已经是昨天的、被删了的为 null。 */
+    /** Today’s reminder conversation; the one that has not been opened, was already yesterday, and has been deleted is null. */
     @Synchronized fun today(nowMs: Long): String? =
         prefs.hintTalk?.takeIf { (id, day) -> day == dayOf(nowMs) && store.turns(id).isNotEmpty() }?.first
 
     /**
-     * 把 [message] 写成提醒对话里 Mika 的一轮(没有用户的话),并把这个对话设为当前对话;[title] 只在新开对话时用。
-     * 返回对话 id。写不进去照常抛出,由调用方决定(那几条提醒因此不算看过)。
+     * Write [message] as a reminder of MAX in the conversation (if there is no user), and set this conversation as the current conversation; [title] is only used when opening a new conversation.
+     * Return to conversation id. If it cannot be written, it will be thrown as usual, which is decided by the caller (those reminders are therefore not counted as seen).
      */
     @Synchronized fun post(message: String, title: String, nowMs: Long): String {
         val existing = today(nowMs)
         val id = existing ?: store.newConversation()
         store.append(id, Turn("", message, "succeeded", runId = NoticeTurn.RUN_PREFIX + newId()))
         if (existing == null) {
-            // 第一轮没有用户的话,起不出标题(自动起名也只看还没有轮次的对话):自己写一个
+            // If there are no users in the first round, you cannot come up with a title (automatic naming only looks at conversations that have not yet been rounded): Write one yourself
             store.setTitle(id, title)
             prefs.hintTalk = id to dayOf(nowMs)
         }

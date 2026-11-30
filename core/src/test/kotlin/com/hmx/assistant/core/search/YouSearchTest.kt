@@ -71,7 +71,7 @@ class YouSearchTest {
     }
 
     @Test fun noHitsIsAnEmptySuccessNotAFailure() = withServer(ok("""{"results":{},"metadata":{"query":"q"}}""")) { server ->
-        // 免费接口零命中时的真实返回:results 里没有 web
+        // The actual return when the free interface has zero hits: results does not contain web
         assertEquals(WebSearchResult.Success(emptyList()), you(server).search("q", 5))
     }
 

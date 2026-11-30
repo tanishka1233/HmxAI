@@ -36,16 +36,16 @@ class ClassifiedRiskTest {
     }
 
     @Test fun onlySpendingMoneyIsPayment() {
-        // 付款、下单就是花钱
+        // Paying and placing orders means spending money
         assertEquals(Risk(ActionRisk.Irreversible, payment = true), assess("phone_tap", Irreversible(IrrevAction.pay, "付款")))
         assertEquals(Risk(ActionRisk.Irreversible, payment = true), assess("phone_tap", Irreversible(IrrevAction.order, "提交订单")))
-        // 屏上有金额时不可逆的动作(删除)按花钱算;发送、提交放开,不再按花钱
+        // When there is an amount on the screen, irreversible actions (deletion) will be counted as spending money; send and submit will be released, and will no longer be counted as spending money.
         assertEquals(Risk(ActionRisk.External), assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = shop))
-        // 账号、密码、安全设置、密码框、看不清的都不是花钱
+        // Accounts, passwords, security settings, password boxes, and things you can’t see clearly are not money.
         for (tool in listOf("phone_tap", "phone_type_text")) assertEquals(false, assess(tool).payment)
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.delete, "注销账号")).payment)
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.send, "发送")).payment)
-        // 金额在输入框里(自己打的字)不算;没命中不可逆判定的一般改动不看金额
+        // The amount in the input box (words typed by yourself) does not count; general changes in the irreversible judgment of misses do not look at the amount.
         val typed = screen.copy(elements = screen.elements + el("@e7", "EditText", "¥25", listOf(0, 600, 999, 700), editable = true))
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = typed).payment)
         assertEquals(Risk(ActionRisk.Change), assess("phone_tap", on = shop))
@@ -56,11 +56,11 @@ class ClassifiedRiskTest {
             el("@e7", "TextView", "150-200元/天", listOf(0, 600, 999, 660)),
             el("@e8", "Button", "提交", listOf(0, 700, 999, 760)),
         ))
-        // 金额只是页面内容,不是这一步要付的钱;区间也不能把提交、联系或删除升级成付款
+        // The amount is only the content of the page, not the money to be paid in this step; the range cannot upgrade submission, contact or deletion to payment.
         assertEquals(Risk(ActionRisk.External), assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = salary))
         assertEquals(Risk(ActionRisk.External), assess("phone_tap", Irreversible(IrrevAction.submit, "立即沟通"), on = salary))
         assertEquals(Risk(ActionRisk.Irreversible), assess("phone_tap", Irreversible(IrrevAction.delete, "删除"), on = salary))
-        // 提交放开、不再看金额;合计、付款面板仍把删除升级成付款;明确下单、付款不依赖页面金额
+        // The submission is released and the amount is no longer looked at; the total and payment panels still upgrade deletion to payment; it is clear that ordering and payment do not depend on the page amount.
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = shop).payment)
         val unreadableTotal = screen.copy(elements = screen.elements + el("@e9", "TextView", "合计", listOf(0, 600, 999, 660)))
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = unreadableTotal).payment)

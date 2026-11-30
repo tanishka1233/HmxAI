@@ -7,8 +7,8 @@ import com.hmx.assistant.calls.CallRuntime.Tracked
 import com.hmx.assistant.calls.CallRuntime.Work
 import com.hmx.assistant.calls.CallRuntime.Companion.CALL_CHANGED
 
-// 电话运行时:拨号、接听、按键、挂断与接管
-/** [ownerConversationId]:发起这通电话的任务所在的对话;这时就认定这件任务,电话里的前台读它的状态。 */
+// Phone runtime: dialing, answering, key pressing, hanging up and taking over
+/** [ownerConversationId]: Initiate the conversation where the task of this call is located; at this time, the task is recognized, and the front desk in the phone reads its status. */
 suspend fun CallRuntime.dial(
     number: String,
     simId: String? = null,
@@ -42,7 +42,7 @@ suspend fun CallRuntime.dial(
         })
     val sim = sims.single { it.info.id == picked.id }
     val ownerTask = ownerConversationId?.let { app.taskState.run(it)?.state }
-    // 前台派出的任务跑在藏起来的子会话里,主人看的是它的前台会话
+    // The tasks dispatched by the front desk run in the hidden sub-session, and the owner sees its front desk session.
     val ownerConversation = ownerConversationId?.let { app.conversations.deskParent(it) ?: it }
     val attempt = Work(CallDirection.OUTGOING, config, requestedNumber = normalized, sim = sim, task = taskSnapshot,
         ownerTask = ownerTask, ownerConversationId = ownerConversation)

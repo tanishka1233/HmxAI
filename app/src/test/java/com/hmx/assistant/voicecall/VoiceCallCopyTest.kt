@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** 通话页的错误/结束/状态文案映射:8+1 类错误、5 种结束原因各占一条;RESUMED 超时落的 Ended(Background) 也有独立说法。 */
+/** Error/end/status copy mapping on the call page: 8+1 type errors, one for each of the five end reasons; RESUMED timeout Ended(Background) also has independent explanations. */
 class VoiceCallCopyTest {
 
     @get:Rule val texts = ChineseTexts()
@@ -46,7 +46,7 @@ class VoiceCallCopyTest {
         assertEquals("正在连接…", voiceCallStatusText(VoiceCallState.Connecting))
         assertEquals("正在检查麦克风…", voiceCallStatusText(VoiceCallState.MicCheck))
         assertEquals("已连接", voiceCallStatusText(VoiceCallState.Active(1_000L)))
-        // 终态的状态词就是结束/错误文案
+        // The state word of the final state is the end/error copy
         assertEquals("通话已结束", voiceCallStatusText(VoiceCallState.Ended(EndReason.Hangup)))
         assertEquals("连接超时，再试一次", voiceCallStatusText(VoiceCallState.Failed(VoiceCallError.ConnectTimeout, 1)))
     }

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.hmx.assistant.settings.ui.models.Page
 
-/** 长按哪一条消息能分支:只有已答完的回答,且这个对话没有任务在跑。 */
+/** Which message can be branched by long pressing: there are only completed answers, and there are no tasks running in this conversation. */
 class ChatBranchTest {
     private fun exchange(status: ExchangeStatus) = Exchange("问", emptyList(), status, live = false)
 
@@ -56,7 +56,7 @@ class ChatBranchTest {
         assertNull(retryableTurn(listOf(exchange(ExchangeStatus.Done("答", null)).copy(goal = " ")), "u0", blocked = false))
     }
 
-    /** 这一轮还没结束时用户的话也不能重新问:菜单不显示,和点了之后的判断一致。 */
+    /** The user cannot ask again before this round is over: the menu is not displayed, which is consistent with the judgment after clicking. */
     @Test fun unfinishedTurnsCannotRetry() {
         listOf(
             ExchangeStatus.Working, ExchangeStatus.WaitingUnlock, ExchangeStatus.Queued("排队"),
@@ -70,7 +70,7 @@ class ChatBranchTest {
         assertEquals(0, retryableTurn(listOf(exchange(ExchangeStatus.Cancelled())), "u0", blocked = false))
     }
 
-    /** 菜单用的键判断和动作用的轮次判断是同一个:能显示就能做,不能做就不显示。 */
+    /** The key judgment used for menus and the turn judgment used for actions are the same: if it can be displayed, it will be done, if it cannot be done, it will not be displayed. */
     @Test fun menuAndActionAgree() {
         val statuses = listOf(ExchangeStatus.Done("答", null), ExchangeStatus.Working, ExchangeStatus.Queued("排队"), ExchangeStatus.Cancelled())
         for (status in statuses) for (blocked in listOf(true, false)) for (goal in listOf("问", " ")) {

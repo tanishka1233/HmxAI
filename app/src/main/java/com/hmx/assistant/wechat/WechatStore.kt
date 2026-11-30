@@ -38,7 +38,7 @@ private data class WechatState(
     val contextTokens: Map<String, String> = emptyMap(),
     val pending: List<PendingWechatMessage> = emptyList(),
     val recentSources: List<IndexedWechatMessage> = emptyList(),
-    /** 按确认先后保留最近一段，游标回退或进程恢复时也不会再次登记同一消息。 */
+    /** Press OK to retain the latest segment, and the same message will not be registered again when the cursor rolls back or the process is restored. */
     val acknowledgedMessages: List<String> = emptyList(),
 )
 
@@ -49,7 +49,7 @@ private data class WechatUnlockGrant(
     val allowed: Boolean = false,
 )
 
-/** 凭证与运行状态分开保存：令牌加密，游标和未交任务的消息原子落盘。 */
+/** Credentials and running status are saved separately: token encryption, cursor and undelivered task messages are atomically placed. */
 class WechatStore(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -68,11 +68,11 @@ class WechatStore(
     @Synchronized fun account(): WechatAccount? = account
 
     @Synchronized fun saveAccount(value: WechatAccount) {
-        // 撤销独立授权后才碰凭证与账本；后续写失败、进程重启也不能恢复旧授权。
+        // Only after revoking the independent authorization do you touch the credentials and ledger; subsequent write failures and process restarts cannot restore the old authorization.
         setUnlockAllowed(false)
         val sameAccount = account?.let { it.ownerId == value.ownerId && it.botId == value.botId } == true
         if (!sameAccount) {
-            // 先清旧账号的游标与账本；同账号重绑则保留原来的消息状态。
+            // First clear the cursor and ledger of the old account; if you rebind the same account, the original message status will be retained.
             state = WechatState()
             saveState()
         }
@@ -95,7 +95,7 @@ class WechatStore(
         try {
             saveState(next)
         } catch (failure: Exception) {
-            // 关闭接收没能落盘时，旧 enabled=true 仍在盘上；撤销独立授权，重启也不能解锁。
+            // When the reception is turned off and failed to be placed on the disk, the old enabled=true is still on the disk; revoking the independent authorization and restarting cannot unlock it.
             if (!value) try { setUnlockAllowed(false) } catch (revokeFailure: Exception) {
                 failure.addSuppressed(revokeFailure)
             }
@@ -106,7 +106,7 @@ class WechatStore(
 
     @Synchronized fun unlockAllowed() = _allowUnlock.value && !revocationPending
 
-    /** 优先原子替换授权记录；无法写入时撤权可通过移除原记录完成。 */
+    /** Prioritize atomic replacement of authorization records; when it cannot be written, the authorization can be revoked by removing the original record. */
     @Synchronized fun setUnlockAllowed(value: Boolean) {
         if (!value) {
             revocationPending = true
@@ -126,7 +126,7 @@ class WechatStore(
         _allowUnlock.value = true
     }
 
-    /** 每次实际解锁前重验来源，旧账号、旧线程或其他渠道不能沿用授权。 */
+    /** The source must be re-verified before each actual unlocking. Old accounts, old threads or other channels cannot continue to use authorization. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
         return state.enabled && unlockAllowed() && peer != null &&
@@ -184,7 +184,7 @@ class WechatStore(
         return ChannelPeer(WechatChannel.ID, owner, thread)
     }
 
-    /** 同一消息只入站一次；未确认的会在下次启动由 [pending] 补交。 */
+    /** The same message only enters once; unconfirmed messages will be re-delivered by [pending] at the next startup. */
     @Synchronized fun journal(messageId: String, peer: ChannelPeer, text: String, replyToAskId: String? = null,
         imageFailure: Boolean = false, expectedAccount: WechatAccount? = null, requireMatchingAsk: Boolean? = null,
         sourceImages: List<SavedWechatImage>? = null): Boolean {
@@ -218,7 +218,7 @@ class WechatStore(
         state = next
     }
 
-    /** 机主结果推送的投递目标:已启用、有账号、机主的回复令牌与已有线程都在才返回;缺一项就没有可投递的出口,也不为此新建线程。 */
+    /** The delivery target of the host result push is: enabled, has an account, the host's reply token and existing threads are returned. If one is missing, there will be no deliverable exit, and no new thread will be created for this purpose. */
     @Synchronized fun boundOwnerPeer(): ChannelPeer? {
         val current = account ?: return null
         if (!state.enabled) return null

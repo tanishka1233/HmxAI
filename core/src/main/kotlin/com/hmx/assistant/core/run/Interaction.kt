@@ -1,12 +1,12 @@
 package com.hmx.assistant.core.run
 
-/** 提问从 AgentLoop 发出，由当前渠道负责送达；答案仍只从 RunInbox 回来。 */
+/** The question is sent from AgentLoop and is delivered by the current channel; the answer is still only returned from RunInbox. */
 interface Interaction {
     suspend fun publish(ask: Delivery.Ask): DeliveryState
     fun resolved(askId: String)
 }
 
-/** 今天的界面与通知由 App 状态订阅显示，发布即视作可见。 */
+/** Today's interface and notifications are displayed by App status subscription, which is considered visible when published. */
 object LocalInteraction : Interaction {
     override suspend fun publish(ask: Delivery.Ask) = DeliveryState.Delivered
     override fun resolved(askId: String) = Unit

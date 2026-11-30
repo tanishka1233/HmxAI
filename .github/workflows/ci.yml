@@ -1,6 +1,6 @@
 name: CI
 
-# 只做 CI：单元测试、Android 打包、CLI 契约和网关集成。发布（CD）仍是手工流程。
+# Only do CI: unit testing, Android packaging, CLI contracts and gateway integration. Publishing (CD) is still a manual process.
 on:
   pull_request:
   push:
@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 
-# 同一个 PR 推新提交时取消上一次还没跑完的，main 上的推送各自跑完。
-# 推送和手动触发按 run_id 各占一组，不会被后来的运行取消。
+# When the same PR pushes a new submission, the last push that has not been completed will be canceled, and the push on main will be completed respectively.
+# Push and manual trigger presses run_id each occupy one group and will not be canceled by subsequent runs.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -27,7 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # 默认缓存策略：默认分支可写，其他分支（含 PR）只读。
+      # Default cache policy: The default branch is writable, and other branches (including PR are read-only.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
@@ -60,7 +60,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # cliTest 先跑 cliContractTest（经真实子进程调 Python CLI），再跑 companions/mika/tests 下的 unittest。
+      # cliTest first runs cliContractTest (called Python CLI by the real sub-process), and then runs unittest under companions/mika/tests.
       - name: CLI tests
         run: ./gradlew :core:cliTest -PmikaPython=python3 --stacktrace
       - name: Translation tool tests
@@ -94,15 +94,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # compileSdk 36；构建工具版本取 AGP 8.7.3 的默认值。action 顺带接受 SDK 许可。
+      # compileSdk 36; The build tool version takes the default value of AGP 8.7.3. action Incidentally accepts SDK permission.
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # assembleDebug 验证单测碰不到的打包路径：31MB 的 rootfs、jniLibs 旧式解压、AIDL、Compose。
-      # 编译设备测试以检查设置交互等回归用例；这里没有连接设备，不执行 instrumentation。
+      # assembleDebug Verify the packaging path that cannot be touched by single test: 31MB rootfs, jniLibs old-style decompression, AIDL, Compose.
+      # Compile device tests to check for regression cases such as setup interactions; there is no device connected and instrumentation is not executed.
       - name: Unit tests, debug build, and device test compilation
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
 
@@ -128,7 +128,7 @@ jobs:
           compression-level: 0
 
       # ---- signed release APK: only on push to main / manual runs ----
-      # PR 不构建发布包：fork PR 拿不到 secrets，同仓库 PR 也不需要每次出正式包。
+      # PR does not build the release package: fork PR cannot get secrets, and the same warehouse PR does not need to release the official package every time.
       - name: Check release signing secrets
         if: github.event_name != 'pull_request'
         shell: bash
@@ -262,7 +262,7 @@ jobs:
       - name: Relay Go unit tests
         working-directory: companions/relay
         run: go test ./...
-      # relayTest 会先 go build 出真实网关，再在回环上跑 Kotlin→网关→隧道全链路。
+      # relayTest will first go build out the real gateway, and then run Kotlin→Gateway→Tunnel Full Link on the loopback.
       - name: Relay integration test
         run: ./gradlew :core:relayTest --stacktrace
       - name: Upload test reports

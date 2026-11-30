@@ -36,15 +36,15 @@ import com.hmx.assistant.browser.SiteLook
 import com.hmx.assistant.browser.SiteLooks
 import com.hmx.assistant.browser.StartPageModel
 import com.hmx.assistant.settings.Prerequisites
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.hmx.assistant.voice.ui.nameOf
 
-/** 侧栏的「浏览器」入口;起始页的几段(搜索、常用网站、整理、最近打开),网页的顶栏和工具栏、「更多」面板、「给 Mika 登录」横幅。 */
+/** The "Browser" entrance in the sidebar; several sections of the start page (search, frequently used sites, organization, recently opened), the top bar and toolbar of the web page, the "More" panel, and the "Log in for MAX" banner. */
 @RunWith(AndroidJUnit4::class)
 class BrowserScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -65,7 +65,7 @@ class BrowserScreenTest {
 
     private fun start() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 BrowserStart(
                     sites, recent, face,
                     onBack = { calls += "back" },
@@ -150,7 +150,7 @@ class BrowserScreenTest {
     fun pageBarAndToolbar() {
         val page = BrowserPage("https://shop.example.com/", "购物", 40, loading = true, canBack = false, canForward = false, desktop = true)
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 Column {
                     BrowserPageBar(page, face("shop.example.com"), onClose = { calls += "close" }, onSubmit = {}, onReload = {}, onStop = { calls += "stop" })
                     BrowserToolbar(page, onBackPage = {}, onForward = {}, onHome = { calls += "home" }, onShare = { calls += "share" }, onMore = { calls += "more" })
@@ -172,7 +172,7 @@ class BrowserScreenTest {
     @Test
     fun moreSheetOffersSiteActions() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 BrowserMoreSheet(
                     face("shop.example.com"), "shop.example.com", favorite = false, desktop = false,
                     onDismiss = { calls += "dismiss" }, onReload = {}, onCopy = { calls += "copy" }, onOpenOutside = {},
@@ -192,7 +192,7 @@ class BrowserScreenTest {
     fun bookmarksSheetOpensInEditModeAndRemoves() {
         val items = listOf(PageBookmark("https://shop.example.com/item/1", "购物页", 1_000))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 BookmarksSheet(
                     items, face,
                     onDismiss = {}, onOpen = { calls += "open ${it.url}" },
@@ -209,7 +209,7 @@ class BrowserScreenTest {
     @Test
     fun tabsSheetSelectsClosesAndOpensNew() {
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 TabsSheet(
                     listOf(BrowserTab("t1", "A", "https://a.example.com/", "a.example.com", active = true)),
                     onDismiss = {}, onSelect = { calls += "select $it" }, onClose = { calls += "close $it" }, onNew = { calls += "new" },
@@ -226,7 +226,7 @@ class BrowserScreenTest {
     fun historySheetRemovesInEditMode() {
         val pages = listOf(RecentItem("https://a.example.com/", "A", "a.example.com", null, false, 1_000))
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 HistorySheet(
                     pages, now = 2_000, onDismiss = {}, onOpen = { calls += "open ${it.url}" },
                     onRemove = { calls += "remove ${it.url}" }, onClear = { calls += "clear" },
@@ -240,20 +240,20 @@ class BrowserScreenTest {
 
     @Test
     fun clearDataSheetClearsTheSelectedKinds() {
-        compose.setContent { MikaTheme { ClearDataSheet({}) { h, s, c -> calls += "clear $h $s $c" } } }
+        compose.setContent { MaxTheme { ClearDataSheet({}) { h, s, c -> calls += "clear $h $s $c" } } }
         compose.onNodeWithText("清除").performClick()
         assertEquals(listOf("clear true true true"), calls)
     }
 
     @Test
     fun findBarShowsTheCurrentMatch() {
-        compose.setContent { MikaTheme { BrowserFindBar(FindState(active = true, query = "a", matches = 3, index = 2), {}, {}, {}, {}) } }
+        compose.setContent { MaxTheme { BrowserFindBar(FindState(active = true, query = "a", matches = 3, index = 2), {}, {}, {}, {}) } }
         compose.onNodeWithText("2/3").assertIsDisplayed()
     }
 
     @Test
     fun loginBannerConfirms() {
-        compose.setContent { MikaTheme { LoginBanner(desktop = true, onDone = { calls += "done" }) } }
+        compose.setContent { MaxTheme { LoginBanner(desktop = true, onDone = { calls += "done" }) } }
         compose.onNodeWithTag("browser-login-banner").assertIsDisplayed()
         compose.onNodeWithText(BROWSER_LOGIN_DONE).performClick()
         assertEquals(listOf("done"), calls)
@@ -261,7 +261,7 @@ class BrowserScreenTest {
 
     @Test
     fun siteTileFallsBackToInitial() {
-        compose.setContent { MikaTheme { SiteTile(face("news.example.org"), 54.dp, RoundedCornerShape(16.dp), MikaType.Title) } }
+        compose.setContent { MaxTheme { SiteTile(face("news.example.org"), 54.dp, RoundedCornerShape(16.dp), MaxType.Title) } }
         compose.onNodeWithText("新").assertIsDisplayed()
     }
 }

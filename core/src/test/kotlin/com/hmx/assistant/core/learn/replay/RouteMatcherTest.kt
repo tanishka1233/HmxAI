@@ -124,13 +124,13 @@ class RouteMatcherTest {
 
     @Test fun slotsMustAlignWithTemplate() = runTest {
         val msg = memo.copy(id = "c", template = "给{1}发消息说{2}", slots = 2)
-        // 「张三」只是「张三丰」的一部分:填回模板得不到原话
+        // "Zhang San" is only part of "Zhang Sanfeng": fill in the template and you will not get the original words
         assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["张三", "晚上好"]}""")), MemRoutes(msg), null).choose("给张三丰发消息说晚上好"))
-        // 原话多了模板里没有的要求
+        // The original words contain too many requirements that are not included in the template.
         assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["今天天气不错"]}""")), MemRoutes(memo), null).choose("在备忘录里写今天天气不错并置顶"))
-        // 槽值在原话里出现不止一次
+        // The slot value appears more than once in the original story
         assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["好", "好"]}""")), MemRoutes(msg), null).choose("给好发消息说好"))
-        // 只差空白:算同一句
+        // The only difference is blank: it counts as the same sentence
         assertEquals(RouteChoice(msg, listOf("张三丰", "晚上好")),
             RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["张三丰", "晚上好"]}""")), MemRoutes(msg), null).choose("给 张三丰 发消息说晚上好"))
     }

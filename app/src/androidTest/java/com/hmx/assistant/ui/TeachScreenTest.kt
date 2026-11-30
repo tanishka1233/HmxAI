@@ -14,7 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.R
 import com.hmx.assistant.teach.TeachNotice
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,15 +41,15 @@ class TeachScreenTest {
         display = "小红书搜装修并收藏",
         description = "当你说「帮我找装修案例并收藏第一条」时用",
         body = """
-            ## 入口
+            ## entrance
             直接启动小红书。
-            ## 步骤
+            ## steps
             1. 启动小红书
-            ## 容易出错的地方
+            ## What's easy to make mistakes
             收藏在笔记右下角。
-            ## 怎样算办成(核实证据)
+            ## How to calculate it (verify evidence)
             底部出现已收藏。
-            ## 什么时候停下交给用户
+            ## When to stop and hand it over to the user
             进入登录页时停。
         """.trimIndent(),
         folded = folded,
@@ -57,7 +57,7 @@ class TeachScreenTest {
     )
 
     @Test fun summaryShowsTheSkillSectionsAndFoldedNote() {
-        compose.setContent { MikaTheme { TeachSummaryPage(view(), {}, {}, {}) } }
+        compose.setContent { MaxTheme { TeachSummaryPage(view(), {}, {}, {}) } }
         compose.onNodeWithText("入口").assertIsDisplayed()
         compose.onNodeWithText("怎样算办成", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(str(R.string.teach_folded_n, 2)).assertIsDisplayed()
@@ -65,30 +65,30 @@ class TeachScreenTest {
     }
 
     @Test fun summaryWithoutFoldedStepsHidesTheNote() {
-        compose.setContent { MikaTheme { TeachSummaryPage(view(folded = emptyList()), {}, {}, {}) } }
+        compose.setContent { MaxTheme { TeachSummaryPage(view(folded = emptyList()), {}, {}, {}) } }
         compose.onNodeWithTag("teach-folded").assertDoesNotExist()
     }
 
     @Test fun summaryWithoutModelExplainsTheLocalSummary() {
-        compose.setContent { MikaTheme { TeachSummaryPage(view(basic = true), {}, {}, {}) } }
+        compose.setContent { MaxTheme { TeachSummaryPage(view(basic = true), {}, {}, {}) } }
         compose.onNodeWithText(str(R.string.teach_basic_note)).assertIsDisplayed()
     }
 
     @Test fun acceptButtonCallsBack() {
         var accepted = 0
-        compose.setContent { MikaTheme { TeachSummaryPage(view(), { accepted++ }, {}, {}) } }
+        compose.setContent { MaxTheme { TeachSummaryPage(view(), { accepted++ }, {}, {}) } }
         compose.onNodeWithTag("teach-accept").performClick()
         assertEquals(1, accepted)
     }
 
     @Test fun introStartCallsBack() {
         val started = mutableListOf<String>()
-        compose.setContent { MikaTheme { TeachIntroPage("", { started += it }) } }
-        // 没写目标:不开始,框下面直接说
+        compose.setContent { MaxTheme { TeachIntroPage("", { started += it }) } }
+        // No goal written: don’t start, just say it directly below the box
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(0, started.size)
         compose.onNodeWithText("先写一句目标。").assertExists()
-        // 写了目标再开始
+        // Write down your goals before starting
         compose.onNodeWithTag("teach-goal").performTextInput("每天早上打卡")
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(listOf("每天早上打卡"), started)
@@ -96,19 +96,19 @@ class TeachScreenTest {
 
     @Test fun donePageOffersChatAndTeachAgain() {
         compose.setContent {
-            MikaTheme { TeachDonePage("小红书搜装修并收藏", "帮你在小红书找案例并收藏第一条", {}, {}) }
+            MaxTheme { TeachDonePage("小红书搜装修并收藏", "帮你在小红书找案例并收藏第一条", {}, {}) }
         }
         compose.onNodeWithTag("teach-done").assertIsDisplayed()
         compose.onNodeWithTag("teach-back-chat").assertHasClickAction()
         compose.onNodeWithTag("teach-again").assertHasClickAction()
     }
 
-    /** 没看到操作的总结页:说清是哪一种失败,并留出「再整理一次」和「放弃」两条路。 */
+    /** I didn’t see the summary page of the operation: explain clearly what kind of failure it was, and leave two options: "organize it again" and "give up". */
     @Test fun failedSummaryExplainsItselfAndOffersRetryAndDiscard() {
         var retried = 0
         var discarded = 0
         compose.setContent {
-            MikaTheme {
+            MaxTheme {
                 Summarizing(failed = true, notice = TeachNotice.NoSteps, onRetry = { retried++ }, onDiscard = { discarded++ })
             }
         }

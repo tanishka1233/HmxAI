@@ -10,17 +10,17 @@ import com.hmx.assistant.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
 import com.hmx.assistant.cap.phone.shell.AsciiTextKeys
 import com.hmx.assistant.cap.phone.shell.ShellService
 
-// 写字进输入框:直接 SET_TEXT,或选中原内容后经剪贴板粘贴。都是 [AndroidScreen] 上的扩展,和它同包。
+// Write into the input box: directly SET_TEXT, or select the original content and paste it through the clipboard. They are all extensions on [AndroidScreen] and are included in the same package.
 
 /**
- * 网页里的编辑区(contenteditable)只认真实输入:SET_TEXT 只改了网页上的字,编辑器收不到 input 事件,
- * App 会当作没输入(「完成」不亮、退出不保存)。这类输入框改用选中原内容再粘贴或按删除键。
+ * The editing area (contenteditable) in the web page only requires true input: SET_TEXT only changes the words on the web page, and the editor cannot receive the input event.
+ * App will be treated as if there is no input ("Complete" will not light up, exit will not save). For this type of input box, select the original content and then paste it or press the delete key.
  */
 internal fun AndroidScreen.inWebView(node: AccessibilityNodeInfo) = ancestorOrSelf(node) { it.className == WEB_VIEW } != null
 
 /**
- * 选中原内容后粘贴(或按删除键清空)。返回 null 表示剪贴板不能安全使用,没有改动任何文字;
- * 其余结果用 [AsciiTextKeys] 三态表示。选择失败时不发删除或粘贴,避免只删一个字符或在光标处插入。
+ * Select the original content and paste it (or press the delete key to clear it). Returning null means that the clipboard cannot be used safely and no text has been changed;
+ * The remaining results are represented by the [AsciiTextKeys] tristate. Do not delete or paste when the selection fails to avoid deleting just one character or inserting at the cursor.
  */
 internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String): Int? {
     if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
@@ -43,9 +43,9 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     return withClipboardText(text) {
         if (!selectAll()) return@withClipboardText AsciiTextKeys.NOT_SENT
         if (!node.refresh() || !visibleInputTarget(node)) return@withClipboardText AsciiTextKeys.NOT_SENT
-        // 标准动作返回 false 时也可能已经产生效果;按不确定处理,不补发快捷键。
+        // The standard action may have already produced an effect when it returns to false; it will be treated as uncertain and the shortcut key will not be reissued.
         if (!node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return@withClipboardText AsciiTextKeys.UNCONFIRMED
-        // App 是异步去读剪贴板的:等字变了再还原,最多等一会儿
+        // App reads the clipboard asynchronously: wait for the word to change and then restore it. Wait a while at most.
         val deadline = SystemClock.uptimeMillis() + PASTE_WAIT_MS
         while (SystemClock.uptimeMillis() < deadline) {
             if (node.refresh() && node.text?.toString().orEmpty() != before) break
@@ -55,7 +55,7 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     }
 }
 
-/** 持有全局剪贴板锁同步执行;设置后不论结果都尽量留底,只有确认恢复完成才清除持有标记和加密留底。 */
+/** Holding the global clipboard lock is performed synchronously; after setting, try to keep the result regardless of the result. Only when the recovery is confirmed to be completed will the holding mark and encryption keep be cleared. */
 internal fun AndroidScreen.withClipboardText(text: String, action: () -> Int): Int? {
     clipLock.lock()
     try {

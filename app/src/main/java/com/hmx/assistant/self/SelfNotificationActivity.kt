@@ -3,7 +3,7 @@ package com.hmx.assistant.self
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.self.SelfScreen
 import com.hmx.assistant.settings.FeatureFlags
 import com.hmx.assistant.ui.MainActivity
@@ -24,7 +24,7 @@ class SelfNotificationActivity : Activity() {
             val url = intent.getStringExtra(SelfIntents.EXTRA_URL)
             val loginHost = intent.getStringExtra(SelfIntents.EXTRA_LOGIN_HOST)
             if (screen != null || file != null || url != null || loginHost != null) {
-                (application as MikaApp).selfUi.requestOpen(
+                (application as MaxApp).selfUi.requestOpen(
                     screen = screen,
                     file = file,
                     url = url,

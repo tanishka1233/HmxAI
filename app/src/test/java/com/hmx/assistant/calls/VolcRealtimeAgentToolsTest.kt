@@ -35,9 +35,9 @@ import org.junit.Test
 class VolcRealtimeAgentToolsTest {
     @Test fun deskToolsAreTheUserSetAndWordsGetAFullUtterance() {
         assertEquals(DeskTools.specs(DeskToolSet.User).map { it.getValue("name").jsonPrimitive.content }.toSet(), VolcRealtimeProtocol.deskToolNames)
-        // 停任务也要带上用户这一句的原话,一句长的「停掉那件事」不能被整包上限挡掉
+        // When stopping a task, you must also include the user's original words. A long sentence of "stop that thing" cannot be blocked by the upper limit of the entire package.
         for (name in listOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER, DeskTools.CANCEL)) {
-            // 整包上限给原话以外的字段(title、note)和 JSON 转义留出余量
+            // The upper limit of the entire package leaves room for escaping of fields other than the original text (title, note) and JSON
             assertTrue(VolcRealtimeProtocol.maxArgumentCharsFor(name) > VolcRealtimeProtocol.MAX_UTTERANCE_CHARS + 2 * VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
         }
         assertEquals(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS, VolcRealtimeProtocol.maxArgumentCharsFor("send_dtmf"))
@@ -65,7 +65,7 @@ class VolcRealtimeAgentToolsTest {
             assertEquals("session.create", create.type)
             val created = create.getValue("session").jsonObject
             val instructions = created.getValue("instructions").jsonPrimitive.content
-            // 前台说明在前,开场的任务板接在后面。
+            // The front desk instructions are at the front, and the opening task board is at the back.
             assertTrue(instructions.startsWith(DeskPrompt.user(spoken = true)))
             assertTrue(instructions.endsWith("照着说。"))
             assertFalse(created.containsKey("tools"))
@@ -80,7 +80,7 @@ class VolcRealtimeAgentToolsTest {
             val session = withTimeout(3_000) { connecting.await() }
             assertTrue(session.sendGreeting("你好"))
             assertEquals("speech_text_buffer.commit", nextMessage().type)
-            // 前台汇报走同一条路,原样念出代码拼好的一句话。
+            // The front desk reporter took the same route and read out the sentence spelled out in the code.
             assertTrue(session.sendNotice("订日料那件，办好了"))
             val notice = nextMessage()
             assertEquals("speech_text_buffer.commit", notice.type)
@@ -157,7 +157,7 @@ class VolcRealtimeAgentToolsTest {
             val words = "订".repeat(VolcRealtimeProtocol.MAX_UTTERANCE_CHARS)
             val title = "题".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
             val note = "备".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
-            // 有的服务端把非 ASCII 字转义成 \uXXXX,一个字占六个字符
+            // Some servers escape non-ASCII words into \uXXXX, each word takes up six characters.
             fun escaped(text: String) = text.map { "\\u%04x".format(it.code) }.joinToString("")
             val raw = """{"words":"${escaped(words)}","title":"${escaped(title)}","note":"${escaped(note)}"}"""
             peer().send(functionFrame(item("full", DeskTools.DISPATCH, raw)))
@@ -179,7 +179,7 @@ class VolcRealtimeAgentToolsTest {
             val session = connectAgent()
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
-            // 上一句还在播:它播完不算这条汇报说完。等客户端认到它开播再交汇报,慢机器上也是这个先后
+            // The previous sentence is still being broadcast: the report is not finished until it is broadcast. Wait for the client to recognize that it is broadcasting before submitting the report. This is also the order on the slow machine.
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r0"))
             withTimeout(3_000) { while (events.receive() !is VolcRealtimeEvent.AssistantAudioStarted) Unit }
             val ends = Channel<Boolean>(4)
@@ -207,7 +207,7 @@ class VolcRealtimeAgentToolsTest {
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r1"))
             peer().send("""{"type":"${VolcRealtimeProtocol.USER_STARTED}","item_id":"u1"}""")
             assertEquals(false, withTimeout(3_000) { ends.receive() })
-            // 服务端取消回复也算没说完
+            // Even if the server cancels the reply, it is not finished.
             assertTrue(session.sendNotice("查天气那件,明天晴") { ends.trySend(it) })
             assertEquals("speech_text_buffer.commit", nextMessage().type)
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r2"))
@@ -268,11 +268,11 @@ class VolcRealtimeAgentToolsTest {
             val call = nextEvent(events) as VolcRealtimeEvent.FunctionCall
             assertEquals(DeskTools.ASK_OWNER, call.name)
             assertEquals("对方问能不能改到周日", call.arguments.getValue("question").jsonPrimitive.content)
-            // 用户前台的派活工具在电话里没登记,客户端自己回 unsupported_tool,不交给上层
+            // The dispatch tool at the user front desk is not registered on the phone. The client returns unsupported_tool by itself and does not hand it over to the upper level.
             peer().send(functionFrame(item("dispatch", DeskTools.DISPATCH, """{"words":"帮我订个位","title":"x"}""")))
             assertTrue(nextMessage().toString().contains("unsupported_tool"))
             assertFalse(events.tryReceive().isSuccess)
-            // 这套协议能交给模型的文字只有照念的 speech_text_buffer:没有提示输入,说不了就返回 false,什么也不发
+            // The text that this protocol can give to the model can only be read speech_text_buffer: without prompting for input. If it cannot be said, it will return false and nothing will be sent.
             assertFalse(session.sendCue("[提示] 主人回复：七点"))
             assertFalse(session.sendContext("[提示] 任务已完成"))
             finish(session)
@@ -352,7 +352,7 @@ class VolcRealtimeAgentToolsTest {
         }
     }
 
-    // 实时通话的前台说明也带用户选的人格:称呼进第一句,人格层接在前台说明后面,开场的任务板在最后
+    // The front desk description of the real-time call also carries the personality selected by the user: the title goes into the first sentence, the personality layer is connected after the front desk description, and the opening task board is at the end.
     @Test fun realtimeDeskInstructionsCarryThePersona() {
         val layer = PersonaPrompt.layer("温柔", "说话温柔一点。", assistant = "小薇")!!
         val config = VolcRealtimeConfig(systemPrompt = "任务板", agentTools = true, deskPersona = DeskPersona("小薇", layer))

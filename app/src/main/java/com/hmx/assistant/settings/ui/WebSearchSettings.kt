@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,15 +33,15 @@ import com.hmx.assistant.settings.GroundingStatus
 import com.hmx.assistant.settings.WebSearchConfig
 import com.hmx.assistant.settings.WebSearchEntry
 import com.hmx.assistant.ui.components.GroupLabel
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.SelectChip
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 网页搜索设置里要的文字;不碰界面,单测直接测。 */
+/** Search the text required in the web page settings; do not touch the interface, just test directly. */
 internal object WebSearchCopy {
-    /** 服务商在界面上的名字:品牌名,不翻译。 */
+    /** The name of the service provider on the interface: brand name, not translated. */
     fun name(p: WebSearchProvider): String = when (p) {
         WebSearchProvider.Google -> "Google Search"
         WebSearchProvider.You -> "You.com"
@@ -51,7 +51,7 @@ internal object WebSearchCopy {
         WebSearchProvider.SearXNG -> "SearXNG"
     }
 
-    /** 选中这一家时,服务商下面那一行:它怎么用、要填什么。 */
+    /** When selecting this one, look at the line below the service provider: how to use it and what to fill in. */
     fun note(p: WebSearchProvider): String = tr(
         when (p) {
             WebSearchProvider.Google -> R.string.web_search_note_google
@@ -72,7 +72,7 @@ internal object WebSearchCopy {
 
     fun keyLabel(p: WebSearchProvider): String = tr(if (p.keyRequired) R.string.web_search_api_key_required else R.string.web_search_api_key)
 
-    /** 要填地址的只有 SearXNG:它的实例地址。 */
+    /** The only address to be filled in is the instance address of SearXNG:. */
     fun endpointLabel(): String = tr(R.string.web_search_searxng_url)
 
     const val ENDPOINT_PLACEHOLDER = "https://searx.example.org"
@@ -87,7 +87,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Problem.UnsupportedProvider -> groundingUnavailableMessage(grounding)
     }
 
-    /** 有密钥框的那几家去哪里拿密钥(官方的密钥页);You.com 不填也能用,填了额度更高。 */
+    /** Where can I get the key from those stores with key boxes (official key page); You.com It can be used without filling it in, but the amount will be higher if it is filled in. */
     fun keyPage(p: WebSearchProvider): String? = when (p) {
         WebSearchProvider.You -> "https://you.com/platform/api-keys"
         WebSearchProvider.Jina -> "https://jina.ai/?sui=apikey"
@@ -96,7 +96,7 @@ internal object WebSearchCopy {
         else -> null
     }
 
-    /** 高级与其他那一行右边:开着时写用的哪一家,关着写「关闭」。 */
+    /** On the right side of the line between Advanced and Others: write which one you are using when it is open, and "close" when it is closed. */
     fun value(config: WebSearchConfig): String = when {
         !config.enabled -> tr(R.string.state_off)
         config.provider == WebSearchProvider.Google && !config.grounding.available ->
@@ -106,12 +106,12 @@ internal object WebSearchCopy {
 }
 
 /**
- * 高级与其他里的网页搜索设置;仍是原有设置层级中的一个对话框,不增加新页面。
- * 上面一排服务商(和识别语言一样的胶囊),下面只放选中那一家要填的:托管的几家只有密钥(Jina、Exa 必填),
- * SearXNG 只有实例地址。
- * 各家填的东西分开记着,来回切换不会丢、也不会串到别家。
- * 没填好时「保存」照样能点:点了不保存,把要填的那一栏标红、写明缺什么并把光标放过去;
- * 一打开不标红,只有点过保存、或那一栏填过又清空时才标。必须有密钥的那几家标着「必填」;有密钥框的都给出拿密钥的链接。
+ * The web search settings in Advanced and Others are still a dialog box in the original settings level, and no new pages are added.
+ * There is a row of service providers on the top (capsules with the same recognition language), and only the ones you choose to fill in are listed below: the ones hosted only have keys (Jina, Exa are required),
+ * SearXNG Only instance address.
+ * The items filled out by each family are recorded separately so that they will not be lost or transferred to other families when switching back and forth.
+ * You can still click "Save" even if you haven't filled it out yet: If you click "Don't Save", mark the column to be filled in red, write down what is missing, and put the cursor over it;
+ * It will not be marked red once it is opened, it will be marked only when you click save or when that column is filled in and then cleared. Those that require a key are marked "required"; those with a key box provide a link to get the key.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,21 +123,21 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
     val entry = entries[provider] ?: WebSearchEntry()
     val config = WebSearchConfig(enabled, provider, entries.toMap(), grounding)
     val problem = config.problem
-    // 点过保存(换一家就重新算)、填过的那几栏:只有这时才把缺的标红
+    // Click Save (recalculate if you switch to another company) and fill in the columns: Only then will the missing ones be marked in red
     var tried by remember(initial) { mutableStateOf(false) }
     val touched = remember(initial) { mutableStateMapOf<Pair<WebSearchProvider, WebSearchProvider.Problem>, Boolean>() }
     fun shows(why: WebSearchProvider.Problem) = problem == why && (tried || touched[provider to why] == true)
     val endpointFocus = remember { FocusRequester() }
     val keyFocus = remember { FocusRequester() }
     val context = androidx.compose.ui.platform.LocalContext.current
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.web_search_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.web_search_enabled), Modifier.weight(1f))
-                    MikaSwitch(
+                    MaxSwitch(
                         enabled,
                         { next ->
                             if (!enabled && next && grounding.available &&
@@ -163,20 +163,20 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
                                 Text(
                                     stringResource(R.string.web_search_note_google),
                                     modifier = Modifier.padding(top = 2.dp),
-                                    style = MikaType.Hint,
-                                    color = MikaTheme.colors.ink3,
+                                    style = MaxType.Hint,
+                                    color = MaxTheme.colors.ink3,
                                 )
                             }
                         } else {
                             Text(
                                 WebSearchCopy.groundingUnavailableMessage(grounding),
                                 modifier = Modifier.padding(top = 2.dp).testTag("web-search-grounding-unavailable"),
-                                style = MikaType.Hint,
-                                color = MikaTheme.colors.ink3,
+                                style = MaxType.Hint,
+                                color = MaxTheme.colors.ink3,
                             )
                         }
                     }
-                    MikaSwitch(
+                    MaxSwitch(
                         checked = enabled && provider == WebSearchProvider.Google,
                         onCheckedChange = { next ->
                             if (next && grounding.available) {
@@ -210,19 +210,19 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
                 }
                 Text(
                     WebSearchCopy.note(provider), Modifier.padding(top = 8.dp).testTag("web-search-note"),
-                    style = MikaType.Hint, color = MikaTheme.colors.ink3,
+                    style = MaxType.Hint, color = MaxTheme.colors.ink3,
                 )
                 if (shows(WebSearchProvider.Problem.UnsupportedProvider)) {
                     Text(
                         WebSearchCopy.problem(provider, WebSearchProvider.Problem.UnsupportedProvider, grounding),
                         modifier = Modifier.padding(top = 4.dp).testTag("web-search-error"),
-                        style = MikaType.Hint,
-                        color = MikaTheme.colors.bad,
+                        style = MaxType.Hint,
+                        color = MaxTheme.colors.bad,
                     )
                 }
                 if (provider.needsEndpoint) {
                     val error = shows(WebSearchProvider.Problem.Endpoint)
-                    MikaTextField(
+                    MaxTextField(
                         entry.endpoint, { entries[provider] = entry.copy(endpoint = it); touched[provider to WebSearchProvider.Problem.Endpoint] = true },
                         Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(endpointFocus).testTag("web-search-endpoint"),
                         singleLine = true, isError = error,
@@ -232,7 +232,7 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
                 }
                 if (provider.takesKey) {
                     val error = shows(WebSearchProvider.Problem.Key)
-                    MikaTextField(
+                    MaxTextField(
                         entry.apiKey, { entries[provider] = entry.copy(apiKey = it); touched[provider to WebSearchProvider.Problem.Key] = true },
                         Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(keyFocus).testTag("web-search-key"),
                         singleLine = true, visualTransformation = PasswordVisualTransformation(),
@@ -241,14 +241,14 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
                         supportingText = if (error) ({ Text(WebSearchCopy.problem(provider, WebSearchProvider.Problem.Key, grounding)) }) else null,
                     )
                     WebSearchCopy.keyPage(provider)?.let { page ->
-                        // 没有能打开网页的应用时 openUri 会抛错:这时什么都不做
+                        // When there is no application that can open the web page openUri will throw an error: Do nothing at this time
                         TextButton({ runCatching { com.hmx.assistant.ui.openInBrowser(context, page) } }, Modifier.testTag("web-search-get-key")) { Text(stringResource(R.string.web_search_get_key)) }
                     }
                 }
-                // 原来那段说明里要紧的两点:密钥加密存在本机、结果按不可信内容处理
+                // It turns out that there are two important points in that description: the key encryption is stored on the machine, and the result is treated as untrusted content.
                 Text(
                     stringResource(R.string.web_search_privacy), Modifier.padding(top = 8.dp).testTag("web-search-privacy"),
-                    style = MikaType.Hint, color = MikaTheme.colors.ink3,
+                    style = MaxType.Hint, color = MaxTheme.colors.ink3,
                 )
             }
         },

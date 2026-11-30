@@ -8,8 +8,8 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 设置搜索登记了哪些页面:设置里每个子页要么登记了搜索条目,要么写明为什么不登记。
- * 新加一个 [SettingsPage] 而忘了登记,这里会失败。
+ * Set which pages are registered for search: Each subpage in the settings either registers search terms or indicates why it is not registered.
+ * If you add a new [SettingsPage] and forget to register it, it will fail.
  */
 class SettingsSearchIndexTest {
     private val entries = SettingsSearchIndex.entries
@@ -42,7 +42,7 @@ class SettingsSearchIndexTest {
         assertTrue(ids.all { it.matches(Regex("[a-z_]+")) })
     }
 
-    /** 能力不在时,对应的入口在设置里不显示,搜索里也不出现。 */
+    /** When the ability is not available, the corresponding entrance will not be displayed in the settings and will not appear in the search. */
     @Test
     fun entriesNeedingAMissingCapabilityAreHidden() {
         val none = SettingsSearchIndex.available(emptySet()).map { it.id }.toSet()
@@ -58,7 +58,7 @@ class SettingsSearchIndexTest {
         )) {
             assertFalse("$id 不该无条件出现", id in none)
         }
-        // 「同时操作手机的任务」所有版本都有
+        // "Tasks to operate mobile phones at the same time" are available in all versions
         assertTrue("parallel_tasks" in none)
         val devOnly = SettingsSearchIndex.available(setOf(SettingsRequirement.Developer)).map { it.id }
         assertTrue("developer" in devOnly && "run_stats" in devOnly && "root" !in devOnly)
@@ -66,7 +66,7 @@ class SettingsSearchIndexTest {
         assertTrue("usage" in modelOnly && "voice_tts" in modelOnly && "live_task_updates" !in modelOnly)
     }
 
-    /** 13 种界面语言里,每个条目都按该语言的标题和同义词找得到;不靠英文关键词。 */
+    /** In the 13 interface languages, each entry is found according to the title and synonyms of the language; no English keywords are used. */
     @Test
     fun everyEntryIsFoundByItsLocalizedTitleInEveryLanguage() {
         for ((folder, locale) in LANGUAGES) {
@@ -98,7 +98,7 @@ class SettingsSearchIndexTest {
         assertEquals("lock_screen_credential", SettingsSearch.search(items, "锁屏").first().item.entry.id)
         assertTrue(SettingsSearch.search(items, "锁屏").any { it.item.entry.id == "lock_screen_tasks" })
         assertTrue(SettingsSearch.search(items, "Scheduled").isEmpty())
-        // 子页带着它在哪:沙盒在「高级 › 运行环境」下面
+        // Where is the subpage with it: The sandbox is under "Advanced › Runtime Environment"
         val sandbox = items.single { it.entry.id == "sandbox" }
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))
     }

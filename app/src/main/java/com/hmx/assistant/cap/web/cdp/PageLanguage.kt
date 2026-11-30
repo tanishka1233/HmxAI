@@ -8,18 +8,18 @@ import kotlinx.serialization.json.put
 import java.util.Locale
 
 /**
- * 网页按哪种语言请求。用户在 Mika 里选定了界面语言时,网页也按这一种要(Accept-Language 请求头,
- * 内核同时让 navigator.language(s) 跟着它);跟随系统时不动,内核发系统给的那串。
- * 经 `Emulation.setUserAgentOverride` 的 acceptLanguage 设:桌面版加在桌面身份上([withLanguage]),
- * 手机版要换成一份照搬默认手机身份、只多了语言的覆盖([mobileOverride]),UA 与 UA-CH 都不变。
- * JS 的 Intl 格式不改(`Emulation.setLocaleOverride` 是整个渲染进程一份,各标签抢着设、一个标签断开就撤掉),仍按系统。
+ * In which language the web page is requested. When the user selects the interface language in MAX, the web page also requires this (Accept-Language request header,
+ * The kernel also lets navigator.language(s) follow it); it does not move when following the system, and the kernel sends the string given by the system.
+ * Set by `Emulation.setUserAgentOverride` of acceptLanguage: the desktop version is added to the desktop identity ([withLanguage]),
+ * The mobile version needs to be replaced with one that copies the default mobile identity, only with additional language coverage ([mobileOverride]), UA and UA-CH remain unchanged.
+ * The Intl format of JS does not change (`Emulation.setLocaleOverride` is a copy of the entire rendering process, each label rushes to set it, and a label is removed when it is disconnected), and the system still operates.
  */
 object PageLanguage {
     /**
-     * 语言标签(补全过的,如 en-Latn-US)对应的语言列表:带地区的写成「语言-地区,语言」,
-     * 文字体系不写(不少网站只认「语言-地区」);没有地区的只写语言。别的语言不往后加。
-     * 只给列表、不写 q 值:内核按这份列表同时设 navigator.languages,并自己给请求头逐项加 q 值,写了会重复。
-     * 安卓的 Locale 给印尼语等几种语言的是旧代码(in),网站认的是现行代码(id),写之前换过来。
+     * The language list corresponding to the language tag (completed, such as en-Latn-US): with region written as "language-region, language",
+     * The writing system is not written (many websites only recognize "language-region"); if there is no region, only the language is written. Other languages ​​will not be added later.
+     * Only give the list, do not write the q value: the kernel sets navigator.languages according to this list at the same time, and adds the q value to the request header one by one. If you write it, it will be repeated.
+     * Android's Locale for Indonesian and other languages ​​is the old code (in). The website recognizes the current code (id), so change it before writing.
      */
     fun acceptLanguage(tag: String): String {
         val l = Locale.forLanguageTag(tag)
@@ -27,14 +27,14 @@ object PageLanguage {
         return if (l.country.isEmpty()) lang else "$lang-${l.country},$lang"
     }
 
-    /** 给一份 UA 覆盖加上语言;[acceptLanguage] 为 null(跟随系统)时原样返回。 */
+    /** Add language to a UA override; return unchanged if [acceptLanguage] is null (following the system). */
     fun withLanguage(override: JsonObject, acceptLanguage: String?): JsonObject =
         if (acceptLanguage == null) override else JsonObject(override + ("acceptLanguage" to JsonPrimitive(acceptLanguage)))
 
     /**
-     * 手机版的 `Emulation.setUserAgentOverride` 参数。跟随系统时是空 UA,即撤销覆盖、回到 WebView 设置里的默认身份;
-     * 选定了语言时照搬默认身份:[defaultUa] 是 WebView 的默认 UA,[metadata] 是改设置前取到的默认 UA-CH(CDP 的样子)。
-     * 系统取不到默认 UA-CH(老的 WebView)时只带 UA,这时页面读到的 UA-CH 可能不全。
+     * `Emulation.setUserAgentOverride` parameter for mobile version. When following the system, it is empty UA, which means canceling the override and returning to the default identity in the WebView settings;
+     * The default identity is copied when the language is selected: [defaultUa] is the default UA of WebView, [metadata] is the default UA-CH (CDP obtained before changing the settings).
+     * When the system cannot get the default UA-CH (the old WebView), it only brings UA. In this case, the UA-CH read by the page may not be complete.
      */
     fun mobileOverride(defaultUa: String, metadata: JsonObject?, acceptLanguage: String?): JsonObject = buildJsonObject {
         if (acceptLanguage == null || defaultUa.isEmpty()) {

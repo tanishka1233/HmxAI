@@ -1,43 +1,43 @@
-# 聊天页回复改版 实现计划
+# Chat page reply revision implementation plan
 
-原型：`docs/design/prototypes/2026-11-24-chat-page-hifi.html`（用户 11-24 认可）。
+Prototype: `docs/design/prototypes/2026-11-24-chat-page-hifi.html` (endorsed by users 11-24).
 
-目标：一句话之后的几条回复（前台答应、办完的结果、旧式回答）都画成同一种浅灰块，结果写全；在办的事不再夹卡片进对话，改看输入框上方的进度条；要你处理时对话里一张问题卡；虚拟屏小窗也跟前台派出去的事。
+Goal: Several replies after a sentence (responses from the front desk, completed results, old-style responses) are all drawn in the same light gray block, and the results are written in full; instead of inserting cards into the conversation for things you are doing, look at the progress bar above the input box; there is a question card in the conversation when you are asked to handle it; the small virtual screen window is also the same as the things sent by the front desk.
 
-## 用户定下的几条
+## Several items set by users
 
-- 小窗挡住问题卡：保持现状（能拖、能关）。
-- 结果下面不留「查看过程」；从右上角 ⋯ →「这个对话里的事」进。
-- 两件事同时有画面：小窗显示最新动的那件；不止一件在办时小窗上写是哪件，只有一件不写。
-- 右上角 ⋯ 里也放「通话设置」（设置里的入口照留）。
+- The small window blocks the problem card: maintain the status quo (can be dragged and closed).
+- As a result, there is no "View Process" below; enter from the upper right corner ⋯ → "Things in this Conversation".
+- There are pictures of two things at the same time: the small window shows the latest one; more than one thing is written on the small window during processing, and only one thing is not written.
+- There is also "Call Settings" in the upper right corner ⋯ (the entrance photo in the settings).
 
-## A 回复的样子（`chat/ui`）
+## A Reply (`chat/ui`)
 
-1. 前台回话（`DeskReply`）、汇报行、旧式回答（`StatusCard` 的完成态）都用同一个灰块：`colors.answer` + `MikaShapes.AnswerBubble`，正文完整 Markdown；短的贴字宽，长的铺满。
-2. 去掉回答头上的「Mika · 用时 · Token」（`TurnMeta`）和尾部那排按钮（`ReplyActions`）；长按菜单照旧（复制、引用、选择文字、分支）。
-3. 同一句话下面的几条回复间距 8；相邻两轮隔了 5 分钟以上时，中间一行时间（今天「14:02」，更早「昨天 21:30」/日期）。
+1. The front desk reply (`DeskReply`), report line, and old-style reply (the perfect form of `StatusCard`) all use the same gray block: `colors.answer` + `MaxShapes.AnswerBubble`, with the text complete Markdown; short posts are wide, and long ones are full.
+2. Remove "MAX · Time · Token" (`TurnMeta`) and the row of buttons at the end (`ReplyActions`) on the answer header; the long-press menu remains the same (copy, quote, select text, branch).
+3. The spacing between several replies under the same sentence is 8; when two adjacent replies are separated by more than 5 minutes, the time in the middle line (today "14:02", earlier "yesterday 21:30"/date).
 
-## B 结果写全、前台少转述
+## B Write the results in full and avoid paraphrasing them at the front desk
 
-1. `DeskEvent.Succeeded.answer` 不再截断；给前台模型看的那份才截（`DESK_RESULT_MAX_CHARS`）。
-2. 聊天页开着时，办好了的结果不经前台模型，原文写成一行汇报（`desk_report`）。没办成仍由前台说（原因 + 下一步）。要你处理不另说一句，对话里出问题卡。
-3. 页面不在时的兜底（`DeskNotifier`）：开始、进度、要你处理都不再往对话里写行；办好了写原文，没办成写一句原因；通知照旧。
-4. `front_desk.md`：打字聊天时不再限死「一两句」——能直接答的问题答完整；语音的简短由 `SPOKEN_STYLE` 管。
+1. `DeskEvent.Succeeded.answer` will no longer be truncated; only the copy shown to the front-end model will be truncated (`DESK_RESULT_MAX_CHARS`).
+2. When the chat page is open, the completed results will not go through the front-end model, and the original text will be reported in one line (`desk_report`). If it fails, the front desk will still tell you (reason + next step). If you don't say anything else, there will be a question card in the conversation.
+3. The bottom line when the page is not available (`DeskNotifier`): no more lines will be written in the dialogue for the start, progress, and what you need to handle; if the task is completed, the original text will be written, but if it is not completed, the reason will be written; the notification will remain the same.
+4. `front_desk.md`: When typing and chatting, there is no longer a limit of "one or two sentences" - all questions that can be answered directly are answered completely; the brevity of the voice is managed by `SPOKEN_STYLE`.
 
-## C 进度条和问题卡
+## C Progress bar and question card
 
-1. `DeskTaskView` 加：`goal`（交给后台的原话）、`startedAt`、`steps`（每一步一句 + 时刻，最多 `DESK_STEPS_MAX` 条）、`need`（在问什么、选项、要你做哪类事）、`updatedAt`。时钟由 `FrontDesk` 注入。`recent` 留给通话页。
-2. `DeskTray` 改成原型那样：收起一行（状态点、名字、此刻这一步、用时、`+N`、箭头）；展开每件一段（名字、阶段胶囊、原话、竖线步骤和用时；底部「停止」「查看详细过程 ›」）。
-3. 对话里不再画 `DeskTaskCard`。要你处理的每件在对话末尾一张 `NeedCard`：要你选（问题 + 选项，点了直接回答这件事）或要你接管/确认（「去处理」进这件事的对话，「停止这件事」）。
+1. `DeskTaskView` Add: `goal` (the original words given to the background), `startedAt`, `steps` (one sentence + time for each step, up to `DESK_STEPS_MAX`), `need` (what is being asked, options, what kind of things are asked of you), `updatedAt`. The clock is injected by `FrontDesk`. `recent` Leave it to the call page.
+2. `DeskTray` Change it to the prototype: collapse a line (status point, name, step at this moment, time, `+N`, arrow); expand each section (name, stage capsule, original words, vertical steps and time; "Stop" and "View detailed process ›" at the bottom).
+3. No longer draw `DeskTaskCard` in dialogue. Each item you are asked to deal with is shown at the end of the dialogue `NeedCard`: you are asked to choose (question + option, click to answer this matter directly) or you are asked to accept/confirm ("Go to deal with" to enter the dialogue of this matter, "Stop this matter").
 
-## D 小窗跟前台的事
+## D The matter between the small window and the front desk
 
-前台接的会话自己没有任务时：在办（在做/要你处理）且有画面的事里取最近动过的那件，让服务显示它（画面跟着换），小窗按它的阶段画绿/橙；不止一件在办时小窗上写事情名字。放大、关掉记在页面里，按事情分开。
+When the session received at the front desk has no tasks of its own: take the most recently moved thing among the things that are being done (doing/requiring you to deal with) and have a screen, and let the service display it (the screen will change accordingly), and the small window will be painted green/orange according to its stage; if there is more than one thing, write the name of the thing on the small window when doing it. Zoom in and out are recorded on the page and separated by things.
 
-## E 右上角 ⋯
+## E Upper right corner ⋯
 
-聊天页右上角铅笔换成 ⋯：新对话、通话记录（点一条跳到那一通开头）、这个对话里的事（列出前台派过的每件，点开进它的运行记录，没有就进它的对话）、通话设置。通话页去掉 ⋯（通话记录从聊天页进）。
+Replace the pencil with ⋯ in the upper right corner of the chat page: new conversations, call records (click on one to jump to the beginning of that call), things in this conversation (list everything sent by the front desk, click on it to enter its running record, if not, enter its conversation), call settings. Remove the call page ⋯ (call records are entered from the chat page).
 
-## F 收尾
+## F Ending
 
-12 种语言的字串；`./gradlew :core:test :app:testDebugUnitTest --continue`、`:app:compileDebugAndroidTestKotlin`；更新 `docs/dev` 里前台、聊天页的说明；真机只派无害的活看一遍；提交到 main，不推。
+Strings in 12 languages; `./gradlew :core:test :app:testDebugUnitTest --continue`, `:app:compileDebugAndroidTestKotlin`; update the description of the front desk and chat page in `docs/dev`; only send harmless ones to the real machine to view it once; submit to main, not push.

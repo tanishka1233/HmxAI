@@ -1,26 +1,26 @@
-# 任务：LockState 轮询自愈（#638）
+# Task: LockState Polling self-healing (#638)
 
-## 1. 实现
+## 1. Implementation
 
-- [x] 1.1 `DeviceStateWatcher.kt`：`LockState` 轮询守卫由 `last.interactive && last.locked` 改为 `last.locked`；
-      订阅开始（watched 变 true）时立即 `refresh()` 一次再进入轮询循环
-- [x] 1.2 重写 `LockState` / `Reading` 的注释：删「熄屏时不读，等 SCREEN_ON」旧约定，
-      写明「锁着就重读、广播只当加速信号」，引用 #638（与 #590/#627 注释风格一致）
+- [x] 1.1 `DeviceStateWatcher.kt`: `LockState` polling guard changed from `last.interactive && last.locked` to `last.locked`;
+      When the subscription starts (watched changes to true), immediately `refresh()` enters the polling loop again
+- [x] 1.2 Rewrite the comments of `LockState` / `Reading`: delete the old convention of "don't read when the screen is off, wait SCREEN_ON",
+      It states "reread when locked, broadcast only as acceleration signal", quoting #638 (consistent with #590/#627 comment style)
 
-## 2. 测试
+## 2. Test
 
-- [x] 2.1 改造 `LockStateTest.unlockSeenWithoutAnotherBroadcast`：熄屏期间也读；
-      断言改为「广播全丢时轮询看到亮屏→解锁两步、gate 放行」
-- [x] 2.2 新增 `LockStateTest.screenOnAndUnlockSeenWithoutAnyBroadcast`：
-      从熄屏锁定出发、一次 refresh() 都不调，两个 tick 内 gate 放行（#638 最小复现）
-- [x] 2.3 新增 `LockStateTest.staleLockedHealsOnSubscribe`：订阅开始即重读，过期「锁着」当场纠正
-- [x] 2.4 复核既有用例不回归：`unlockSeenWhenKeyguardClearsBeforeDevice`、`noReadsWithoutSubscribers`
+- [x] 2.1 Modification `LockStateTest.unlockSeenWithoutAnotherBroadcast`: also read when the screen is off;
+      The assertion is changed to "When all broadcasts are lost, poll and see the bright screen → unlock in two steps, gate release"
+- [x] 2.2 Added `LockStateTest.screenOnAndUnlockSeenWithoutAnyBroadcast`:
+      Starting from the screen-off lock, refresh() is not adjusted once, and gate is released within two tick (#638 minimum recurrence)
+- [x] 2.3 Newly added `LockStateTest.staleLockedHealsOnSubscribe`: reread when subscription starts, and correct "locked" on the spot if expired
+- [x] 2.4 Review existing use cases without regression: `unlockSeenWhenKeyguardClearsBeforeDevice`, `noReadsWithoutSubscribers`
 
-## 3. 验证与交付
+## 3. Verification and Delivery
 
-- [x] 3.1 本地全量单测：`./gradlew :core:test :core:cliTest :app:testDebugUnitTest` 全绿
-- [x] 3.2 构建 debug 包装真机：回归验证锁屏暂停路径仍正常（任务中熄屏 → 出现「等你解锁手机」横幅），
-      截图取证入 evidence/
-- [x] 3.3 取证落盘 evidence/（时间线 + 截图），说明解锁自动恢复由单测覆盖
-      （本机 PIN 锁 adb 解不开，无法端到端解锁；如实写进 PR）
-- [ ] 3.4 提交、推 fork、建 PR 关联 #638，正文含根因、修法、测试结果与限制说明
+- [x] 3.1 Local full-scale single test: `./gradlew :core:test :core:cliTest :app:testDebugUnitTest` Full green
+- [x] 3.2 Build debug Packaged real machine: Regression verification that the lock screen pause path is still normal (the screen turns off during the task → the "Waiting for you to unlock the phone" banner appears),
+      Take screenshots and collect evidence into evidence/
+- [x] 3.3 Forensic placement evidence/ (timeline + screenshot), indicating that the automatic recovery of unlocking is covered by a single test
+      (The local PIN lock adb cannot be unlocked and cannot be unlocked end-to-end; write PR truthfully)
+- [ ] 3.4 Submit, push fork, build PR Relevance #638, the text includes the root cause, amendments, test results and limitations

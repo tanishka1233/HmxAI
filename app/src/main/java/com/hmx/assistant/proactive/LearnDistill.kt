@@ -15,24 +15,24 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// 学习:一批通知的提炼调用与结果落地
+// Learning: Refining and calling a batch of notifications and implementing the results
 internal fun LearnRunner.evaluate() {
     try {
         evaluateOrThrow()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // 外面的东西(模型配置、用量账本)出错不能带垮看守(和锁屏、判定在同一个作业里)
+        // Errors in external things (model configuration, usage ledger) cannot bring down the guard (in the same job as lock screen and judgment)
         log("learn evaluate failed: ${e.javaClass.simpleName}")
-        // 已开了一批、请求却没发出去:出错的是外面的东西,不是这批,留着,停一段再发
+        // A batch has been opened, but the request has not been sent: the error is something outside, not this batch, keep it, wait for a while and send it again
         if (inFlight == null && buffer.sending().isNotEmpty()) keepBatch(clock())
-        // 已经在发的请求不动:读一下配置出错不说明它该停(停了它已经算过钱,回头还得再发一遍)。只是这一回不发新的。
-        // 但只在确实没锁屏时才留着:锁屏状态读不出来、或锁着,照旧停——锁屏不发是硬规矩
+        // The request that is already being sent does not move: reading the configuration error does not mean that it should be stopped (stopping it has already paid for it, and you have to send it again). Only no new ones will be posted this time.
+        // But only leave it when the screen is really not locked: the lock screen status cannot be read, or it is locked, or it is still stopped - it is a hard rule not to lock the screen
         if (inFlight != null && unlockedForSure()) publish(LearnStatus.Sending) else stopAndPublish(LearnStatus.Idle)
     }
 }
 
-/** 锁屏状态读得出来、而且没锁。读不出来的不算。 */
+/** The lock screen status can be read and it is unlocked. Those that cannot be read are not counted. */
 internal fun LearnRunner.unlockedForSure(): Boolean =
     try { !readLocked() } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
 
@@ -47,23 +47,23 @@ internal fun LearnRunner.evaluateOrThrow() {
         else -> {}
     }
     if (inFlight != null) return publish(LearnStatus.Sending)
-    // 归纳那份上回没存上的:每次有事先补存一次(不等到又有归纳要做)
+    // Summarize the things that were not saved last time: make up for it every time (you don’t have to wait until there is another summarization to do)
     if (digestUnsaved) digestPool?.let(::saveDigest)
-    // 「当日消息归纳」开着时,通知日志里还没做过分段归纳的、该做当日归纳的那一天也是待办
+    // When "News Summary of the Day" is turned on, the notification log that has not yet been summarized by segments will also be to-do on the day when the summary of the day should be done.
     val notesPending = digest() && (loadedJournal()?.pendingCount ?: 0) > 0
     val now = clock()
     val dayDue = dayToDigest(now)
-    // 周、月归纳排在当日归纳后面:有哪一天该做,先做那一天
+    // Weekly and monthly summaries are ranked behind the day's summaries: if there is a day that should be done, do that day first.
     val spanDue = if (dayDue == null) spanToDigest(now) else null
     if (buffer.pendingCount == 0 && !notesPending && dayDue == null && spanDue == null) return publish(LearnStatus.Idle)
     if (hooks.busy.value) return publish(LearnStatus.Busy)
     if (!budgetLeft(now)) return publish(LearnStatus.BudgetUsedUp)
     if (held(now)) return publish(LearnStatus.Waiting)
-    // 判定那边正在发:等它发完(它发完会叫这边再看一遍)。主动能力的后台请求一次只发一个
+    // Determine which side is sending: wait until it finishes sending (it will ask this side to read it again). Only one background request for active capabilities is sent at a time.
     if (slot.heldByOther(this)) return publish(LearnStatus.Waiting)
-    // 先发归纳话题的那一批;没有到期的,再看分段归纳有没有到期的。一次只发一个请求
+    // The group that summarizes the topics first; those that are not due, then look at the segmented summarization to see if there are any that are due. Only send one request at a time
     buffer.due(now, eligible)?.let { return send(scope, it) }
-    // 归纳那份还是没存上(上面刚补存过一次):不发分段、当日、周、月的请求(见 digestUnsaved)
+    // The summary is still not saved (it was just added once): Requests for segments, days, weeks, and months will not be sent (see digestUnsaved)
     if (digestUnsaved && (notesPending || dayDue != null || spanDue != null)) return publish(LearnStatus.StoreUnavailable)
     if (notesPending) {
         journal?.due(now, eligible, LearnTuning.NOTES_DUE_COUNT, LearnTuning.NOTES_DUE_AGE_MS)?.let { return sendNotes(scope, it) }
@@ -81,7 +81,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     val built = try {
         hooks.model(ProactiveCall.Learn)
     } catch (e: Exception) {
-        // 建模型(要解密 Key)出错:不是这批的问题,留着;停一段再试,免得每来一条都再出一次错
+        // There was an error in building the model (to decrypt Key): it is not a problem with this batch, keep it; stop for a while and try again, so as not to make another error every time.
         log("learn model unavailable: ${e.javaClass.simpleName}")
         keepBatch(clock())
         return publish(LearnStatus.Waiting)
@@ -90,7 +90,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
         buffer.abort()
         return publish(LearnStatus.NoModel)
     }
-    // 门口查过之后配置可能变了:建模型用的不是同意过的那个,就不发(事件留着)
+    // After checking at the door, the configuration may have changed: if the model used to build the model is not the one approved, it will not be published (the event will be kept)
     if (!consented.covers(built.target)) {
         buffer.abort()
         log("learn not sent: target is not the consented one")
@@ -98,18 +98,18 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     }
     val model = built.model
     val now = clock()
-    // 给模型看的话题,和它回复里的 t1… 一一对应;请求途中被删了的,用的时候丢掉
+    // The topic shown to the model corresponds to the t1... in its reply one-to-one; if it is deleted during the request, it will be discarded when used.
     val allowSensitive = sensitive()
-    // 这个 App 自己印证过的排在前面:它多半还在推那些题材,模型看得到才引用得上
+    // This one App has been confirmed by itself and is ranked first: it is probably still promoting those topics, and it can only be quoted if the model can see it.
     val shown = p.strongest(now, includeSensitive = allowSensitive, packageName = packageName).map { ExistingTopic(it.id, it.kind, it.label) }
-    // 联系人读不出来时不请模型给(给了也存不下)
+    // If the contact cannot be read out, do not ask for the model (if you give it, it will not be saved)
     val contactsOn = loadedContacts() != null
     val lang = language()
     bump(packageName) { it.copy(batches = it.batches + 1) }
     publish(LearnStatus.Sending)
-    // 先记下作业再开始跑:请求体里要拿它和 inFlight 比
+    // Write down the job first and then start running: compare it with inFlight in the request body
     val job = scope.launch(start = CoroutineStart.LAZY) {
-        // 这里抛出去会带垮整个看守(锁屏、判定都在里面):读回复时出了意外也只算这批失败
+        // Throwing it here will bring down the entire guard (the lock screen and judgment are all included): if there is an accident while reading the reply, only this batch of failures will be counted.
         val result = try {
             NoticeLearn(model, lang, allowSensitive, contactsOn).learn(packageName, events, shown)
         } catch (e: CancellationException) {
@@ -118,11 +118,11 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn request failed: ${e.javaClass.simpleName}")
             LearnResult.Failed()
         }
-        // 已经不是在发的那一个(被取消了,模型却还是回来了;新的一批可能已经在发):什么都不动
+        // It is no longer the one being shipped (it was cancelled, but the model is still back; a new batch may have been shipped): nothing moves
         if (inFlight !== coroutineContext.job) return@launch
         inFlight = null
         slot.release(this@send)
-        // 用上结果时也一样:出了意外就当这批失败
+        // The same is true when using results: if something unexpected happens, treat the batch as a failure.
         try {
             val stillOk = runCatching { on() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                 .getOrDefault(false)
@@ -150,7 +150,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn apply failed: ${e.javaClass.simpleName}")
             if (buffer.sending().isNotEmpty()) dropBatch(clock())
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
         slot.wakeOthers(this@send)
         evaluate()
     }
@@ -159,15 +159,15 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     job.start()
 }
 
-/** 用上一批的结果:用的是这批现在的样子(点开、划掉可能是发出之后才到的)。中间没有挂起点。 */
+/** Use the results of the previous batch: The results of this batch are used now (the clicks and crosses may have arrived after they were sent out). There is no hanging point in the middle. */
 internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: LearnResult.Learned) {
     val events = buffer.sending()
     val now = clock()
-    // 敏感类按用上这一刻的开关算:请求途中关掉了的,标了敏感的这次也不收
+    // Sensitive categories are counted according to the switch at the moment of use: those that are turned off during the request, and those marked as sensitive will not be accepted this time.
     val applied = p.apply(packageName, events, result.signals, now, zone(), allowSensitive = sensitive())
-    // 先存话题,再存联系人:联系人上连着的话题落盘时,话题池里得已经有了(中途进程没了也不会留下指着空处的连接)
+    // Save topics first, then contacts: When the topics connected to the contacts are placed, they must already be in the topic pool (if the process disappears midway, there will be no links pointing to empty spaces)
     save(p)
-    // 联系人:身份要用标题,得在 finish 清掉标题之前算
+    // Contact: The identity requires a title, which must be calculated before finish clears the title.
     val contactDropped = HashMap(result.contactDropped)
     var contactsAccepted = 0
     val c = loadedContacts()
@@ -184,7 +184,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     bump(packageName) { f ->
         val dropped = HashMap(f.dropped)
         result.dropped.forEach { (k, v) -> dropped[k] = (dropped[k] ?: 0) + v }
-        // 校验过了、池子却没收的(请求途中话题被删、敏感类在途中关掉)也算丢弃
+        // Items that have been verified but are confiscated from the pool (topics were deleted during the request, sensitive categories were closed during the request) are also considered discarded.
         if (applied.missing > 0) dropped[LearnDrop.NotApplied] = (dropped[LearnDrop.NotApplied] ?: 0) + applied.missing
         if (applied.blocked > 0) dropped[LearnDrop.Blocked] = (dropped[LearnDrop.Blocked] ?: 0) + applied.blocked
         val cd = HashMap(f.contactDropped)
@@ -196,16 +196,16 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     }
 }
 
-/** 这批没归纳成,丢掉;记一次失败,停一段再发下一批。 */
+/** If this batch is not summarized, throw it away; record it as a failure, stop for a while, and then send the next batch. */
 internal fun LearnRunner.dropBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
-    // 先停住再动缓冲:缓冲一变就会重新看一遍,那时已经得是停着的
+    // Stop first and then move the buffer: once the buffer changes, you will watch it again, and it must be stopped at that time.
     failed(now)
     buffer.fail()
     if (pkg != null) bump(pkg) { it.copy(failed = it.failed + 1) }
 }
 
-/** 这批没发成、但不是它的问题(没连上模型、建模型出错):留着待归纳;同样记一次失败,停一段再发。 */
+/** This batch was not shipped, but it was not the problem (the model was not connected, the model was built incorrectly): it is reserved for summary; also record a failure, stop for a while and then publish again. */
 internal fun LearnRunner.keepBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
     failed(now)
@@ -218,6 +218,6 @@ internal fun LearnRunner.failed(now: Long) {
     holdUntilMs = now + LearnTuning.failureHoldMs(failures)
 }
 
-/** 上一批没归纳成,还在停着。钟被往回拨了(剩下的比最长的一级还长)的不算。 */
+/** The previous batch was not summarized and is still pending. The clocks that have been set back (the remaining levels are longer than the longest level) do not count. */
 internal fun LearnRunner.held(now: Long): Boolean =
     failures > 0 && now < holdUntilMs && holdUntilMs - now <= LearnTuning.FAILURE_HOLD_MS.last()

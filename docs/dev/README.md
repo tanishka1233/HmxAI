@@ -1,42 +1,42 @@
-# 开发文档
+# Development documentation
 
-简体中文 | [English](README.en.md)
+Simplified Chinese | [English](README.en.md)
 
 写给想读代码、改代码、补知识的人。怎么构建、怎么提 PR，先看[贡献指南](../../.github/CONTRIBUTING.zh-CN.md)。用户文档在[上一级](../README.md)。
 
-## 先读
+## Read first
 
-| 文档 | 讲什么 |
+| Documentation | What to say |
 | --- | --- |
-| [architecture.md](architecture.md) | 按代码现状写的整体结构，带类名和文件路径：主循环、工具、手机操作、浏览器、沙箱、电脑连接、知识与技能 |
-| [roadmap.md](roadmap.md) | 已完成、接下来、已知问题与暂缓 |
+| [architecture.md](architecture.md) | The overall structure written according to the current status of the code, with class name and file path: main loop, tools, mobile operation, browser, sandbox, computer connection, knowledge and skills |
+| [roadmap.md](roadmap.md) | Completed, Next, Known Issues, and Suspended |
 
-## 写知识和技能
+## Write about knowledge and skills
 
-| 文档 | 讲什么 |
+| Documentation | What to say |
 | --- | --- |
-| [knowledge-format.md](knowledge-format.md)（[English](knowledge-format.en.md)） | 内置 App 知识（`APP.md`）、网站知识（`SITE.md`）和技能（`SKILL.md`）的格式 |
-| [skill-scripts.md](skill-scripts.md) | 知识和技能自带的脚本怎么放、在沙箱里怎么运行 |
+| [knowledge-format.md](knowledge-format.md) ([English](knowledge-format.en.md)) | Format of built-in App knowledge (`APP.md`), website knowledge (`SITE.md`) and skills (`SKILL.md`) |
+| [skill-scripts.md](skill-scripts.md) | How to place the scripts that come with knowledge and skills and how to run them in the sandbox |
 
-## 专题说明与验证记录
+## Special topic description and verification record
 
-| 文档 | 讲什么 |
+| Documentation | What to say |
 | --- | --- |
-| [sms-login.md](sms-login.md) | 用户可控短信验证码登录、权限与隐私边界 |
-| [app-access.md](app-access.md) | 应用访问规则、主动分享授权与标准手机工具的限制边界 |
-| [foldables.md](foldables.md) | 折叠屏布局规则、铰链避让、状态连续性与设备验收 |
-| [persona.md](persona.md) | 人格（可命名的自定义指令）：提示词位置、存储、对话绑定与安全边界 |
-| [account-signin.md](account-signin.md) | 用账号登录模型服务商（不填 Key）的设计，以及明确不做的部分 |
-| [chatgpt-signin-check.md](chatgpt-signin-check.md) | 上手机之前，在电脑上用 App 同一套代码走一遍「用 ChatGPT 登录」 |
-| [remote-device-access-check.md](remote-device-access-check.md) | 远程亮屏与解锁的验证记录 |
-| [personal-agent.md](personal-agent.md) | 长期个人主会话、独立任务委派与结果回流 |
-| [remote-mcp.md](remote-mcp.md) | 自托管远程 CLI / MCP 的部署、手机鉴权和断线语义 |
-| [teach-mika.md](teach-mika.md) | 人工示范怎样收成待确认的知识型技能 |
-| [anywhere.md](anywhere.md) | 只读 Web 控制台的手机端端点：对话与运行状态的契约、安全边界、已知限制与验证 |
+| [sms-login.md](sms-login.md) | User controllable SMS verification code login, permissions and privacy boundaries |
+| [app-access.md](app-access.md) | Application access rules, active sharing authorization and restriction boundaries of standard mobile tools |
+| [foldables.md](foldables.md) | Folding screen layout rules, hinge avoidance, state continuity and equipment acceptance |
+| [persona.md](persona.md) | Personality (nameable custom command): prompt word location, storage, dialogue binding and safety boundaries |
+| [account-signin.md](account-signin.md) | The design of logging in to the model service provider with an account (leaving Key blank), and the parts that are clearly not to be done |
+| [chatgpt-signin-check.md](chatgpt-signin-check.md) | Before using the mobile phone, use App on the computer to go through the same set of codes "Use ChatGPT to log in" |
+| [remote-device-access-check.md](remote-device-access-check.md) | Verification records of remote screen lighting and unlocking |
+| [personal-agent.md](personal-agent.md) | Long-term personal master session, independent task delegation and result reflow |
+| [remote-mcp.md](remote-mcp.md) | Deployment, mobile phone authentication and disconnection semantics of self-hosted remote CLI / MCP |
+| [teach-mika.md](teach-mika.md) | Manual demonstration of how to harvest knowledge-based skills to be confirmed |
+| [anywhere.md](anywhere.md) | Read-only Web Mobile endpoint of the console: Contracts for conversation and runtime, security boundaries, known limitations, and verification |
 
-## 仓库里别处的开发文档
+## Development documentation elsewhere in the repository
 
-- [`eval/README.md`](../../eval/README.md)：真机评测。
-- [`tools/sandbox/README.md`](../../tools/sandbox/README.md)：沙箱原生程序和自带运行环境的重新构建。
+- [`eval/README.md`](../../eval/README.md): Real device evaluation.
+- [`tools/sandbox/README.md`](../../tools/sandbox/README.md): Reconstruction of sandbox native programs and built-in running environment.
 
-开发文档目前除知识格式外只有中文版。
+Development documents are currently only available in Chinese except for knowledge format.

@@ -5,15 +5,15 @@ import com.hmx.assistant.voice.model.VoiceModelEnvironment
 import java.util.Locale
 
 /**
- * 「自动」在手机自带识别用不了时挑哪个语音包:推荐给这次识别语言的那个装了就用它,
- * 否则用清单里第一个装了的(模型不支持这种语言时由它自己判断),都没装就是 null。
- * 只在手机自带识别不能用时才问这里(见 [com.hmx.assistant.voice.SpeechResolver])。
+ * "Automatically" selects which voice package to use when the phone's built-in recognition cannot be used: it is recommended to use the one that recognizes the language this time.
+ * Otherwise, use the first one installed in the list (if the model does not support this language, it will judge it by itself). If it is not installed, it will be null.
+ * Only ask here if the built-in recognition on your phone cannot be used (see [com.hmx.assistant.voice.SpeechResolver]).
  */
 object OnDeviceAuto {
 
     /**
-     * [speechTag] 是识别语言(BCP-47),按它换算成界面语言去找推荐;没给时按 [app](跟随系统时按系统语言)。
-     * [installed] 判断一个包能不能直接用。
+     * [speechTag] is the recognition language (BCP-47), press it to convert to the interface language to find recommendations; if not, press [app](跟随系统时按系统语言).
+     * [installed] Determines whether a package can be used directly.
      */
     fun pick(
         speechTag: String?,
@@ -28,8 +28,8 @@ object OnDeviceAuto {
     }
 
     /**
-     * App 里「装了」的意思:文件在(旧版本也算,照样能用)、这台设备跑得了它的引擎、语音目录里登记了它。
-     * 只看目录和文件大小,不算校验和,界面每次取卡片标签都会调。没有语音包环境(测试)或清单读不了时为 null。
+     * "Installed" in App means: the file is registered in the engine and voice directory of this device (older versions are also included and can still be used).
+     * It only looks at the directory and file size, not counting the checksum. The interface will adjust it every time the card label is retrieved. When there is no voice package environment (test) or the list cannot be read, it is null.
      */
     fun installedPack(environment: VoiceModelEnvironment, speechTag: String?): String? {
         val store = environment.voicePacks ?: return null

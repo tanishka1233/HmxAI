@@ -15,7 +15,7 @@ class FileLibraryTargetTest {
 
     @Test fun outputFileJumpsToTheTurnFileCard() {
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source, input = false))
-        // 产物卡片属于整轮,不跟随某次插话
+        // Product cards belong to the entire round and do not follow a certain interruption.
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source.copy(steerIndex = 1), input = false))
     }
 }

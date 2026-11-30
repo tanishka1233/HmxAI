@@ -64,7 +64,7 @@
     <string name="calls_only_list">Только номера из списка</string>
     <string name="calls_original_transcript">Расшифровка вызова</string>
     <string name="calls_rules">Правила автоответа</string>
-    <string name="calls_setup_shell">Сначала подключите встроенный помощник Mika.</string>
+    <string name="calls_setup_shell">Сначала подключите встроенный помощник MAX.</string>
     <string name="calls_sim_preferred">Предпочитаемая SIM: %1$s</string>
     <string name="calls_sim_unavailable">Выбранная SIM недоступна. Выберите другую.</string>
     <string name="calls_system_active">Идёт системный вызов</string>
@@ -113,7 +113,7 @@
     <string name="calls_notification_connected">ИИ подключён. Вы можете перехватить звонок в любой момент.</string>
     <string name="calls_only_types">Только выбранные типы звонков</string>
     <string name="calls_pick_types">Выберите хотя бы один тип звонков</string>
-    <string name="calls_type_note">Mika использует специальные возможности для сверки метки и номера в приложении телефона с входящим вызовом. Если их не удалось подтвердить, вы можете ответить сами.</string>
+    <string name="calls_type_note">MAX использует специальные возможности для сверки метки и номера в приложении телефона с входящим вызовом. Если их не удалось подтвердить, вы можете ответить сами.</string>
     <string name="calls_type_accessibility">Открыть специальные возможности</string>
     <string name="calls_type_takeout">Доставка еды</string>
     <string name="calls_type_parcel">Доставка посылок</string>
@@ -127,14 +127,14 @@
     <string name="calls_type_business">Компании и поддержка клиентов</string>
     <string name="calls_type_transport">Такси и перевозки</string>
     <string name="calls_only_strangers">Только номера вне контактов</string>
-    <string name="calls_strangers_note">Разрешите Mika читать контакты. ИИ ответит, только если проверит номер и не найдёт его в контактах. На звонки со скрытых номеров и при сбое проверки вы отвечаете сами.</string>
+    <string name="calls_strangers_note">Разрешите MAX читать контакты. ИИ ответит, только если проверит номер и не найдёт его в контактах. На звонки со скрытых номеров и при сбое проверки вы отвечаете сами.</string>
     <string name="calls_show_dialpad">Показать клавиатуру набора</string>
     <string name="calls_hide_dialpad">Скрыть клавиатуру набора</string>
     <string name="calls_delete_digit">Удалить</string>
     <string name="calls_clear_draft">Очистить черновик</string>
     <string name="calls_reset_history_filters">Сбросить фильтры</string>
-    <string name="calls_default_greeting">Здравствуйте, я Mika, ИИ-помощник для звонков. Что-нибудь передать?</string>
-    <string name="calls_task_greeting">Здравствуйте, я Mika, ИИ-помощник для звонков. Вам сейчас удобно говорить?</string>
+    <string name="calls_default_greeting">Здравствуйте, я MAX, ИИ-помощник для звонков. Что-нибудь передать?</string>
+    <string name="calls_task_greeting">Здравствуйте, я MAX, ИИ-помощник для звонков. Вам сейчас удобно говорить?</string>
     <string name="calls_closing_line">Наше время подходит к концу, давайте на этом закончим. До свидания.</string>
     <string name="calls_audio_probe_ready">Аудиоканал готов, но двустороннюю связь всё ещё нужно проверить тестовым звонком</string>
     <string name="calls_audio_probe_unavailable">Встроенный помощник не смог определить аудио звонка</string>

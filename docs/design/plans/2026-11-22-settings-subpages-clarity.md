@@ -1,70 +1,70 @@
-# 设置二级/三级页副标题精简 — 实施计划
+# Set up second-level/third-level page subtitles to simplify - implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline) to implement task-by-task, TDD per task.
 
-**Goal:** 按已确认的高保真 demo（`.superpowers/sdd/settings-secondary-demo.html`），把设置页 6 个二级/三级页里「复述标题/罗列目录/静态默认值」的副标题删掉，把「当前值/数量/状态」移到行尾值，保留「风险后果/触发条件/选项差异/系统路径」。
+**Goal:** According to the confirmed high-fidelity demo (`.superpowers/sdd/settings-secondary-demo.html`), delete the subtitle of "Restatement Title/List Directory/Static Default Value" in the 6 second-level/third-level pages of the settings page, move "Current Value/Quantity/Status" to the end-of-line value, and retain "Risk Consequences/Trigger Conditions/Option Differences/System Path".
 
-**Architecture:** 全部改动都在现有 Compose 组件里「少传一个 subtitle 参数」或「把 subtitle 参数换到 trailing RowValue」，不改任何接口、不新增字符串。
+**Architecture:** All changes are made in the existing Compose component by "passing one less subtitle parameter" or "replacing the subtitle parameter to trailing RowValue", without changing any interfaces or adding new strings.
 
-**Tech Stack:** Jetpack Compose, Kotlin, stringResource / tr 多语言资源（`values*/strings_*.xml`）。
+**Tech Stack:** Jetpack Compose, Kotlin, stringResource / tr Multilingual resources (`values*/strings_*.xml`).
 
-**Spec:** `docs/design/specs/2026-11-22-settings-home-clarity-design.md`（首页设计）；二级页视觉决策见 demo 文件。
+**Spec:** `docs/design/specs/2026-11-22-settings-home-clarity-design.md` (home page design); see the demo document for secondary page visual decisions.
 
 ## Global Constraints
 
-- 不改分类、图标、功能、层级；只动副标题与行尾值。
-- **本计划不新增任何字符串**（需要新文案的「缩短副标题」与「恢复页折叠」见末尾 Ruling，另行处理）。
-- 不提交（沿用仓库规矩：仅在被明确要求时提交）。
-- 测试跑物理机 `A94VUT2C28001694`（`ANDROID_SERIAL=A94VUT2C28001694`），不是模拟器。
+- The categories, icons, functions, and levels are not changed; only the subtitle and line end values ​​are changed.
+- **This plan does not add any new strings** ("Shorten subtitle" and "Restore page folding" that require new copywriting are shown in Ruling at the end and will be processed separately).
+- Don't commit (follow the warehouse policy: commit only when explicitly asked).
+- The test runs on the physical machine `A94VUT2C28001694` (`ANDROID_SERIAL=A94VUT2C28001694`), not the simulator.
 
-## 判断口径（demo 已确认）
+## Judgment caliber (demo confirmed)
 
-- **删除**：复述标题、罗列详情页目录、静态默认值。
-- **右移**：当前值、数量、开关/连接状态。
-- **保留**：风险后果、触发条件、选项差异、系统路径。
+- **Delete**: Repeat title, list details page directory, static default value.
+- **Shift right**: Current value, quantity, switch/connection status.
+- **Reserved**: Risk consequences, trigger conditions, option differences, and system paths.
 
-## 任务拆分
+## Task splitting
 
-### Task 1: 手机操作（`SettingsSubPages.kt` `PhoneOpsScreen`）
-- 删 `settings_a11y_sub`（无障碍服务副标题）。
-- 删 `phone_repair_sub`（修复连接副标题）。
-- Shizuku 诊断 `phone_shizuku_detail` 仅在未就绪时显示。
-- 系统版本：正常时行尾值由「满足」改为版本号（`settings_android`），副标题置空；`tooOld`/`focusWarning` 分支不动。
-- **保留**：内置助手 `statusLine`（动态诊断）、`phone_unpair_sub`（危险后果）。
+### Task 1: Mobile phone operation (`SettingsSubPages.kt` `PhoneOpsScreen`)
+- Delete `settings_a11y_sub` (Accessibility Services subtitle).
+- Remove `phone_repair_sub` (fix link subtitle).
+- Shizuku Diagnostics `phone_shizuku_detail` Displayed only if not ready.
+- System version: Normally, the end-of-line value is changed from "satisfied" to the version number (`settings_android`), and the subtitle is left blank; the `tooOld`/`focusWarning` branch does not move.
+- **RESERVED**: Built-in assistants `statusLine` (dynamic diagnosis), `phone_unpair_sub` (dangerous consequences).
 
-### Task 2: 任务运行（`SettingsSubPages.kt` `DuringWorkScreen`）
-- 删 `settings_keep_on_sub`、`settings_mute_sub`、`settings_show_task_cost_sub`、`settings_pip_operate_sub`。
-- 步数上限 / 定时任务最长运行时间 / 沙箱时间上限 / Token 预算 4 个当前值：由副标题位 → 行尾 `RowValue` + `RowChevron`。
-- **保留**：自主模式（付款风险）、口袋防误触（触发条件）、操作节奏三档差异、按应用设置说明、并行任务原因。
+### Task 2: Task running (`SettingsSubPages.kt` `DuringWorkScreen`)
+- Delete `settings_keep_on_sub`, `settings_mute_sub`, `settings_show_task_cost_sub`, `settings_pip_operate_sub`.
+- Upper limit of number of steps / Maximum running time of scheduled tasks / Upper limit of sandbox time / Token Budget 4 current values: from subtitle → end of line `RowValue` + `RowChevron`.
+- **Reserved**: autonomous mode (payment risk), pocket anti-accidental touch (trigger condition), three-level difference in operating rhythm, application setting instructions, and reasons for parallel tasks.
 
-### Task 3: 悬浮胶囊（`SettingsSubPages.kt` `CapsuleScreen`）
-- 删 `capsule_idle_opacity_detail`、`capsule_card_size_detail`。
-- **保留**：三模式差异说明、两条页脚风险说明。
+### Task 3: Suspension Capsule (`SettingsSubPages.kt` `CapsuleScreen`)
+- Delete `capsule_idle_opacity_detail`, `capsule_card_size_detail`.
+- **Reserved**: three-mode difference description and two footer risk descriptions.
 
-### Task 4: 通知（`SettingsSubPages.kt` `NotificationsScreen`）
-- 删总开关副标题（`NOTIF_APP_SUBTITLE_ON/OFF`）。
-- 删 `settings_scheduled_quiet_detail`。
-- **保留**：三个频道的触发时机、NOTIF_FOOTER 系统路径。
+### Task 4: Notification (`SettingsSubPages.kt` `NotificationsScreen`)
+- Delete the main switch subtitle (`NOTIF_APP_SUBTITLE_ON/OFF`).
+- Delete `settings_scheduled_quiet_detail`.
+- **Reserved**: Trigger timing of three channels, NOTIF_FOOTER system path.
 
-### Task 5: 恢复与修复（`RecoverySection.kt` `RecoverySection`）
-- 删 `rec_default_on`（「默认打开」）；`WORKING`（忙时反馈）保留。
+### Task 5: Recovery and Repair (`RecoverySection.kt` `RecoverySection`)
+- Delete `rec_default_on` ("open by default"); `WORKING` (busy feedback) remains.
 
-### Task 6: 高级（`SettingsScreen.kt` `AdvancedSettingsContent`）
-- 删 `web_search_row_sub`。
-- **保留**：网络代理 `proxyNote`（动态范围说明）、Root `rootEntryLine`（组合状态，见 Ruling）、`quit_row_sub`（后果）。
+### Task 6: Advanced (`SettingsScreen.kt` `AdvancedSettingsContent`)
+- Delete `web_search_row_sub`.
+- **RESERVED**: Network proxies `proxyNote` (dynamic range description), Root `rootEntryLine` (combined state, see Ruling), `quit_row_sub` (consequences).
 
-## Ruling（决策记录，执行时写进 ledger）
+## Ruling (decision record, written into ledger during execution)
 
-- **R1** 内置助手 `statusLine` 保留：它是动态诊断（已连接/失败原因），不是静态复述。
-- **R2** Root `rootEntryLine` 保留：它是「自动启动助手 + root 命令状态」的组合摘要，塞进行尾值过窄。
-- **R3** 网络代理 `proxyNote` 保留：动态说明它管哪些连接、浏览器是否支持。
-- **R4** 4 处「缩短副标题」（`pocket_completion_lock_summary`、`settings_self_config_sub`、`settings_self_operate_sub`、`settings_external_schedule_sub`）暂缓：需新文案 ×12 语言，另做。
-- **R5** 恢复页「把 4 段说明折叠成可展开详情」暂缓：需新文案 ×12 语言 + 折叠状态，另做。
+- **R1** Built-in helper `statusLine` Reserved: it is a dynamic diagnostic (connected/failure reason), not a static recapitulation.
+- **R2** Root `rootEntryLine` Reserved: It is the combined summary of "Autostart Assistant + root Command Status", and the tail value of the stuffing line is too narrow.
+- **R3** Network proxy `proxyNote` Reserved: Dynamically indicates which connections it manages and whether the browser supports it.
+- **R4** 4 "shortened subtitles" (`pocket_completion_lock_summary`, `settings_self_config_sub`, `settings_self_operate_sub`, `settings_external_schedule_sub`) are temporarily suspended: new copywriting × 12 languages ​​are required, and will be done separately.
+- **R5** Recovery page "Collapse 4 paragraphs of description into expandable details" is on hold: new copy is required ×12 languages ​​+ folded status, will be done separately.
 
 ## Review Focus
 
-- 系统版本行：`tooOld`（安卓 12 以下）时仍显示「不支持」，不能因为删副标题把「不支持」信号弄丢。
-- Shizuku 行：未就绪时诊断仍要出现，就绪时才隐藏——不能一刀切隐藏导致异常状态无提示。
-- 恢复页 `busy` 状态：拨动开关时的「正在…」反馈不能因删「默认打开」一起消失。
-- 任务运行 4 个值：值从副标题右移后仍要能点开对话框改（保留 `onClick`）。
-- 通知总开关：`o.appAllowed` 为 false 时「去打开」链接仍要可点。
+- When the system version line is: `tooOld` (Android 12 or below), "Not Supported" is still displayed. The "Not Supported" signal cannot be lost by deleting the subtitle.
+- Shizuku Line: The diagnostic will still appear when it is not ready, and will be hidden when it is ready - it cannot be hidden across the board, resulting in silent exceptions.
+- Restore page `busy` status: The "Activating..." feedback when flipping the switch cannot disappear by deleting "Open by default".
+- The task runs with 4 values: after the value is moved to the right from the subtitle, it must still be able to be changed by clicking on the dialog box (retain `onClick`).
+- Notification master switch: When `o.appAllowed` is false, the "Open" link must still be clickable.

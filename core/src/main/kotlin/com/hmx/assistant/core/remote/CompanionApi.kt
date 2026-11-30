@@ -9,8 +9,8 @@ import kotlinx.serialization.json.putJsonArray
 import java.net.URLDecoder
 
 /**
- * 普通 HTTP/JSON 的只读 Web 控制台入口,和任务 API 并列挂在 [RemoteTaskApi.ROOT] 下。
- * 认证由调用方统一完成(局域网 [RemoteHost]、出站隧道 [RelayClient]),这里只管路由、分页和截断。
+ * The read-only Web console entry of ordinary HTTP/JSON is hung parallel to the task API under [RemoteTaskApi.ROOT].
+ * Authentication is completed uniformly by the caller (LAN [RemoteHost], outbound tunnel [RelayClient]), here only routing, paging and truncation are taken care of.
  */
 class CompanionApi(private val companion: RemoteCompanion) {
 
@@ -131,7 +131,7 @@ class CompanionApi(private val companion: RemoteCompanion) {
         const val RUNNING = "${RemoteTaskApi.ROOT}/running"
         private val ID = Regex("[A-Za-z0-9_-]+")
 
-        /** [RemoteEndpoints] 据此把只读控制台的路径交给这里,其余仍走任务 API。 */
+        /** [RemoteEndpoints] Accordingly, the path of the read-only console is given here, and the rest is still in the task API. */
         fun owns(path: String) = path == CONVERSATIONS || path == RUNNING || path.startsWith("$CONVERSATIONS/")
     }
 }

@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewCompat
 import com.hmx.assistant.BuildConfig
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.browser.AddressInput
 import com.hmx.assistant.browser.BrowserFavorites
@@ -42,13 +42,13 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 自身端口的安卓实现。只给手机上、有用户的 UI 主任务;每个任务一份,只读状态 + 打开展示。
+ * Android implementation of its own port. Only main tasks for UI users on mobile phones; one copy for each task, read-only status + open display.
  *
- * 前台走进程内 [SelfUi] 请求(界面在导航栈里开);后台只发通知,用户点了才进,
- * 不在后台启动 Activity,也不假装用户已经看见了。
+ * The frontend makes an in-process [SelfUi] request (the interface is opened in the navigation stack); the backend only sends notifications, and the user clicks to enter.
+ * Do not start Activity in the background, nor pretend that the user has seen it.
  */
 class AndroidSelfPort(
-    private val app: MikaApp,
+    private val app: MaxApp,
     private val conversationId: String,
     private val runKey: String,
 ) : SelfPort {
@@ -144,12 +144,12 @@ class AndroidSelfPort(
     override suspend fun copy(text: String): Boolean = withContext(Dispatchers.Main) {
         val cm = app.getSystemService(ClipboardManager::class.java) ?: return@withContext false
         runCatching {
-            cm.setPrimaryClip(ClipData.newPlainText("Mika", text))
+            cm.setPrimaryClip(ClipData.newPlainText("MAX", text))
             true
         }.getOrDefault(false)
     }
 
-    // ---- 用户浏览器 ----
+    // ---- User browser ----
 
     override suspend fun browserState(): SelfBrowserState = withContext(Dispatchers.Main) {
         if (!FeatureFlags.get(app).selfOperate()) SelfBrowserState() else browserStateNow()
@@ -257,7 +257,7 @@ class AndroidSelfPort(
         return SelfConsent(prompt, app.getString(R.string.self_consent_allow), app.getString(R.string.self_consent_deny))
     }
 
-    /** 后台通知经内部入口打开对应页面或文件。 */
+    /** The background notification opens the corresponding page or file through the internal portal. */
     private fun post(
         title: String,
         body: String,

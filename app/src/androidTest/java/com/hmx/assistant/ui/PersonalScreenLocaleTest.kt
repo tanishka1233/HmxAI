@@ -15,7 +15,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ class PersonalScreenLocaleTest {
                 LocalConfiguration provides configuration,
                 LocalDensity provides Density(density.density, 2f),
             ) {
-                MikaTheme {
+                MaxTheme {
                     androidx.compose.foundation.layout.Box(Modifier.width(240.dp)) {
                         PersonalProfileTabs(selected.value, showIcons = false) { selected.value = it }
                     }
@@ -88,7 +88,7 @@ class PersonalScreenLocaleTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                MikaTheme {
+                MaxTheme {
                     PersonalProfileDialog(emptyList(), memory, onDismiss = {}, onTask = {})
                 }
             }
@@ -103,7 +103,7 @@ class PersonalScreenLocaleTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
-                MikaTheme {
+                MaxTheme {
                     androidx.compose.foundation.layout.Box(Modifier.width(360.dp)) {
                         PersonalProfileTabs(PersonalProfileTab.Tasks, showIcons = true) {}
                     }

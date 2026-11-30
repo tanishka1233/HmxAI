@@ -15,7 +15,7 @@ import com.hmx.assistant.calls.CallTaskBrief
 import com.hmx.assistant.calls.CallPhase
 import com.hmx.assistant.calls.CallRuntimeState
 import com.hmx.assistant.calls.CallTranscriptLine
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.*
 import org.junit.Rule
@@ -41,7 +41,7 @@ class CallDtmfUiTest {
         send: suspend (String, String) -> CallActionResult,
     ) {
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 Column(Modifier.fillMaxSize()) {
                     CurrentCallCard(
                         state = state.value, feedback = null, canAnswer = false, canControl = true,
@@ -183,7 +183,7 @@ class CallDtmfUiTest {
 
     @Test fun systemStatusIsNotAttributedToCallerSpeech() {
         compose.setContent {
-            MikaTheme(dark = false) {
+            MaxTheme(dark = false) {
                 CallTranscriptText(CallTranscriptLine("system", "synthetic submission status"))
             }
         }

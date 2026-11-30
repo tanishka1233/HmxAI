@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.hmx.assistant.R
 import com.hmx.assistant.settings.TaskTemplate
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.chat.ui.draft
 
 /** Filling a task is local draft editing. The stored template and execution service stay untouched. */
@@ -28,13 +28,13 @@ internal fun TaskFillDialog(title: String, prompt: String, onDismiss: () -> Unit
     val visibleFields = fields.take(TaskTemplate.MAX_FIELDS)
     var values by rememberSaveable(prompt) { mutableStateOf(List(visibleFields.size) { "" }) }
     val complete = fields.size <= TaskTemplate.MAX_FIELDS && values.all { it.isNotBlank() }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 visibleFields.forEachIndexed { index, field ->
-                    MikaTextField(
+                    MaxTextField(
                         values[index], { text -> values = values.toMutableList().also { it[index] = text } },
                         label = { Text(field) }, maxLines = 4,
                         modifier = Modifier.fillMaxWidth().padding(top = if (index == 0) 0.dp else 8.dp)
@@ -42,7 +42,7 @@ internal fun TaskFillDialog(title: String, prompt: String, onDismiss: () -> Unit
                     )
                 }
                 if (fields.size > TaskTemplate.MAX_FIELDS) Text(
-                    stringResource(R.string.task_fields_too_many, TaskTemplate.MAX_FIELDS), color = MikaTheme.colors.bad,
+                    stringResource(R.string.task_fields_too_many, TaskTemplate.MAX_FIELDS), color = MaxTheme.colors.bad,
                 )
             }
         },

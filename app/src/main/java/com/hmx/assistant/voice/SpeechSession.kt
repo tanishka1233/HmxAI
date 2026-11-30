@@ -6,20 +6,20 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * 一次按住说话的会话,两种引擎(手机自带识别、服务商转写)对界面长一个样:
- * 界面只收 [events]、在松开时调 [release]、在取消时调 [cancel],不用管背后是哪种引擎。
+ * For a session where you press and hold to speak, the two engines (mobile phone built-in recognition, service provider transliteration) will look the same on the interface:
+ * The interface only accepts [events], adjusts [release] when releasing, and adjusts [cancel] when canceling, regardless of which engine is behind it.
  */
 sealed interface SpeechEvent {
-    /** 0..1,画波形。 */
+    /** 0..1, draw a waveform. */
     data class Level(val value: Float) : SpeechEvent
 
-    /** 到此刻听到的全文:[tail] 是末尾还可能变的几个字,其余是 [stable]。 */
+    /** The full text I have heard so far: [tail] are the few words at the end that may change, and the rest are [stable]. */
     data class Partial(val stable: String, val tail: String) : SpeechEvent
 
-    /** 服务商:松开后在转。 */
+    /** Service Provider: Release it and then switch. */
     data object Converting : SpeechEvent
 
-    /** 最终文字;空串 = 没听清。 */
+    /** Final text; empty string = didn’t hear clearly. */
     data class Final(val text: String) : SpeechEvent
 
     data class Failed(val why: SpeechFailure) : SpeechEvent
@@ -29,16 +29,16 @@ sealed interface SpeechFailure {
     data object NoPermission : SpeechFailure
     data object Busy : SpeechFailure
     data object Network : SpeechFailure
-    /** 本机录音器起不来(服务商转写用的录音):可能被别的应用占着;识别服务初始化失败另行说明。 */
+    /** The local recorder cannot be started (recording used for transcription by the service provider): it may be occupied by other applications; the recognition service initialization failed and will be explained separately. */
     data object MicUnavailable : SpeechFailure
     /**
-     * 识别服务报录音出错(ERROR_AUDIO):录音权限给了也可能录不到,例如系统的麦克风使用总开关关着,
-     * 或系统权限管理里单独关掉了麦克风。界面据此说明该去哪里看。
+     * The recognition service reported a recording error (ERROR_AUDIO): Even if the recording permission is given, the recording may not be possible. For example, the system's microphone is turned off using the main switch.
+     * Or the microphone is turned off separately in the system permission management. The interface tells you where to look.
      */
     data object AudioError : SpeechFailure
     /**
-     * 识别服务说没有权限,而且查得出来是它自己(另一个应用)没有录音权限,不是 Mika 没有(见 [SpeechServiceMic])。
-     * 界面据此说明,并带用户去那个应用的设置页。
+     * The identification service said it had no permission, and it was found that it (another application) did not have the permission to record, not MAX (see [SpeechServiceMic]).
+     * The interface explains this and takes the user to that app's settings page.
      */
     data class ServiceNoPermission(val service: SpeechServiceTarget) : SpeechFailure
     data class Provider(val error: Exception) : SpeechFailure
@@ -46,28 +46,28 @@ sealed interface SpeechFailure {
 }
 
 interface SpeechSession {
-    /** 只给一个收集者;每个事件只送一次,[SpeechEvent.Final]/[SpeechEvent.Failed] 之后或 [cancel] 之后流就结束。 */
+    /** Only to one collector; each event is only sent once, and the stream ends after [SpeechEvent.Final]/[SpeechEvent.Failed] or [cancel]. */
     val events: Flow<SpeechEvent>
 
-    /** 能边说边出字(系统、原生流式 ASR 为 true,整段文件转写为 false)。 */
+    /** Can produce words while speaking (system, native streaming ASR is true, and the entire file is transcribed into false). */
     val live: Boolean
 
     /**
-     * 按住多久都行:边说边传、不攒整段录音的流式识别,不受按住说话的 60 秒封顶,也不倒数。
-     * 默认 false(手机自带识别、整段转写和其余引擎照旧封顶)。
+     * Press and hold for as long as you want: transmit while speaking, stream recognition without recording the entire recording, no 60-second cap on holding down to speak, and no countdown.
+     * The default is false (the mobile phone’s built-in recognition, whole paragraph transcribe and other engines are still capped).
      */
     val unlimited: Boolean get() = false
 
-    /** 松开:收尾并给 Final。 */
+    /** Release: wrap up and give Final. */
     fun release()
 
-    /** 丢掉;幂等。 */
+    /** Throw away; idempotent. */
     fun cancel()
 }
 
 /**
- * 会话的事件出口:无界缓冲,界面晚一点开始收也不丢;结束事件发出后关上。
- * 取消时连同还没被收走的一起丢掉——用户已经不要这次了,迟到的结果不该再冒出来。
+ * Event exit of the session: unbounded buffering, the interface will not be lost even if it is started later; it will be closed after the end event is sent.
+ * When canceling, throw away the items that have not yet been collected - the user no longer wants this time, and late results should not appear again.
  */
 internal class SessionEvents {
     private val channel = Channel<SpeechEvent>(Channel.UNLIMITED)
@@ -86,7 +86,7 @@ internal class SessionEvents {
         if (!finished && !cancelled) channel.trySend(e)
     }
 
-    /** 发最后一个事件并关上;已经结束或取消了就什么都不做。返回这次是不是真的发了。 */
+    /** Send the last event and close it; do nothing if it is finished or canceled. Return to see if it was really sent this time. */
     @Synchronized
     fun finish(e: SpeechEvent): Boolean {
         if (finished || cancelled) return false
@@ -96,7 +96,7 @@ internal class SessionEvents {
         return true
     }
 
-    /** 返回这次是不是第一次取消。 */
+    /** Return this time if it is the first time to cancel. */
     @Synchronized
     fun cancel(): Boolean {
         if (cancelled) return false
@@ -106,7 +106,7 @@ internal class SessionEvents {
     }
 }
 
-/** 一开始就用不了的会话(没权限、引擎不可用):只发一个 Failed。 */
+/** A session that cannot be used from the beginning (no permissions, engine unavailable): only send one Failed. */
 internal class FailedSession(why: SpeechFailure) : SpeechSession {
     private val out = SessionEvents().also { it.finish(SpeechEvent.Failed(why)) }
     override val events: Flow<SpeechEvent> = out.flow

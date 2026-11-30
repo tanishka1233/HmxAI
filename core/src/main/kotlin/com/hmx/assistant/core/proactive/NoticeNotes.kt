@@ -17,44 +17,44 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 校验过的一句分段归纳:[entries] 是它依据的那几段通知(这一批里的下标,至少一个),[text] 是清洗、遮过的那句话。 */
+/** The verified sentence is summarized in sections: [entries] is the paragraphs of notifications it is based on (at least one subscript in this batch), [text] is the sentence that has been cleaned and blocked. */
 data class NoteSignal(val entries: List<Int>, val text: String)
 
-/** 一句被丢掉的原因(只计数,不含内容)。 */
+/** The reason why a sentence was discarded (only counts, not content). */
 enum class NoteDrop {
-    /** 多出 [LearnTuning.NOTES_MAX] 的。 */
+    /** There are more [LearnTuning.NOTES_MAX]. */
     OverLimit,
-    /** 不是对象,或没有文字。 */
+    /** Not an object, or no text. */
     Malformed,
-    /** 引用的通知 id 不在这一批里(这句里有一个就记一次)。 */
+    /** The quoted notification id is not in this batch (one in this sentence will be recorded once). */
     UnknownId,
-    /** 一个有效的通知 id 都没有:说不出依据的不要。 */
+    /** There is not a valid notification id: don't give it if you can't explain the basis. */
     NoIds,
-    /** 过不了敏感信息关卡(密码、验证码、卡号之类)。 */
+    /** Unable to pass sensitive information levels (passwords, verification codes, card numbers, etc.). */
     Sensitive,
 }
 
 sealed interface NotesResult {
     data class Noted(val notes: List<NoteSignal>, val dropped: Map<NoteDrop, Int>) : NotesResult
-    /** [unreachable]:根本没连上模型,这一批留着;否则这一批算做过(不再发)。和 [LearnResult.Failed] 一个意思。 */
+    /** [unreachable]: The model is not connected at all, so this batch will be kept; otherwise, this batch will be considered done (no longer distributed). The same meaning as [LearnResult.Failed]. */
     data class Failed(val unreachable: Boolean = false) : NotesResult
     data object BudgetExhausted : NotesResult
 }
 
 /**
- * 当日消息归纳的第 1 级:同一个 App 的一批通知原文(最多 [LearnTuning.NOTES_BATCH_MAX] 段)→ 几句「发生了什么」。
- * 每句必须指向它依据的那几段通知(这一批里的 id),指不上的不要:上面几级(当日、周)只在这些句子上做,
- * 有依据才能回头核对。只新增句子,不改写以前的(多次改写同一段摘要会把错越传越远)。纯逻辑,模型由调用方给。
+ * Level 1 of the day's news summary: a batch of original notifications from the same App (up to [LearnTuning.NOTES_BATCH_MAX] paragraphs) → a few sentences of "what happened".
+ * Each sentence must point to the paragraphs of notices it is based on (id in this batch), and do not point to the ones that cannot be pointed to: the upper levels (day, week) only work on these sentences,
+ * Only when you have evidence can you check back. Only add new sentences, do not rewrite previous ones (rewriting the same summary multiple times will spread the error further). Purely logical, the model is given by the caller.
  *
- * 防注入和 [NoticeLearn] 一样:只请求一次、工具列表是空的、有超时;通知文字都在 [Untrusted] 里;一批只有一个 App;
- * 回复只认结尾的那个 JSON 值([ReplyJson]),严格校验。句子里的网址、长串数字(单号、卡号、电话)遮掉,
- * 过不了 [SensitiveFilter] 的整句不要。
+ * Anti-injection is the same as [NoticeLearn]: only requested once, the tool list is empty, and there is a timeout; the notification text is all in [Untrusted]; there is only one App in a batch;
+ * The reply only recognizes the JSON value at the end ([ReplyJson]), which is strictly verified. The website address and long string of numbers (bill number, card number, phone number) in the sentence are blocked.
+ * Don’t pass the entire sentence that doesn’t pass [SensitiveFilter].
  */
 class NoticeNotes(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.TIMEOUT_MS) {
     suspend fun note(packageName: String, entries: List<NoticeEntry>, zone: ZoneId): NotesResult {
         require(entries.isNotEmpty() && entries.size <= LearnTuning.NOTES_BATCH_MAX) { "batch size ${entries.size}" }
         require(entries.all { it.packageName == packageName }) { "one app per batch" }
-        val messages = listOf(Message(Role.User, listOf(Part.Text(buildInput(packageName, entries, language, zone))), Author.Mika))
+        val messages = listOf(Message(Role.User, listOf(Part.Text(buildInput(packageName, entries, language, zone))), Author.MAX))
         val reply = try {
             withTimeoutOrNull(timeoutMs) { model.complete(Prompts.role(PROMPT), messages, emptyList()) }
                 ?: return NotesResult.Failed()
@@ -81,7 +81,7 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
 
         private fun untrusted(s: String): String = Untrusted.wrap(s.replace(TAG, "(untrusted"))
 
-        /** 发给模型的输入:语言、包名,然后逐段列出(几点、群聊还是私聊是我们自己的,在不可信那一块外面)。 */
+        /** Input sent to the model: language, package name, and then listed paragraph by paragraph (the time, group chat or private chat is our own, outside of the untrustworthy part). */
         fun buildInput(packageName: String, entries: List<NoticeEntry>, language: String, zone: ZoneId): String = buildString {
             appendLine("Language for notes: $language")
             appendLine("App package: $packageName")
@@ -99,8 +99,8 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
         }.trimEnd()
 
         /**
-         * 严格读回复:结尾的那个 JSON 值得是 `{"notes":[…]}` 或直接一个数组;别的写法、超长的读不出来(null,整批算失败)。
-         * 每句:要有至少一个这一批里的通知 id、要有文字;文字清洗、遮掉网址和长串数字、截到 [LearnTuning.NOTE_MAX]。
+         * Strictly read the reply: the JSON at the end is worth `{"notes":[…]}` or an array directly; other writing methods and extremely long ones cannot be read (null, the whole batch will fail).
+         * Each sentence: There must be at least one notification in this batch id, and there must be text; the text must be cleaned, the URL and long strings of numbers must be blocked, and it must be cut off to [LearnTuning.NOTE_MAX].
          */
         fun parse(raw: String, entryCount: Int): NotesResult.Noted? =
             CitedLines.parse(raw, "notes", "e", entryCount, LearnTuning.NOTES_MAX, LearnTuning.NOTE_MAX)?.let { NotesResult.Noted(it.lines, it.dropped) }

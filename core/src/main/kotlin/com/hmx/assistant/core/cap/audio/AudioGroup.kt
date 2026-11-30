@@ -2,7 +2,7 @@ package com.hmx.assistant.core.cap.audio
 
 import com.hmx.assistant.core.tool.AgentTool
 
-/** 音频一组:合成一段话成文件、把工作区音频存进音乐库、让 Mika 主动说一句。保存/说话只在用户允许时提供。 */
+/** Audio group: synthesize a paragraph into a file, save the workspace audio into the music library, and let MAX take the initiative to say a sentence. Saving/speaking is only available with user permission. */
 internal object AudioGroup {
     val tools: List<AgentTool> = listOf(AudioGenerate, AudioSave(ask = true), Speak)
 

@@ -22,9 +22,9 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 
 /**
- * 把「Mika 被杀后要不要拉起来」([RestoreWish])交给内置助手:胶囊模式、有没有任务在跑、「替我打开无障碍」、
- * 系统列表里有没有 Mika 的无障碍服务、用户是不是点了完全退出,任一变了、或换了助手,就经 [IMikaShell.setRestoreWish] 再交一次。
- * 助手读不到 Mika 的设置,Mika 死后只按最后交到的这一份行事。
+ * Leave "MAX Do you want to pull yourself up after being killed?" ([RestoreWish]) to the built-in assistant: capsule mode, whether there are any tasks running, "turn on accessibility for me",
+ * Whether there is MAX accessibility service in the system list, whether the user clicked to completely exit, if anything has changed, or if the assistant has been changed, just submit it again through [IMikaShell.setRestoreWish].
+ * The assistant cannot read the settings of MAX, and MAX will only act according to the last one handed in after death.
  */
 class RestoreWishSync(
     private val hub: HelperHub,
@@ -32,7 +32,7 @@ class RestoreWishSync(
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
     private val accessibility: Flow<A11yObservation>,
-    /** 用户点了「完全退出」:哪怕胶囊是「一直显示」、哪怕还有任务在跑,也不让助手把 Mika 拉起来。 */
+    /** The user clicked "Complete Exit": Even if the capsule is "always displayed" and even if there are tasks running, the assistant will not be allowed to pull up MAX. */
     private val quit: Flow<Boolean>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -45,8 +45,8 @@ class RestoreWishSync(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         var lastOn: Boolean? = null
-        // 列表里没了 Mika 的服务要过一会儿才交出去:进程被强行停止时系统会先拿掉它,不能让这一下把心愿改掉;
-        // 一直没有(用户在系统设置里关掉了)才不替他写回
+        // The service MAX that is no longer in the list will take a while to be handed over: when the process is forcibly stopped, the system will remove it first, and the wish cannot be changed at this time;
+        // I never wrote back for him (the user turned it off in the system settings).
         val accessibilityOn = accessibility.map { it.enabled }.distinctUntilChanged().mapLatest { on ->
             if (!on && lastOn == true) delay(OFF_SETTLE_MS)
             lastOn = on
@@ -59,7 +59,7 @@ class RestoreWishSync(
     }
 
     private companion object {
-        const val TAG = "MikaRestoreWish"
+        const val TAG = "MaxRestoreWish"
         const val OFF_SETTLE_MS = 3_000L
     }
 }

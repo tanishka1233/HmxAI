@@ -11,7 +11,7 @@ import com.hmx.assistant.core.mcp.McpTaskLink
 import com.hmx.assistant.core.remote.RemoteSteer
 import com.hmx.assistant.core.remote.RemoteTask
 import com.hmx.assistant.core.remote.RemoteTaskError
-import com.hmx.assistant.settings.MikaPause
+import com.hmx.assistant.settings.MaxPause
 import com.hmx.assistant.core.run.PauseFlag
 import com.hmx.assistant.core.remote.refuseRemote
 import com.hmx.assistant.core.remote.RemoteTaskFiles
@@ -30,18 +30,18 @@ import org.json.JSONArray
 import java.io.IOException
 import java.util.UUID
 
-/** 电脑任务的唯一索引。内部视图可维护全部收件;每个外部请求必须使用 [scope] 后的令牌归属视图。 */
+/** Unique index of computer tasks. The internal view maintains all receipts; each external request must use the token ownership view after [scope]. */
 class RemoteTaskHub(
     private val context: Context,
-    private val runs: () -> List<TaskRun> = { (context.applicationContext as com.hmx.assistant.MikaApp).taskState.runs.value },
+    private val runs: () -> List<TaskRun> = { (context.applicationContext as com.hmx.assistant.MaxApp).taskState.runs.value },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 用户暂停了 Mika:查过重发之后、记回执之前拒([refuseRemote])。 */
-    private val pause: PauseFlag = MikaPause.get(context),
+    /** The user paused MAX: after checking for resend and before recording the acknowledgment ([refuseRemote]). */
+    private val pause: PauseFlag = MaxPause.get(context),
 ) : McpTaskHost, RemoteTasks, RemoteRunIndex {
     private val receipts by lazy { RemoteTaskReceipts(context) }
     internal fun migrateUsbOwner(previousOwner: String) = receipts.migrateUsbOwner(previousOwner)
     private val buses = HashMap<RunId, RunEventBus>()
-    /** 同一 request_id 的附件任务必须把查重和单次消费放在同一把稳定锁里;scope() 每次返回新包装,不能拿它当锁。 */
+    /** The attachment task of the same request_id must put duplication check and single consumption in the same stable lock; scope() returns a new package every time and cannot use it as a lock. */
     private val fileStartLock = Any()
     private data class PendingEnd(val state: TaskState.Terminal, val steers: List<RemoteSteer>, val runId: String?, val files: List<SharedFile>)
     private val unsaved = mutableMapOf<String, PendingEnd>()
@@ -79,7 +79,7 @@ class RemoteTaskHub(
 
     private fun startOwned(owner: String?, goal: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
         val id = requestId ?: UUID.randomUUID().toString()
-        // 带附件的要先用掉上传的文件:暂停时在这之前就拒,文件留着,恢复后同一请求还能再发
+        // Those with attachments must first use the uploaded file: when paused, the request will be rejected before this, the file will be retained, and the same request can be sent again after resumption.
         if (attachments.isNotEmpty()) refuseWhilePaused()
         val task = if (attachments.isEmpty()) launch(owner, id, goal, conversation, Attendance.Reachable)
             else startWithFiles(owner, id, goal, conversation, attachments)
@@ -90,7 +90,7 @@ class RemoteTaskHub(
         throw e
     } catch (e: Exception) {
         Log.w(TAG, "could not start remote task", e)
-        StartOutcome.Refused("Mika could not start the task on the phone. Check its status before trying again.")
+        StartOutcome.Refused("MAX could not start the task on the phone. Check its status before trying again.")
     }
 
     private fun startWithFiles(owner: String?, id: String, goal: String, conversation: String?, attachments: List<String>): RemoteTask {
@@ -117,20 +117,20 @@ class RemoteTaskHub(
         receipts.insert(task, newChat = conversation == null, fileRequest = fileRequest)
         try { TaskService.startMcp(context, goal, task.conversation, id, attendance) }
         catch (e: Exception) {
-            receipts.finish(id, TaskState.Failed("Mika could not start the task on the phone.", FailKind.Environment), emptyList())
+            receipts.finish(id, TaskState.Failed("MAX could not start the task on the phone.", FailKind.Environment), emptyList())
             throw e
         }
         return task
     }
 
-    /** 用户在手机上暂停了 Mika:不记回执、不排队,明确拒绝;恢复后要电脑重新发。 */
+    /** The user paused MAX: on the mobile phone without recording the receipt, not queuing, and explicitly rejecting it; after resuming, the computer will be required to send it again. */
     private fun refuseWhilePaused() = pause.refuseRemote()
 
     fun claimStart(id: String): Boolean = try {
         receipts.claimStart(id)
     } catch (e: SQLiteException) {
         Log.e(TAG, "Could not claim remote task", e)
-        ended(id, TaskState.Failed("Mika could not record this task's start. Check phone storage.", FailKind.Environment), emptyList())
+        ended(id, TaskState.Failed("MAX could not record this task's start. Check phone storage.", FailKind.Environment), emptyList())
         false
     }
 
@@ -232,7 +232,7 @@ class RemoteTaskHub(
     }
 
     internal companion object {
-        private const val TAG = "MikaMcp"
+        private const val TAG = "MaxMcp"
         const val LOST_MS = 2 * 60_000L
     }
 }

@@ -35,43 +35,43 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * 一次运行装配过程中各阶段共用、收尾时要放掉的状态。
- * 各阶段([assembleModels]、[assemblePhone]…)把建好的东西记在这里;不经「建完再记到变量」,取消落在中间也不会漏。
+ * A state that is shared by all stages of the assembly process and released at the end.
+ * At each stage ([assembleModels], [assemblePhone]...), record what has been built here; without "recording it in the variable after it is built", it will not be missed if it is canceled in the middle.
  */
 internal class RunAssembly(
     val traces: DetailedTraces,
-    // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
+    // The entire run shares a reported Token budget; subtasks inherit this one in the coroutine context and do not open a new quota.
     val tokenBudget: Long?,
     showCost: Boolean,
-    // 询问 / 自主:开工时取一份,开发者选项里换开关时跟着变;收尾时交还
+    // Inquiry / Autonomy: Take a copy when starting work, and change it when the switch is changed in the developer options; return it at the end
     val approvalControl: com.hmx.assistant.settings.ApprovalControl,
-    // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
+    // Bypass coroutine during the task (assistant connection status, mute and removal monitoring, status release), canceled when the task ends
     val side: CoroutineScope,
 ) {
-    // 虚拟屏、网页显示等:建好当场归它,收尾时一起放掉
+    // Virtual screens, web page displays, etc.: Return them immediately after they are built, and put them away together when finishing.
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录
+    // The measured model requests (including bypass calls) in this run will be recorded in the run record at the end.
     val tally = RunUsageTally(tokenBudget, if (showCost) DeepSeekRunCost() else null)
-    // 手机一侧(内置助手、无障碍、虚拟屏)第一次 launch_app 时才接上:只用网页、沙箱的任务不需要它们
+    // One side of the phone (built-in assistant, accessibility, virtual screen) is only connected for the first time launch_app: they are not required for tasks that only use web pages and sandboxes
     var connection: com.hmx.assistant.cap.phone.shell.ShellBinding? = null
     var smsLogin: com.hmx.assistant.cap.phone.sms.AndroidSmsLogin? = null
     var watcher: DeviceStateWatcher? = null
     var mute: AudioMute? = null
-    // 模型标下的任务结束时各 App 的去留(在手机端口上);收尾时交给内置助手
+    // At the end of the task under the model mark, where will each App go (on the mobile phone port); hand it over to the built-in assistant at the end
     var afterTask: com.hmx.assistant.core.screen.uistate.AfterTaskMarks? = null
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
     var runStore: RunStore? = null
-    // 第一次打开网址时才建;没建过就不用关
+    // It will be created only when the URL is opened for the first time; if it has not been created before, there is no need to close it.
     var webStack: WebStack? = null
-    // 当前界面(手机/网页)要看分发器;画中画的画面来源随它切换
+    // The current interface (mobile phone/web page) depends on the distributor; the source of the picture-in-picture picture is switched with it.
     var dispatcher: ToolDispatcher? = null
     var mcpEvents: AutoCloseable? = null
     var liveFeed: AutoCloseable? = null
     var approval: RunApproval? = null
-    // 应用访问边界:工具和预览画面共用一份(接手机端口时建),窗口没变时核对结果直接沿用,预览不必每一帧都问窗口
+    // Application access boundary: The tool and preview screen share one copy (built when connecting to the mobile port). When the window does not change, the verification result is directly used. The preview does not need to ask the window every frame.
     var accessGuard: com.hmx.assistant.core.screen.uistate.AppAccessScreenPort? = null
     var smsPrivacy: com.hmx.assistant.core.cap.phone.sms.SmsPrivateScreen? = null
 
@@ -88,7 +88,7 @@ internal class RunAssembly(
 
 internal class RunModels(
     val model: ChatModel,
-    // 用户在浏览器页上对着一页问的:那一页借给这个任务当当前网页标签
+    // The user asked the page on the browser page: Which page is lent to this task as the current web page label?
     val pageLoan: PageLoans.Loan<WebTab>?,
     val light: ChatModel?,
     val decision: DecisionModel?,

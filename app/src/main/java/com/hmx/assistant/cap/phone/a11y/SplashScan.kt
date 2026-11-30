@@ -11,19 +11,19 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 开屏广告的定向查找(见 [com.hmx.assistant.core.screen.uistate.ScreenPort.skipScan])。
- * 用 findAccessibilityNodeInfosByText / ByViewId 让系统在 App 进程里搜,只传回命中的控件,不把整棵树拉过来;
- * 开屏页一次几毫秒,大页面也就一两百毫秒。思路参考 GKD 的 fastQuery 和 Android-Touch-Helper,代码是自己写的。
+ * Targeted search for open-screen ads (see [com.hmx.assistant.core.screen.uistate.ScreenPort.skipScan]).
+ * Use findAccessibilityNodeInfosByText / ByViewId to let the system search in the App process and only return the hit control without pulling the entire tree;
+ * It takes a few milliseconds to open a screen page, and only one to two hundred milliseconds for a large page. For ideas, refer to GKD's fastQuery and Android-Touch-Helper. The code is written by myself.
  */
 internal class SplashScan(
-    /** 这块屏上的窗口;屏还没有时为 null。 */
+    /** The window on this screen; when the screen is not yet open, it is null. */
     private val windows: () -> List<AccessibilityWindowInfo>?,
-    /** 屏的宽和高(像素)。 */
+    /** The width and height of the screen in pixels. */
     private val size: () -> Pair<Int, Int>,
-    /** 点这个控件(或它可点的祖先),不行再手势点它中心。 */
+    /** Click this control (or its clickable ancestor), and you cannot gesture-click its center. */
     private val clickNode: suspend (AccessibilityNodeInfo) -> Boolean,
 ) {
-    /** Mika 自己的屏(任务里打开 App 的那块)。 */
+    /** MAX own screen (the one where App is opened in the task). */
     constructor(screen: AndroidScreen) : this(
         { if (screen.hasDisplay) screen.windows() else null },
         { screen.screenWidth to screen.screenHeight },
@@ -32,14 +32,14 @@ internal class SplashScan(
 
     private val found = ConcurrentHashMap<Int, AccessibilityNodeInfo>()
 
-    /** 最上面 App 的那些窗口根节点和包名;读不到时包名为 null。 */
+    /** Those window root nodes and package names at the top App; when they cannot be read, the package name is null. */
     private fun roots(all: List<AccessibilityWindowInfo>): Pair<String?, List<AccessibilityNodeInfo>> {
         val roots = ScreenReader.contentWindows(all).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }
         val pkg = roots.firstOrNull()?.packageName?.toString() ?: return null to emptyList()
         return pkg to roots.filter { it.packageName?.toString() == pkg }
     }
 
-    /** [ids]:记住的这个 App 的按钮 id(完整名),最先查;看得见的命中了,这轮就不再查字和通用 id。 */
+    /** [ids]: Remember the App button id (full name), the first to check; if the visible one is hit, there will be no word search and general id this round. */
     suspend fun scan(thorough: Boolean, ids: List<String> = emptyList()): SkipScan? = withContext(Dispatchers.IO) {
         val all = windows() ?: return@withContext null
         val (w, h) = size()
@@ -82,7 +82,7 @@ internal class SplashScan(
         return withContext(Dispatchers.IO) { n.refresh() && clickNode(n) }
     }
 
-    /** 有字或可点、看得见的控件数,数到 [cap] 就停。 */
+    /** The number of controls with words or clickable and visible controls will stop when the count reaches [cap]. */
     suspend fun content(cap: Int): Int? = withContext(Dispatchers.IO) {
         val (pkg, mine) = roots(windows() ?: return@withContext null)
         if (pkg == null) return@withContext 0
@@ -98,14 +98,14 @@ internal class SplashScan(
 
     companion object {
         /**
-         * 系统按「包含、不分大小写」匹配文字和描述。每查一个词都要 App 主线程答一次(刚启动时它正忙,一次几十毫秒),
-         * 所以每轮只查最常见的两个,其余的隔几轮查一次。
+         * The system matches text and descriptions "inclusive, case-insensitive". Every time a word is looked up, the main thread needs to answer App once (it is busy when it is first started, and it takes tens of milliseconds at a time).
+         * Therefore, only the two most common ones are checked in each round, and the rest are checked every few rounds.
          */
         val TEXTS = listOf("跳过", "skip")
         val MORE_TEXTS = listOf("跳過", "关闭广告")
-        /** 常见广告 SDK 和 App 自己的跳过按钮 id(跳过按钮常常没字,只有 id)。 */
+        /** Common ads SDK and App have their own skip button id (the skip button often has no words, only id). */
         val IDS = listOf("tt_splash_skip_btn", "skip", "skip_view", "skip_btn", "btn_skip", "tv_skip", "splash_skip", "ksad_splash_skip_view")
-        /** 开屏页的树小,几十个节点就走完;大页面数满上限或走到这么多就停。 */
+        /** If the tree of the open screen page is small, it will be completed after dozens of nodes; if the number of large pages reaches the upper limit, or it will stop after reaching this many nodes. */
         const val MAX_VISIT = 300
     }
 }

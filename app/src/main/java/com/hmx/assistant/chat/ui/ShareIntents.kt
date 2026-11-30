@@ -9,7 +9,7 @@ import android.os.Parcelable
 import android.os.Process
 import com.hmx.assistant.chat.SharedDraftStore
 
-/** 系统分享进来的内容:一段文字,或带附言的一个或多个文件;对不上、过长、非法的一律拒收。 */
+/** The content shared by the system: a paragraph of text, or one or more files with postscripts; any that do not match, are too long, or are illegal will be rejected. */
 internal sealed interface ShareContent {
     data class Text(val text: String) : ShareContent
     data class Files(
@@ -37,7 +37,7 @@ internal sealed interface ParsedShare<out U> {
 internal fun isShareIntent(intent: Intent): Boolean =
     intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
 
-/** 纯逻辑解析分享字段,便于在 JVM 单测里覆盖单文件、多文件与各类异常输入。 */
+/** Pure logical analysis sharing fields facilitate covering single file, multiple files and various abnormal inputs in JVM single test. */
 internal fun <U> parseShareInput(
     multiple: Boolean,
     type: String?,
@@ -74,7 +74,7 @@ internal fun <U> parseShareInput(
     return ParsedShare.Files(text, accepted, normalizedType, clipUris.toSet(), overLimit)
 }
 
-/** 读出分享 intent 的内容;不是分享(ACTION_SEND/ACTION_SEND_MULTIPLE)时为 null。 */
+/** Read out the content of sharing intent; when not sharing (ACTION_SEND/ACTION_SEND_MULTIPLE), it is null. */
 internal fun readShare(intent: Intent): ShareContent? {
     val multiple = when (intent.action) {
         Intent.ACTION_SEND -> false
@@ -133,7 +133,7 @@ internal fun readShare(intent: Intent): ShareContent? {
     }
 }
 
-/** 检查分享方的读取权，避免用 Mika 的相册或文件夹权限代读任意 URI。 */
+/** Check the sharing party's read rights and avoid using MAX's album or folder permissions to read any URI. */
 internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>): Boolean {
     if (uri.scheme != "content") return false
     val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -141,7 +141,7 @@ internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>)
         if (Build.VERSION.SDK_INT >= 35) {
             caller?.let { return@runCatching it.checkContentUriPermission(uri, read) == PackageManager.PERMISSION_GRANTED }
         }
-        // 旧系统无法查询启动方，只接受带有读取标志、并且 Mika 确实有 URI 授权的内容。
+        // The old system cannot query the initiator and only accepts content with the read flag and for which MAX actually has URI authorization.
         (intent.flags and read) != 0 && (uri in clipUris || intent.data == uri) &&
             checkUriPermission(uri, Process.myPid(), Process.myUid(), read) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)

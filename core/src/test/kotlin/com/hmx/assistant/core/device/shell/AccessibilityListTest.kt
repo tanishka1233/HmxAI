@@ -7,7 +7,7 @@ import org.junit.Test
 
 class AccessibilityListTest {
     private val mika = PermissionCommands.accessibilityService("com.hmx.assistant")
-    private val mikaLong = "com.hmx.assistant/com.hmx.assistant.a11y.MikaAccessibilityService"
+    private val mikaLong = "com.hmx.assistant/com.hmx.assistant.a11y.MaxAccessibilityService"
     private val other = "com.example.reader/.ReaderService"
     private val other2 = "org.sample.keys/org.sample.keys.KeyService"
 
@@ -30,7 +30,7 @@ class AccessibilityListTest {
     @Test
     fun alreadyPresentIsNotDuplicated() {
         assertEquals("$other:$mika", AccessibilityList.with("$other:$mika", mika))
-        // 系统里存的是完整类名写法,也算已经有了
+        // What is stored in the system is the complete class name writing, which can be considered as already available.
         assertEquals("$mikaLong:$other", AccessibilityList.with("$mikaLong:$other", mika))
         assertTrue(AccessibilityList.contains(mikaLong, mika))
     }

@@ -38,8 +38,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 浏览器页此刻打开的网页。[desktop]:标签此刻用的是电脑版网页;[loginFor]:这次是「给 Mika 登录」,为要登录的网站
- * (照 Mika 办事时的身份打开,见 [BrowserIdentity]),平常浏览为 null。
+ * The web page that the browser page is open at the moment. [desktop]: The label is currently using the computer version of the web page; [loginFor]: This time it is "Login for MAX", which is the website to be logged in
+ * (Open as MAX as MAX, see [BrowserIdentity]), normal browsing is null.
  */
 data class BrowserPage(
     val url: String,
@@ -52,39 +52,39 @@ data class BrowserPage(
     val loginFor: String? = null,
 )
 
-/** 用户浏览器里网页弹出的文件选择框，选好的 URI 只交给发起请求的标签。 */
+/** In the file selection box that pops up on the web page in the user's browser, the selected URI is only given to the tag that initiated the request. */
 class FilePickRequest(val tab: WebTab, val callback: ValueCallback<Array<Uri>>, val params: WebChromeClient.FileChooserParams) {
     val id: String = UUID.randomUUID().toString()
     @Volatile var started = false
 }
 
-/** 标签页列表里的一项:[active] 是此刻看着的那一个。 */
+/** One item in the tab list: [active] is the one you are looking at at the moment. */
 data class BrowserTab(val id: String, val title: String, val url: String, val host: String?, val active: Boolean)
 
-/** 全屏视频:网页给的视图和它要求的回调。 */
+/** Full-screen video: The view given by the web page and the callback it requires. */
 class FullscreenVideo(val view: View, val callback: WebChromeClient.CustomViewCallback)
 
-/** 页内查找:是否开着、搜的词、共几处、现在是第几处(都从 1 数)。 */
+/** Search within the page: whether it is open, the words searched, how many places in total, and which place it is now (all counted from 1). */
 data class FindState(val active: Boolean = false, val query: String = "", val matches: Int = 0, val index: Int = 0)
 
-/** WebView 给的当前匹配序号从 0 数;界面显示从 1 数,没有匹配时为 0。 */
+/** The current matching sequence number given by WebView is counted from 0; the interface display is counted from 1, and it is 0 when there is no match. */
 internal fun findMatchIndex(active: Int, matches: Int): Int =
     if (matches > 0) (active + 1).coerceIn(1, matches) else 0
 
 /**
- * 用户自己用的浏览器(侧栏「浏览器」):一个看得见的 [WebTab],和 Agent 的标签同一个网页配置(Cookie、网页存储)。
- * 在这里登录了,Mika 办事时也是登录的。用哪一版网页由 [BrowserIdentity] 定:平常默认手机版、按网站可换成电脑版
- * (记在 [modes]),「给 Mika 登录」时照 Mika 办事时的那一版;规则只装在这个标签上(WebDevtools.setModePolicy),
- * Agent 的标签不受影响。
+ * The user's own browser (sidebar "Browser"): a visible [WebTab], and the tag of Agent is the same as the web page configuration (Cookie, web page storage).
+ * I'm logged in here, MAX and I'm logged in when I'm working. Which version of the web page to use is determined by [BrowserIdentity]: usually the mobile version is the default, and you can switch to the computer version by pressing the website
+ * (recorded in [modes]), "Log in to MAX according to the version of MAX when working; the rules are only installed on this label (WebDevtools.setModePolicy),
+ * Tags Agent are not affected.
  *
- * 不进任何任务的标签池,也不走 [com.hmx.assistant.cap.web.WebHandover] 的那一次接管:Agent 的标签、接管照常进行,互不影响。
- * 标签放在进程里(转屏、页面重建时同一个 WebView 接着用),离开浏览器页时关掉。界面不止一个实例时,浏览器页可能同时有几处:
- * 视图挂在哪一处、哪一处走了才关网页,见 [PageHosts]。
- * WebView 的环境是 [MutableContextWrapper]:挂到界面上时换成那个 Activity(下拉框、长按菜单要它),摘下时换回 App。
- * 页面打开前过一遍 [WebUrlPolicy.checkNavigable];访问过的页面记进 [recent];页面停下来后看一眼登录状态,记进站点登记表。
- * 用户在页面上问 Mika 时,看着的这一页借给那个对话的任务当当前网页标签(见 [loans]):页面开关弹窗时借的跟着换,
- * 关掉页面时交给任务接着用、不销毁;用户亲手摸页面([userTouched])时告诉借着它的任务。
- * 只在主线程调用。
+ * It does not enter the tag pool of any task, nor does it take over the [com.hmx.assistant.cap.web.WebHandover] tag: Agent tags and takeovers proceed as usual without affecting each other.
+ * The tag is placed in the process (the same WebView is used when switching screens and page reconstruction), and is closed when leaving the browser page. When there is more than one instance of the interface, the browser page may have several places at the same time:
+ * Where the view is hung and where it is left before closing the web page, see [PageHosts].
+ * The environment of WebView is [MutableContextWrapper]: when it is hung up on the interface, it is changed to Activity (drop-down box, long press menu to get it), and when it is taken off, it is changed back to App.
+ * Go through [WebUrlPolicy.checkNavigable] before opening the page; the visited pages are recorded in [recent]; after the page stops, take a look at the login status and record it in the site registration form.
+ * When the user asks MAX on the page, the page he is looking at is assigned to the conversation task as the current web page label (see [loans]): when the page switches and pops up, the borrowed page will be changed accordingly.
+ * When the page is closed, it is handed over to the task for continued use and not destroyed; when the user touches the page ([userTouched]), it tells the task that relies on it.
+ * Only called on the main thread.
  */
 class UserBrowser private constructor(private val app: Context) {
     val sites: SiteRegistry = WebSites.registry(app)
@@ -93,81 +93,81 @@ class UserBrowser private constructor(private val app: Context) {
     val favorites = BrowserFavorites(dir)
     val bookmarks = PageBookmarks(dir)
     val looks = SiteLooks(dir)
-    /** 用户浏览器的下载:交给系统下载,列表也问系统要。 */
+    /** User browser download: leave it to the system to download, and ask the system for the list. */
     val downloads = BrowserDownloads(app, dir)
-    /** 起始页和地址栏用的搜索引擎;用户可以在起始页换,也可以自己加。 */
+    /** The search engine used for the start page and address bar; users can change it on the start page or add it themselves. */
     val searchEngine = SearchEngineStore(dir)
     private val modes = UserSiteModes(dir)
-    /** 看着的这一页借给任务(见 [PageLoans])。 */
+    /** Looking at this page lends the task (see [PageLoans]). */
     val loans = PageLoans<WebTab>()
-    /** 标签编号:每个都不一样(页面和它弹出的窗口可能先后借给同一个任务)。 */
+    /** Tag number: Each one is different (the page and its pop-up window may be lent to the same task one after another). */
     private var tabCount = 0
 
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val wrapper = MutableContextWrapper(app)
-    /** 普通标签(弹出的窗口不在里面),按打开顺序。 */
+    /** Ordinary tabs (pop-up windows are not inside), according to the opening order. */
     private val openTabs = ArrayList<WebTab>()
     private var tab: WebTab? = null
         set(value) {
             if (field !== value) denyPendingPermissions()
             field = value
         }
-    /** 页面弹出的窗口开着时([tab] 是弹窗),打开它的那一页;没有弹窗为 null。 */
+    /** When the pop-up window on the page is open ([tab] is a pop-up window, the page that opens it; if there is no pop-up window, it is null. */
     private var opener: WebTab? = null
     private val hosts = PageHosts<ViewGroup, Context>()
-    /** 每个标签各自的「给 Mika 登录」网站;平常浏览为 null。 */
+    /** Each tag has its own "Login for MAX" website; normal browsing is null. */
     private val loginFor = HashMap<WebTab, String?>()
-    /** 每个标签各自的登录探测任务。 */
+    /** Each tag has its own login detection task. */
     private val probes = HashMap<WebTab, Runnable>()
 
     private val _page = MutableStateFlow<BrowserPage?>(null)
-    /** 为 null 时没有打开的网页(显示起始页)。 */
+    /** When null there is no open web page (show start page). */
     val page: StateFlow<BrowserPage?> = _page.asStateFlow()
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
-    /** 打开的普通标签,按打开顺序;[BrowserTab.active] 是看着的那一个。 */
+    /** Open ordinary tags, in order of opening; [BrowserTab.active] is the one you are looking at. */
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
 
     private val _find = MutableStateFlow(FindState())
-    /** 页内查找的状态;关闭时为 [FindState.active] = false。 */
+    /** The status of the in-page lookup; when off, [FindState.active] = false. */
     val find: StateFlow<FindState> = _find.asStateFlow()
 
     private val _fullscreen = MutableStateFlow<FullscreenVideo?>(null)
-    /** 正在全屏播放的视频;没有为 null。 */
+    /** Video playing full screen; not available for null. */
     val fullscreen: StateFlow<FullscreenVideo?> = _fullscreen.asStateFlow()
 
     private val _dialog = MutableStateFlow<PageDialog?>(null)
-    /** 页面弹出、等用户回话的框。 */
+    /** The page pops up and waits for the user to reply. */
     val dialog: StateFlow<PageDialog?> = _dialog.asStateFlow()
 
     private val _notice = MutableStateFlow<String?>(null)
-    /** 给用户的一句提示(拦下了什么、页面崩了);显示后调 [noticeShown]。 */
+    /** A reminder to the user (something was blocked, the page crashed); adjust [noticeShown] after displaying. */
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
     private val _filePick = MutableStateFlow<FilePickRequest?>(null)
-    /** 网页要选文件,等界面弹系统选择器;选好后调 [answerFileChooser]。 */
+    /** To select a file on a web page, wait for the interface to pop up the system selector; after selecting, adjust [answerFileChooser]. */
     val filePick: StateFlow<FilePickRequest?> = _filePick.asStateFlow()
 
     private val mediaPermissions = BrowserPermissionRequests<PermissionRequest>()
-    /** 网页要摄像头、麦克风等,等界面问用户;回答时调 [answerPagePermission]。 */
+    /** If the web page requires a camera, microphone, etc., ask the user on the interface; dial [answerPagePermission] when answering. */
     internal val pagePermission = mediaPermissions.pending
 
     private val locationPermissions = BrowserPermissionRequests<GeolocationPermissions.Callback>()
-    /** 网页要定位,等界面问用户;回答时调 [answerGeolocation]。 */
+    /** To locate the web page, wait for the interface to ask the user; when answering, dial [answerGeolocation]. */
     internal val geoPermission = locationPermissions.pending
 
-    /** 系统选择器回来了:交回网页;取消(空)交 null。 */
+    /** The system selector is back: hand over web page; cancel (empty) hand over null. */
     fun answerFileChooser(id: String, uris: List<Uri>?) {
         val r = _filePick.takeFileRequest(id, FilePickRequest::id) ?: return
         r.callback.onReceiveValue(uris?.takeIf { tab === r.tab && it.isNotEmpty() }?.toTypedArray())
     }
 
-    /** 用户同意或拒绝网页用摄像头、麦克风。 */
+    /** Users agree or deny the use of cameras and microphones on web pages. */
     fun answerPagePermission(id: String, grant: Boolean) {
         val request = mediaPermissions.take(id)?.value ?: return
         if (grant) {
-            // 只授摄像头和麦克风,请求里夹带的 MIDI、受保护媒体不放行
+            // Only the camera and microphone are allowed. MIDI and protected media included in the request will not be released.
             val allowed = request.resources
                 .filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE || it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
                 .toTypedArray()
@@ -177,7 +177,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 用户同意或拒绝网页用定位。 */
+    /** The user agrees or denies the web page to use positioning. */
     fun answerGeolocation(id: String, grant: Boolean) {
         val r = locationPermissions.take(id) ?: return
         r.value.invoke(r.origin, grant, false)
@@ -195,17 +195,17 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 打开地址栏或搜索框里的一句话(见 [AddressInput])。打不开时返回给用户看的原因,不动当前页面。
+     * Opens a sentence in the address bar or search box (see [AddressInput]). The reason why it is returned to the user when it cannot be opened, and the current page is not moved.
      */
     fun submit(input: String): String? {
         val url = AddressInput.resolve(input, searchEngine.choices.value.selected) ?: return null
         return open(url)
     }
 
-    /** 平常浏览打开网址;打不开时返回原因。 */
+    /** Open the URL for normal browsing; return the reason when it cannot be opened. */
     fun open(url: String): String? = load(url, null)
 
-    /** 在新标签打开一页;[select] 为 false 时留在后台,不切过去。打不开时返回原因。 */
+    /** Open a page in a new tab; when [select] is false, it stays in the background and does not switch to it. The reason is returned when it cannot be opened. */
     fun openInNewTab(url: String, select: Boolean): String? {
         refusal(url)?.let { return it }
         val prev = tab
@@ -220,13 +220,13 @@ class UserBrowser private constructor(private val app: Context) {
         return null
     }
 
-    /** 打开常用网站:还没登录的走「给 Mika 登录」,照 Mika 办事时的那一版打开。 */
+    /** Open frequently used websites: If you haven't logged in yet, go to "Log in for MAX" and open it according to the version where MAX works. */
     fun openFavorite(site: FavoriteSite): String? =
         load("https://${site.host}/", site.host.takeIf { BrowserIdentity.loginFlow(site) })
 
     /**
-     * 当前网站换成电脑版([desktop])或换回手机版,记住,下次也这样;不再算「给 Mika 登录」。
-     * 按新的版本重新打开当前页。
+     * Change the current website to the computer version ([desktop] or switch back to the mobile version. Remember, do the same next time; it will no longer count as "login for MAX".
+     * Reopen the current page with a new version.
      */
     fun setDesktop(desktop: Boolean) {
         val t = tab ?: return
@@ -237,12 +237,12 @@ class UserBrowser private constructor(private val app: Context) {
         navigate(t, url)
     }
 
-    /** 「给 Mika 登录」此刻要登录的网站;平常浏览为 null。只在主线程调用。 */
+    /** "Log in to MAX" The website you want to log in at this time; normal browsing is null. Only called on the main thread. */
     fun loginHost(): String? = tab?.let { loginFor[it] }
 
     /**
-     * 「给 Mika 登录」里点了「登录好了」:看一眼页面。看出还没登录时提示一句;看出已登录、或看不出来(信用户的话)时
-     * 把这个网站记成已登录,回到起始页。页面还在加载等看不了时,等 [CONFIRM_WAIT_MS] 后按看不出来算。
+     * Click "Log in" in "Log in to MAX": Take a look at the page. If you see that you are not logged in, you will be prompted; if you see that you are logged in, or if you cannot see it (if you believe the user), you will be prompted.
+     * Mark this website as logged in and return to the home page. If the page is still loading and cannot be viewed, wait for [CONFIRM_WAIT_MS] and then press "Cannot View".
      */
     fun confirmLogin() {
         val t = tab ?: return
@@ -284,7 +284,7 @@ class UserBrowser private constructor(private val app: Context) {
 
     private fun navigate(t: WebTab, url: String) {
         scope.launch {
-            // 和 Agent 的标签一样:导航前按这个标签的规则把桌面版或手机版的设置与仿真换好(至多等一小会儿)
+            // Same as the label of Agent: before navigating, change the settings and simulation of the desktop or mobile version according to the rules of this label (wait for a short while at most)
             t.devtools.beforeLoad(t, url)
             if (!t.destroyed) t.view.loadUrl(url)
         }
@@ -300,8 +300,8 @@ class UserBrowser private constructor(private val app: Context) {
         refresh()
     }
 
-    /** 系统返回键:网页能后退就后退,不能时开着弹窗就关掉弹窗,否则关掉当前标签。没有打开的网页时返回 false。 */
-    /** 当前标签还能不能在自己里面后退。 */
+    /** System return key: Go back if the webpage can go back, close the pop-up window if it cannot be opened, otherwise close the current tab. Returns false when there is no open web page. */
+    /** Can the current label still retreat within itself. */
     fun canGoBackInTab(): Boolean = tab?.view?.canGoBack() == true
 
     fun systemBack(): Boolean {
@@ -310,7 +310,7 @@ class UserBrowser private constructor(private val app: Context) {
         return true
     }
 
-    /** 关掉所有标签回到起始页。借给任务的标签交给任务接着用(任务收下了就不销毁)。 */
+    /** Close all tabs and return to the home page. The tag lent to the task is given to the task for further use (it will not be destroyed after the task accepts it). */
     fun closePage() {
         answerPendingRequests()
         stopFind()
@@ -334,7 +334,7 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 开一个空标签并显示起始页。 */
+    /** Open an empty tab and display the start page. */
     fun newTab() {
         if (opener != null) closePopup()
         stopFind()
@@ -344,7 +344,7 @@ class UserBrowser private constructor(private val app: Context) {
         _dialog.value = null
     }
 
-    /** 换到标签 [id];找不到不动。 */
+    /** Change to label [id]; cannot be found. */
     fun selectTab(id: String) {
         val target = openTabs.firstOrNull { it.id == id } ?: return
         if (target === tab && opener == null) return
@@ -364,17 +364,17 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 关掉标签 [id];关的是看着的,就换到旁边一个,没有就回起始页。 */
+    /** Close the label [id]; if it is closed, you can change it to the one next to it. If it is not closed, go back to the home page. */
     fun closeTab(id: String) {
         val t = openTabs.firstOrNull { it.id == id } ?: return
-        // 关的是弹窗的父页:先把弹窗收起来,否则弹窗关掉时会回到一个已经没了的页面
+        // What is closed is the parent page of the pop-up window: put the pop-up window away first, otherwise it will return to a page that has disappeared when the pop-up window is closed.
         if (t === opener) closePopup()
         if (t === tab) denyPendingPermissions()
         val index = openTabs.indexOf(t)
         openTabs.removeAt(index)
         loginFor.remove(t)
         probes.remove(t)?.let(main::removeCallbacks)
-        // 只借出/看着的标签才走借出逻辑;关后台标签不该把当前页答应借出的那份作废
+        // Only the lending/viewing tags are subject to the lending logic; closing the background tag should not invalidate the portion of the current page that is allowed to be lent.
         val handed = if (t === tab || loans.current?.tab === t) loans.closing(t) else false
         if (!handed) t.destroy() else handedOff(t)
         if (t === tab) {
@@ -392,7 +392,7 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 关掉看着的标签(有弹窗时先关弹窗)。 */
+    /** Close the tab you are looking at (if there is a pop-up window, close the pop-up window first). */
     fun closeActiveTab() {
         if (opener != null) {
             closePopup()
@@ -421,7 +421,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 把看着的标签挂到界面上;新开还没加载的标签回到起始页。 */
+    /** Hang the tab you are looking at on the interface; open a new tab that has not yet been loaded and return to the start page. */
     private fun showActive() {
         val t = tab ?: run {
             _page.value = null
@@ -433,9 +433,9 @@ class UserBrowser private constructor(private val app: Context) {
         _dialog.value = t.dialogs.current
     }
 
-    // ---------- 页内查找 ----------
+    // ---------- Search within page ----------
 
-    /** 打开页内查找条。 */
+    /** Open the in-page search bar. */
     fun startFind() {
         if (tab == null) return
         _find.value = FindState(active = true)
@@ -462,9 +462,9 @@ class UserBrowser private constructor(private val app: Context) {
         _find.value = FindState()
     }
 
-    // ---------- 全屏视频 ----------
+    // ---------- Full screen video ----------
 
-    /** 退出全屏,让网页恢复内嵌播放。 */
+    /** Exit full screen and let the web page resume inline playback. */
     fun exitFullscreen() {
         val f = _fullscreen.value ?: return
         _fullscreen.value = null
@@ -477,9 +477,9 @@ class UserBrowser private constructor(private val app: Context) {
         (f.view.parent as? ViewGroup)?.removeView(f.view)
     }
 
-    // ---------- 清除浏览数据 ----------
+    // ---------- Clear browsing data ----------
 
-    /** 清掉选中的浏览数据。网站数据会退出所有网站,包括 Mika 办事时用的那些。 */
+    /** Clear selected browsing data. Site data will be logged out of all sites, including those used by MAX to do business. */
     fun clearBrowsingData(history: Boolean, siteData: Boolean, cache: Boolean) {
         if (history) recent.clear()
         if (siteData) {
@@ -499,22 +499,22 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    // 交给任务的标签:不再是这里的(视图已由任务挂到它的网页显示上),环境换回 App(不留着界面)
+    // The label assigned to the task is no longer here (the view has been linked to its web page display by the task), and the environment has been changed back to App (no interface remains)
     private fun handedOff(t: WebTab) {
         wrapper.baseContext = app
         Log.i(TAG, "browser page ${t.id} handed to the task that borrowed it")
     }
 
-    // ---------- 在这一页上问 Mika ----------
+    // ----------Ask MAX on this page ----------
 
-    /** 此刻看着的这一页(给 Mika 的说明用);没有打开的网页为 null。 */
+    /** The page I am looking at at the moment (for the explanation of MAX); the web page that is not open is null. */
     fun pageInfo(): com.hmx.assistant.core.agent.AttachedPage.Page? {
         val url = currentUrl()?.takeIf { it.startsWith("http") } ?: return null
         val title = tab?.view?.title?.takeIf { it != url }.orEmpty().ifEmpty { _page.value?.title.orEmpty() }
         return com.hmx.assistant.core.agent.AttachedPage.Page(url, title)
     }
 
-    /** 读用户在页面上选中的字,交给 [onText](没选、读不到为 null)。 */
+    /** Read the word selected by the user on the page and hand it to [onText](没选、读不到为 null). */
     fun readSelection(onText: (String?) -> Unit) {
         val t = tab ?: return onText(null)
         t.view.evaluateJavascript(SELECTION_SCRIPT) { raw ->
@@ -523,19 +523,19 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 用户在这一页上问了,页面借给对话 [conversationId] 接下来开跑的任务。 */
+    /** The user asked on this page, which lent the conversation [conversationId] to the next task to run. */
     fun lend(conversationId: String) = loans.offer(conversationId)
 
-    /** 对话 [conversationId] 的任务 [runKey] 开跑时来取答应借给它的页面;没答应过、页面没了、已借出时为 null。 */
+    /** The task [runKey] of the dialogue [conversationId] is to pick up the page that was lent to it when it started running; when it was not agreed, the page is gone, or it has been lent, it is null. */
     fun claim(conversationId: String, runKey: String): PageLoans.Loan<WebTab>? =
         loans.claim(conversationId, runKey, tab?.takeIf { !it.destroyed && !it.crashed })
 
-    /** 用户亲手摸了看着的页面(真实的触摸,不是 Mika 自己发的输入)。 */
+    /** The user touched the page he was looking at (a real touch, not an input sent by MAX himself). */
     fun userTouched() {
         tab?.let(loans::touched)
     }
 
-    /** 回答页面弹框。 */
+    /** Answer the page pop-up box. */
     fun answerDialog(accept: Boolean, text: String?) {
         tab?.dialogs?.answer(accept, text)
         _dialog.value = tab?.dialogs?.current
@@ -545,22 +545,22 @@ class UserBrowser private constructor(private val app: Context) {
         _notice.value = null
     }
 
-    /** 一处浏览器页(界面的一个实例上)要用的位置;交给 [openHost]、[setContainer]、[hostStarted]、[closeHost]。 */
+    /** The location to be used on a browser page (on an instance of the interface); given to [openHost], [setContainer], [hostStarted], [closeHost]. */
     fun newHost(activity: Context): PageHosts.Host<ViewGroup, Context> = PageHosts.Host(activity)
 
-    /** 这一处进了浏览器页。 */
+    /** This is the browser page. */
     fun openHost(host: PageHosts.Host<ViewGroup, Context>) {
         hosts.open(host)
         place()
     }
 
-    /** 这一处回到了前台:网页视图挂到它这里。 */
+    /** This is back to the front desk: the web view hangs here. */
     fun hostStarted(host: PageHosts.Host<ViewGroup, Context>) {
         hosts.started(host)
         place()
     }
 
-    /** 这一处给网页留的容器有了([container])或没了(null)。 */
+    /** The container left for the web page here is available ([container]) or gone (null). */
     fun setContainer(host: PageHosts.Host<ViewGroup, Context>, container: ViewGroup?) {
         val old = host.container
         hosts.setContainer(host, container)
@@ -569,8 +569,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 这一处离开了浏览器页。是最后一处、又不是转屏([keepPage] 为 false)时关掉网页;
-     * 不是最后一处时网页留给别处(视图换到别处去)。
+     * This point leaves the browser page. Close the webpage when it is the last place and it is not a screen rotation ([keepPage] is false);
+     * If it is not the last place, the web page is left elsewhere (the view is changed to another place).
      */
     fun closeHost(host: PageHosts.Host<ViewGroup, Context>, keepPage: Boolean) {
         host.container?.removeAllViews()
@@ -578,8 +578,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 把网页视图挂到该挂的那一处([PageHosts.target]),环境换成那一处的界面;没有能挂的地方时摘下,环境换回 App
-     * (不留着旧界面)。
+     * Hang the web view to the place where it should be hung ([PageHosts.target]), and the environment will be changed to the interface of that place; when there is no place to hang it, take it off, and the environment will be changed back to App
+     * (The old interface is not retained).
      */
     private fun place() {
         val v = tab?.view
@@ -606,14 +606,14 @@ class UserBrowser private constructor(private val app: Context) {
             builtInZoomControls = true
             displayZoomControls = false
         }
-        // 用户亲手看、亲手点:电脑版也不定死缩放,能双指放大
+        // Users can see and click with their own hands: the computer version does not have to be zoomed in and out, and can be zoomed in with two fingers.
         t.devtools.setHandOperated(t)
         t.devtools.setModePolicy(t) { host ->
-            BrowserIdentity.mobile(loginForMika = loginFor[t] != null, agentMobile = t.devtools.agentWantsMobile(host), userDesktop = modes.isDesktop(host))
+            BrowserIdentity.mobile(loginForMax = loginFor[t] != null, agentMobile = t.devtools.agentWantsMobile(host), userDesktop = modes.isDesktop(host))
         }
         t.view.setFindListener { active, matches, _ ->
             if (t === tab) {
-                // activeMatchOrdinal 从 0 数;界面显示从 1 数,0 处时显示 0
+                // activeMatchOrdinal Count from 0; the interface displays counting from 1, and when it is 0, it displays 0
                 _find.value = _find.value.copy(
                     matches = matches.coerceAtLeast(0),
                     index = findMatchIndex(active, matches),
@@ -673,7 +673,7 @@ class UserBrowser private constructor(private val app: Context) {
             }
         }
 
-        /** 用户自己看的这个标签要选文件:交给界面弹系统选择器。 */
+        /** The user needs to select files for this label: leave it to the interface to pop up the system selector. */
         override fun onFileChooser(tab: WebTab, callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
             if (tab !== this@UserBrowser.tab) return false
             val previous = _filePick.value
@@ -682,10 +682,10 @@ class UserBrowser private constructor(private val app: Context) {
             return true
         }
 
-        /** 用户自己看的这个标签要摄像头、麦克风等:交给界面问用户。 */
+        /** The label that the user sees by himself requires a camera, microphone, etc.: leave it to the interface to ask the user. */
         override fun onPermissionRequest(tab: WebTab, request: PermissionRequest): Boolean {
             if (tab !== this@UserBrowser.tab) return false
-            // 只接摄像头和麦克风;MIDI、受保护媒体这些照旧拒绝
+            // Only cameras and microphones are connected; MIDI, protected media, etc. are still rejected.
             if (request.resources.none { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE || it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }) return false
             mediaPermissions.replace(request.origin.toString(), request)?.value?.deny()
             return true
@@ -695,7 +695,7 @@ class UserBrowser private constructor(private val app: Context) {
             pagePermission.value?.takeIf { it.value === request }?.let { mediaPermissions.take(it.id) }
         }
 
-        /** 用户自己看的这个标签要定位:交给界面问用户。 */
+        /** The label that the user sees himself needs to be positioned: hand it to the interface and ask the user. */
         override fun onGeolocationRequest(tab: WebTab, origin: String?, callback: GeolocationPermissions.Callback): Boolean {
             if (tab !== this@UserBrowser.tab || origin.isNullOrBlank()) return false
             geoPermission.value?.let { answerGeolocation(it.id, false) }
@@ -734,7 +734,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         override fun onCrashed(tab: WebTab) {
-            // 在回调之外销毁
+            // Destroyed outside callback
             main.post {
                 if (opener != null && tab === this@UserBrowser.tab) closePopup() else closeTab(tab.id)
                 _notice.value = tr(R.string.browser_crashed)
@@ -742,9 +742,9 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         /**
-         * 页面要开新窗口(target=_blank、window.open):只认用户点出来的,只开一层。新窗口盖在当前页上显示,
-         * 当前页留着([opener]):「用第三方账号登录」这类弹窗登录完要把结果交回打开它的页面,页面没了就停在白屏。
-         * 弹窗关掉自己,或在弹窗里退无可退时,回到打开它的那一页。
+         * The page needs to open a new window (target=_blank, window.open): only the one clicked by the user will be recognized, and only one layer will be opened. A new window is displayed over the current page,
+         * The current page remains ([opener]): "Log in with a third-party account" pop-up window. After logging in, the result must be returned to the page that opened it. If the page is gone, it will stop at a white screen.
+         * When the pop-up window closes itself, or when there is no way out of the pop-up window, return to the page on which it was opened.
          */
         override fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture || tab !== this@UserBrowser.tab || opener != null) return false
@@ -759,7 +759,7 @@ class UserBrowser private constructor(private val app: Context) {
             loginFor[popup] = null
             this@UserBrowser.tab = popup
             place()
-            // 借给任务的是看得见的那一个:跟着换成弹出的窗口
+            // The one lent to the task is the visible one: then replace it with the pop-up window
             loans.swapped(tab, popup)
             publishTabs()
             return true
@@ -770,7 +770,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 关掉弹出的窗口,回到打开它的那一页;没有弹窗时返回 false。 */
+    /** Close the pop-up window and return to the page where it was opened; if there is no pop-up window, return to false. */
     private fun closePopup(): Boolean {
         val o = opener ?: return false
         denyPendingPermissions()
@@ -790,8 +790,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 页面脚本多在加载完后才画出账号区:停一会儿再看登录状态;还在加载或地址变了就再等,至多几次。
-     * 登记表里有的网站按看到的记上或去掉;没有的只在看出已登录时记上(用户在这里登录了新网站)。
+     * Most of the page scripts draw the account area after loading: stop for a while and then check the login status; wait while it is still loading or the address has changed, at most a few times.
+     * Some websites in the registration form can be recorded or deleted according to what is seen; those that do not are only recorded when logged in (the user has logged in to a new website here).
      */
     private fun scheduleProbe(t: WebTab, attempt: Int) {
         probes.remove(t)?.let(main::removeCallbacks)
@@ -812,7 +812,7 @@ class UserBrowser private constructor(private val app: Context) {
                     state == LoginState.SignedIn -> sites.markLoggedIn(host)
                     else -> Unit
                 }
-                // 「给 Mika 登录」时自己看出登录好了:告诉用户一声(横幅随登录状态收起)
+                // When "Login to MAX", you can see that you have logged in: tell the user (the banner is closed with the login status)
                 if (login != null && !wasIn && state == LoginState.SignedIn && BrowserFavorites.siteKey(host) == BrowserFavorites.siteKey(login)) {
                     _notice.value = LOGGED_IN_NOTICE
                 }
@@ -823,7 +823,7 @@ class UserBrowser private constructor(private val app: Context) {
         main.postDelayed(run, PROBE_DELAY_MS)
     }
 
-    /** 页面加载完后读网站名(页面声明的网站名或标题),记进 [looks]。 */
+    /** After the page is loaded, read the website name (the website name or title declared on the page) and write it down as [looks]. */
     private fun readName(t: WebTab, url: String) {
         val host = WebUrlPolicy.host(url) ?: return
         if (AddressInput.searchQuery(url, searchEngine.choices.value.all) != null) return
@@ -836,22 +836,22 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     companion object {
-        private const val TAG = "MikaUserBrowser"
-        /** 这个标签不属于任何任务。 */
+        private const val TAG = "MaxUserBrowser"
+        /** This tag does not belong to any task. */
         const val OWNER = "user-browser"
         private const val PROBE_DELAY_MS = 1_500L
         private const val PROBE_RETRIES = 3
         private const val CONFIRM_WAIT_MS = 2_500L
-        /** 收下的网站图标至少这么大,存的时候至多这么大(像素)。 */
+        /** The accepted website icon must be at least this big, and the saved website icon must be at most this big (in pixels). */
         private const val MIN_ICON_PX = 16
         private const val MAX_ICON_PX = 128
         val LOGGED_IN_NOTICE: String get() = tr(R.string.browser_logged_in)
-        /** 页面上选中的字(含输入框里选中的那段)。 */
+        /** The selected words on the page (including the selected paragraph in the input box). */
         private const val SELECTION_SCRIPT = "(function(){var s=window.getSelection();var t=s?String(s):'';" +
             "var a=document.activeElement;if(!t&&a&&typeof a.selectionStart==='number'&&a.type!=='password')" +
             "t=String(a.value||'').substring(a.selectionStart,a.selectionEnd);return t;})()"
 
-        /** 进程里已经有的那一份;还没打开过浏览器页为 null(不为它建一份)。 */
+        /** The copy that already exists in the process; the browser page that has not been opened is null (do not create a copy for it). */
         fun existing(): UserBrowser? = instance
 
         @Volatile private var instance: UserBrowser? = null

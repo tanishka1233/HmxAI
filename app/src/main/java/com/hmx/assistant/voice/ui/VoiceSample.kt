@@ -7,15 +7,15 @@ import com.hmx.assistant.i18n.AppLanguage
 import com.hmx.assistant.i18n.tr
 import java.util.Locale
 
-/** 界面有这种语言的翻译:试听句子能用音色自己的语言说。 */
+/** The interface has translations in this language: the audition sentences can be said in the timbre's own language. */
 internal fun hasUiTranslation(locale: Locale): Boolean {
     val code = AppLanguage.modernCode(locale.language)
     return code.isNotEmpty() && AppLanguage.entries.any { it.language == code }
 }
 
 /**
- * 试听/测试用的一句话,来自字符串资源 voice_try_sample。音色带语言、且界面有这种语言的翻译时用那种语言,
- * 否则(没给语言、界面没有这种语言)用当前界面语言,不为任何语言在代码里写死句子。
+ * A sentence used for audition/testing, from string resource voice_try_sample. When the sound has a language and the interface has a translation in this language, use that language.
+ * Otherwise (no language is given, the interface does not have such a language), the current interface language is used, and no sentences are written in the code for any language.
  */
 internal fun voiceSample(context: Context, voiceLocale: Locale? = null): String {
     val locale = voiceLocale?.takeIf(::hasUiTranslation) ?: return tr(R.string.voice_try_sample)

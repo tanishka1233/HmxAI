@@ -16,13 +16,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * 外部脚本经广播(com.hmx.assistant.SCHEDULE)建定时任务的入口。
- * 广播是 fire-and-forget,没有返回值:拒绝原因写进 logcat,绝不静默排队。
+ * The external script creates the entrance of the scheduled task through broadcast (com.hmx.assistant.SCHEDULE).
+ * The broadcast is fire-and-forget, there is no return value: the rejection reason is written in logcat, and it will never be queued silently.
  */
 object ExternalSchedule {
     const val ACTION = "com.hmx.assistant.SCHEDULE"
 
-    /** 每分钟最多接几条;超过直接拒绝,不排队。 */
+    /** The maximum number of messages that can be accepted per minute; if more messages are received, they will be rejected directly without queuing. */
     private const val LIMIT_PER_MINUTE = 5
     private const val WINDOW_MS = 60_000L
     private const val PREFS = "external_schedule"
@@ -35,16 +35,16 @@ object ExternalSchedule {
     fun accept(context: Context, prompt: String?, at: String?): Outcome {
         val app = context.applicationContext
         if (!FeatureFlags.get(app).externalSchedule()) {
-            Log.w("MikaExternal", "external schedule rejected: disabled")
+            Log.w("MaxExternal", "external schedule rejected: disabled")
             return Outcome.Disabled
         }
         val goal = prompt?.trim().orEmpty()
         if (goal.isEmpty()) {
-            Log.w("MikaExternal", "external schedule rejected: missing prompt")
+            Log.w("MaxExternal", "external schedule rejected: missing prompt")
             return Outcome.MissingPrompt
         }
         if (goal.length > MAX_PROMPT) {
-            Log.w("MikaExternal", "external schedule rejected: prompt too long")
+            Log.w("MaxExternal", "external schedule rejected: prompt too long")
             return Outcome.PromptTooLong
         }
         val atMs = when {
@@ -52,11 +52,11 @@ object ExternalSchedule {
             else -> {
                 val parsed = runCatching { Instant.parse(at.trim()).toEpochMilli() }.getOrNull()
                 if (parsed == null) {
-                    Log.w("MikaExternal", "external schedule rejected: invalid time")
+                    Log.w("MaxExternal", "external schedule rejected: invalid time")
                     return Outcome.InvalidTime
                 }
                 if (parsed <= System.currentTimeMillis()) {
-                    Log.w("MikaExternal", "external schedule rejected: time not future")
+                    Log.w("MaxExternal", "external schedule rejected: time not future")
                     return Outcome.TimeNotFuture
                 }
                 parsed
@@ -64,17 +64,17 @@ object ExternalSchedule {
         }
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!allowNow(prefs)) {
-            Log.w("MikaExternal", "external schedule rejected: rate limited")
+            Log.w("MaxExternal", "external schedule rejected: rate limited")
             return Outcome.RateLimited
         }
         val threadId = ConversationStore.shared(app).newConversation()
         val plan = TriggerDefinition(UUID.randomUUID().toString(), threadId, goal, atMs, source = TriggerSource.External)
         TriggerRuntime.schedule(app, plan)
-        Log.i("MikaExternal", "external schedule accepted: id=${plan.id} at=$atMs")
+        Log.i("MaxExternal", "external schedule accepted: id=${plan.id} at=$atMs")
         return Outcome.Scheduled
     }
 
-    /** 记下最近一分钟内真正接下的任务;窗口内满 [LIMIT_PER_MINUTE] 条即拒绝。 */
+    /** Note down the tasks that were actually taken in the last minute; if the window is full of [LIMIT_PER_MINUTE], it will be rejected. */
     private fun allowNow(prefs: SharedPreferences): Boolean {
         val now = System.currentTimeMillis()
         val recent = prefs.getString(KEY_RECENT, "").orEmpty()
@@ -86,7 +86,7 @@ object ExternalSchedule {
     }
 }
 
-/** 接外部脚本的广播:prompt 必填,at 可选(ISO 8601 带时区,缺省立即执行)。 */
+/** Receive broadcasts from external scripts: prompt required, at optional (ISO 8601 with time zone, executed immediately by default). */
 class ExternalScheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ExternalSchedule.ACTION) return
@@ -95,7 +95,7 @@ class ExternalScheduleReceiver : BroadcastReceiver() {
             try {
                 ExternalSchedule.accept(context, intent.getStringExtra("prompt"), intent.getStringExtra("at"))
             } catch (e: Exception) {
-                Log.e("MikaExternal", "external schedule failed", e)
+                Log.e("MaxExternal", "external schedule failed", e)
             } finally {
                 pending.finish()
             }

@@ -31,8 +31,8 @@ import kotlin.random.Random
 enum class RelayState { Off, Connecting, Online, Offline, Unauthorized, Incompatible }
 
 /**
- * 只从已配对的 TLS 网关接收MCP 和任务 API 请求。连接可以重建,请求从不重放。
- * 一个连接最多八个请求;取消/断线中断等待,但不声称撤销已经执行的动作。
+ * Receive MCP and task API requests only from paired TLS gateways. The connection can be re-established and the request is never replayed.
+ * A maximum of eight requests per connection; cancellation/disconnection interrupt waiting, but does not claim to undo actions that have been performed.
  */
 class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRequest) -> HttpResponse,
     private val http: OkHttpClient = RelayGateway.http().newBuilder().callTimeout(0, TimeUnit.SECONDS)
@@ -47,7 +47,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     private var identity: String? = null
     private val networkChanges = Channel<Unit>(Channel.CONFLATED)
 
-    /** Android 网络切换时关闭旧通道,唤醒退避等待;仍不重放任何请求。 */
+    /** Android Close the old channel during network switching, wake up and wait; still do not replay any request. */
     @Synchronized fun networkChanged() {
         if (identity == null) return
         current?.dispose()
@@ -171,7 +171,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private val json = Json { encodeDefaults = false }
         private val REQUEST_HEADERS = setOf("authorization", "origin", "x-mika-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id")
         private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version")
-        /** 网关看到的调用方:IPv4 地址或 IPv6 的 /64 前缀;网关没给时为空,这些调用方共用一份冷却。 */
+        /** The caller seen by the gateway: IPv4 address or the /64 prefix of IPv6; it is empty when the gateway does not provide it. These callers share a share of cooling. */
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
         private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/")
         private fun validHeaders(headers: Map<String, String>): Boolean = headers.size <= 16 &&

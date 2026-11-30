@@ -27,8 +27,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * 一件任务收尾时任务自己的「任务完成」和前台兜底通知加起来的条数:前台此刻正跟着这次运行时只有前台那一条;
- * 前台没在跟的(子会话里直接开的另一件、进程没了以后补送的、前台会话已删的)任务照旧自己发。
+ * At the end of a task, the total number of "Task Completed" notifications from the task itself and the front desk notifications: the front desk is following this run at the moment and there is only one from the front desk;
+ * Tasks that are not being followed by the front desk (another task opened directly in a sub-session, a task that will be sent after the process is gone, or a task that has been deleted in the front desk session) are still sent by themselves.
  */
 class DeskResultNoticeTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -53,11 +53,11 @@ class DeskResultNoticeTest {
         val port = AppDeskTaskPort(store, runs, { runs.value }, { _, _, _ -> }, { 1 }, scope, { "没开始" }, { "中断了" })
         val registry = DeskRegistry(store, port, DeskNotifier(store) { synchronized(notices) { notices += it } }, { null })
 
-        /** 页面不在时由前台派出一件,返回子会话编号。 */
+        /** When the page is not available, the front desk will send one and return the sub-session number. */
         suspend fun dispatch(words: String): String =
             registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", words) })["task_id"]!!.jsonPrimitive.content
 
-        /** 运行 [run] 以 [end] 收尾,任务那边按 [ownResultNotice] 决定发不发,返回它发了几条(0 或 1)。 */
+        /** Run [run] and end with [end]. On the task side, press [ownResultNotice] to decide whether to send or not, and return how many messages it sent (0 or 1). */
         fun taskNotices(run: FakeRun, end: TaskState, restored: Boolean = false): Int {
             val delivery = Delivery.Result("result:${run.key}", run.conversationId, "好了", restored = restored)
             return if (ownResultNotice(delivery, run.key, end, registry::reportsEnding)) 1 else 0
@@ -89,7 +89,7 @@ class DeskResultNoticeTest {
         assertEquals(1, rig.deskNotices() + own)
     }
 
-    // 子会话里收尾后用户直接打字又开了一件:前台不跟这次运行,任务自己发。
+    // After the sub-session ended, the user directly typed and opened another one: the front desk will not run this time, and the task will be sent by itself.
     @Test fun aRunTypedInTheChildNotifiesItself() = runBlocking {
         val rig = Rig()
         val child = rig.dispatch("查天气")
@@ -109,7 +109,7 @@ class DeskResultNoticeTest {
         assertEquals("desk stays quiet about a run it does not follow", 1, rig.deskNotices())
     }
 
-    // 进程没了以后恢复、补送的结果:任务自己发,前台此刻跟不跟都一样。
+    // The result of restoring and re-delivering the process after it is gone: the task is sent by itself, and the front desk is the same whether it is at the moment or not.
     @Test fun aRecoveredResendNotifiesItself() = runBlocking {
         val rig = Rig()
         val child = rig.dispatch("查天气")
@@ -120,7 +120,7 @@ class DeskResultNoticeTest {
         assertTrue(ownResultNotice(Delivery.Result("result:k1", child, "晴", restored = true), null, TaskState.Idle) { _, _ -> true })
     }
 
-    // 前台会话删了(前台已收掉),或者用户自己取消的(前台不说),任务自己发。
+    // If the front-end session is deleted (the front-end has closed it), or the user cancels it (the front-end does not say anything), the task will be sent by itself.
     @Test fun noLiveDeskOrACancelMeansTheTaskNotifies() = runBlocking {
         val rig = Rig()
         val child = rig.dispatch("查天气")
@@ -134,7 +134,7 @@ class DeskResultNoticeTest {
         assertFalse(rig.registry.reportsEnding("k1", TaskState.Succeeded("晴")))
     }
 
-    // 前台跟着的那件停下来问用户、页面不在:只有任务自己那条带回复框的通知;前台不写行(聊天页有问题卡),也不另发。
+    // The one followed by the front desk stops and asks the user, and the page is not there: there is only the task's own notification with a reply box; the front desk does not write a line (there is a question card on the chat page), and it does not send another one.
     @Test fun aDeskFollowedQuestionWritesNoLineAndNoSecondNotification() = runBlocking {
         val rig = Rig()
         val child = rig.dispatch("订票")

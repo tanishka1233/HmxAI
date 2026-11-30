@@ -7,8 +7,8 @@ import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.job
 
-// 学习:主题池与联系人池的读写、额度与状态发布
-/** 话题池没读出来时读一次;读不出来(密钥库一时不可用、IO)为 null,下次再试,绝不拿空池去盖文件。 */
+// Learning: reading and writing, quota and status release of topic pool and contact pool
+/** Read once when the topic pool is not read; if it cannot be read (the keystore is temporarily unavailable, IO), it is null. Try again next time and never use an empty pool to cover the file. */
 internal fun LearnRunner.loadedPool(): TopicPool? {
     pool?.let { return it }
     return try {
@@ -27,7 +27,7 @@ internal fun LearnRunner.loadedPool(): TopicPool? {
     }
 }
 
-/** 联系人没读出来时读一次;读不出来为 null,下次再试,绝不拿空的去盖文件。 */
+/** If the contact cannot be read, read it once; if it cannot be read, it will be null. Try again next time and never cover the file with an empty one. */
 internal fun LearnRunner.loadedContacts(): ContactPool? {
     contactPool?.let { return it }
     return try {
@@ -35,7 +35,7 @@ internal fun LearnRunner.loadedContacts(): ContactPool? {
             contactPool = it
             contactsFlow.value = ContactsView(it.all(), it.blockedCount)
             purgeContacts(it, purges.contactPurges)
-            // 以前按通知键存下来的:同名的并成一条(要在上面补做完记着的删除之后,那些记的是以前的 id)
+            // Those saved by pressing the notification key in the past: those with the same name are merged into one (after completing the deletion of the notes above, those notes are the previous ones id)
             if (it.adoptIdentities()) saveContacts(it)
         }
     } catch (e: CancellationException) {
@@ -46,12 +46,12 @@ internal fun LearnRunner.loadedContacts(): ContactPool? {
     }
 }
 
-/** 存上了返回 true。 */
+/** Returns true when saved. */
 internal fun LearnRunner.saveContacts(c: ContactPool): Boolean {
     contactsFlow.value = ContactsView(c.all(), c.blockedCount)
     return try {
         contactStore.save(c.data())
-        // 做过的补删这下落盘了
+        // The whereabouts of the supplements and deletions I have done are now on the disk.
         if (contactPurgesApplied.isNotEmpty()) {
             purges.contactPurges = purges.contactPurges - contactPurgesApplied
             contactPurgesApplied = emptySet()
@@ -65,14 +65,14 @@ internal fun LearnRunner.saveContacts(c: ContactPool): Boolean {
     }
 }
 
-/** 存上了返回 true。 */
+/** Returns true when saved. */
 internal fun LearnRunner.save(p: TopicPool): Boolean {
     topicsFlow.value = p.all()
     topicsBlockedFlow.value = p.blockedCount
     return try {
         store.save(p.data())
         savedTopics = p.all().mapTo(HashSet()) { it.id }
-        // 做过的补删这下落盘了
+        // The whereabouts of the supplements and deletions I have done are now on the disk.
         if (topicPurgesApplied.isNotEmpty()) {
             purges.topicPurges = purges.topicPurges - topicPurgesApplied
             topicPurgesApplied = emptySet()
@@ -81,14 +81,14 @@ internal fun LearnRunner.save(p: TopicPool): Boolean {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // 存不下也不丢内存里的,下次有改动时再存
+        // If it cannot be saved, it will not be lost in the memory. It will be saved next time there are changes.
         log("learn pool save failed: ${e.javaClass.simpleName}")
         false
     }
 }
 
 internal fun LearnRunner.budgetLeft(now: Long): Boolean = budgetOutDay != dayOf(now) &&
-    // 归纳按整份预算算(判定只用其中一部分,见 [ProactiveBudget.triageExhausted])
+    // The summary is based on the entire budget (only a part of it is used for judgment, see [ProactiveBudget.triageExhausted])
     ProactiveBudget.exhausted(hooks.tokensToday(), hooks.callsToday(), budgetLimit()) == null
 
 internal fun LearnRunner.dayOf(ms: Long): Long = Instant.ofEpochMilli(ms).atZone(zone()).toLocalDate().toEpochDay()

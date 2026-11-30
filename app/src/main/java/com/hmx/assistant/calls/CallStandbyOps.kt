@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import com.hmx.assistant.calls.CallRuntime.Companion.STANDBY_START_MS
 
-// 电话运行时:后台待命前台服务与自动接听暂停
+// When the phone is running: background standby, front desk service and automatic answering pause
 /** Initial authorization comes only from this explicit action in the unlocked phone UI. */
 suspend fun CallRuntime.startBackgroundStandby(): CallActionResult = onMain {
     val config = settings.state.value
@@ -58,7 +58,7 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
 
 internal fun CallRuntime.isStandbyOptedIn(): Boolean = CallStandbyPolicy.optedIn(settings.state.value, userUnlocked())
 
-/** A full exit withdraws the grant until the owner opens Mika again, so nothing revives standby meanwhile. */
+/** A full exit withdraws the grant until the owner opens MAX again, so nothing revives standby meanwhile. */
 internal fun CallRuntime.hasAuthorizedIncomingStandby(): Boolean = isStandbyOptedIn() &&
     settings.state.value.backgroundStandbyAuthorized && !FeatureFlags.get(app).quitRequested()
 

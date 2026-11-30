@@ -9,9 +9,9 @@ import android.os.Parcel
 import android.util.Log
 
 /**
- * 只在有虚拟屏时监听任务方向、窗口大小变化;不读应用内容,不改变任务焦点。
- * 注册不上任务监听时退回每 [POLL_MS] 扫一次,只在 [active](还有 Mika 的屏)为真时扫;
- * 屏放完后由 [close] 停下,[active] 变假时轮询也自己停。
+ * Only monitor task direction and window size changes when there is a virtual screen; do not read application content and do not change task focus.
+ * When the task monitoring cannot be registered, it will return to scanning once every [POLL_MS], and only scan when [active](还有 MAX 的屏) is true;
+ * After the screen is displayed, it stops by [close]. When [active] becomes false, polling also stops by itself.
  */
 @SuppressLint("PrivateApi")
 internal class DisplayOrientationWatch(
@@ -27,7 +27,7 @@ internal class DisplayOrientationWatch(
     private val scan = CoalescedScan(
         schedule = { handler.postDelayed(it, 50) },
         cancel = { handler.removeCallbacks(it) },
-        scan = { runCatching(sync).onFailure { Log.w("MikaShell", "display orientation scan failed", it) } },
+        scan = { runCatching(sync).onFailure { Log.w("MaxShell", "display orientation scan failed", it) } },
     )
     private val requestedOrientationTransactions = setOfNotNull(
         transactionCode("onActivityRequestedOrientationChanged"),
@@ -41,7 +41,7 @@ internal class DisplayOrientationWatch(
                 runCatching {
                     data.enforceInterface(TASK_LISTENER)
                     onRequestedOrientation(data.readInt(), data.readInt())
-                }.onFailure { Log.w("MikaShell", "display orientation callback rejected", it) }
+                }.onFailure { Log.w("MaxShell", "display orientation callback rejected", it) }
                 scan.request()
                 return true
             }
@@ -49,7 +49,7 @@ internal class DisplayOrientationWatch(
                 runCatching {
                     data.enforceInterface(TASK_LISTENER)
                     onTaskRemoved(data.readInt())
-                }.onFailure { Log.w("MikaShell", "task removal callback rejected", it) }
+                }.onFailure { Log.w("MaxShell", "task removal callback rejected", it) }
                 scan.request()
                 return true
             }

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FeatureFlagsPersonaTest {
-    /** 发行版和调试版一样默认开;关掉后记得住。 */
+    /** The release version and the debug version are turned on by default; remember to turn it off after turning it off. */
     @Test fun defaultsOnAndPersistsChanges() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         val flags = FeatureFlags(prefs)

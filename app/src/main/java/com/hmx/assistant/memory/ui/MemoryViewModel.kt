@@ -41,16 +41,16 @@ import com.hmx.assistant.core.tool.Verb
 import com.hmx.assistant.settings.ui.models.edit
 import com.hmx.assistant.voice.ui.nameOf
 
-/** 页面三段:已记下的、个人技能、等你确认的(待批准的做法 + 技能与 App 知识草稿)。 */
+/** Three paragraphs on the page: what has been noted, personal skills, and what is waiting for your confirmation (practices to be approved + skills and App knowledge draft). */
 enum class Segment { Memories, Skills, Pending }
 
-/** 列表里的一条记忆;[source] 是「你在 10 月 23 日说:『…』」或「你手写的」。 */
+/** A memory in the list;[source] is "You said: "..." on October 23rd" or "You wrote it in your hand". */
 data class Row(
     val id: String, val kind: MemoryKind, val content: String, val keywords: List<String>, val source: String,
     val pinned: Boolean, val pending: Boolean, val replaces: String?,
 )
 
-/** [clearStage]:0 没在清除,1 第一次确认,2 第二次确认。[message] 是一次性的提示(比如「这类信息我不会记」)。 */
+/** [clearStage]: 0 not clearing, 1 first confirmation, 2 second confirmation. [message] is a one-time reminder (such as "I won't remember this kind of information"). */
 data class MemoryUi(
     val segment: Segment = Segment.Memories,
     val query: String = "",
@@ -62,13 +62,13 @@ data class MemoryUi(
     val clearStage: Int = 0,
     val skills: SkillsUi = SkillsUi(),
 ) {
-    /** 「待确认」段的条数:待批准的记忆 + 技能草稿 + 还没收下的 App 知识草稿。 */
+    /** The number of items in the "To be confirmed" section: memories to be approved + skill drafts + App knowledge drafts that have not yet been confiscated. */
     val pendingCount: Int get() = pending.size + skills.drafts.size + skills.appKnowledge.count { it.stage == AppKnowledgeStage.Draft }
 }
 
 /**
- * 「记忆与技能」页的状态:分段、搜索(空查询按更新时间倒序)、待批准的做法置顶、编辑、置顶、删除、手写新增、
- * 全部清除(两次确认)和三个开关。技能分段见 [SkillsUi]。
+ * The status of the "Memory and Skills" page: segmentation, search (empty queries are sorted in reverse order of update time), practices to be approved pinned, edited, pinned, deleted, handwritten addition,
+ * Clear all (two confirmations) and three switches. See [SkillsUi] for skill segments.
  */
 class MemoryViewModel(
     private val store: MemoryStore,
@@ -76,29 +76,29 @@ class MemoryViewModel(
     private val skills: PersonalSkills?,
     scope: CoroutineScope,
     brokenNotice: StateFlow<String?> = MutableStateFlow(null),
-    /** 全部清除:记忆文件、坏文件另存、个人技能都删掉并重建密钥。 */
+    /** Clear all: delete memory files, save bad files, and personal skills and re-key. */
     private val wipe: () -> Unit = { store.clearAll() },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 删掉了一条记忆:对话里指向它的提示也去掉。 */
+    /** A memory was deleted: the prompts pointing to it in the dialogue were also removed. */
     private val onForgotten: (String) -> Unit = {},
-    /** 收下改过的技能时校验提到的工具名。 */
+    /** Verify the tool name mentioned when accepting modified skills. */
     private val toolNames: Set<String> = knownToolNames(),
-    /** 跑技能脚本的工具名。 */
+    /** The name of the tool for running skill scripts. */
     private val scriptTool: String? = knownTools().nameOf(Verb.RunBundledScript),
-    /** 收下改过的技能时:提到跑脚本的工具的,脚本得是清单里标为可运行的。 */
+    /** When accepting modified skills: When it comes to tools for running scripts, the script must be marked as runnable in the list. */
     private val runnableScripts: Set<String> = emptySet(),
     private val appDrafts: AppKnowledgeDraftStore? = null,
-    /** 内置技能的名字:导入的技能不能用。 */
+    /** Built-in skill name: Imported skills cannot be used. */
     private val builtinSkillNames: Set<String> = emptySet(),
-    /** 示范草稿收下、拒绝或删除后清掉本机轨迹。 */
+    /** Clear the local track after accepting, rejecting or deleting the demonstration draft. */
     private val onSkillRetired: (PersonalSkill) -> Unit = {},
-    /** 跨会话任务摘要;开关关着或没给时为 null。 */
+    /** Cross-session task summary; null when the switch is off or not given. */
     private val taskMemory: TaskMemoryStore? = null,
 ) {
     private val local = MutableStateFlow(MemoryUi())
     private val skillsVersion = MutableStateFlow(0)
 
-    /** 跨会话任务摘要(新的在前);开关关着时恒为空。 */
+    /** Cross-session task summary (newest first); always empty when switch is off. */
     val tasks: StateFlow<List<TaskMemory>> = taskMemory?.items ?: MutableStateFlow(emptyList())
 
     val ui: StateFlow<MemoryUi> = combine(local, store.items, settings.switches, brokenNotice, skillsVersion) { l, items, sw, broken, _ ->
@@ -122,7 +122,7 @@ class MemoryViewModel(
         if (store.forget(id).isSuccess) onForgotten(id)
     }
     fun approve(id: String) { store.approve(id) }
-    /** 待批准的做法点「不要」= 删除。 */
+    /** Click "Don't" on the method to be approved = delete. */
     fun reject(id: String) = delete(id)
 
     fun add(kind: MemoryKind, content: String, keywords: List<String>) =
@@ -139,7 +139,7 @@ class MemoryViewModel(
 
     fun setSwitches(transform: (MemorySwitches) -> MemorySwitches) = settings.update(transform)
 
-    /** 删掉一条任务摘要(跨会话检索用的经验缓存)。 */
+    /** Delete a task summary (experience cache for cross-session retrieval). */
     fun deleteTask(id: String) { taskMemory?.forget(id) }
 
     private fun report(e: Throwable?) {
@@ -160,13 +160,13 @@ class MemoryViewModel(
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 
-    // ---- 技能分段 ----
+    // ----Skill segmentation----
     private fun skillsUi(): SkillsUi = skills?.let { SkillsUi.of(it, appDrafts) } ?: SkillsUi()
     private fun skillsChanged() = skillsVersion.update { it + 1 }
 
     /**
-     * 收下草稿;[edited] 是用户改过的全文,和起草出来的一样要过格式与安全校验,不过就不收并说明。
-     * 导入的草稿是别人写的,没改过也照样再校验一遍;自学的草稿起草时已按那次运行的工具校验过,没改过就不再查。
+     * Accept the draft; [edited] is the full text modified by the user. It must pass the format and security check just like the draft, but it will not be accepted and explained.
+     * If the imported draft was written by someone else, it will be checked again if it has not been modified; if the draft of self-study is drafted, it has been checked according to the running tool at that time, and if it has not been changed, it will not be checked again.
      */
     fun approveSkill(draftId: String, edited: String? = null) {
         val p = skills ?: return
@@ -191,7 +191,7 @@ class MemoryViewModel(
     }
 
     /**
-     * 导入别人分享的技能全文:过了校验放进「待确认」并切过去,返回 null;不过就返回原因,由导入框自己显示(框还开着,粘的字不丢)。
+     * Import the full text of skills shared by others: after verification, put it into "To be confirmed" and switch to it, and return null; however, the reason will be returned, and the import box will display it by itself (the box is still open, and the pasted words will not be lost).
      */
     fun importSkill(text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
@@ -211,7 +211,7 @@ class MemoryViewModel(
 
     fun suspendSkill(name: String) = changeSkill(name) { it.copy(status = SkillStatus.suspended) }
 
-    /** 恢复时清掉旧结果,免得下一次一不顺又马上被停用。 */
+    /** Clear old results when restoring to avoid being deactivated immediately next time something goes wrong. */
     fun restoreSkill(name: String) = changeSkill(name) {
         it.copy(status = it.restoredStatus(), outcomes = emptyList())
     }
@@ -251,7 +251,7 @@ class MemoryViewModel(
         fun sourceLine(s: MemorySource): String =
             if (s.type == "manual") tr(R.string.memory_manual)
             else SimpleDateFormat(tr(R.string.date_pattern_md), uiLocale()).format(Date(s.atMs)).let { day ->
-                // Mika 自己归纳出来的:引的是用户提出要求的那句话,不能说成「你说的」
+                // MAX I summarized it myself: the quote is the sentence that the user made the request, it cannot be said as "what you said"
                 if (s.type == com.hmx.assistant.core.learn.memory.MemoryContext.INFERRED) tr(R.string.memory_inferred, day, s.quote.orEmpty())
                 else if (s.channel != null && s.channel != "Ui") tr(R.string.memory_said_via, day, s.channel, s.quote.orEmpty())
                 else tr(R.string.memory_said, day, s.quote.orEmpty())
@@ -260,14 +260,14 @@ class MemoryViewModel(
 }
 
 /**
- * 一份 App 知识补充。待确认的:[revision] 为 true 是对在用那份的修订,否则是第一次补充;
- * [changedLines] 是相对在用那份(第一次补充时相对空白)加了、去掉的行。
- * [replaced]:收下的修订正在试用,暂时顶替了这一份(不注入;修订被归档就换回来)。
+ * A App knowledge supplement. To be confirmed: [revision] to true is the revision of the one currently in use, otherwise it is the first addition;
+ * [changedLines] is the line added or removed relative to the current copy (relatively blank when first added).
+ * [replaced]: The accepted revision is in trial and temporarily replaces this one (not injected; the revision will be replaced after it is archived).
  */
 data class AppKnowledgeRow(val id: String, val name: String, val markdown: String, val stage: AppKnowledgeStage,
     val revision: Boolean = false, val changedLines: List<String> = emptyList(), val replaced: Boolean = false)
 
-/** 技能分段的内容:待收下的草稿和已收下的个人技能(在用的在前)。 */
+/** The content of the skills section: drafts to be accepted and personal skills that have been accepted (those currently used first). */
 
 data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: List<SkillRow> = emptyList(),
     val appKnowledge: List<AppKnowledgeRow> = emptyList()) {
@@ -301,7 +301,7 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
             )
         }
 
-        /** 更新草稿相对原来那份(技能或 App 知识补充):「+ 」新增的行、「- 」去掉的行(不比空行)。 */
+        /** Update the draft compared to the original one (skill or App knowledge supplement): "+" added lines, "-" removed lines (no more blank lines). */
         fun changedLines(old: String, new: String): List<String> {
             val before = old.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
             val after = new.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
@@ -317,13 +317,13 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
     }
 }
 
-/** [id] 是草稿编号(已收下的为技能名);[changedLines] 是更新草稿相对原技能改了的行。 */
+/** [id] is the draft number (the accepted one is the skill name); [changedLines] is the changed line in the updated draft relative to the original skill. */
 data class SkillRow(
     val id: String, val name: String, val display: String, val description: String, val markdown: String,
     val suspended: Boolean = false, val trial: Boolean = false, val canRestore: Boolean = false,
     val recent: List<String> = emptyList(), val changedLines: List<String> = emptyList(),
-    /** 用户在任务里要求写下的(不是从办成的任务里学来的)。 */
+    /** What the user asked to write down in the task (not learned from the completed task). */
     val userCreated: Boolean = false,
-    /** 从别人分享的全文导入的。 */
+    /** Imported from the full text shared by others. */
     val imported: Boolean = false,
 )

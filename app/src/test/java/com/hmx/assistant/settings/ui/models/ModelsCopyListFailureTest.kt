@@ -11,7 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** 列模型失败的原因:按失败类型取当前界面语言的资源,不用 [ListFailure] 自带的中文。 */
+/** The reason for column model failure: Get the resources of the current interface language according to the failure type, instead of using the Chinese that comes with [ListFailure]. */
 class ModelsCopyListFailureTest {
     @get:Rule val english = EnglishTexts()
 
@@ -25,7 +25,7 @@ class ModelsCopyListFailureTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder follows Android's old language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
@@ -47,7 +47,7 @@ class ModelsCopyListFailureTest {
         assertEquals("Too many requests, try again later", ModelsCopy.listFailure(ModelListResult.Failed(ListFailure.RateLimited, "")))
     }
 
-    /** 新增的 7 条在简体中文里和 core 自带的文字逐字一致(标点也算),中文界面看不出这次改动。 */
+    /** The 7 new items in Simplified Chinese are consistent with the text that comes with core word for word (punctuation is also counted), and this change cannot be seen in the Chinese interface. */
     @Test fun chineseKeepsTheCoreWording() {
         withTexts(ResFileTexts.chinese) {
             for (reason in listOf(ListFailure.Auth, ListFailure.Quota, ListFailure.RateLimited, ListFailure.Network,
@@ -58,7 +58,7 @@ class ModelsCopyListFailureTest {
         }
     }
 
-    /** 日语本来就用汉字,只查它不再是 core 的原文。 */
+    /** Japanese originally uses Chinese characters, but if you look up it, it is no longer the original text of core. */
     @Test fun otherLanguagesDoNotShowTheChineseOriginal() {
         val folders = others + ("values-ja" to Locale.JAPANESE) + ("values-b+zh+Hant" to Locale.TRADITIONAL_CHINESE)
         for ((folder, locale) in folders) {

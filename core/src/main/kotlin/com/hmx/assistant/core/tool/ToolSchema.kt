@@ -394,8 +394,8 @@ internal object ToolSchema {
                     continue
                 }
             }
-            // 到下一个 % 为止整段按 UTF-8 写入:逐字符编码会把代理对拆坏。
-            // write(ByteArray, Int, Int) 而不是 writeBytes:后者到 API 33 才有,minSdk 29 上会 NoSuchMethodError
+            // Press UTF-8 to write the entire paragraph until the next %: character-by-character encoding will break up the surrogate pair.
+            // write(ByteArray, Int, Int) instead of writeBytes:. The latter is only available in API 33, minSdk 29 NoSuchMethodError
             val end = segment.indexOf('%', i + 1).let { if (it < 0) segment.length else it }
             val chunk = segment.substring(i, end).toByteArray(Charsets.UTF_8)
             bytes.write(chunk, 0, chunk.size)

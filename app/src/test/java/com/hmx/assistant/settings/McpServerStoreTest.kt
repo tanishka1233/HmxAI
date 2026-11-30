@@ -42,7 +42,7 @@ import kotlin.concurrent.thread
 class McpServerStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 只反转字节;用来确认 secret 文件不是明文。 */
+    /** Only bytes are reversed; used to confirm that the secret file is not clear text. */
     private class ReverseCipher : KeyCipher {
         override fun encrypt(plain: ByteArray) = plain.reversedArray()
         override fun decrypt(data: ByteArray) = data.reversedArray()
@@ -98,7 +98,7 @@ class McpServerStoreTest {
             s.update(it.copy(allowLocalHttp = true)).getOrThrow()
         }
         assertEquals(true, ok.allowLocalHttp)
-        // 改成 http 的本地地址后可以通过
+        // After changing it to the local address of http, you can pass
         assertEquals(null, s.validate(ok.copy(url = "http://localhost:1/mcp")))
     }
 
@@ -106,12 +106,12 @@ class McpServerStoreTest {
         val s = store()
         fun config(url: String, allowLocalHttp: Boolean) =
             McpServerConfig(name = "m", url = url, allowLocalHttp = allowLocalHttp)
-        // Tailscale 等组网工具用的 100.64/10:勾选允许本地 http 后应视为私有地址放行
+        // 100.64/10 used by networking tools such as Tailscale: After checking Allow local http, it should be regarded as a private address and allowed to pass.
         assertEquals(null, s.validate(config("http://100.64.0.1:8080/mcp", allowLocalHttp = true)))
         assertEquals(null, s.validate(config("http://100.127.255.254/mcp", allowLocalHttp = true)))
-        // 没勾选仍然不放行 http(和本地地址一致)
+        // If it is not checked, it will still not be allowed http (same as the local address)
         assertNotNull(s.validate(config("http://100.64.0.1:8080/mcp", allowLocalHttp = false)))
-        // 公网地址即使勾选也不放行
+        // Even if the public address is checked, it will not be released.
         assertNotNull(s.validate(config("http://8.8.8.8/mcp", allowLocalHttp = true)))
     }
 
@@ -139,7 +139,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 假的 stdio server:只回答 initialize 和 tools/list,用来验证 store 的启动与接入。 */
+    /** Fake stdio server: only answers initialize and tools/list to verify the startup and access of store. */
     private fun stdioLauncher(): McpStdioLauncher = McpStdioLauncher { _, _, _ ->
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer)
@@ -202,7 +202,7 @@ class McpServerStoreTest {
         connections.close()
     }
 
-    /** 不回话的 stdio server:握手一直等不到回答。 */
+    /** The non-replying stdio server: shook hands and couldn't wait for an answer. */
     private fun silentProcess(): McpStdioProcess {
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer, 1 shl 16)
@@ -221,7 +221,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 像沙箱那样:进程活着时拿着树的租约,关掉时交还;被独占的收回时停进程、记进 [revokes]。命令是 silent 的不回话。 */
+    /** Like a sandbox: the process holds the lease of the tree when it is alive, and returns it when it is shut down; when it is recovered exclusively, it stops the process and records it as [revokes]. The command is silent for no reply. */
     private fun leasingLauncher(tree: SandboxTree, closes: AtomicInteger, revokes: AtomicInteger = AtomicInteger()): McpStdioLauncher {
         val inner = stdioLauncher()
         return McpStdioLauncher { ws, argv, _ ->
@@ -237,7 +237,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 任务收尾关它的 ResourceScope(TaskRun 的 finally,含取消、失败):连上的 server 关掉,沙箱的许可放掉,独占的不再被挡。 */
+    /** The task ends by closing its ResourceScope (TaskRun's finally, including cancellation and failure): the connected server is turned off, the sandbox permission is released, and the exclusive one is no longer blocked. */
     @Test fun taskScopeCloseClosesConnectionsAndFreesThePermit() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -246,17 +246,17 @@ class McpServerStoreTest {
         val resources = ResourceScope()
         val connections = s.connectionsFor(resources, workspace = "ws")
         assertEquals(1, connections.connections.size)
-        // 任务里还开着:普通的独占要用时收回租约(停进程),不会等上整个任务
+        // It's still open in the task: Ordinary exclusives will take back the lease (stop the process) when it is used, and will not wait for the entire task.
         resources.close()
         assertEquals(1, closes.get())
         connections.close() // 收尾里再关一次不重复
         assertEquals(1, closes.get())
         withTimeout(5_000) { tree.exclusive { } }
-        // 任务早就结束:没有租约,独占的直接拿到,不调收回
+        // The task has ended long ago: there is no lease, the exclusive one will be obtained directly, and it will be taken back without adjustment.
         assertEquals(1, closes.get())
     }
 
-    /** 任务开着时换运行环境:独占的收回租约,停掉 server,不等任务结束。 */
+    /** Change the running environment while the task is open: exclusively take back the lease, stop server, and wait for the task to end. */
     @Test fun exclusiveStopsALongLivedServerInsteadOfWaiting() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -270,7 +270,7 @@ class McpServerStoreTest {
         resources.close()
     }
 
-    /** 任务被取消在连接中途:已经连上的也关掉、许可放掉。 */
+    /** The task was canceled in the middle of the connection: the already connected ones are also closed and the permissions are released. */
     @Test fun cancelDuringConnectClosesWhatConnected() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -286,7 +286,7 @@ class McpServerStoreTest {
         withTimeout(5_000) { tree.exclusive { } }
     }
 
-    /** 一个慢 server 不拖住任务开头:到总时限就跳过它(关掉)、记成失败,连上的照常用。 */
+    /** A slow server does not delay the beginning of the task: it will be skipped (turned off) when the total time limit is reached, and it will be recorded as a failure, and the connected one will be used as usual. */
     @Test fun slowServerIsSkippedAfterTheBudget() = runBlocking {
         val fast = MockWebServer().also { it.start() }
         try {
@@ -584,7 +584,7 @@ class McpServerStoreTest {
         assertEquals("encrypted-only", reopened.secret(valid.id, "apiKey"))
     }
 
-    /** 目录里同一预设换了形态(本地包 → 官方远程 OAuth):重连时旧形态留下的秘密不能让新配置永久「未知字段」。 */
+    /** The same default in the directory has changed its form (local package → official remote OAuth): the secrets left by the old form when reconnecting cannot make the new configuration permanently "unknown field". */
     @Test fun replacingPresetWithNewShapeDropsSecretsTheNewShapeDoesNotUse() {
         val label = McpCopy(mapOf("en" to "Token"))
         val local = McpPreset(
@@ -599,12 +599,12 @@ class McpServerStoreTest {
         s.setSecret(old.id, "token", "old-local-token")
         s.setOAuthTokens(old.id, McpOAuthTokens(accessToken = "stale", clientId = "c", tokenEndpoint = "https://oauth.example/token"))
 
-        // 同一形态重试:秘密和授权都保留
+        // Retry in the same form: both secret and authorization are retained
         s.savePreset(s.servers.value.single()).getOrThrow()
         assertEquals("old-local-token", s.secret(old.id, "token"))
         assertEquals("stale", s.oauthTokens(old.id)?.accessToken)
 
-        // 换成远程 OAuth:沿用同一 id,但旧字段秘密和发给旧目标的令牌都清掉
+        // Change to remote OAuth: and use the same id, but the old field secret and the token issued to the old target are cleared.
         val replaced = s.savePreset(McpServerConfig(name = "Docs", url = remote.endpoint, transport = "streamable-http", auth = "oauth", presetId = "docs", presetSnapshot = remote)).getOrThrow()
         assertEquals(old.id, replaced.id)
         assertTrue(s.secrets(old.id).isEmpty())

@@ -200,31 +200,31 @@ const ICON = {
   bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
 };
 
-/* ---------- 内置服务商，每家下面挂模型。live=边说边出字/边生成边读 ---------- */
+/* ---------- Built-in service provider, each model is hung below. live=Speak and produce words/Generate and read at the same time ---------- */
 const L = (name, live) => ({ name, live });
 const VENDORS = [
-  { id: 'device', name: '本机', c: '#8E8E93', builtin: true, fields: [],
-    stt: [L('手机自带识别', 1)], tts: [L('手机自带合成', 0)], rt: [], voices: ['默认'] },
-  { id: 'bailian', name: '阿里云百炼', c: '#FF6A00', chat: true, fields: ['API Key', '地域'],
-    stt: [L('Fun-ASR 实时', 1), L('Paraformer 实时 v2', 1), L('千问 ASR', 0)], tts: [L('CosyVoice v3', 1), L('千问 TTS', 1)], rt: [L('千问 Omni 实时', 1)], voices: ['龙小淳', '龙婉', '龙城'] },
-  { id: 'volc', name: '火山引擎', c: '#3370FF', fields: ['API Key'],
-    stt: [L('豆包流式识别 2.0', 1), L('豆包录音文件识别', 0)], tts: [L('豆包语音合成 2.0', 1)], rt: [L('豆包实时语音', 1)], voices: ['温柔女声', '沉稳男声', '活泼少女'] },
-  { id: 'minimax', name: 'MiniMax', c: '#E5484D', fields: ['API Key', '国内 / 海外'],
-    stt: [], tts: [L('Speech 2.6 HD', 1), L('Speech 2.6 Turbo', 1)], rt: [], voices: ['青涩青年', '成熟女性', '甜美女性'] },
+  { id: 'device', name: 'This machine', c: '#8E8E93', builtin: true, fields: [],
+    stt: [L('Mobile phone comes with identification', 1)], tts: [L('Mobile phone comes with synthesis', 0)], rt: [], voices: ['Default'] },
+  { id: 'bailian', name: 'Alibaba Cloud Bailian', c: '#FF6A00', chat: true, fields: ['API Key', 'Region'],
+    stt: [L('Fun-ASR Real-time', 1), L('Paraformer Real-time v2', 1), L('Qianwen ASR', 0)], tts: [L('CosyVoice v3', 1), L('Qianwen TTS', 1)], rt: [L('Qianwen Omni real-time', 1)], voices: ['Long Xiaochun', 'Long Wan', 'Longcheng'] },
+  { id: 'volc', name: 'Volcano Engine', c: '#3370FF', fields: ['API Key'],
+    stt: [L('Beanbao streaming recognition 2.0', 1), L('Beanbao recording file recognition', 0)], tts: [L('Beanbao speech synthesis 2.0', 1)], rt: [L('Beanbao real-time speech', 1)], voices: ['gentle female voice', 'calm male voice', 'lively girl'] },
+  { id: 'minimax', name: 'MiniMax', c: '#E5484D', fields: ['API Key', 'Domestic/Overseas'],
+    stt: [], tts: [L('Speech 2.6 HD', 1), L('Speech 2.6 Turbo', 1)], rt: [], voices: ['Young youth', 'Mature women', 'Sweet women'] },
   { id: 'openai', name: 'OpenAI', c: '#10A37F', chat: true, fields: ['API Key'],
     stt: [L('gpt-4o-transcribe', 0), L('gpt-4o-mini-transcribe', 0), L('whisper-1', 0)], tts: [L('gpt-4o-mini-tts', 1), L('tts-1', 1)], rt: [L('gpt-realtime', 1)], voices: ['alloy', 'nova', 'verse'] },
   { id: 'gemini', name: 'Gemini', c: '#4285F4', chat: true, fields: ['API Key'],
     stt: [L('2.5 Flash', 0)], tts: [L('2.5 Flash TTS', 0), L('2.5 Pro TTS', 0)], rt: [L('Live 2.5 Flash', 1)], voices: ['Kore', 'Puck', 'Charon'] },
-  { id: 'silicon', name: '硅基流动', c: '#7C3AED', fields: ['API Key'],
+  { id: 'silicon', name: 'Silicon-based flow', c: '#7C3AED', fields: ['API Key'],
     stt: [L('SenseVoiceSmall', 0)], tts: [L('CosyVoice2', 1)], rt: [], voices: ['alex', 'anna', 'bella'] },
-  { id: 'zhipu', name: '智谱', c: '#2D5BFF', fields: ['API Key'],
+  { id: 'zhipu', name: 'Zhipu', c: '#2D5BFF', fields: ['API Key'],
     stt: [L('GLM-ASR', 0)], tts: [L('GLM-TTS', 0)], rt: [], voices: ['彤彤', '小陈'] },
-  { id: 'tencent', name: '腾讯云', c: '#006EFF', fields: ['SecretId', 'SecretKey'],
-    stt: [L('实时识别 16k', 1), L('实时识别 8k 电话', 1)], tts: [L('精品音色合成', 1)], rt: [], voices: ['智瑜', '智聆'] },
-  { id: 'xfyun', name: '讯飞开放平台', c: '#1E66F5', fields: ['APPID', 'APIKey', 'APISecret'],
-    stt: [L('实时语音转写', 1)], tts: [L('超拟人合成', 1)], rt: [], voices: ['小燕', '许久'] },
-  { id: 'azure', name: 'Azure 语音', c: '#0078D4', fields: ['Key', '区域'],
-    stt: [L('实时转写', 1)], tts: [L('神经网络语音', 1)], rt: [], voices: ['晓晓', '云希'] },
+  { id: 'tencent', name: 'Tencent Cloud', c: '#006EFF', fields: ['SecretId', 'SecretKey'],
+    stt: [L('Real-time recognition of 16k', 1), L('Real-time recognition of 8k phone', 1)], tts: [L('Exquisite tone synthesis', 1)], rt: [], voices: ['Zhiyu', 'Zhiling'] },
+  { id: 'xfyun', name: 'iFlytek Open Platform', c: '#1E66F5', fields: ['[APPID', 'APIKey', 'APISecret'],
+    stt: [L('Real-time speech transcription', 1)], tts: [L('Super anthropomorphic synthesis', 1)], rt: [], voices: ['Xiaoyan', 'Xujiu'] },
+  { id: 'azure', name: 'Azure Voice', c: '#0078D4', fields: ['Key', 'Area'],
+    stt: [L('Real-time Transcription', 1)], tts: [L('Neural Network Speech', 1)], rt: [], voices: ['Xiaoxiao', 'Yunxi'] },
   { id: 'eleven', name: 'ElevenLabs', c: '#111111', fields: ['API Key'],
     stt: [L('Scribe v1', 0)], tts: [L('Multilingual v2', 1), L('Flash v2.5', 1)], rt: [], voices: ['Rachel', 'Adam'] },
   { id: 'deepgram', name: 'Deepgram', c: '#13A870', fields: ['API Key'],
@@ -238,16 +238,16 @@ const BUILTIN = VENDORS.filter(v => !v.builtin);
 /* 选中项 = { v: 服务商, m: 模型下标 } */
 const state = {
   added: {}, stt: { v: 'device', m: 0 }, tts: { v: 'device', m: 0 }, rt: { v: 'openai', m: 0 },
-  voice: '默认', speed: 1.0, autoRead: false,
+  voice: 'Default', speed: 1.0, autoRead: false,
   engine: 'standard', think: 'light', silence: 1.5, bargeIn: true,
   callFollow: true, callEngine: 'standard',
   form: 'minimax', vendor: 'bailian',
 };
 const usable = v => v.builtin || v.chat || state.added[v.id];
-const src = v => v.builtin ? '免费' : v.chat ? '用聊天账号的 Key' : '已接入';
+const src = v => v.builtin ? 'Free' : v.chat ? 'Use chat account Key' : 'Connected';
 const modelOf = (kind, sel = state[kind]) => V(sel.v)[kind][sel.m];
 const selName = kind => `${V(state[kind].v).name} · ${modelOf(kind).name}`;
-const liveTag = (kind, m) => kind === 'stt' ? (m.live ? ['边说边出字', 'good'] : ['说完再转']) : kind === 'tts' ? (m.live ? ['边生成边读', 'good'] : ['按句合成']) : ['能打断', 'good'];
+const liveTag = (kind, m) => kind === 'stt' ? (m.live ? ['Speak as you speak', 'good'] : ['Repost after you finish']) : kind === 'tts' ? (m.live ? ['Read while generating', 'good'] : ['Synthesize by sentence']) : ['Can interrupt', 'good'];
 
 const SCREENS = {
   home: { title: '模型', tab: '① 总入口' },
@@ -288,7 +288,7 @@ const sw = (on, js) => `<div class="switch ${on ? 'on' : ''}" onclick="${js};ren
 const logo = v => `<div class="logo" style="background:${v.c}">${v.name.slice(0, 1)}</div>`;
 const caps = (v, extra = '') => `<div class="caps"><span class="cap ${v.stt.length ? 'y' : ''}">听 ${v.stt.length || ''}</span><span class="cap ${v.tts.length ? 'y' : ''}">说 ${v.tts.length || ''}</span><span class="cap ${v.rt.length ? 'y' : ''}">实时 ${v.rt.length || ''}</span>${extra}</div>`;
 
-/* 按服务商分组的模型选择：组头是服务商，下面一行一个模型 */
+/* Model selection grouped by service provider: the group head is the service provider, and the following line has one model */
 function modelPicker(kind, label) {
   return VENDORS.filter(v => usable(v) && v[kind].length).map(v => `
     <div class="card grp">
@@ -305,12 +305,12 @@ function modelPicker(kind, label) {
 function pick(kind, v, m) {
   state[kind] = { v, m };
   if (kind === 'tts') state.voice = V(v).voices[0];
-  render(); toast('已选用 ' + V(v)[kind][m].name);
+  render(); toast('Selected ' + V(v)[kind][m].name);
 }
 function probe(btn, kind) {
   const old = btn.textContent; btn.disabled = true;
-  btn.textContent = kind === 'stt' ? '请说一句…' : kind === 'tts' ? '播放中…' : '连接中…';
-  setTimeout(() => { btn.textContent = '✓ 正常'; setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1400); }, 1100);
+  btn.textContent = kind === 'stt' ? 'Please say something...' : kind === 'tts' ? 'Playing...' : 'Connecting...';
+  setTimeout(() => { btn.textContent = '✓ Normal'; setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1400); }, 1100);
 }
 function nowCard(kind, icon, label) {
   return `<div class="card"><div class="now"><div class="ico">${ICON[icon]}</div>
@@ -319,10 +319,10 @@ function nowCard(kind, icon, label) {
     <button class="mini" onclick="probe(this,'${kind}')">${label}</button></div></div>`;
 }
 
-/* ---------- 屏幕 ---------- */
+/* ---------- screen ---------- */
 function screenHome() {
   const n = BUILTIN.filter(usable).length;
-  const talk = state.engine === 'standard' ? '标准 · 听 → 想 → 说' : '实时 · ' + selName('rt');
+  const talk = state.engine === 'standard' ? 'Standard · Listen → Think → Say' : 'Real-time · ' + selName('rt');
   return `
     <div class="label">对话模型</div>
     <div class="card">
@@ -365,7 +365,7 @@ function screenStt() {
 function screenTts() {
   const vs = V(state.tts.v).voices;
   return `
-    <p class="lead">把文字读出来。朗读回答和通话里 Mika 的声音都用它。</p>
+    <p class="lead">把文字读出来。朗读回答和通话里 MAX 的声音都用它。</p>
     <div class="label">正在用</div>
     ${nowCard('tts', 'speaker', '试听')}
     <div class="card" style="margin-top:10px">
@@ -406,7 +406,7 @@ function screenTalk() {
     <div class="label">对话节奏</div>
     <div class="card">
       ${row({ title: '对方说完的判断', sub: `静音 ${state.silence.toFixed(1)} 秒没有新字就算说完`, right: `<input class="slider" style="width:120px" type="range" min="0.6" max="4" step="0.1" value="${state.silence}" oninput="state.silence=+this.value;this.closest('.row').querySelector('.s').textContent='静音 '+(+this.value).toFixed(1)+' 秒没有新字就算说完'">` })}
-      ${row({ title: '对方开口就停下', sub: 'Mika 说话时对方说了话，就停下来听', right: sw(state.bargeIn, 'state.bargeIn=!state.bargeIn') })}
+      ${row({ title: '对方开口就停下', sub: 'MAX 说话时对方说了话，就停下来听', right: sw(state.bargeIn, 'state.bargeIn=!state.bargeIn') })}
     </div>` : `
     <div class="label">实时语音模型</div>
     <div class="card">${row({ icon: 'bolt', title: '实时模型', sub: selName('rt'), right: chev, tap: "go('rt')" })}</div>
@@ -418,7 +418,7 @@ function screenRt() {
   return `
     <p class="lead">能同时听和说的模型，只在通话方式选「实时」时用到。</p>
     ${modelPicker('rt', '连接')}
-    ${off.length ? `<div class="label">这些服务商也有实时模型，接入后出现在上面</div><div class="card">
+    ${off.length ? `<div class="label">These service providers also have real-time models, which will appear above after access </div><div class="card">
       ${off.map(v => `<div class="row tap" onclick="state.form='${v.id}';go('form')">${logo(v)}<div class="txt"><div class="t">${v.name}</div><div class="s">${v.rt.map(m => m.name).join('、')}</div></div>${chev}</div>`).join('')}</div>` : ''}`;
 }
 
@@ -477,7 +477,7 @@ function screenForm() {
     <div class="card"><div class="row">${logo(v)}<div class="txt"><div class="t">${v.name}</div>${caps(v)}</div></div></div>
     <div class="label">需要填的</div>
     <div class="card">
-      ${v.fields.map(f => f.includes('/') || f === '地域' || f === '区域'
+      ${v.fields.map(f => f.includes('/') || f === 'Region' || f === 'Region'
         ? `<div class="field"><label>${f}</label><div class="seg">${(f === '地域' ? ['北京', '新加坡'] : f === '区域' ? ['eastasia', 'eastus'] : f.split(' / ')).map((o, i) => `<button class="${i ? '' : 'on'}">${o}</button>`).join('')}</div></div>`
         : `<div class="field"><label>${f}</label><input placeholder="粘贴 ${f}" type="password"></div>`).join('')}
     </div>
@@ -498,19 +498,19 @@ function screenFormDone() {
     <button class="btn ghost" onclick="navStack.length=0;go('home',false)">完成</button>`;
 }
 
-/* ================= AI 接打电话 ================= */
+/* ================= AI Make a call ================= */
 Object.assign(state, {
   ptab: 'in', auto: true, paused: false, scope: 'list', delay: 5, bypass: 3, listN: 4,
   ready: { voice: true, perm: true, helper: true, audio: false, standby: false },
-  greeting: '你好，我是机主的助理，他现在不方便接听。', maxSec: 180, summary: true, sim: 'ask',
+  greeting: 'Hello, I'm the owner's assistant. It's not convenient for him to answer now. ', maxSec: 180, summary: true, sim: 'ask',
   audioMode: 'auto', recFilter: 'all',
 });
 const READY = [
   ['voice', '听和说', () => state.callFollow ? `跟随语音设置 · ${modelOf('stt').name} / ${modelOf('tts').name}` : '电话单独设置', "go('callVoice')"],
-  ['perm', '电话权限和通知', '读取通话状态、拨号、来电通知', ''],
-  ['helper', '音频助手', 'AI 在电话里听和说要靠它', ''],
-  ['audio', '实测一通电话', '打一通测试电话，确认两边都听得见', "go('callAudio')"],
-  ['standby', '后台待命', '锁屏、后台时也能自动接听', ''],
+  ['perm', 'Phone permissions and notifications', 'Read call status, dialing, incoming call notifications', ''],
+  ['helper', 'Audio Assistant', 'AI You need it to listen and speak on the phone', ''],
+  ['audio', 'A real test call', 'Make a test call to make sure both sides can hear you', "go('callAudio')"],
+  ['standby', 'Background standby', 'Automatic answering even when the screen is locked or in the background', ''],
 ];
 const callSttBad = () => state.callFollow && state.stt.v === 'device';
 const isReady = k => k === 'voice' ? !callSttBad() : state.ready[k];
@@ -528,7 +528,7 @@ function readyCard() {
 }
 
 function screenPhone() {
-  const seg = `<div class="seg" style="margin:0 0 12px">${[['in', '接电话'], ['out', '打电话'], ['rec', '记录']].map(([k, t]) =>
+  const seg = `<div class="seg" style="margin:0 0 12px">${[['in', 'Answer the call'], ['[out', 'Call'], ['[rec', 'Record']].map(([k, t]) =>
     `<button class="${state.ptab === k ? 'on' : ''}" onclick="state.ptab='${k}';render()">${t}</button>`).join('')}</div>`;
   return seg + (state.ptab === 'in' ? phoneIn() : state.ptab === 'out' ? phoneOut() : phoneRec());
 }
@@ -545,8 +545,8 @@ function phoneIn() {
     <div class="card">
       ${row({ title: '自动接听来电', sub: !state.auto ? '关闭 · 来电照常响铃，可手动让 AI 接' : state.paused ? '已暂停 · 16:30 自动恢复' : `开 · 等 ${state.delay} 秒没人接就由 AI 接`, right: sw(state.auto, 'state.auto=!state.auto') })}
       ${state.auto ? `<div style="display:flex;gap:6px;padding:0 14px 12px">${state.paused
-        ? '<button class="mini" onclick="state.paused=false;render()">恢复</button>'
-        : '<button class="mini" onclick="state.paused=true;render()">暂停 30 分钟</button><button class="mini" onclick="state.paused=true;render()">暂停 2 小时</button>'}</div>` : ''}
+        ? '<button class="mini" onclick="state.paused=false;render()">Restore</button>'
+        : '<button class="mini" onclick="state.paused=true;render()">Pause for 30 minutes</button><button class="mini" onclick="state.paused=true;render()">Pause for 2 hours</button>'}</div>` : ''}
     </div>
     <div class="label">接谁的电话</div>
     <div class="card">
@@ -579,7 +579,7 @@ function phoneOut() {
     <button class="btn ghost" onclick="toast('正在听你说…说完自动填进上面')">${ICON.mic.replace('<svg', '<svg width="16" height="16" style="vertical-align:-3px;margin-right:6px"')}用说的交代任务</button>
     <button class="btn primary" onclick="go('phoneLive')">核对并拨打</button>
     <div style="display:flex;justify-content:center;margin-top:8px"><button class="mini" style="background:none">锁屏后再拨</button></div>
-    <div class="foot">「用说的交代任务」也走 听 → 想：你说，Mika 听完整理成上面这张任务单，你核对后再拨。</div>`;
+    <div class="foot">「用说的交代任务」也走 听 → 想：你说，MAX 听完整理成上面这张任务单，你核对后再拨。</div>`;
 }
 
 const RECS = [
@@ -607,13 +607,13 @@ function screenPhoneRecord() {
     <div class="label">通话原文</div>
     <div class="card" style="padding:12px 14px;font-size:13.5px;line-height:1.8">
       <div style="color:var(--ink2)">对方：喂，你好，你有个快递……</div>
-      <div>Mika：你好，我是机主的助理，请问包裹可以放哪里？</div>
+      <div>MAX：你好，我是机主的助理，请问包裹可以放哪里？</div>
       <div style="color:var(--ink2)">对方：我放门卫了啊。</div></div>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="margin:0">标为已处理</button><button class="btn ghost" style="margin:0">回拨并交代</button></div>`;
 }
 
 function screenPhoneLive() {
-  const st = ['听', '想', '说'];
+  const st = ['Listen', 'Think', 'Speak'];
   return `
     <div style="text-align:center;padding:14px 0 6px">
       <div style="font-size:20px;font-weight:650">138 0000 1234</div>
@@ -622,15 +622,15 @@ function screenPhoneLive() {
         `<span class="tag ${i === 0 ? 'good' : ''}" style="font-size:12px;padding:3px 10px">${s}${i === 0 ? ' · 对方在说' : ''}</span>`).join('')}</div>
     </div>
     <div class="card" style="padding:12px 14px;font-size:14px;line-height:1.8">
-      <div>Mika：你好，我是机主的助理，他现在不方便接听。</div>
+      <div>MAX：你好，我是机主的助理，他现在不方便接听。</div>
       <div style="color:var(--ink2)">对方：哦，我是送快递的，你家有人吗</div>
-      <div>Mika：家里暂时没人，可以放门卫吗？</div>
+      <div>MAX：家里暂时没人，可以放门卫吗？</div>
       <div style="color:var(--ink3)">对方：可以可以，那我……</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px">
       <button class="btn ghost" style="margin:0">我来接</button><button class="btn ghost" style="margin:0">按键</button>
       <button class="btn" style="margin:0;background:var(--bad);color:#fff">挂断</button></div>
-    <div class="foot">顶上三格显示 Mika 现在在听、在想还是在说。对方静音 ${state.silence.toFixed(1)} 秒没新字，「听」才转到「想」。</div>`;
+    <div class="foot">顶上三格显示 MAX 现在在听、在想还是在说。对方静音 ${state.silence.toFixed(1)} 秒没新字，「听」才转到「想」。</div>`;
 }
 
 function screenPhoneSetup() {
@@ -649,9 +649,9 @@ function screenPhoneSetup() {
 
 function screenCallAudio() {
   return `
-    <p class="lead">Mika 在电话里怎么听、怎么说。手机不一样，选这台能用的方式。</p>
+    <p class="lead">MAX 在电话里怎么听、怎么说。手机不一样，选这台能用的方式。</p>
     <div class="card">
-      ${[['auto', '自动', '按系统能力自动选，选不出来就用转接'], ['direct', '直连', '直接播放和录制通话声音，大多数手机可用'], ['redirect', '转接', '经扬声器和麦克风转一道，对方听不到 Mika 时试这个']].map(([k, t, s]) =>
+      ${[['auto', 'Auto', 'Automatically select according to system capabilities, use transfer if unable to select'], ['direct', 'Direct connection', 'Directly play and record call sounds, available on most mobile phones'], ['redirect', 'Transfer', 'Transfer through speaker and microphone, the other party cannot hear MAX Try this ']].map(([k, t, s]) =>
         `<div class="row tap" onclick="state.audioMode='${k}';state.ready.audio=false;render()"><div class="radio ${state.audioMode === k ? 'on' : ''}"></div><div class="txt"><div class="t">${t}</div><div class="s">${s}</div></div></div>`).join('')}
     </div>
     <button class="btn primary" onclick="state.ready.audio=true;toast('已记录：两边都听得见');back()">打完测试电话，两边都听得见</button>
@@ -676,7 +676,7 @@ function screenPhoneTalk() {
   return `
     <div class="label">开场白</div>
     <div class="card"><div class="field"><input value="${state.greeting}" oninput="state.greeting=this.value" placeholder="留空 · 等对方先开口"></div></div>
-    <div class="foot">接起来先说这句；打出去时 Mika 按任务单自己开口。</div>
+    <div class="foot">接起来先说这句；打出去时 MAX 按任务单自己开口。</div>
     <div class="label">接听交代</div>
     <div class="card">
       ${row({ title: '快递外卖', sub: '问清放哪、要不要回电；不代授权', right: '<span class="pill ok">长期</span>' })}
@@ -736,7 +736,7 @@ const RENDER = { home: screenHome, stt: screenStt, tts: screenTts, talk: screenT
   callVoice: screenCallVoice, callAudio: screenCallAudio, phoneRules: screenPhoneRules, phoneTalk: screenPhoneTalk, phoneRecord: screenPhoneRecord };
 
 const NOTES = {
-  home: `<div class="note"><h3>① 总入口</h3><ul>
+  home: `<div class="note"><h3>① Main entrance </h3><ul>
     <li>语音组三行：<b>听、说、通话方式</b>。听和说的副标题都写成「服务商 · 模型」，例如「阿里云百炼 · Fun-ASR 实时」。</li>
     <li>「语音服务」是服务商列表，Key 在这里按服务商填。</li></ul></div>
     <div class="note"><h3>两层关系</h3><table>
@@ -744,35 +744,35 @@ const NOTES = {
     <tr><td>服务商</td><td>一个账号、一把 Key</td><td>语音服务</td></tr>
     <tr><td>模型</td><td>这家下面的具体识别 / 合成 / 实时模型</td><td>听、说、实时 页里选</td></tr></table>
     <p>和大模型一样：先接入服务商，再从它下面挑模型。</p></div>`,
-  stt: `<div class="note"><h3>② 听：选模型</h3><ul>
+  stt: `<div class="note"><h3>② Listen: Select model </h3><ul>
     <li>顶上「正在用」把<b>服务商</b>和<b>模型</b>分两行写清楚。</li>
     <li>下面按服务商分组：<b>组头是服务商</b>（带图标和 Key 来源），<b>组里一行一个模型</b>，圆点选的是模型。</li>
     <li>只列已接入服务商的识别模型；没有识别模型的服务商（如 MiniMax）不出现。</li></ul></div>`,
-  tts: `<div class="note"><h3>③ 说：选模型</h3><ul>
+  tts: `<div class="note"><h3>③ Say: Select model </h3><ul>
     <li>同样分组。音色、语速放在「正在用」下面，跟着当前模型变。</li>
     <li>「按句合成」的模型按逗号句号分段合成。</li></ul></div>`,
-  talk: `<div class="note"><h3>④ 通话方式</h3><ul>
+  talk: `<div class="note"><h3>④ Calling method </h3><ul>
     <li>标准（默认）：听 → 想 → 说。「想」选轻模型 / 主模型，没配轻模型就用主模型。</li>
     <li>静音 N 秒没新字算说完，默认 1.5 秒；对方开口就停下（粗做）。</li>
     <li>实时（高级）：选了才出现实时模型那一行。</li></ul></div>`,
-  rt: `<div class="note"><h3>⑤ 实时模型</h3><ul>
+  rt: `<div class="note"><h3>⑤ Real-time model </h3><ul>
     <li>和听、说同一个模式：按服务商分组列实时模型。</li>
     <li>还没接入、但有实时模型的服务商列在下面，点一下去填 Key。</li></ul></div>`,
-  services: `<div class="note"><h3>⑥ 服务商列表</h3><ul>
+  services: `<div class="note"><h3>⑥ Service provider list </h3><ul>
     <li>这页只有服务商。每家的「听 2 / 说 1 / 实时 1」是它下面各有几个模型，灰色是没有。</li>
     <li>点已接入的一家 → ⑦ 看它下面所有模型。</li></ul></div>`,
-  vendor: `<div class="note"><h3>⑦ 一家服务商</h3><ul>
+  vendor: `<div class="note"><h3>⑦ A service provider </h3><ul>
     <li>上面是 Key，下面按「听的模型 / 说的模型 / 实时模型」列出这家所有模型。</li>
     <li>也可以直接在这里「设为听 / 设为说」。</li>
     <li>可以在 ⑥ 里点不同服务商看看。</li></ul></div>`,
-  add: `<div class="note"><h3>⑧ 内置服务商</h3><ul>
+  add: `<div class="note"><h3>⑧ Built-in service provider </h3><ul>
     <li>先内置 13 家，之后继续加。每家的接口、模型列表、音色写代码时对照官方文档核实。</li>
     <li>「OpenAI 兼容」「自建识别」放在高级里兜底。</li></ul></div>`,
-  form: `<div class="note"><h3>⑨ 填 Key</h3><ul>
+  form: `<div class="note"><h3>⑨ Fill in Key</h3><ul>
     <li>只填这家要的字段，<b>不用选模型</b>：接入后这家所有模型都会出现在听、说、实时的列表里。</li></ul></div>`,
-  formDone: `<div class="note"><h3>⑩ 接入结果</h3><ul>
+  formDone: `<div class="note"><h3>⑩ Access result</h3><ul>
     <li>告诉你这家带来了哪些模型。想马上用，点「用来听 / 用来说」。</li></ul></div>`,
-  phone: `<div class="note"><h3>⑪ 电话首页：接电话 / 打电话 / 记录</h3><ul>
+  phone: `<div class="note"><h3>⑪ Phone home page: answer calls / make calls / record </h3><ul>
     <li>三个标签换成用户的三件事：<b>接电话、打电话、看记录</b>。设置收到右上角 ⚙，不再占一个标签。</li>
     <li>顶上一张<b>就绪卡</b>：就绪时显示待命状态；没就绪时写「还差 N 步」，点进 ⑬ 准备清单一次做完。原来的启用开关、设备与权限、后台待命散在三处，现在都收进这张卡。</li>
     <li><b>接电话</b>：自动接听开关和暂停 → 接谁（范围、本人接听）→ 接起来怎么说（开场白、接听交代）。</li>
@@ -784,27 +784,27 @@ const NOTES = {
     <tr><td>能不能用</td><td>启用开关 + 设备与权限 + 后台待命 + 音频，分散</td><td>一张就绪卡 + 一页准备清单</td></tr>
     <tr><td>声音</td><td>只能实时语音，要单独配火山</td><td>默认跟随语音设置的听和说</td></tr>
     <tr><td>开场白、时长</td><td>设置里「通话配置」弹窗</td><td>开场白放进接电话；时长放进「接起来怎么说」</td></tr></table></div>`,
-  phoneLive: `<div class="note"><h3>⑫ 通话中</h3><ul>
-    <li>顶上「听 / 想 / 说」三格亮哪格，就是 Mika 现在在干什么，等的时候不会以为卡住了。</li>
+  phoneLive: `<div class="note"><h3>⑫ During a call </h3><ul>
+    <li>顶上「听 / 想 / 说」三格亮哪格，就是 MAX 现在在干什么，等的时候不会以为卡住了。</li>
     <li>按钮还是「我来接 / 按键 / 挂断」。</li></ul></div>`,
-  phoneSetup: `<div class="note"><h3>⑬ 准备清单</h3><ul>
+  phoneSetup: `<div class="note"><h3>⑬ Preparation list </h3><ul>
     <li>听和说、电话权限和通知、音频助手、实测一通电话、后台待命，一页按顺序列完，每项旁边就是去做的按钮。</li>
     <li><b>新的坑</b>：手机自带识别只能听麦克风，<b>听不到电话里对方的声音</b>。「听」是手机自带时这里会提示给电话换一个在线识别模型。</li>
     <li>点「去设置」能模拟完成，看就绪卡怎么变。</li></ul></div>`,
-  phoneSettings: `<div class="note"><h3>⑭ 电话设置（⚙）</h3><ul>
+  phoneSettings: `<div class="note"><h3>⑭ Phone Settings (⚙) </h3><ul>
     <li>只放不常动的：电话用的听和说、准备清单、通话音频、默认 SIM、摘要开关、清空记录、停用。</li>
     <li>不再有「启用 AI 电话」大开关：做完准备清单就是启用；不想用了在最下面停用。</li></ul></div>`,
-  callVoice: `<div class="note"><h3>⑮ 电话用的听和说</h3><ul>
+  callVoice: `<div class="note"><h3>⑮ Listening and speaking on the phone </h3><ul>
     <li>默认跟随语音设置。选「电话单独设置」后，下拉框按服务商分组选模型。</li>
     <li>电话的「听」不列手机自带识别。</li></ul></div>`,
-  callAudio: `<div class="note"><h3>⑯ 通话音频</h3><ul>
+  callAudio: `<div class="note"><h3>⑯ Call audio </h3><ul>
     <li>多一个「自动」：按系统公开能力检测，检测不到用转接。</li>
     <li>实测按钮直接写成结论句「打完测试电话，两边都听得见」，点了就算实测通过。</li></ul></div>`,
-  phoneRules: `<div class="note"><h3>⑰ 接谁的电话</h3><ul>
+  phoneRules: `<div class="note"><h3>⑰ Whose call should I answer </h3><ul>
     <li>范围四选一、响几秒后接、始终由本人接听，都在一页。</li></ul></div>`,
-  phoneTalk: `<div class="note"><h3>⑱ 接起来怎么说</h3><ul>
+  phoneTalk: `<div class="note"><h3>⑱ How to say </h3><ul>
     <li>开场白、接听交代、最长时长放一起，都是「AI 在电话里怎么表现」。</li></ul></div>`,
-  phoneRecord: `<div class="note"><h3>⑲ 记录详情</h3><ul>
+  phoneRecord: `<div class="note"><h3>⑲ Record details </h3><ul>
     <li>摘要（结论 / 待办 / 未确认）在上，原文在下。</li>
     <li>「回拨并交代」把这通电话带进打电话的任务单。</li></ul></div>`,
 };

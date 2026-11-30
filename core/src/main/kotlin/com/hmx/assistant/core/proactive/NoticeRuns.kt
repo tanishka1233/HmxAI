@@ -6,21 +6,21 @@ import com.hmx.assistant.core.learn.memory.TaskMemoryRecorder
 import com.hmx.assistant.core.run.record.RunEvent
 
 /**
- * 一次运行有没有读过通知,以及读过的话跨会话摘要里留什么。纯函数。
+ * Whether the notification has been read in a run, and what is left in the cross-session summary if it has been read. Pure function.
  *
- * 「读过」指通知的原文到过模型手里:这次运行调过 notices_read,或者这段对话里有通知提醒那一轮
- * ([com.hmx.assistant.core.agent.NoticeTurn],提醒的原文就在上文里)。只是开工时带着「来自通知」的那一段
- * 归纳([ObservedContext])不算——那样的话非保守档下几乎每个任务都算,摘要就等于关了。
+ * "Read" means that the original text of the notification has reached the hands of the model: notices_read was adjusted in this run, or there is a notification in this conversation to remind that round
+ * ([com.hmx.assistant.core.agent.NoticeTurn], the original text of the reminder is above). It's just the part with "from notification" when starting work
+ * Summarization ([ObservedContext]) does not count - in that case, almost every task in the non-conservative mode will count, and summary will be turned off.
  */
 object NoticeRuns {
-    /** [noticeTurnInContext]:这段对话里有通知提醒那一轮。 */
+    /** [noticeTurnInContext]: There is a notification in this conversation to remind you of that round. */
     fun readNotices(events: List<RunEvent>, noticeTurnInContext: Boolean): Boolean =
         noticeTurnInContext || events.any { it is RunEvent.Activity && it.label == NOTICES_READ }
 
     /**
-     * 这次运行的跨会话摘要([TaskMemoryRecorder.record] 记出来的那条)该存成什么样:读过通知的,结论只留结局那个词,
-     * 不留回答或理由的文字——回答里多半转述了通知内容,而摘要以后的任务搜得到,那时已经看不出它是从通知来的。
-     * 目标(用户自己的话)和步骤照留:读通知那一步不记对象、也不产生读到的原文。
+     * How should the cross-session summary of this run (the one written down by [TaskMemoryRecorder.record] be saved: For those who have read the notice, only the ending word will be left in the conclusion.
+     * No words of answers or reasons are left - most of the answers describe the content of the notice, and the summary can be found in the tasks after that. At that time, it is no longer obvious that it comes from the notice.
+     * The target (the user's own words) and the steps are retained: the step of reading the notification does not remember the object, nor does it produce the original text read.
      */
     fun summary(task: TaskMemory, events: List<RunEvent>, noticeTurnInContext: Boolean): TaskMemory =
         if (readNotices(events, noticeTurnInContext)) task.copy(conclusion = TaskMemoryRecorder.outcome(events)) else task

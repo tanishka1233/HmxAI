@@ -3,23 +3,23 @@ package com.hmx.assistant.cap.phone.a11y
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * 判 Agent 的一个动作是不是让一个 App 开到了用户的主屏上。App 不是从自己在 Mika 屏上的页面、而是从后台
- * (服务、通知的跳转、系统的选择器、跨用户的转交)打开另一个 App 时,系统按默认放到主屏;Mika 的屏上看不出变化,
- * 模型会以为没点上、一遍遍再点。认出来就挪回 Mika 的屏(见 AndroidScreen)。
+ * Determine whether an action of Agent causes a App to open on the user's home screen. App Not from the page on the MAX screen, but from the background
+ * (Services, notification jumps, system selectors, cross-user transfers) When opening another App, the system puts it on the home screen by default; no changes can be seen on the screen of MAX.
+ * The model will think that it has not been clicked and click again and again. When you recognize it, move it back to the MAX screen (see AndroidScreen).
  *
- * 只看动作开始之后一小段时间里主屏最上面换上来的任务(内置助手记下的,见 MainScreenLog)。不算:
- * 不在这段时间里的;桌面、最近任务一类的页面,Mika 自己,桌面 App([excluded]);从别的屏挪过来的(接管、别的任务的接管);
- * 此刻已不在主屏上的;这段时间里用户在主屏上点过东西,或先回过桌面再从桌面/通知栏打开(当作用户自己开的);
- * 动作之前就在主屏最上面的那个任务又回到最上面(挪走开出来的那个后露出来的)。
- * 动作之前主屏最上面的任务里换了页面:是用户正在用的那个 App 被打开了,开在了用户眼前,不去动它([InUse])。
- * 冒出来的任务用户已经在点了(点的那个窗口属于它):也是用户在用,不挪。
- * 纯逻辑。
+ * Only look at the tasks that were changed to the top of the home screen within a short period of time after the action started (note by the built-in assistant, see MainScreenLog). Does not count:
+ * Not during this period; pages such as desktop and recent tasks, MAX itself, desktop App([excluded]); moved from other screens (takeover, takeover of other tasks);
+ * It is no longer on the home screen at the moment; during this time, the user clicked on something on the home screen, or first returned to the desktop and then opened it from the desktop/notification bar (as if it was opened by the user themselves);
+ * The task that was at the top of the main screen before the action returned to the top (revealed after moving the one that was removed).
+ * Before the action, the page was changed in the task at the top of the home screen: the one that the user was using App was opened, opened in front of the user, and did not touch it ([InUse]).
+ * The user has already clicked on the task that popped up (the window clicked belongs to it): it is also being used by the user and will not be moved.
+ * Pure logic.
  */
 internal object MainScreenSpill {
     const val MAIN = 0
     const val NEW = -1
 
-    /** 主屏冒到最上面的一个任务;[from] 上一次看到它时在哪块屏(之前没见过为 [NEW]),[now] 此刻在哪块屏(不在了为 -1)。 */
+    /** The task that pops up to the top of the home screen; [from] Which screen it was on when it was last seen ([NEW] if it has not been seen before), [now] Which screen it is on now (it is -1 if it is no longer there). */
     data class Arrival(
         val taskId: Int,
         val packageName: String?,
@@ -32,16 +32,16 @@ internal object MainScreenSpill {
         val topActivity: String? = null,
     )
 
-    /** 用户在主屏上点了一下:[at] 时刻,[packageName] 是点的那一下所在的包(读不到为 null)。 */
+    /** The user clicked on the home screen: [at] time, [packageName] is the package where the click was located (cannot be read as null). */
     data class Tap(val at: Long, val packageName: String?)
 
     sealed interface Verdict { val arrival: Arrival }
-    /** 动作开到主屏上的:挪回 Mika 的屏。 */
+    /** Action to open on the home screen: Move back to the MAX screen. */
     data class PullBack(override val arrival: Arrival) : Verdict
-    /** 开到了用户正在主屏上用着的那个 App 里:不动它,告诉模型。 */
+    /** Open the App that the user is using on the home screen: leave it alone and tell the model. */
     data class InUse(override val arrival: Arrival) : Verdict
 
-    /** 主屏上的这次事件能证明用户在亲手操作;系统触摸与文字输入事件不要求 App 另发控件点击事件。 */
+    /** This event on the home screen can prove that the user is operating by hand; system touch and text input events do not require App to send separate control click events. */
     fun isUserTap(eventType: Int): Boolean = when (eventType) {
         AccessibilityEvent.TYPE_VIEW_CLICKED,
         AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
@@ -51,14 +51,14 @@ internal object MainScreenSpill {
         else -> false
     }
 
-    /** 动作开始前或晚到外溢检查(lateSpill)期间主屏交互计数变过:归属说不清,保守不拉回。 */
+    /** The main screen interaction count changed before the action started or during the late overflow check (lateSpill): the ownership is unclear, and it is conservative and will not be pulled back. */
     fun userActive(userActiveBefore: Boolean, baselineInteractions: Long, currentInteractions: Long): Boolean =
         userActiveBefore || (baselineInteractions >= 0 && currentInteractions != baselineInteractions)
 
     /**
-     * [since] 动作开始的时刻,[windowMs] 之后冒出来的不算这个动作的;[topBefore] 动作开始时主屏最上面的任务;
-     * [userTaps] 用户在主屏上点东西的时刻和包;[userActiveBefore] 动作开始前用户刚在主屏上动过手(见 ScreenSpill 的计数基线),
-     * 归属说不清时不拉回。同一个任务只出一条(取最后一次),按先后排。
+     * [since] The moment when the action starts, anything that pops up after [windowMs] is not counted as this action; [topBefore] The topmost task on the main screen when the action starts;
+     * [userTaps] The time and package when the user clicked something on the home screen; [userActiveBefore] The user just touched the home screen before the action started (see the counting baseline of ScreenSpill),
+     * Don’t pull back when the ownership is unclear. There is only one issue for the same task (take the last one), and they are arranged in order.
      */
     fun decide(
         arrivals: List<Arrival>,
@@ -84,23 +84,23 @@ internal object MainScreenSpill {
     }
 
     enum class Handling {
-        /** 挪回 Mika 的屏(只挪任务,打开它的仍是原来那个 App)。 */
+        /** Move back the MAX screen (only the task is moved, the original one App that opens it is still there). */
         Move,
-        /** 系统在问用户打开哪一个:不挪,留给用户在自己屏上选,任务等着。 */
+        /** The system is asking the user which one to open: do not move it, leaving it to the user to choose on their own screen while the task waits. */
         LeaveForUser,
     }
 
     /**
-     * 开到主屏上的这个怎么办:系统包的窗口,而且是系统的选择器、或窗口里的选项对得上装了两份的 App([optionsMatch]),
-     * 就是在问打开哪一个,留给用户;其余挪回。Mika 从不替别的 App 重新打开它。
+     * What should I do if I open the system package window on the home screen, and it is the system selector, or the options in the window match the two installed App([optionsMatch]),
+     * It is asking which one to open and leave it to the user; move the others back. MAX never reopens it for another App.
      */
     fun handling(systemPackage: Boolean, systemPicker: Boolean, optionsMatch: Boolean): Handling =
         if (systemPackage && (systemPicker || optionsMatch)) Handling.LeaveForUser else Handling.Move
 
     /**
-     * 用户在主屏的选择框里选完(选择框在 [gone] 时已经不在)后开出来的那个:选择框之后冒到主屏上的(不算选择框自己 [chooserTask]
-     * 和它出来前主屏最上面的 [topBefore]);用户刚点过选项,不按「用户点过」排除。看选择框关没关是隔一会儿看一次的,
-     * 关掉之前 [slackMs] 内冒出来的也算。没有为 null。
+     * The one that appears after the user has made a selection in the selection box on the home screen (the selection box is no longer there when [gone]: the selection box that pops up on the home screen after the selection box (not counting the selection box itself [chooserTask]
+     * And [topBefore]) at the top of the home screen before it appears; the user has just clicked on the option, and does not exclude it by clicking "User Clicked". Check whether the selection box is closed or not is done every once in a while.
+     * Those that appear within [slackMs] before closing are also counted. None for null.
      */
     fun picked(
         arrivals: List<Arrival>,
@@ -116,15 +116,15 @@ internal object MainScreenSpill {
             .filterIsInstance<PullBack>().lastOrNull()?.arrival
 
     /**
-     * 选出来的 App 要用户亲手处理:窗口里有密码框,或树里读不出东西而主屏截图报防截屏窗口(付款、输密码一类页面常这样)。
-     * 只是树读不出(有的 App 树本来就很少)不算。
+     * The selected App requires the user to deal with it personally: there is a password box in the window, or the main screen cannot be read and a screenshot of the main screen is reported to prevent the screenshot window (this is often the case on pages such as payment and password input).
+     * Just that the trees cannot be read (there are very few App trees) does not count.
      */
     fun needsUser(passwordField: Boolean, readable: Boolean, secureWindow: Boolean): Boolean = passwordField || (!readable && secureWindow)
 
     /**
-     * 这个包是不是系统的账号登录服务:在认证器[authenticators]里,自己又没有桌面图标([hasLauncher] 为 false)。
-     * 这种包冒到主屏上的只会是加账号、登录、验证一类页面,要用户亲手做,整屏、没有密码框也不能挪到 Mika 的屏上。
-     * 有桌面图标的认证器包(同步联系人的聊天 App、邮箱 App)只是顺带登记了账号,它的页面照常按别的判据走。纯逻辑。
+     * Is this package the system's account login service? In the authenticator [authenticators], there is no desktop icon ([hasLauncher] is false).
+     * This kind of package will only appear on the home screen for pages such as adding an account, logging in, and verifying. The user has to do it manually. The entire screen cannot be moved to the MAX screen without a password box.
+     * The authenticator package with desktop icons (synchronized contact chat App, email App) only registers the account incidentally, and its page follows other criteria as usual. Pure logic.
      */
     fun authenticatorUi(pkg: String, authenticators: Set<String>, hasLauncher: Boolean): Boolean =
         pkg in authenticators && !hasLauncher
@@ -144,13 +144,13 @@ internal object MainScreenSpill {
         if (!a.standard || pkg in excluded) return null
         if (a.from != NEW && a.from != MAIN) return null
         if (a.now != MAIN) return null
-        // 用户先回主屏桌面或经最近任务等非标准系统导航面打开 App：这条导航链不依赖控件是否另发点击事件
+        // The user first returns to the home screen desktop or opens a non-standard system navigation screen such as recent tasks App: This navigation chain does not depend on whether the control sends another click event.
         if (homeReturns.any { it in since..a.at }) return null
         if (userTaps.any { it.at in since..a.at }) return null
-        // 动作开始前用户刚在主屏上动过手(两次动作之间,只有计数、没有具体时刻):这次冒出来的说不清是谁开的,
-        // 保守起见不拉回,报成用户在用,免得抢走用户正在用的 App(#798/#651)
+        // The user has just moved his hand on the home screen before the action starts (between the two actions, there is only a count, no specific moment): It is unclear who opened this pop-up.
+        // For the sake of conservatism, do not pull back, report it as the user is using it, so as not to take away what the user is using App(#798/#651)
         if (userActiveBefore) return InUse(a)
-        // 用户已经在点它了(出现之后点在这一个 App 的窗口上):留给用户,不挪
+        // The user is already clicking on it (click on this App window after it appears): Leave it to the user and do not move it
         if (userTaps.any { it.at >= a.at && it.packageName == pkg }) return InUse(a)
         if (a.taskId == topBefore) return if (a.sameTask) InUse(a) else null
         return PullBack(a)

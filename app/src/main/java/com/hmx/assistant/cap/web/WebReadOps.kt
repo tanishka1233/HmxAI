@@ -29,10 +29,10 @@ import com.hmx.assistant.cap.web.WebScreen.Companion.NO_POOL
 import com.hmx.assistant.cap.web.WebScreen.Companion.NAVIGATE_TIMEOUT_MS
 import com.hmx.assistant.cap.web.WebScreen.Companion.CLEARTEXT
 
-// 网页屏:按标签页提炼正文与后台读取
+// Web screen: extract text by tab and read in the background
 /**
- * 读第一段([PageRead.lazy] 且 offset 为 0)前先等正文稳定,滚几屏触发懒加载再等一次,读完滚回原处;
- * 之后的段不等不滚。正文怎么拼、怎么折叠、质量怎么判见 [PageDigest]。
+ * Wait for the text to be stable before reading the first paragraph ([PageRead.lazy] and offset is 0), scroll a few screens to trigger lazy loading, wait again, and scroll back to the original position after reading;
+ * The subsequent segments will not roll if you wait. How to spell the text, how to fold it, and how to judge the quality [PageDigest].
  */
 internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     val s = script(tab)
@@ -64,14 +64,14 @@ internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     }
 }
 
-/** 正文(长度, 摘要)连续几次不变才算稳定,至多 [capMs]。 */
+/** The text (length, abstract) is considered stable only if it remains unchanged several times in a row, at most [capMs]. */
 internal suspend fun WebScreen.contentStable(tab: WebTab, capMs: Long): Boolean = SettlePolicy.contentStable(
     clock, { if (tab.crashed) null else script(tab).contentSample() }, CONTENT_POLL_MS, CONTENT_STABLE_POLLS, CONTENT_EMPTY_POLLS, capMs,
 )
 
 /**
- * 在临时后台标签里打开 [url] 读一段,读完关掉(出错、取消也关)。同时至多 [BACKGROUND_READS] 个(全进程)。
- * 打不开、变成下载、崩溃都如实放在 [PageText.netError] 里。
+ * Open [url] in the temporary background tag to read a paragraph and close it after reading (it will also close if an error occurs or cancels). At most [BACKGROUND_READS] at the same time (all processes).
+ * If it cannot be opened, becomes a download, or crashes, it will be placed in [PageText.netError] as it is.
  */
 internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): PageText {
     val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
@@ -90,7 +90,7 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
                 tab.mainFrameError != null -> failed(tab.mainFrameError!!)
                 else -> {
                     if (tab.lastLoadFinished) awaitQuiet(tab, QUIET_MS, CAP_MS)
-                    // 和读当前标签同一道关:页面弹着 JS 对话框时不读(页面脚本此时不回话);临时标签马上就关,如实说
+                    // The same level as reading the current tag: the page will not be read when the JS dialog box is playing (the page script will not respond at this time); the temporary tag will be closed immediately, truthfully
                     try { dialogGuard(tab); digestTab(tab, req) } catch (e: WebTabCrashed) { failed(BACKGROUND_CRASHED) } catch (e: WebDialogOpen) { failed(BACKGROUND_DIALOG) }
                 }
             }

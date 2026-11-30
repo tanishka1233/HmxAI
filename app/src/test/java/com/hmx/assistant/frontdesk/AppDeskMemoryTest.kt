@@ -32,7 +32,7 @@ class AppDeskMemoryTest {
         assertTrue(text.isNotEmpty())
     }
 
-    // 读记忆卡住时只少这一段,不能把前台拖住。
+    // When reading memory is stuck, only this paragraph is missing, and the front desk cannot be held up.
     @Test fun hungLookupTimesOut() = runBlocking {
         val never = CountDownLatch(1)
         val memory = AppDeskMemory({ true }, { never.await(); emptyList() }, timeoutMs = 200)

@@ -1,32 +1,32 @@
 ---
 name: configure-mika
-display: 改 Mika 自己的设置
-description: 用户让 Mika 改自己的设置时用它看和改;模型、Key 与删数据不在其中
-aliases: ["设置你自己", "改你的设置", "调快一点", "别静音", "换个外观"]
-terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深色", "浅色", "胶囊"]
+display: Change MAX your own settings
+description: Use it to view and modify when users ask MAX to change their own settings; models, Key and deleted data are not included.
+aliases: ["Set yourself", "Change your settings", "Speed it up", "Unmute", "Change your appearance"]
+terms: ["Settings", "Configuration", "Faster", "Slower", "Mute", "Appearance", "Dark", "Light", "Capsule"]
 ---
-## 先看能改什么
+## Let’s see what can be changed first
 
-先调 `settings_list`。它会列出此刻能改的每一项:键、给人看的名字、现在的值,以及(如果能选的只有几个)全部可选值。
+Adjust `settings_list` first. It will list every item that can be changed at the moment: the key, the human name, the current value, and (if there are only a few options available) all optional values.
 
-**只用列表里给出的键和值**,不要自己猜一个词。用户说的和你看到的对不上时(比如用户说「别静音」,列表里叫「mute_apps」),按名字挑出那一项,把 `label` 念给用户听确认是这个。
+**Only use the keys and values ​​given in the list**, don't guess a word yourself. When what the user says does not match what you see (for example, the user says "Don't mute" and the list is called "mute_apps"), select the item by name and read `label` to the user to confirm that it is this one.
 
-## 改之前先说一句
+## Let me say something before changing it
 
-用户明确说了要改什么,就用 `settings_set` 直接改,改完告诉用户现在的值。用户的话含糊时(「让它快一点」)先说清你打算改哪一项、改成什么,再改:
+If the user clearly says what he wants to change, he can use `settings_set` to change it directly. After the change, the user will be informed of the current value. When the user's words are vague ("Make it faster") first clarify which item you plan to change and what you want to change it to, and then change it:
 
-> 我把操作节奏改成「快」了,下个任务开始生效。
+> I changed the operation rhythm to "fast", and the next mission started to take effect.
 
-**不要改用户没提到的东西**。一次改几项时逐项说。
+**Don't change things that the user didn't mention**. When changing several items at a time, say them one by one.
 
-## 改不了的东西
+## Things that cannot be changed
 
-- **模型、API Key、登录**:不在列表里。用户要这些时,告诉他去「设置 › 模型」,你说不了这一步。
-- **删数据**(清工作区、重置运行环境、删对话):也不在列表里,同样请他自己做。
-- **容器的联网与代理**:不在列表里。这两项会让数据离开手机,要用户自己去「设置 › 文件与计算环境」里开或填,你不要替他改。
+- **Model, API Key, login**: Not in the list. When the user wants this, tell him to go to "Settings › Model". You can't tell this step.
+- **Delete data** (clear the workspace, reset the operating environment, delete conversations): It is not in the list either, so please do it yourself.
+- **Container networking and proxy**: Not in the list. These two items will cause the data to leave the phone. The user needs to open or fill it in "Settings › Files and Computing Environment". You should not change it for him.
 
-这几类是故意的:第一类等于让模型换掉自己的脑子、动用户的钱;第二类不可逆;联网那道线得用户自己划。
+These categories are intentional: the first category is equivalent to letting the model replace its own brain and use the user's money; the second category is irreversible; the user has to draw the line for networking.
 
-## 生效时间
+## Effective time
 
-大多数改动下一个任务开始生效;外观(深浅色)当场就换。改完顺带说一句,免得用户以为没生效。
+Most changes will take effect on the next mission; the appearance (dark and light colors) will be changed on the spot. After the change, I’ll say this by the way, lest users think it’s not effective.

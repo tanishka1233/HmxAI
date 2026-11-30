@@ -1,4 +1,4 @@
 package com.hmx.assistant.core.workspace
 
-/** 工作区路径检查的结果(由 app 侧按工作区的路径规范化实现)。 */
+/** The result of the workspace path check (implemented by app side-pressing the path normalization of the workspace). */
 enum class WorkspacePathCheck { Ok, NotFound, Outside }

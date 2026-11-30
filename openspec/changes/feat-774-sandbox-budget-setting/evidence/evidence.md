@@ -1,27 +1,27 @@
-# 取证时间线（真机：华为 Mate X2，TET-AN50，API 31，2026-11-21）
+# Evidence collection timeline (real machine: Huawei Mate X2, TET-AN50, API 31, 2026-11-21)
 
-| 时刻 | 操作 | 结果 |
+| time | operation | result |
 |---|---|---|
-| 17:32 | `./gradlew :app:assembleDebug` 构建含改动的 debug 包 | BUILD SUCCESSFUL |
-| 17:33 | 装包前核查：最近运行记录最新为 2026-11-20（无活跃任务）、截屏确认前台为空聊天首页 | 安全，可操作 |
-| 17:33 | `adb install -r app-debug.apk` | Success；首启弹「语言偏好」引导，点「暂不设置」保持原设置 |
-| 17:34 | 侧栏 › 设置 › 任务运行 | 新行「每个任务的沙箱时间上限」出现在「定时任务最长运行时间」之后，值为默认 **30 分钟**（截图 01） |
-| 17:34 | 点该行 | 弹窗标题 + 说明文案 + 四档单选：30 / 60 / 120 / 240 分钟（截图 02） |
-| 17:35 | 选「240 分钟」 | 行值回写为 **240 分钟**（截图 03）；`run-as … cat shared_prefs/feature_flags.xml` 显示 `sandbox_budget_limit_minutes" value="240"` |
-| 17:36 | 重新选回「30 分钟」 | prefs 回 `value="30"`，设备恢复默认状态，退出设置 |
+| 17:32 | `./gradlew :app:assembleDebug` Build debug package with changes | BUILD SUCCESSFUL |
+| 17:33 | Verification before packaging: The latest running record is 2026-11-20 (no active tasks), screenshot confirms that the front desk is empty, chat homepage | Safe and operable |
+| 17:33 | `adb install -r app-debug.apk` | Success; First launch the "Language Preference" guide, click "Don't set it up yet" to keep the original settings |
+| 17:34 | Sidebar › Settings › Task running | A new row "Sandbox time limit for each task" appears after "Maximum running time of scheduled tasks", the value is the default **30 minutes** (Screenshot 01) |
+| 17:34 | Click this line | Pop-up window title + description text + four radio options: 30 / 60 / 120 / 240 minutes (Screenshot 02) |
+| 17:35 | Select "240 minutes" | The row value is written back as **240 minutes** (Screenshot 03); `run-as … cat shared_prefs/feature_flags.xml` displays `sandbox_budget_limit_minutes" value="240"` |
+| 17:36 | Re-select "30 minutes" | prefs Return to `value="30"`, restore the device to default state, and exit settings |
 
-默认行为不变与守卫数学（默认/自定义档的拒绝时机、消息分钟数、capTimeout 夹取）由 `SandboxGuardTest`（core，5 例）与 `FeatureFlagsSandboxBudgetTest`（app，1 例）覆盖；本地全量四组测试见下。
+The default behavior remains unchanged and guard mathematics (default/custom file rejection timing, message minutes, capTimeout clamping) are covered by `SandboxGuardTest` (core, 5 cases) and `FeatureFlagsSandboxBudgetTest` (app, 1 case); four sets of local full-scale tests are shown below.
 
-## 本地测试（2026-11-21）
+## Local test (2026-11-21)
 
-- `./gradlew :core:test`：全绿（含新增 SandboxGuardTest 5 例）
+- `./gradlew :core:test`: All green (including 5 new cases of SandboxGuardTest)
 - `./gradlew :core:cliTest`：OK
-- `python3 -m unittest discover -s tools/i18n`：12 例 OK；`python3 tools/i18n/translations.py check`：3718 resources / 12 语言通过
+- `python3 -m unittest discover -s tools/i18n`: 12 cases OK; `python3 tools/i18n/translations.py check`: 3718 resources / 12 languages passed
 - `python3 -m unittest discover -s tools -p 'test_pull_logs.py'`：OK
-- `./gradlew :app:testDebugUnitTest`：全绿（首轮 TerminalHubTest.deletingProjectClosesSharedProjectTerminal 一次 15s 超时 flake，单独重跑与整组重跑均绿，与本次改动无关——该用例预算 2s→15s 是维护者刚在 3b513b1e 调过的时序敏感项）
-- `./gradlew :app:assembleDebug :app:compileDebugAndroidTestKotlin`（CI app 组构成）：通过
-- `./gradlew :core:relayTest`（Go 组）：BUILD SUCCESSFUL
+- `./gradlew :app:testDebugUnitTest`: All green (a 15s timeout flake in the first round TerminalHubTest.deletingProjectClosesSharedProjectTerminal, both individual reruns and the entire group of reruns are green, which has nothing to do with this change - the use case budget of 2s → 15s is a timing-sensitive item that the maintainer just adjusted in 3b513b1e)
+- `./gradlew :app:assembleDebug :app:compileDebugAndroidTestKotlin` (consisting of CI app): Pass
+- `./gradlew :core:relayTest` (Go group): BUILD SUCCESSFUL
 
-## 设备用例
+## Device use cases
 
-未跑（本变更不涉设备用例；本机 instrumentation 因无障碍绑定挂起不可用，见 AGENTS.md——连续两轮验证过该 ROM 状态，重启才能清而 PIN 锁 adb 解不开）。
+Not running (this change does not involve device use cases; the local machine instrumentation is unavailable due to barrier-free binding suspension, see AGENTS.md - the ROM state must be verified for two consecutive rounds and can only be cleared by restarting and the PIN lock adb cannot be unlocked).

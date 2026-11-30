@@ -26,9 +26,9 @@ import com.hmx.assistant.core.agent.AgentLoop.LoopHistory
 import com.hmx.assistant.core.agent.AgentLoop.LoopOpening
 import com.hmx.assistant.core.agent.AgentLoop.Companion.STEER_MARKER
 
-// Agent 循环:开场与历史准备、知识注入、运行状态与插话拼接
+// Agent Loop: opening and historical preparation, knowledge injection, running status and interjection splicing
 internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>): LoopOpening {
-    // 用户发来的屏幕:这一句给全(那句话、截图、详情),之前几轮里的收成一行;下面都用换好的这句
+    // The screen sent by the user: this sentence is for the whole (that sentence, screenshot, details), and the harvest in the previous rounds is one row; the replaced sentence is used below.
     val shots = UserScreenTurns(userScreens, zone, tools.seesImages, canAskVision = !tools.seesImages && tools.vision != null && tools.definitions().any { it.name == VIEW_USER_SCREEN },
         image = { tools.modelImage(it, null) }, seen = tools::noteUserScreen).also { screens = it }
     user.answerText = shots::asText
@@ -37,24 +37,24 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     taskText = task
     latestWords = ownWords(raw, opening)
     val priorTurns = shots.collapse(rawPrior)
-    // 通知提醒那一轮没有用户的话,不算进「之前几轮用户说的话」
+    // If there are no users in the notification round, it will not be included in the "what users said in previous rounds"
     earlierGoals = priorTurns.filterNot(NoticeTurn::isNotice).map { it.userText }
     val context = Conversation.context(priorTurns)
-    // 仅「上一轮用户明确确认 + 再上一轮助手建议/提问」可供 memory_save 跨轮引用;更早轮次与助手原文不收。
+    // Only "explicit confirmation from users in the previous round + suggestions/questions from assistants in the previous round" can be used for memory_save cross-round citation; original texts from earlier rounds and assistants will not be included.
     val confirmation = rawPrior.lastOrNull()
     val proposal = rawPrior.dropLast(1).lastOrNull()
-    // 对话里有通知提醒(第三方文字)时不开这个例外:提醒那一轮就是以问句收尾的,用户回一句「好的」不能成为引用通知内容的依据。
-    // 看的是存着的全部轮次:提醒隔了几轮之后,助手的回答里照样可能转述着通知。
-    // 这次任务带着「从通知里得来的」那一段时也不开:上一轮的建议可能就是照着那一段说的,用户回一句「好的」
-    // 不能让里面的事变成「用户说的」记忆。用户明说的(本轮原话里有的)照常能记。
+    // This exception is not made when there is a notification reminder (third-party text) in the conversation: the reminder round ends with a question, and the user's reply of "Okay" cannot be used as a basis for quoting the content of the notification.
+    // What we are looking at is all the saved rounds: after a few rounds of reminders, the assistant may still relay the notification in his answer.
+    // The task with the paragraph "obtained from the notification" was not opened for a while: the suggestions in the previous round may have been based on that paragraph, and the user replied "ok"
+    // Don't let the things inside become "user-said" memories. What the user said clearly (what was included in the original words of this cycle) can still be remembered.
     if (confirmation != null && proposal != null && !NoticeTurn.tainted(rawPrior) && observed == null) {
         utterances?.addPreviousConfirmation(UserWords.said(confirmation.userText, tools), proposal.outcome, proposal.status)
     }
     utterances?.add(UserWords.said(opening?.words ?: raw, tools))
-    // 记忆块:对话上文之后、任务原文之前;用到的条目由代码记下
+    // Memory block: after the dialogue above and before the original task text; the items used are recorded by the code
     usedMemory = emptyList()
-    // 上次没读出记忆文件(密钥库一时不可用)就再读一次;还读不出就这次不带记忆
-    // 产品路径用 Auto:记忆总量装得下就全量注入(不漏检索),装不下才退回检索
+    // If the memory file was not read last time (the keystore is temporarily unavailable), read it again; if it still cannot be read, do not use the memory this time.
+    // The product path uses Auto:. If the total amount of memory can fit, it will be injected in full (without missing the search). If it cannot fit, it will be returned to the search.
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
             mode = MemoryContext.Mode.Auto)
@@ -75,7 +75,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, opening.task) else null
     val start = ctx.start(
         opening.task, priorTurns = opening.context?.let { (it.parts.single() as Part.Text).text }?.let { prior ->
-            // 之前几轮读到的东西查得到时说一句(只在有记过运行的轮次、提供了 history_read 时)
+            // Say something when you can find something you read in previous rounds (only when there is a demerit running round and history_read is provided)
             if (tools.definitions().any { it.name == HISTORY_READ }) Feedback.format("history_hint", "turns" to prior) else prior
         },
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
@@ -87,22 +87,22 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         taskImages = opening.screen?.images.orEmpty(), screens = opening.screen?.details.orEmpty(),
     )
     val history = start.messages.toMutableList()
-    // 带了「从通知里得来的」那一段:记一笔(只记长度)。给了就算,不看最后放没放得下
+    // For the paragraph "obtained from the notice": write down one stroke (only the length). Even if you give it, don’t see if you can let it go in the end.
     observed?.let { emit(RunEvent.State(now(), ObservedContext.RUN_STATE, it.length.toString())) }
     start.knowledge.filter { it.trial }.forEach { emit(RunEvent.State(now(), "knowledge_trial_used", it.name)) }
-    // 链接只在 open_link 可用时给,且只放行真的给了模型的那几份
+    // The link will only be given when open_link is available, and only those copies that are really given to the model will be released.
     if (flags.deepLinks) start.knowledge.forEach { if (it.links.isNotEmpty()) tools.allowLinks(it.links) }
     return LoopHistory(history, labels)
 }
 
-/** 前台 App/站点的参考资料补进历史(确定性,不靠关键词猜);技能开局已全部列出,这里不再补。有屏图的 App 再随 APP.md 接一段页面结构。 */
+/** The reference materials of the front desk App/ site are added to the history (certainty, no guessing based on keywords); all skill openings have been listed, so there is no need to add them here. App with a screen image is followed by APP.md followed by a page structure. */
 internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e: KnowledgeEntry?, pkg: String?) {
     ctx.knowledge(e, toolsNote(tools.scriptsOffered()), flags.deepLinks)?.let { m ->
         if (flags.deepLinks && e!!.links.isNotEmpty()) tools.allowLinks(e.links)
         history += m
         if (e?.trial == true) emit(RunEvent.State(now(), "knowledge_trial_used", e.name))
     }
-    // 屏图只试一次:去重在前,没接线、试过或没图都不再读屏读盘
+    // Only try the screen image once: remove the duplicates first. No more screen or disk reading if there is no connection, tried or no picture.
     if (pkg == null || screenMaps == null || !ctx.firstScreenMapAttempt(pkg)) return
     val graph = screenMaps.load(pkg)
     if (graph == null || graph.nodes.isEmpty()) return
@@ -113,23 +113,23 @@ internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e:
 }
 
 /**
- * 这一步的运行时状态接在本步最后一条消息的末尾(还没发过的那条),和这一步一起被裁剪、折叠;
- * 发过的消息一概不改,请求前缀逐步只增不变。最后一条是助手消息时(不会发生在正常流程里)单独追加一条。
- * 网页上的版本从浏览器当前标签实际用的版本读。
+ * The runtime status of this step is connected to the end of the last message of this step (the one that has not yet been sent), and is cut and folded together with this step;
+ * The messages that have been sent will not be changed, and the request prefix will only increase gradually. When the last one is an assistant message (which does not happen in the normal process), add a separate one.
+ * The version on the web page is read from the version actually used by the browser's current tab.
  */
 internal suspend fun AgentLoop.appendRuntimeState(history: MutableList<Message>, place: Place?, labels: Map<String, String>, step: Int, pending: String?) {
     val mode = if (place?.kind == PlaceKind.Site) tools.placeMode() else null
     val state = ctx.runtimeState(place, place?.name?.let(labels::get), mode, step, maxSteps, now(), latestWords,
         listOfNotNull(pending, stages?.hint()).takeIf { it.isNotEmpty() }?.joinToString("\n"))
     val last = history.lastOrNull()
-    if (last == null || last.role == Role.Assistant) history += Message(Role.User, listOf(state), Author.Mika)
+    if (last == null || last.role == Role.Assistant) history += Message(Role.User, listOf(state), Author.MAX)
     else history[history.lastIndex] = last.copy(parts = last.parts + state)
 }
 
 /**
- * 用户这句话里他这次打的字:屏幕的说明、浏览器页的页面说明、引的那一段和附件行先后去掉(见 [UserWords.typed];几样都带着时都去掉),
- * 都没有时是原话;只发了屏幕、只引了一段、只选了字、只带了附件时为空。
- * 给模型的那句带着固定的英文说明、插话标记,后面还可能接着运行时状态,不能拿来判断用户用的语言。
+ * What the user typed in this sentence: the description of the screen, the page description of the browser page, the quotation paragraph and the attachment line were removed one after another (see [UserWords.typed]; remove all of them when they are included),
+ * If there are none, it means the original words; if only the screen is sent, only a paragraph is quoted, only words are selected, and only attachments are attached, it is empty.
+ * The sentence given to the model has a fixed English description and interrupt mark, and may be followed by a runtime status. It cannot be used to judge the language used by the user.
  */
 internal fun AgentLoop.ownWords(raw: String, shown: UserScreenTurns.Rendered?): String = UserWords.typed(shown?.words ?: raw, tools)
 
@@ -140,8 +140,8 @@ internal suspend fun AgentLoop.channelLine(matched: List<KnowledgeEntry>): Strin
 }
 
 /**
- * 插话是独立的真实用户行;只在两步之间追加,绝不改写已经发给模型的消息。
- * 插话带着用户此刻的屏幕时和开局原话一样换好:那句话连同截图,后面跟着屏幕的详情。
+ * Interjections are independent lines of real users; they are only appended between steps and never overwrite messages already sent to the model.
+ * The interjection takes the user's current screen and changes it to the original sentence at the beginning: the sentence is accompanied by a screenshot, followed by the details of the screen.
  */
 internal suspend fun AgentLoop.appendSteers(history: MutableList<Message>, inbox: RunInbox?): Boolean =
     appendSteers(history, inbox?.takeSteers().orEmpty())

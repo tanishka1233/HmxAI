@@ -45,7 +45,7 @@ Supporting trees:
 
 ### `:app`
 
-`com.wangzan101.mika.MikaApp` is the manual composition root. It constructs the
+`com.wangzan101.mika.MaxApp` is the manual composition root. It constructs the
 process-wide services (conversation store, task runtime, sandbox, WebView pool, MCP,
 provider store, memory, triggers, call runtime) and exposes owner interfaces to Android
 entry points. There is no Hilt, Dagger, Koin, Room, or WorkManager dependency.
@@ -90,13 +90,13 @@ supplies Android implementations of `:core` ports (screen, web, device, workspac
 
 Declared in `app/src/main/AndroidManifest.xml`:
 
-- `MikaApp` application class; `allowBackup="false"`.
+- `MaxApp` application class; `allowBackup="false"`.
 - `MainActivity` — launcher, singleTask, handles `SEND`/`SEND_MULTIPLE` and QS tile
   preferences.
 - `SelfNotificationActivity`, `TakeoverActivity`, `FileViewerActivity`,
   `TerminalActivity`, `WebTakeoverActivity`, `SelfCheckTargetActivity`.
-- Services: `CapsuleTileService`, `MikaAccessibilityService`,
-  `NoticeListenerService`, `TaskService`, `MikaInCallService`,
+- Services: `CapsuleTileService`, `MaxAccessibilityService`,
+  `NoticeListenerService`, `TaskService`, `MaxInCallService`,
   `CallStandbyService`, `CallStandbyRecoveryJob`, `VoiceCallService`,
   `WechatService`, `McpService`, `ChatGptSignInService`, `SandboxService`.
 - Receivers: `CallNotificationAction`, `OwnerReplyReceiver`, `PairingCodeReceiver`,
@@ -134,7 +134,7 @@ Anthropic, Gemini, xAI, Groq, Mistral, Ollama/self-hosted, Volcengine and others
 
 ## 8. Major technical findings
 
-1. **Manual dependency injection at scale.** `MikaApp` is 843 lines and constructs most
+1. **Manual dependency injection at scale.** `MaxApp` is 843 lines and constructs most
    process services. This is functional but makes unit isolation and lifecycle reasoning
    harder.
 2. **Android automation is accessibility-first.** The accessibility service requests

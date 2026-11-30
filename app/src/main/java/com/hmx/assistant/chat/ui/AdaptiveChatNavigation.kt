@@ -37,12 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.ui.AdaptiveLayout
 import com.hmx.assistant.ui.SplitHandleWidth
 import com.hmx.assistant.ui.splitNavigationWidth
 
-/** 两个槽位在抽屉和双栏间移动，不重新创建聊天和列表的 remember/rememberSaveable 状态。 */
+/** Two slots are moved between drawers and double columns without recreating the remember/rememberSaveable state of chats and lists. */
 @Composable
 internal fun AdaptiveChatNavigation(
     layout: AdaptiveLayout,
@@ -83,8 +83,8 @@ internal fun AdaptiveChatNavigation(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(MikaTheme.colors.hair))
-                    Box(Modifier.width(3.dp).height(48.dp).background(MikaTheme.colors.ink3, RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(MaxTheme.colors.hair))
+                    Box(Modifier.width(3.dp).height(48.dp).background(MaxTheme.colors.ink3, RoundedCornerShape(2.dp)))
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().testTag("navigation-detail"), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { chat() }
@@ -98,7 +98,7 @@ internal fun AdaptiveChatNavigation(
             ModalNavigationDrawer(
                 drawerContent = { navigation() },
                 drawerState = requireNotNull(drawerState),
-                scrimColor = MikaTheme.colors.floatShadow.copy(alpha = 0.28f),
+                scrimColor = MaxTheme.colors.floatShadow.copy(alpha = 0.28f),
             ) {
                 chat()
             }

@@ -34,7 +34,7 @@ class ScheduleTaskTest {
         }
     }
 
-    // 预授权的号码是用户为这件事同意的:模型改目标或条件就作废,只改时间等其他字段保留
+    // The pre-authorized number is what the user agreed to for this matter: if the model changes the target or conditions, it will be invalid, and only the time and other fields will be retained.
     @Test fun modelEditOfGoalOrConditionDropsThePreauthorizedCallNumber() = runBlocking {
         val plan = TriggerDefinition("plan", "conversation", "call the clinic", Long.MAX_VALUE,
             calendarTime = "09:00", calendarZone = "UTC", conditionGoal = "clinic opens", preauthorizedCallNumber = "+12025550123")
@@ -174,7 +174,7 @@ class ScheduleTaskTest {
         assertTrue(paused)
     }
 
-    // 计划在、恢复却没改成(跑过的一次性计划):如实说已经跑过,不说找不到
+    // The plan is there, but it has been restored but has not been changed (a one-time plan that has been run): Tell the truth that it has been run, but do not say that it cannot be found.
     @Test fun resumingAPlanThatAlreadyRanSaysSoInsteadOfNotFound() = runBlocking {
         val plan = TriggerDefinition("plan-1", "conversation", "查快递", 1000)
         val admin = object : ScheduleAdmin {
@@ -203,7 +203,7 @@ class ScheduleTaskTest {
         assertEquals(86_400_000L, saved?.intervalMs)
     }
 
-    // 没有准时闹钟权限:照样存下,但结果里明说,模型据此告诉用户,不等到点才悄悄失败
+    // There is no punctual alarm clock permission: it is still saved, but the result clearly states that the model will tell the user accordingly, and it will fail quietly without waiting until the time.
     @Test fun missingExactAlarmPermissionIsReportedAtCreation() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(false, userNotified = true) })
@@ -215,7 +215,7 @@ class ScheduleTaskTest {
         assertTrue(result.content["message"].toString().contains("alarms & reminders"))
         assertTrue(saved != null)
 
-        // 这次没发出提示(提示过了或通知被关):结果照实说
+        // No prompt was sent this time (the prompt passed or the notification was turned off): the result is true.
         val silent = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { Scheduled(false) })
             .execute(Part.ToolCall("s", "schedule_task", """{"goal":"明天查天气","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
         assertEquals(false, silent.content["userNotified"]?.toString()?.toBoolean())

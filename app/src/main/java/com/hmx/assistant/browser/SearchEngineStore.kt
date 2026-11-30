@@ -12,15 +12,15 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 浏览器可选的搜索引擎:当前选的和用户自己加的。 */
+/** Browser selectable search engines: currently selected and user-added. */
 data class SearchEngineChoices(val selected: SearchEngineSpec, val custom: List<CustomSearchEngine>) {
-    /** 选择列表里的全部:内置在前,自定义在后。 */
+    /** Select all in the list: Built-in first, Custom last. */
     val all: List<SearchEngineSpec> get() = SearchEngine.entries + custom
 }
 
 /**
- * 用户在起始页选的搜索引擎和自定义的搜索引擎,下次打开还是这样。
- * 存在 App 私有目录的一个 JSON 文件里;文件不存在、坏了或认不出来时用 [SearchEngine.Bing]、没有自定义。
+ * The search engine and customized search engine selected by the user on the start page will still be like this next time they are opened.
+ * Exists in a JSON file in the App private directory; use [SearchEngine.Bing] when the file does not exist, is broken, or cannot be recognized, and there is no customization.
  */
 class SearchEngineStore(dir: File) {
     private val file = File(dir, FILE)
@@ -36,7 +36,7 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** 加一个自定义搜索引擎并换成它;同一个 id 已经有了就不动。 */
+    /** Add a custom search engine and replace it with it; the same id already exists and will not be used. */
     @Synchronized
     fun addCustom(engine: CustomSearchEngine) {
         val c = _choices.value
@@ -45,7 +45,7 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** 删掉一个自定义搜索引擎;删的是当前选的就换回必应。 */
+    /** Delete a custom search engine; delete the currently selected one and replace it with Bing. */
     @Synchronized
     fun removeCustom(id: String) {
         val c = _choices.value
@@ -90,7 +90,7 @@ class SearchEngineStore(dir: File) {
                     ),
                 )
             }.toString()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件
+            // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         }
     }

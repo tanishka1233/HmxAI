@@ -7,8 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 锁定缩放用的 [Density] 构造:卡片缩放靠换 LocalDensity 实现,dp 和 sp 必须等比放大,
- * 哪个分量起作用、起多大,以这里的实测为准(Compose 的换算公式没有公开承诺)。
+ * [Density] structure for locking scaling: card scaling is achieved by swapping LocalDensity, dp and sp must be enlarged proportionally.
+ * Which component plays a role and how large it plays is subject to the actual measurement here (the conversion formula of Compose has no public commitment).
  */
 class CapsuleCardScaleDensityTest {
     private val base = Density(2.75f, 1.3f)

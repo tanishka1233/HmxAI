@@ -30,12 +30,12 @@ import com.hmx.assistant.core.screen.uistate.withPortRef
 import com.hmx.assistant.core.screen.uistate.DwellStop
 import com.hmx.assistant.core.screen.uistate.dwellStopped
 
-/** 复制、剪切、粘贴。 */
+/** Copy, cut, paste. */
 private val CLIPBOARD_KEYS = setOf("KeyC", "KeyX", "KeyV")
 
 /**
- * web_interact:按 action 校验参数(多给的参数报错,不默默忽略),坐标按最近一屏换成 view 像素,
- * 稳定编号开着时两头的编号都先翻译成端口编号。组合键、拖动、下拉选择可能触发提交,要按目标判不可逆。
+ * web_interact: Press action to verify parameters (extra parameters will report errors and will not be ignored silently), and the coordinates will be changed to view pixels according to the latest screen.
+ * When stable numbering is turned on, the numbers at both ends are first translated into port numbers. Key combinations, dragging, and drop-down selections may trigger submission, which must be determined by the target to determine whether it is irreversible.
  */
 internal object Interact : WebTool {
     override val verb = Verb.Interact
@@ -83,11 +83,11 @@ internal object Interact : WebTool {
             "key" -> {
                 val spec = a.str("key", max = 60) ?: throw ArgError("key", "required for action key")
                 val combo = CdpKeys.parseCombo(spec) ?: throw ArgError("key", "not a supported key or combination: '$spec'. Use names like Enter, Escape, Tab, ArrowDown, Control+A, Shift+Tab")
-                // 剪贴板快捷键会把用户剪贴板里的东西交给网页(或改掉剪贴板):不做
+                // Clipboard shortcut keys will transfer the contents of the user's clipboard to the web page (or change the clipboard): Don't do it
                 if (combo.modifiers.any { it == KeyModifier.Control || it == KeyModifier.Meta } && combo.key.code in CLIPBOARD_KEYS) {
                     throw ArgError("key", "clipboard shortcuts (copy, cut, paste) are not allowed; use web_type_text to enter text")
                 }
-                // 回车一类的键可能提交、换页:和点击一样先补足这一页的停留
+                // Keys such as Enter can submit and page change: just like clicking, first make up for the stay on this page.
                 try { ctx.dwell?.before(port = w) } catch (e: DwellStop) { return dwellStopped(e) }
                 ctx.action(w.pressCombo(combo))
             }
@@ -111,7 +111,7 @@ internal object Interact : WebTool {
         }
     }
 
-    /** 一个落点:编号([refKey],snapshotId 共用)或 0–999 坐标;两样都给、坐标只给一半时报错,都没给为 null。 */
+    /** A landing point: number (shared by [refKey], snapshotId or 0-999 coordinates; if both are given, an error will be reported if only half of the coordinates are given, and if neither is given, it will be null. */
     private suspend fun point(a: Args, ctx: ToolContext, refKey: String, xKey: String, yKey: String): WebPoint? {
         val ref = a.str(refKey)
         val x = a.coord(xKey); val y = a.coord(yKey)
@@ -127,7 +127,7 @@ internal object Interact : WebTool {
         return WebPoint.Xy(toPx(x, s.width), toPx(y!!, s.height))
     }
 
-    /** 稳定编号开着时先翻译模型编号;失效原因原样交给统一的 ref_expired 结果,不执行动作。 */
+    /** When the stable numbering is on, the model number is translated first; the cause of the failure is handed over to the unified ref_expired result as it is, and no action is performed. */
     private suspend fun withPortPoint(p: WebPoint, ctx: ToolContext, act: suspend (WebPoint) -> ToolExecution): ToolExecution {
         val st = ctx.session.stabilizer
         if (p !is WebPoint.Ref || st == null) return act(p)

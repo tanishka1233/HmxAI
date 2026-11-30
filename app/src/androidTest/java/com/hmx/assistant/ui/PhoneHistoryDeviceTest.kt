@@ -7,13 +7,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.graphics.Bitmap
 import com.hmx.assistant.ChineseUi
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.mcp.McpServerState
 import com.hmx.assistant.record.RunStore
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -32,7 +32,7 @@ class PhoneHistoryDeviceTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun phonePermissionControlsSavedHistoryAndTraceThroughTheRunningServer() {
-        val app = ApplicationProvider.getApplicationContext<MikaApp>()
+        val app = ApplicationProvider.getApplicationContext<MaxApp>()
         val runtime = app.mcp
         val oldHistory = runtime.settings.historyEnabled.value
         val oldUsb = runtime.usb.enabled.value
@@ -46,7 +46,7 @@ class PhoneHistoryDeviceTest {
         val client = OkHttpClient()
         try {
             runtime.settings.setHistoryEnabled(false)
-            compose.setContent { MikaTheme { McpScreen(runtime) {} } }
+            compose.setContent { MaxTheme { McpScreen(runtime) {} } }
             compose.onNodeWithText(app.getString(R.string.mcp_advanced)).performScrollTo().performClick()
             compose.onNodeWithTag("computer-history").performScrollTo().assertIsOff()
             compose.runOnIdle { runtime.setUsbEnabled(true) }

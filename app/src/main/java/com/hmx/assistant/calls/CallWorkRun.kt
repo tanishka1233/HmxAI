@@ -30,7 +30,7 @@ import com.hmx.assistant.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTICS
 import com.hmx.assistant.calls.CallRuntime.Companion.FAREWELL_ENDING
 import com.hmx.assistant.calls.CallRuntime.Companion.TOKEN
 
-// 电话运行时:一次 AI 通话的执行、唤醒锁与取消
+// Phone runtime: Execution, wakelock and cancellation of a AI call
 internal fun CallRuntime.startWork(attempt: Work) {
     check(work == null)
     work = attempt
@@ -93,7 +93,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         val helper = shell ?: throw CallProblem("MAX built-in helper is not connected")
         val migrated = realtimeController.migrated
         val standard = standardCalls
-        // 标准通话:所属任务的状态每轮作为尾随附注给电话前台,系统提示保持字节不变
+        // Standard call: The status of the task is appended to the front desk of the phone as a trailing note in each round, and the system prompts that the bytes remain unchanged.
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
         val provider = if (standard) CascadeCallProvider(cascade, CallUse.Phone, background = ownerBackground,
@@ -130,7 +130,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                 .getOrElse { throw CallProblem("Could not read the call brief; AI did not operate the call") }
         }
         validateTarget(w)
-        // 现有电话提示在前,电话前台说明在后;实时通话把开场时所属任务的状态写进提示,之后变了再推
+        // The current phone prompt is in the front, and the phone front desk explanation is in the back; the real-time call writes the status of the task at the beginning into the prompt, and then pushes it if it changes later.
         val systemPrompt = PhoneDesk.systemPrompt(
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
@@ -286,7 +286,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                     else "Call wrapped up; Android did not confirm hang-up, so it was returned to the system")
             }
             val reason = w.stopReason.value ?: "AI exited; the system is handling the call"
-            if (BuildConfig.DEBUG) w.mediaCounters.playbackDiagnostic()?.let { Log.d("MikaCallMedia", "playback $it") }
+            if (BuildConfig.DEBUG) w.mediaCounters.playbackDiagnostic()?.let { Log.d("MaxCallMedia", "playback $it") }
             w.track?.let {
                 if (w.telecomActionIssued) {
                     val answeredByAi = w.aiActive && w.direction == CallDirection.INCOMING
@@ -324,11 +324,11 @@ internal suspend fun CallRuntime.runWork(w: Work) {
 /** Only a pending AI attempt or active call can hold a timed partial wake lock. */
 internal fun CallRuntime.acquireCallWakeLock(w: Work, timeoutMs: Long = CallStandbyPolicy.activeWakeBudgetMs(w.config.maxCallSeconds)) {
     releaseCallWakeLock(w)
-    runCatching { w.wakeLock = app.timedPartialWakeLock("Mika:ActiveCall", timeoutMs) }
+    runCatching { w.wakeLock = app.timedPartialWakeLock("MAX:ActiveCall", timeoutMs) }
         .onFailure { debugMediaException(w, it) }
 }
 
-/** 不计数、到点自己放开的 CPU 锁(不点亮屏幕);拿不到电源服务时为 null,acquire 出错照常抛出。 */
+/** The CPU lock is not counted and released by itself when the point is reached (the screen is not lit); when the power service cannot be obtained, it is null, acquire and the error is thrown as usual. */
 internal fun Context.timedPartialWakeLock(tag: String, timeoutMs: Long): PowerManager.WakeLock? {
     val power = getSystemService(PowerManager::class.java) ?: return null
     return power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag).apply {

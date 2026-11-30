@@ -19,7 +19,7 @@ import java.time.format.TextStyle as DateTextStyle
 import java.time.temporal.TemporalAdjusters
 import com.hmx.assistant.i18n.uiLocale
 
-/** 侧栏里的一条对话。[id] 为 null 是还没存进对话列表的当前对话。 */
+/** A conversation in the sidebar. [id] is null which is the current conversation that has not yet been saved in the conversation list. */
 data class DrawerConversation(
     val id: String?,
     val title: String,
@@ -27,44 +27,44 @@ data class DrawerConversation(
     val running: Boolean,
     val current: Boolean,
     val enabled: Boolean,
-    /** 最后改动的时间(写在标题右边);还没存进对话列表的为空。 */
+    /** The time of the last change (written to the right of the title); the time that has not been saved in the conversation list is empty. */
     val time: String = "",
-    /** 置顶了:标题前一个小图钉,长按菜单里是「取消置顶」。 */
+    /** Pinned: There is a small pushpin before the title, and the long-press menu shows "Unpin". */
     val pinned: Boolean = false,
-    /** 在浏览器页上对着一页开始的对话:那个网站(主机名),标题后面一个「网页」小标签;不是为 null。 */
+    /** A conversation that starts on the browser page facing a page: that website (host name), with a small "web page" tag after the title; not null. */
     val site: String? = null,
-    /** 从另一个对话分支出来的:标题前一个小分支图标。 */
+    /** Branched off from another conversation: A small branch icon before the title. */
     val branch: Boolean = false,
-    /** 归档了:标题前一个小盒子图标,长按菜单里是「取消归档」。 */
+    /** Archived: There is a small box icon in front of the title, and the long press menu is "Unarchive". */
     val archived: Boolean = false,
-    /** 已经存进对话列表(有对话文件);还没说过话的草稿为 false,不能归档。 */
+    /** It has been saved in the conversation list (there is a conversation file); the draft that has not been spoken yet is false and cannot be archived. */
     val saved: Boolean = true,
-    /** 归档的时间;归档视图里按它分组、算「归档于几天前」。 */
+    /** The time of archiving; group by it in the archive view and calculate "archived a few days ago". */
     val archivedAt: Long? = null,
-    /** 搜索结果命中了正文:打开对话后跳到这条消息;只有标题命中时为 null。 */
+    /** The search result hits the text: jump to this message after opening the conversation; when only the title hits, it is null. */
     val target: ChatTarget? = null,
-    /** 所属项目分组 id;未归属项目时为 null。 */
+    /** The project group it belongs to is id; when it does not belong to a project, it is null. */
     val projectId: String? = null,
-    /** 所属项目分组名称(用于在已归档、搜索和进行中列表里直接标明归属)。 */
+    /** The name of the project group to which it belongs (used to directly indicate ownership in the archived, search and ongoing lists). */
     val projectName: String? = null,
 )
 
-/** 一次批量归档的结果:归档了几个、几个因为在跑任务或是当前对话没动。 */
+/** The result of batch archiving at one time: a few archived, a few archived because they were running tasks or the current conversation was untouched. */
 data class ArchiveBatch(val archived: Int, val skipped: Int)
 
-/** 刚归档的那一条:底部给几秒钟的「撤销」。 */
+/** The one that was just filed: There is a "undo" for a few seconds at the bottom. */
 data class ArchiveUndo(val id: String, val title: String)
 
-/** 归档视图里的时间段:本周归档的、本月早些时候的、更早的。 */
+/** Time period in the archive view: archived this week, earlier this month, and earlier. */
 enum class ArchivePeriod { ThisWeek, ThisMonth, Earlier }
 
-/** 归档视图里的一组。[rows] 保持传进来的顺序(按归档时间倒序)。 */
+/** A group in the archive view. [rows] Keep the order in which they are passed in (in reverse order of archive time). */
 data class ArchiveGroup(val period: ArchivePeriod, val rows: List<DrawerConversation>)
 
-/** 侧栏里的一个项目分组及其成员对话。 */
+/** A project group and its member conversations in the sidebar. */
 data class DrawerProjectGroup(val project: Project, val rows: List<DrawerConversation>)
 
-/** 侧栏里的对话分段:进行中、项目分组、置顶、最近。 */
+/** Conversation segments in the sidebar: ongoing, project grouping, pinned, and recent. */
 data class DrawerSections(
     val running: List<DrawerConversation>,
     val recent: List<DrawerConversation>,
@@ -72,7 +72,7 @@ data class DrawerSections(
     val projects: List<DrawerProjectGroup> = emptyList(),
 )
 
-/** 多选能勾的对话:普通侧栏是此刻列出来的;归档视图里是收起来的那些。没有编号的行勾不了。 */
+/** Conversations that can be checked by multiple selections: the ones currently listed in the normal sidebar; those that are collapsed in the archive view. Unnumbered rows cannot be checked. */
 fun drawerSelectableIds(
     sections: DrawerSections,
     archived: List<DrawerConversation>,
@@ -81,7 +81,7 @@ fun drawerSelectableIds(
     if (archivedView) archived.mapNotNull { it.id }.toSet()
     else (sections.running + sections.pinned + sections.recent + sections.projects.flatMap { it.rows }).mapNotNull { it.id }.toSet()
 
-/** 搜索候选:删掉的当场不搜;再按归档状态筛,全部时归档的也搜(结果行带归档标记)。 */
+/** Search candidates: deleted ones are not searched immediately; filter by archive status, and archived ones are also searched when they are all (result rows are marked with archive marks). */
 internal fun drawerSearchCandidates(
     all: List<ConversationSummary>,
     deleted: Set<String>,
@@ -99,7 +99,7 @@ internal fun drawerSearchCandidates(
         .map { it.copy(title = ChatCopy.plainTitle(it.title)) }
         .toList()
 
-/** 搜索拿到的原始命中;显示前再按此刻的置顶、运行、时间换成侧栏里的行。 */
+/** Search for the original hit; before displaying, press the pin, run, and time at this moment to change to the row in the sidebar. */
 internal data class SearchOutcome(
     val query: String,
     val hits: List<ConversationHit>,
@@ -107,13 +107,13 @@ internal data class SearchOutcome(
     val truncated: Boolean = false,
 )
 
-/** 当前对话在侧栏里的样子:有没有任务在跑、标题、副标题(在做什么)。 */
+/** How the current conversation looks in the sidebar: whether there are any tasks running, title, subtitle (what is being done). */
 data class CurrentConversation(val id: String?, val running: Boolean, val title: String, val subtitle: String)
 
 /**
- * 侧栏的三段:「进行中」是当前对话(有任务时)和别的有任务在跑的对话;「置顶」是其余置顶了的对话,最近置顶的在前;
- * 「最近」是剩下的对话,最近改过的在前。每个对话只出现在一段里:置顶的对话有任务在跑时列在进行中(带图钉),跑完回到置顶。
- * 归档的对话不进置顶和最近,但仍然在跑任务时列在进行中;当前正在看的那个即使归档了也留着,方便知道自己在哪。
+ * There are three sections in the sidebar: "In progress" refers to the current conversation (when there is a task) and other conversations with tasks running; "Pinned" refers to the other conversations that have been pinned to the top, with the most recently pinned dialogue first;
+ * "Recent" is the rest of the dialogue, with the most recently changed first. Each dialogue only appears in one paragraph: the pinned dialogue has tasks listed as in progress (with push pins) when running, and returns to the top after running.
+ * Archived conversations are not included in the pinned and recent ones, but they are still listed as in progress when running tasks; the one you are currently watching will be kept even if it is archived, so you can easily know where you are.
  */
 fun drawerSections(
     all: List<ConversationSummary>,
@@ -145,7 +145,7 @@ fun drawerSections(
     val runningIds = running.mapNotNull { it.id }.toSet()
     fun entry(s: ConversationSummary): DrawerConversation =
         drawerEntry(s, current.id, running = s.id in runningIds, time = timeOf(s.id), projectName = s.projectId?.let(projectNames::get))
-    // 归档的对话不在主列表里;当前正在看的那个例外,不然打开归档对话后不知道自己在哪
+    // The archived conversation is not in the main list; the exception is the one you are currently viewing, otherwise you will not know where you are after opening the archived conversation.
     val rest = all.filter { it.id !in runningIds && (it.archivedAt == null || it.id == current.id) }
     val grouped = rest.filter { it.projectId != null && it.projectId in projectNames }.groupBy { it.projectId!! }
     val projectGroups = projects.map { project ->
@@ -160,7 +160,7 @@ fun drawerSections(
     return DrawerSections(running, recent, pinnedRows, projectGroups)
 }
 
-/** 一条对话在侧栏里的样子:侧栏列表和搜索结果共用，免得两处规则走岔。 */
+/** What a conversation looks like in the sidebar: The sidebar list and search results are shared to prevent the two rules from diverging. */
 internal fun drawerEntry(
     s: ConversationSummary,
     currentId: String?,
@@ -179,7 +179,7 @@ internal fun drawerEntry(
     )
 }
 
-/** 对话的时间:今天写时刻,昨天写「昨天」,一周内写星期几,今年写几月几日,更早带年份。 */
+/** Time of conversation: write the time today, write "yesterday" yesterday, write the day of the week in a week, write the month and day this year, and add the year earlier. */
 fun conversationTime(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val t = Instant.ofEpochMilli(at).atZone(zone)
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -194,7 +194,7 @@ fun conversationTime(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault())
     }
 }
 
-/** 归档的时间落在哪一段:本周(周一起算)、本月早些时候、更早。 */
+/** Which period does the archive fall in: this week (counting from Monday), earlier this month, or earlier. */
 fun archivePeriod(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): ArchivePeriod {
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -206,7 +206,7 @@ fun archivePeriod(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): A
     }
 }
 
-/** 归档视图按时间段分组;没记归档时间的归到「更早」,不会漏掉。空组不出现。 */
+/** The archive view is grouped by time period; those whose archive time is not recorded are grouped into "earlier" and will not be missed. Empty groups do not appear. */
 fun archiveGroups(
     rows: List<DrawerConversation>,
     now: Long,
@@ -219,7 +219,7 @@ fun archiveGroups(
         if (group.isEmpty()) null else ArchiveGroup(period, group)
     }
 
-/** 分组标题:本周 / 本月 / 更早。 */
+/** Group title: This week / This month / Earlier. */
 fun archivePeriodLabel(period: ArchivePeriod): String = tr(
     when (period) {
         ArchivePeriod.ThisWeek -> R.string.drawer_archive_this_week
@@ -228,7 +228,7 @@ fun archivePeriodLabel(period: ArchivePeriod): String = tr(
     }
 )
 
-/** 「归档于 3 天前」;当天归档的说「今天归档」。 */
+/** "Archived 3 days ago"; if it is archived on the same day, it is said "Archived today". */
 fun archivedAgo(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -237,7 +237,7 @@ fun archivedAgo(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): Str
     else trPlural(R.plurals.drawer_archived_days_ago, days, days)
 }
 
-/** 侧栏顶上 Mika 名字下面那行状态,和它是不是好的(绿点)还是要处理(橙点)。 */
+/** The status line below the MAX name at the top of the sidebar, and whether it is good (green dot) or needs to be processed (orange dot). */
 fun readiness(check: Prerequisites.Check): Pair<String, Boolean> = when {
     !check.canStartTask -> tr(R.string.chat_cannot_start) to false
     !check.phoneReady -> tr(R.string.drawer_phone_not_ready) to false

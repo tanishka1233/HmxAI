@@ -23,41 +23,41 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 
-/** App 里的页面。对话是根页面,其余都从它(或从设置)进去,返回时回到进来的那一页。 */
+/** Pages in App. The dialog is the root page, everything else goes in from it (or from the settings), and when you return, you go back to the page you came in from. */
 enum class Route { Chat, Personal, Settings, Memory, Plans, Browser, Files, Run, Source, PhoneSetup, Models, Usage, SpeechModel, VoiceModel, ImageModel, Welcome, ModelSetup, About, License, UpdateMirrors, Screens, Teach, Calls, Report, Playback, Persona, VoiceCatalog, RealtimeVoice, VoiceServices, CallMode, CallThink, VoiceCall, VideoModel, VoicePacks }
 
 /**
- * 页面栈:最底下永远是对话页。[push] 进一页,[back] 回上一页(已在对话页时返回 false,交给系统退出)。
- * 返回键和页面上的返回按钮走同一个 [back],所以两者总是一致。
+ * Page stack: The bottom is always the conversation page. [push] Go forward one page, [back] go back to the previous page (return to false when you are in the dialogue page, and leave it to the system to exit).
+ * The return key and the return button on the page use the same [back], so the two are always consistent.
  */
 @Stable
 class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = false) {
     var stack: List<Route> by mutableStateOf(normalize(initial))
         private set
 
-    /** 这一串页面是从侧栏进去的:退回对话页时要回到打开的侧栏。 */
+    /** This list of pages is entered from the sidebar: when returning to the conversation page, you must return to the open sidebar. */
     private var fromDrawer = fromDrawer && stack.size > 1
 
-    /** 刚从侧栏进去的页面退回到了对话页,侧栏该重新打开;打开后调 [drawerReopened]。 */
+    /** The page you just entered from the sidebar returns to the conversation page. The sidebar should be reopened; after opening, call [drawerReopened]. */
     var reopenDrawer: Boolean by mutableStateOf(false)
         private set
 
-    /** 每次外部跳转或系统分享回到对话页时递增,让已展开的侧栏一并收起。 */
+    /** Each time an external jump or system sharing returns to the conversation page, it will be incremented and the expanded sidebar will be collapsed. */
     var resetSerial: Int by mutableStateOf(0)
         private set
 
     val current: Route get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
 
-    /** 进一页;已经在这一页时不重复压栈。 */
+    /** Advance one page; do not push the stack again when already on this page. */
     fun push(route: Route) {
         if (route == Route.Chat) return reset()
         if (current != route) stack = stack + route
     }
 
-    /** 从侧栏进一页:之后一路退回对话页时,侧栏是打开的。 */
+    /** Enter a page from the sidebar: When you return all the way to the conversation page later, the sidebar is open. */
     fun pushFromDrawer(route: Route) {
         fromDrawer = true
         push(route)
@@ -73,14 +73,14 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
         return true
     }
 
-    /** 把 [route] 摆到最上面:它已在栈里就退回到它(上面的页面关掉),不在就压进去。 */
+    /** Put [route] on the top: if it is already on the stack, return it (the page above is closed), if it is not there, push it in. */
     fun bringToTop(route: Route) {
         if (route == Route.Chat) return reset()
         val at = stack.indexOf(route)
         stack = if (at < 0) stack + route else stack.take(at + 1)
     }
 
-    /** [route] 离开页面栈:在最上面时就是退一页,压在下面时把它抽掉;不在栈里不动。 */
+    /** [route] Leave the page stack: when it is at the top, it means to go back one page; when it is at the bottom, it will be removed; it will not stay in the stack. */
     fun leave(route: Route) {
         if (route == Route.Chat || route !in stack) return
         if (current == route) back() else stack = stack - route
@@ -90,13 +90,13 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
         reopenDrawer = false
     }
 
-    /** 只留对话页和 [route] 两层(首次上手的每一步用)。 */
+    /** Only two layers are left: the dialogue page and [route] (used for every step of getting started for the first time). */
     fun show(route: Route) {
         fromDrawer = false
         stack = normalize(listOf(route))
     }
 
-    /** 回到对话页(打开某个对话时)。 */
+    /** Return to the conversation page (when opening a conversation). */
     fun reset() {
         fromDrawer = false
         reopenDrawer = false
@@ -123,7 +123,7 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
 fun rememberNavStack(first: Route = Route.Chat): NavStack =
     rememberSaveable(saver = NavStack.Saver) { NavStack(listOf(first)) }
 
-/** 页面切换的动效参数:时长、视差比例(旧页挪四分之一)、曲线。 */
+/** Animation parameters for page switching: duration, parallax ratio (the old page moves a quarter), and curve. */
 private object NavAnim {
     const val MS = 280
     const val PARALLAX = 4
@@ -131,11 +131,11 @@ private object NavAnim {
 }
 
 /**
- * 换页时各页的界面状态(滚动位置、输入框、展开的子页……)。规则跟返回栈一致:
- * 页面还压在栈里(比当前页浅)时留着,按返回回去原样恢复;退出栈(返回到更浅的页、同层换成别的页)就丢掉,
- * 下次从入口重新进来是新的一页。[keep] 为真的页面一直留着(对话页、个人助理这类根页面来回切)。
+ * The interface status of each page when changing pages (scroll position, input box, expanded subpages...). The rules are the same as the return stack:
+ * When the page is still pressed on the stack (shallower than the current page), it is retained. Press return to restore it to the original state; when it exits the stack (returns to a shallower page or changes to another page on the same layer), it is discarded.
+ * The next time you come in from the entrance is a new page. Pages where [keep] are true are always retained (root pages such as conversation pages and personal assistants can be switched back and forth).
  *
- * 由调用方 remember 在换页动效外面:页面框架(侧栏常驻/抽屉)换形态时 [NavSlide] 会重新组合,状态不能跟着丢。
+ * By the caller remember outside the page change animation: when the page frame (sidebar resident/drawer) changes state, [NavSlide] will be reorganized, and the state cannot be lost.
  */
 @Stable
 class PageStates internal constructor(
@@ -143,7 +143,7 @@ class PageStates internal constructor(
     private val depths: HashMap<String, Int>,
     private val keep: (String) -> Boolean,
 ) {
-    /** 进入 [key] 这一页(层级 [depth]):同层及更深的其他页已出栈,扔掉它们存着的状态。 */
+    /** Entering [key] this page (level [depth]): Other pages at the same level and deeper have been popped off the stack, discarding their stored status. */
     internal fun enter(key: String, depth: Int) {
         for (gone in stalePages(depths, key, depth, keep)) {
             depths -= gone
@@ -153,7 +153,7 @@ class PageStates internal constructor(
     }
 
     internal companion object {
-        /** 进入 [key]/[depth] 时该丢掉的页面:层级不比它浅、不是它自己、也不是常驻页。 */
+        /** The page that should be discarded when entering [key]/[depth]: It is not shallower than it, it is not itself, and it is not a resident page. */
         fun stalePages(known: Map<String, Int>, key: String, depth: Int, keep: (String) -> Boolean): List<String> =
             known.filter { (k, d) -> k != key && d >= depth && !keep(k) }.keys.toList()
 
@@ -172,12 +172,12 @@ fun rememberPageStates(keep: (String) -> Boolean = { false }): PageStates {
 }
 
 /**
- * 页面切换的滑动推入过渡:[depth] 变深时新页从右滑入、旧页小幅左移(视差),变浅时反向。
- * 同级替换按推入处理;系统关了动画([MikaTheme.reduceMotion])时直接替换。
- * 内容里要用 [targetState] 的值(动画期间旧页还在),别读导航的实时状态。
+ * Slide-to-push transition for page switching: [depth] The new page slides in from the right when it becomes darker, the old page moves slightly to the left (parallax), and it reverses when it becomes lighter.
+ * Replacement at the same level is handled by push; when the system turns off animation ([MaxTheme.reduceMotion]), it is replaced directly.
+ * The value of [targetState] should be used in the content (the old page is still there during the animation), and do not read the real-time status of the navigation.
  *
- * 给了 [states] 时每页的界面状态按 [pageKey] 存进去(规则见 [PageStates]),[pageKey] 相同视为同一页:
- * 只是页面数据变了不重演换页动效,也不会两份同名页同时在组合树里。
+ * When [states] is given, the interface status of each page is saved as [pageKey] (for rules, see [PageStates]). The same [pageKey] are regarded as the same page:
+ * However, if the page data changes, the page change effect will not be repeated, and two pages with the same name will not be in the combination tree at the same time.
  */
 @Composable
 fun <T> NavSlide(
@@ -188,7 +188,7 @@ fun <T> NavSlide(
     pageKey: (T) -> String = { it.toString() },
     content: @Composable AnimatedContentScope.(T) -> Unit,
 ) {
-    val reduce = MikaTheme.reduceMotion
+    val reduce = MaxTheme.reduceMotion
     if (states != null) {
         val key = pageKey(targetState)
         val level = depth(targetState)

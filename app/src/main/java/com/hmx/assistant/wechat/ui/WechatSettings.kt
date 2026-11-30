@@ -29,19 +29,19 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaCard
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxCard
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.PillTone
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.StateCard
 import com.hmx.assistant.ui.components.StatusPill
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.wechat.WechatConnectionState
 import com.hmx.assistant.wechat.WechatRuntime
 import kotlinx.coroutines.CancellationException
@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 import com.hmx.assistant.ui.QrCodeImage
 import com.hmx.assistant.ui.encodeQr
 
-/** 设置首页的状态胶囊；未绑定不影响页面的「一切就绪」检查。 */
+/** Set the status capsule of the homepage; unbound does not affect the "everything is ready" check of the page. */
 @Composable
 internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
@@ -67,7 +67,7 @@ internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     StatusPill(stringResource(text), tone)
 }
 
-/** 设置 › 微信：绑定只负责扫码，消息监听和任务执行仍由同一个运行时负责。 */
+/** Settings › WeChat: Binding is only responsible for QR code scanning, message monitoring and task execution are still responsible for the same runtime. */
 @Composable
 fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val state by runtime.state.collectAsState()
@@ -103,7 +103,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
     }
 
-    // 服务端确认和本地取消可能同时发生；最终以已经持久化的账号为准。
+    // Server confirmation and local cancellation may occur at the same time; in the end, the account that has been persisted shall prevail.
     LaunchedEffect(state) { bound = runtime.store.account() != null }
 
     fun cancelLogin() {
@@ -168,37 +168,37 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
             )
             else -> wechatStateCopy(state, bound)
         }
-        StateCard(MikaIcons.Chats, status.first, status.second, status.third, Modifier.testTag("wechat-status"))
+        StateCard(MaxIcons.Chats, status.first, status.second, status.third, Modifier.testTag("wechat-status"))
 
         GroupLabel(stringResource(R.string.wechat_how))
         GroupCard {
             Text(
                 stringResource(R.string.wechat_how_body), Modifier.padding(16.dp),
-                style = MikaType.Body, color = MikaTheme.colors.ink2,
+                style = MaxType.Body, color = MaxTheme.colors.ink2,
             )
         }
 
         if (!bound && loginContent == null) {
-            MikaButton(
+            MaxButton(
                 stringResource(if (loginError == null) R.string.wechat_bind else R.string.wechat_bind_retry),
                 ::startLogin, Modifier.fillMaxWidth(), enabled = !loginBusy,
             )
         }
-        loginError?.let { FooterNote(it, color = MikaTheme.colors.bad) }
+        loginError?.let { FooterNote(it, color = MaxTheme.colors.bad) }
 
         loginContent?.let { content ->
-            MikaCard(Modifier.padding(bottom = 12.dp).testTag("wechat-login")) {
+            MaxCard(Modifier.padding(bottom = 12.dp).testTag("wechat-login")) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.wechat_qr_title), style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
+                    Text(stringResource(R.string.wechat_qr_title), style = MaxType.BodyStrong, color = MaxTheme.colors.ink)
                     QrCodeImage(
                         content, stringResource(R.string.wechat_qr_title),
                         Modifier.padding(vertical = 16.dp).size(240.dp).testTag("wechat-qr"),
                     )
                     Text(
-                        stringResource(R.string.wechat_qr_help), style = MikaType.Caption,
-                        color = MikaTheme.colors.ink2, textAlign = TextAlign.Center,
+                        stringResource(R.string.wechat_qr_help), style = MaxType.Caption,
+                        color = MaxTheme.colors.ink2, textAlign = TextAlign.Center,
                     )
-                    MikaButton(
+                    MaxButton(
                         stringResource(R.string.cancel), ::cancelLogin, Modifier.fillMaxWidth().padding(top = 8.dp),
                         kind = ButtonKind.Text,
                     )
@@ -211,7 +211,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
             GroupCard {
                 val receiving = state !is WechatConnectionState.Off && state !is WechatConnectionState.NeedsBinding
                 ListRow(
-                    MikaIcons.Message, stringResource(R.string.wechat_receive), first = true,
+                    MaxIcons.Message, stringResource(R.string.wechat_receive), first = true,
                     onClick = if (actionBusy) null else ({
                         val target = !receiving
                         actionBusy = true
@@ -229,21 +229,21 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
                         }
                     }),
                 ) {
-                    MikaSwitch(receiving, null, Modifier.testTag("wechat-enabled"), enabled = !actionBusy)
+                    MaxSwitch(receiving, null, Modifier.testTag("wechat-enabled"), enabled = !actionBusy)
                 }
                 ListRow(
-                    MikaIcons.Key, stringResource(R.string.wechat_allow_unlock),
+                    MaxIcons.Key, stringResource(R.string.wechat_allow_unlock),
                     note = stringResource(R.string.wechat_allow_unlock_sub),
                 ) {
-                    MikaSwitch(
+                    MaxSwitch(
                         allowUnlock, ::changeUnlockAllowed, Modifier.testTag("wechat-allow-unlock"),
                         enabled = !actionBusy && !loginBusy,
                     )
                 }
-                ListRow(MikaIcons.Chats, stringResource(R.string.wechat_bound_account)) {
+                ListRow(MaxIcons.Chats, stringResource(R.string.wechat_bound_account)) {
                     RowValue(stringResource(R.string.wechat_current_account))
                 }
-                ListRow(MikaIcons.Shield, stringResource(R.string.wechat_message_scope)) {
+                ListRow(MaxIcons.Shield, stringResource(R.string.wechat_message_scope)) {
                     RowValue(stringResource(R.string.wechat_owner_private))
                 }
             }
@@ -253,15 +253,15 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
                 stringResource(R.string.mcp_advanced),
                 stringResource(R.string.device_access_title),
             ))
-            MikaButton(
+            MaxButton(
                 stringResource(R.string.wechat_rebind), ::startLogin, Modifier.fillMaxWidth(),
                 kind = ButtonKind.Secondary, enabled = !loginBusy && !actionBusy,
             )
             TextButton({ confirmUnbind = true }, Modifier.fillMaxWidth(), enabled = !actionBusy && !loginBusy) {
-                Text(stringResource(R.string.wechat_unbind), color = MikaTheme.colors.bad)
+                Text(stringResource(R.string.wechat_unbind), color = MaxTheme.colors.bad)
             }
         }
-        actionError?.let { FooterNote(it, color = MikaTheme.colors.bad) }
+        actionError?.let { FooterNote(it, color = MaxTheme.colors.bad) }
 
         GroupLabel(stringResource(R.string.wechat_capabilities))
         GroupCard {
@@ -282,7 +282,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     }
 
     if (confirmUnbind) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmUnbind = false },
             title = { Text(stringResource(R.string.wechat_unbind_title)) },
             text = { Text(stringResource(R.string.wechat_unbind_body)) },
@@ -303,7 +303,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
                             actionBusy = false
                         }
                     }
-                }) { Text(stringResource(R.string.wechat_unbind), color = MikaTheme.colors.bad) }
+                }) { Text(stringResource(R.string.wechat_unbind), color = MaxTheme.colors.bad) }
             },
             dismissButton = { TextButton({ confirmUnbind = false }) { Text(stringResource(R.string.cancel)) } },
         )

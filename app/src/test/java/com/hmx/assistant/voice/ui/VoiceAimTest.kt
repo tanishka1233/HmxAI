@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VoiceAimTest {
-    // 「在听」卡片在根布局里 y 400..600,输入栏在它下面(手指从 y 680 按下)
+    // The "Listening" card is in the root layout y 400..600, and the input field is below it (press your finger from y 680)
     private val card = Rect(20f, 400f, 1060f, 600f)
     private val down = 680f
     private fun aim(y: Float, card: Rect = this.card) = voiceAim(Offset(500f, y), card, down - y, cancelLiftPx = 80f, sendLiftPx = 32f)
@@ -24,7 +24,7 @@ class VoiceAimTest {
     @Test fun aboveTheCardCancels() = assertEquals(VoiceAim.Cancel, aim(399f))
 
     @Test fun cardRightAboveTheFingerNeedsALiftBeforeSending() {
-        // 卡片贴着手指:稍微一动不算直接发送
+        // Hold the card against your finger: a slight movement does not count as sending directly
         val close = Rect(20f, 400f, 1060f, 670f)
         assertEquals(VoiceAim.Fill, aim(660f, close))
         assertEquals(VoiceAim.Send, aim(640f, close))

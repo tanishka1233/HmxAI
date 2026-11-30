@@ -1,23 +1,23 @@
 package com.hmx.assistant.task
 
 /**
- * 任务解锁了手机之后留下的回锁义务。解锁时记下主屏无障碍交互计数作基线;
- * 系统确认已重新锁上之前义务一直挂着,回锁被拒或未生效都能重试。
- * 等任务全部结束、主屏交互回到基线(用户没有接着用)才回锁;等待期里有新交互先等一段空闲,
- * 空闲结束按那时的计数作新基线再裁决。
+ * The task is to unlock the phone after unlocking it. When unlocking, record the home screen accessibility interaction count as a baseline;
+ * The task remains pending until the system confirms that it has been re-locked. If the lock-back is rejected or does not take effect, you can try again.
+ * Wait until all tasks are completed and the main screen interaction returns to the baseline (the user does not continue to use it) before locking back; if there is a new interaction during the waiting period, wait for a period of idle time.
+ * At the end of idle time, a new baseline will be determined based on the count at that time.
  */
 internal class TaskRelock {
     private var baseline: Long? = null
 
     @Synchronized fun hasPending() = baseline != null
 
-    /** 一次任务驱动的解锁完成:[interactions] 是此刻的主屏交互计数。义务已挂着时不挪动基线。 */
+    /** A task-driven unlock is completed: [interactions] is the home screen interaction count at this moment. The baseline is not moved when the task is already pending. */
     @Synchronized fun unlocked(interactions: Long) { if (baseline == null) baseline = interactions }
 
-    /** 系统确认已锁:义务了结。 */
+    /** The system is confirmed to be locked: the task is completed. */
     @Synchronized fun confirmed() { baseline = null }
 
-    /** 空闲等待结束:期间没有新交互([start] == [current])才把此刻的计数收为新基线;变了就不收。 */
+    /** The idle wait is over: there is no new interaction during the period ([start] == [current]) before the count at this moment is collected as the new baseline; if it changes, it will not be collected. */
     @Synchronized fun acceptIdle(start: Long, current: Long): Boolean {
         if (baseline == null || start != current) return false
         baseline = current

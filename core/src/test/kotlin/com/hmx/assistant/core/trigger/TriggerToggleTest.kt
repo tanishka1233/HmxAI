@@ -18,7 +18,7 @@ class TriggerToggleTest {
         return TriggerEngine(store, {}, dispatch = { _, _ -> })
     }
 
-    /** 手动运行只记在“现在”这个时段,不会占掉计划自己的下一次时段,所以暂停后还能再打开。 */
+    /** Manual running is only recorded in the "now" time period and will not take up the next time period of the plan, so it can be opened again after being paused. */
     @Test fun manualRunDoesNotBlockResumingAOneShot() {
         val plan = plan()
         val manual = window(now)
@@ -27,7 +27,7 @@ class TriggerToggleTest {
         assertTrue(engine(plan, manual).setEnabled(plan.id, true, now))
     }
 
-    /** 一次性计划按计划时间跑过之后不能再开,要再跑得改时间或立即执行;开关和引擎的判断要一致。 */
+    /** After the one-time plan runs according to the planned time, it cannot be turned on again. If you want to run again, you must change the time or execute it immediately; the judgment of the switch and the engine must be consistent. */
     @Test fun aOneShotThatUsedItsOwnSlotCannotBeResumed() {
         val plan = plan()
         val used = window(plan.nextAtMs)

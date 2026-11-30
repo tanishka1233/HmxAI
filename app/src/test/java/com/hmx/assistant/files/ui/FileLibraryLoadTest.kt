@@ -62,7 +62,7 @@ class FileLibraryLoadTest {
         assertFalse(recovered.partial)
     }
 
-    /** 归档状态和标题一起读出来,文件行据此标出「来自已归档对话」。 */
+    /** The archive status is read out along with the title, and the file line is marked "from archived conversation" accordingly. */
     @Test fun archivedConversationsAreReportedAlongsideTitles() {
         val store = ConversationStore(tmp.newFolder())
         store.append("kept", Turn("message", "", "succeeded"))

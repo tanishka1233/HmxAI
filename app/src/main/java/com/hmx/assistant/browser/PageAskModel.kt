@@ -4,15 +4,15 @@ import com.hmx.assistant.core.agent.TaskState
 import com.hmx.assistant.task.TaskGate
 import com.hmx.assistant.task.TaskService.Companion.isActive
 
-/** 浏览器页底部此刻是什么:平时的输入条、半屏对话面板、收起来的小卡片。 */
+/** What is at the bottom of the browser page at the moment: the usual input bar, a half-screen dialogue panel, and a small folded card. */
 enum class PageAskMode { Bar, Panel, Card }
 
 /**
- * 在浏览器页上问 Mika 那一块怎么显示(纯逻辑)。[state] 是这一页的对话里此刻那件事的状态(没有为 null),
- * [open] 是面板开着(用户问了、点开了小卡片、Mika 要你回话时打开;用户收起、你在页面上动手时收起)。
- * - 面板开着就是面板;
- * - 收着、那件事还没结束:底部一张小卡片(说它此刻在做什么);你在页面上动手而暂停时卡片写「已暂停」,顶上一条「你在操作，Mika 已暂停 · 继续」;
- * - 其余(没有任务、已经结束又收起来了):平时的输入条。
+ * Ask MAX on the browser page how to display that piece (pure logic). [state] is the status of the matter at this moment in the dialogue on this page (not null),
+ * [open] means the panel is open (opened when the user asks, clicks on the small card, MAX wants you to reply; closed when the user closes it, or when you take action on the page).
+ * - When the panel is open, it is the panel;
+ * - Collect it, that thing is not over yet: a small card at the bottom (saying what it is doing at the moment); when you are working on the page and pause it, the card says "Paused", and the top one says "You are operating, MAX Paused·Continue";
+ * - The rest (no tasks, completed and put away): the usual input bar.
  */
 object PageAskModel {
     fun mode(state: TaskState?, open: Boolean): PageAskMode = when {
@@ -21,14 +21,14 @@ object PageAskModel {
         else -> PageAskMode.Bar
     }
 
-    /** 你在页面上亲手操作,Mika 停着等你点「继续」。 */
+    /** You operate the page yourself, MAX is waiting for you to click "Continue". */
     fun pausedForUser(state: TaskState?): Boolean =
         state is TaskState.Held && state.reason.code == "paused" && state.reason.why == TaskGate.USER_ON_PAGE
 
-    /** 页面四周亮一圈光边:Mika 正在干活(不是在等你、不是暂停)。 */
+    /** There is a light border around the page: MAX is working (not waiting for you, not paused). */
     fun glow(state: TaskState?): Boolean = state is TaskState.Running
 
-    /** Mika 要你回话(回答、同意、接手、动一下手):从别的状态进到这里时面板自己打开。 */
+    /** MAX Wants you to reply (answer, agree, take over, move a hand): The panel opens by itself when entering here from other states. */
     fun needsYou(state: TaskState?): Boolean = when (state) {
         is TaskState.WaitingInput, is TaskState.WaitingConfirmation, is TaskState.WaitingTakeover -> true
         is TaskState.Held -> state.reason.needsYou
@@ -36,8 +36,8 @@ object PageAskModel {
     }
 
     /**
-     * 状态从 [before] 变成 [after] 时面板该怎么变:true 打开、false 收起、null 不动。
-     * 你在页面上动手而暂停时收起成小卡片(让开页面);Mika 新要你回话时打开。
+     * How does the panel change when the status changes from [before] to [after]: true opens, false closes, null does not move.
+     * When you are on the page and paused, it is folded into a small card (get out of the way of the page); MAX is opened when you are asked to reply.
      */
     fun follow(before: TaskState?, after: TaskState?): Boolean? = when {
         pausedForUser(after) && !pausedForUser(before) -> false

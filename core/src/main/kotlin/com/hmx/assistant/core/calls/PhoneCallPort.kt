@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 /** Native phone calls. Permission and local opt-in are checked by the Android implementation. */
 interface PhoneCallPort {
     suspend fun state(): JsonObject
-    /** [ownerConversationId] 是发起这通电话的任务所在的对话;电话里的前台据此读这件任务的状态,没有任务时为 null。 */
+    /** [ownerConversationId] is the conversation where the task that initiated this call is located; the front desk on the phone reads the status of this task accordingly, and when there is no task, it is null. */
     suspend fun dial(number: String, simId: String? = null, task: PhoneCallTask? = null, ownerConversationId: String? = null): JsonObject
     /** [callId] must still identify the exact call reported by [state]. */
     suspend fun answer(callId: String): JsonObject

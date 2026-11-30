@@ -33,12 +33,12 @@ import org.junit.Test
 import com.hmx.assistant.core.testing.BATCHABLE
 import com.hmx.assistant.core.assembly.toolDispatcher
 
-/** 元素:名字 → 归一化 bounds;每次读屏换下一屏(读完最后一屏就停在它);动作结果按顺序取。 */
+/** Element: name → normalized bounds; each time the screen is read, change to the next screen (stop at it after reading the last screen); the action results are taken in order. */
 private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : ScreenPort by FakeScreen() {
     val calls = mutableListOf<String>()
     var reads = 0
     val results = ArrayDeque<ActionResult>()
-    /** 设了就一直显示这一屏(模拟等关卡期间屏幕换了)。 */
+    /** If set, this screen will always be displayed (the screen changes during simulation and waiting for levels). */
     var replaced: List<Pair<String, List<Int>>>? = null
     var settles = 0
     override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return true }
@@ -50,7 +50,7 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
     private fun next(): ActionResult = results.removeFirstOrNull() ?: ActionResult.Ok(changed = true)
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return next() }
     override suspend fun tapXY(x: Int, y: Int): ActionResult { calls += "tapXY $x $y"; return next() }
-    // 端口写完读回过、一致(真实端口都会读回)
+    // The port has been read back after writing and is consistent (the real port will be read back)
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult {
         calls += "type $text"; return results.removeFirstOrNull() ?: ActionResult.Ok(verification = Verification.MATCH)
     }
@@ -84,7 +84,7 @@ class BatchRunnerTest {
         assertEquals(RunEvent.Batch(events.filterIsInstance<RunEvent.Batch>().single().atMs, 3, 3, false, null), events.filterIsInstance<RunEvent.Batch>().single())
     }
 
-    // 第一步做完时用户插了话:后面的子步不做,各给一条「为新消息跳过」的结果,整批交回循环去送插话
+    // When the first step is completed, the user interrupts: the following sub-steps are not performed, and a "skip for new message" result is given, and the entire batch is returned to the loop to send the interrupt.
     @Test fun newUserMessageStopsBatchAtTheNextBoundary() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s)
@@ -105,7 +105,7 @@ class BatchRunnerTest {
         assertTrue(events.filterIsInstance<RunEvent.Batch>().single().stopped)
     }
 
-    // 子步里的等待被插话截断:这一步算没做,和后面的一起跳过,不等满也不接着做
+    // The waiting in the sub-step is cut off by the interruption: this step is not done and will be skipped together with the following ones. It will not be done until it is satisfied.
     @Test fun steerCuttingAWaitStepSkipsItAndTheRest() = runTest {
         val s = BatchScreen(home)
         val inbox = com.hmx.assistant.core.run.RunInbox()
@@ -139,12 +139,12 @@ class BatchRunnerTest {
         val last = r["steps"]!!.jsonArray.last().jsonObject
         assertEquals("搜索结果", last.s("expect"))
         assertEquals(listOf("back"), s.calls)
-        // 屏上有的文字就算对上
+        // The text on the screen is considered correct
         val ok = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "搜索"), st("phone_back")), "c2").content
         assertEquals("true", ok.s("ok"))
     }
 
-    // 网站说到上限了:这一步之后的不再做,结果里带着那句话
+    // The website has reached the upper limit: no more steps after this step, with that sentence in the result
     @Test fun stopsWhenALimitIsReported() = runTest {
         val s = BatchScreen(home)
         val port = object : ScreenPort by s {
@@ -190,7 +190,7 @@ class BatchRunnerTest {
     }
 
     @Test fun laterRefTranslatedThroughStabilizer() = runTest {
-        // 第一步之后屏幕变了:端口给「确定」换了编号,模型编号仍是第一屏的
+        // After the first step, the screen changed: the port number was changed to "OK", but the model number was still the one on the first screen.
         val after = listOf("提示" to listOf(0, 300, 999, 400), "搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
         val before = listOf("搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
         val s = BatchScreen(before, after)
@@ -238,13 +238,13 @@ class BatchRunnerTest {
         assertTrue("steps" in BatchRunner.parse("""{"steps":[]}""", avail, BATCHABLE).second!!)
         assertEquals(1, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).first!!.size)
         assertTrue("expect" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},"expect":"${"x".repeat(201)}"},{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).second!!)
-        // 此刻没提供的工具(开关关着的 phone_open_link)也不行
+        // Tools that are not provided at the moment (phone_open_link with the switch turned off) will not work either.
         assertTrue("phone_open_link" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_open_link","args":{}}]}""", setOf("phone_back"), BATCHABLE).second!!)
         assertEquals(2, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_back"}]}""", avail, BATCHABLE).first!!.size)
     }
 
     @Test fun gateBeforeIrreversibleCheck() = runTest {
-        // 等锁屏/被拿走的关卡期间屏幕换了:同一位置现在是「提交订单」,按过关卡之后的屏幕判,不点
+        // While waiting for the lock screen/to be taken away, the screen changed: the same position is now "Submit Order", click on the screen after passing the level, do not click
         val s = BatchScreen(listOf("确定" to listOf(400, 450, 600, 550), "返回" to listOf(0, 900, 100, 999)))
         onGate = { if (gates == 2) s.replaced = listOf("提交订单" to listOf(400, 450, 600, 550)) }
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
@@ -255,7 +255,7 @@ class BatchRunnerTest {
     @Test fun waitsForStableScreenBetweenSteps() = runTest {
         val s = BatchScreen(home)
         runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_back", expect = "搜索"), st("phone_back")), "c1")
-        // 步与步之间等两次;端口在动作里已等过界面(报了变没变),判效果时不再另等
+        // Wait twice between steps; the port has already waited for the interface in the action (reported change but not changed), and will not wait again when judging the effect.
         assertEquals(2, s.settles)
     }
 

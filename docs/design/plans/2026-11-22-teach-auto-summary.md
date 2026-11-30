@@ -1,72 +1,72 @@
-# 教 Mika 自动总结 Implementation Plan
+# Teach MAX Automatic summary Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 示范结束即自动把轨迹整理成技能:桌面/图标/地址栏这类人工机械步骤折叠成 Mika 的直达做法,总结页直接展示成品技能供用户收下。
+**Goal:** After the demonstration, the trajectory is automatically organized into skills: a direct method of folding manual mechanical steps such as desktop/icon/address bar into MAX, and the summary page directly displays the finished skills for users to accept.
 
-**Architecture:** core 里新增确定性的 `TeachRoute.fold`(只折叠启动器步骤,识别失败 fail-open),提示词与 `TeachDraft` 接收折叠后的路线并指示模型把浏览器/搜索机械动作改写成直达;app 层 `TeachApps` 用系统意图识别桌面与默认浏览器,`TeachRuntime.end()` 自动触发整理,`TeachScreen` 改为无状态页面组(介绍/示范中/整理中/总结/已学会),总结正文复用 `SkillReadingView`。
+**Architecture:** Added deterministic `TeachRoute.fold` in core (only the launcher step is collapsed, recognition fails fail-open), prompt words and `TeachDraft` receive the folded route and instruct the model to rewrite the browser/search mechanical action into direct; app layer `TeachApps` uses system intent to identify the desktop and default browser, `TeachRuntime.end()` Automatically trigger finishing, `TeachScreen` is changed to a stateless page group (introduction/demonstration/organizing/summarizing/learned), and the summary text is reused `SkillReadingView`.
 
-**Tech Stack:** Kotlin, Jetpack Compose, JUnit4, Gradle(`:core` 纯 JVM,`:app` unit/androidTest)。
+**Tech Stack:** Kotlin, Jetpack Compose, JUnit4, Gradle(`:core` pure JVM,`:app` unit/androidTest).
 
 **Spec:** `docs/design/specs/2026-11-22-teach-auto-summary-design.md`
 
 ## Global Constraints
 
-- Android 通用:只看系统意图与包名,禁止写死任何启动器/浏览器/App 包名。
-- 不保存示范输入原文;密码字段与敏感命中沿用 `TeachTrace` 现有脱敏,不放开。
-- 所有新增/改动的字符串同步 12 个语言文件(base en、zh、b+zh+Hant、ja、ko、ar、fa、es、pt、ru、in、tr);`StringResourcesTest` 必须绿。
-- 在 worktree 分支开发,不碰 main;非发版不改版本号。
-- 单测用 `./gradlew :app:testDebugUnitTest`(不要裸 `:app:test`,会 OOM);core 用 `./gradlew :core:test`。
-- 不新增截图/录屏;不动机器人执行与「任务后自学」管线。
+- Android General: Only look at the system intent and package name. It is forbidden to hardcode any launcher/browser/App package name.
+- The original text of the demonstration input will not be saved; the password field and sensitive hits will inherit the existing desensitization of `TeachTrace` and will not be released.
+- All new/changed strings are synchronized to 12 language files (base en, zh, b+zh+Hant, ja, ko, ar ,fa,es,pt,ru,in,tr);`StringResourcesTest` Must be green.
+- Develop in the worktree branch and do not touch main; the version number will not be changed unless it is released.
+- Use `./gradlew :app:testDebugUnitTest` for single test (don’t bare `:app:test`, know OOM); use `./gradlew :core:test` for core.
+- No new screenshots/screen recordings will be added; no robot execution and "post-task self-learning" pipelines will be used.
 
 ## Review Focus
 
-1. 第三方启动器(Nova、Lawnchair)或识别不到桌面时:路线必须原样保留,不得误删 App 内步骤。
-2. 示范从 App 内开始(没有桌面步骤)时:不得凭包名合成「启动」步,技能入口仍要能写对 App。
-3. 中途切换 App:每次切换折叠成一条「改用/回到」,不得把桌面点击写进技能,也不得重复堆叠。
-4. 草稿已存但会话未落盘(整理中进程被杀):恢复时按 `learned_from=<traceId>` 复用已有 pending 草稿,不重复生成、不丢轨迹。
-5. 没有模型或整理失败:总结页给结构化本机技能与明确说明 + 重试/重来,绝不退回原始步骤列表。
+1. When using a third-party launcher (Nova, Lawnchair or the desktop cannot be recognized: the route must be retained as is, and steps within App must not be deleted by mistake.
+2. When the demonstration starts within App (there is no desktop step): the "start" step cannot be synthesized based on the package name, and the skill entry must still be written correctly App.
+3. Switch midway App: Each switch is folded into a "switch to/return". Desktop clicks are not allowed to be written into skills, nor are they stacked repeatedly.
+4. The draft has been saved but the session has not been saved (the process was killed during sorting): Press `learned_from=<traceId>` when restoring to reuse the existing pending draft without re-generating or losing tracks.
+5. No model or finishing failed: Summary page gives structured native skills with clear instructions + retry/restart, never going back to the original list of steps.
 
 ---
 
-### Task 1: 交互原型确认(设计闸门,非代码)
+### Task 1: Interactive prototype confirmation (design gate, non-code)
 
 **Files:**
-- Create: `/tmp/mika-teach-redesign.html`(本地原型,不入库)
+- Create: `/tmp/mika-teach-redesign.html` (local prototype, not stored in the library)
 
 **Interfaces:**
-- Consumes: 本 spec 的总结页内容与文案。
-- Produces: 用户对原型的口头确认;未确认前不进入 Task 5 的 UI 实现。
+- Consumes: The summary page content and copy of this spec.
+- Produces: Verbal confirmation of the prototype by the user; do not enter the UI implementation of Task 5 before confirmation.
 
-- [x] **Step 1: 做五态原型**
+- [x] **Step 1: Make a five-state prototype**
 
-单页 HTML,复用现有 Mika 视觉 token(浅色/深色各一版,手机宽度):介绍、示范中、整理中、总结(含折叠提示与五节正文)、已学会。可点击在状态间切换。
+Single page HTML, reuse the existing MAX visual token (one light/dark version, mobile phone width): introduction, demonstration, sorting, summary (including folding tips and five sections of text), learned. Click to switch between states.
 
-- [x] **Step 2: 给用户看并等确认**
+- [x] **Step 2: Show it to the user and wait for confirmation**
 
-截图 + 本地文件路径发给用户;明确问「总结页的信息层次和操作对不对」。确认后才开始 Task 5;Task 2–4 可并行开工。
+Send the screenshot + local file path to the user; clearly ask "Are the information levels and operations on the summary page correct?" Start after confirmation Task 5;Task 2–4 can be started in parallel.
 
-- [x] **Step 3: 记录确认**
+- [x] **Step 3: Record confirmation**
 
-2026-11-22 已确认:介绍/整理中/总结/已学会按原型;示范中保留现有实现(顶部提示 + 现有控制),不重做版式。原型留在 `/tmp/mika-teach-redesign.html`,不入库。
+2026-11-22 Confirmed: Introduction/organizing/summarizing/learned to follow the prototype; retain the existing implementation (top prompt + existing control) in the demonstration, and do not redo the layout. The prototype remains in `/tmp/mika-teach-redesign.html` and is not stored in the library.
 
 ---
 
-### Task 2: 路线折叠(确定性)
+### Task 2: Route folding (deterministic)
 
 **Files:**
 - Create: `core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/TeachRoute.kt`
 - Test: `core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachRouteTest.kt`
 
 **Interfaces:**
-- Consumes: `TeachStep(id, atMs, packageName, window, kind, nodeName, viewId, insufficient, sensitiveOmitted, needsClarification, ...)`、`TeachKind`、现有 `teachLine(step)`。
+- Consumes: `TeachStep(id, atMs, packageName, window, kind, nodeName, viewId, insufficient, sensitiveOmitted, needsClarification, ...)`, `TeachKind`, existing `teachLine(step)`.
 - Produces:
-  - `data class RouteStep(val app: String?, val text: String, val kind: TeachKind?)` — `kind == null` 表示合成的启动/切换步;`text` 供提示词与人读。
+  - `data class RouteStep(val app: String?, val text: String, val kind: TeachKind?)` — `kind == null` represents the start/switching step of synthesis; `text` is used for prompt words and human reading.
   - `data class RouteApp(val packageName: String, val label: String, val browser: Boolean)`
   - `data class TeachRoute(val steps: List<RouteStep>, val apps: List<RouteApp>, val folded: List<String>)`
   - `object TeachRoute { fun fold(steps: List<TeachStep>, launcherPackages: Set<String>, browserPackages: Set<String>, label: (String) -> String): TeachRoute }`
 
-- [ ] **Step 1: 写失败测试**
+- [ ] **Step 1: Write failed test**
 
 ```kotlin
 @Test fun foldsLauncherStepsIntoOneDirectLaunch() {
@@ -96,20 +96,20 @@
 @Test fun marksTheDefaultBrowserForThePrompt() { /* 步骤含浏览器包 ⇒ apps 里 browser=true */ }
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [ ] **Step 2: Failed to run test to confirm**
 
 Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.learn.teach.TeachRouteTest'`
-Expected: FAIL,`TeachRoute` 未定义。
+Expected: FAIL,`TeachRoute` Undefined.
 
-- [ ] **Step 3: 实现 `TeachRoute.fold`**
+- [ ] **Step 3: Implementation `TeachRoute.fold`**
 
-规则:遍历步骤;包名在 `launcherPackages` 的直接丢弃并记入 `folded`(用 `teachLine` 的人话,如「桌面点了『小红书』」);当从启动器落到非启动器包、且与上一条保留步骤的包不同时,在保留步骤前插入合成步——首次为「启动 <label>」,切换为「改用 <label>」,回到之前的包为「回到 <label>」;`apps` 按出现顺序去重,`browser` 取 `browserPackages` 命中。`label` 由调用方提供(空标签回退包名)。
+Rules: Traverse steps; package names in `launcherPackages` are directly discarded and recorded in `folded` (using the human language of `teachLine`, such as "the desktop clicked "Little Red Book""); when falling from the launcher to a non-launcher package, and it is different from the package of the previous retention step, insert a synthesis step before the retention step - the first time is "Start <label>", switch to "Reuse <label>", returning to the previous package is "returning to <label>"; `apps` removes duplicates in order of appearance, `browser` takes `browserPackages` to hit. `label` Provided by the caller (empty label fallback package name).
 
-- [ ] **Step 4: 跑测试确认通过**
+- [ ] **Step 4: Run the test to confirm it passed**
 
-Run: 同 Step 2。Expected: PASS。
+Run: Same as Step 2. [[[twenty three]]].
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Submit**
 
 ```bash
 git add core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/TeachRoute.kt core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachRouteTest.kt
@@ -118,7 +118,7 @@ git commit -m "feat(teach): fold launcher steps into direct app launches"
 
 ---
 
-### Task 3: 提示词与草稿改用折叠路线
+### Task 3: Use folding route for prompt words and drafts
 
 **Files:**
 - Modify: `core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/Teach.kt:312-421`(`TeachDraft`)
@@ -126,14 +126,14 @@ git commit -m "feat(teach): fold launcher steps into direct app launches"
 - Test: `core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachDraftTest.kt`
 
 **Interfaces:**
-- Consumes: Task 2 的 `TeachRoute / RouteStep / RouteApp`。
+- Consumes: Task 2 of `TeachRoute / RouteStep / RouteApp`.
 - Produces:
   - `TeachDraft.request(session: TeachSession, route: TeachRoute): String`
   - `TeachDraft.assemble(session: TeachSession, route: TeachRoute, name: String): String`
   - `TeachDraft.draft(session: TeachSession, route: TeachRoute, model: ChatModel?, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String>, nameTaken: (String) -> Boolean, nowMs: Long): PersonalSkill?`
-  - 新的 `TeachSkill.PREFIX` 用法不变。
+  - The new `TeachSkill.PREFIX` usage remains unchanged.
 
-- [ ] **Step 1: 写失败测试**
+- [ ] **Step 1: Write failed test**
 
 ```kotlin
 @Test fun requestTellsTheModelToUseDirectLaunchesAndLinks() {
@@ -144,7 +144,7 @@ git commit -m "feat(teach): fold launcher steps into direct app launches"
 }
 
 @Test fun requestCarriesTheFoldedHumanSteps() {
-    assertTrue(TeachDraft.request(session(), route()).contains("已按 Mika 的直达能力省掉"))
+    assertTrue(TeachDraft.request(session(), route()).contains("已按 MAX 的直达能力省掉"))
 }
 
 @Test fun localAssemblyNeverMentionsTheDesktop() {
@@ -161,20 +161,20 @@ git commit -m "feat(teach): fold launcher steps into direct app launches"
 }
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [ ] **Step 2: Failed to run test to confirm**
 
 Run: `./gradlew :core:test --tests 'com.hmx.assistant.core.learn.teach.TeachDraftTest'`
-Expected: FAIL(编译错:签名不匹配)。
+Expected: FAIL (Compilation error: signature mismatch).
 
-- [ ] **Step 3: 改 `request` 与 `assemble`**
+- [ ] **Step 3: Change `request` to `assemble`**
 
-- `request`:输出「目标」「App: <label>(<pkg>)<浏览器? 是>」「已按 Mika 的直达能力省掉:<folded>」和路线步骤(合成步用其 text);删除对原始 launcher 步骤的输出;保留「输入的文字没有保存」。
-- `assemble`:入口小节改为「Mika 直接启动 <首个 app>」;步骤用 `route.steps`;成功判据仍取最后一个保留步骤的包名/窗口;caveats 原样保留;首尾不再出现「桌面/图标」。
-- `draft`:多一个 `route` 参数并传给二者。
+- `request`: Output "target" "App: <label>(<pkg>) <browser? Yes>" "The direct ability to press MAX is omitted: <folded>" and route steps (synthetic steps use its text); delete the output of the original launcher step; retain "The entered text is not saved".
+- `assemble`: The entry section is changed to "MAX Directly start <first app>"; the step is used as `route.steps`; the success criterion is still the package name/window of the last retained step; caveats is retained as it is; "desktop/icon" no longer appears at the beginning or end.
+- `draft`: One more `route` parameter is passed to both.
 
-- [ ] **Step 4: 重写提示词 `teach_skill.md` 的规则段**
+- [ ] **Step 4: Rewrite the rule segment of prompt word `teach_skill.md`**
 
-在现有输出格式与五项要求后追加(替换「不是逐步宏」一条为更具体的):
+Add after the existing output format and five requirements (replacing the "not a step-by-step macro" one with a more specific one):
 
 ```
 示范者的一些动作只是因为人在做,不算知识:
@@ -185,11 +185,11 @@ Expected: FAIL(编译错:签名不匹配)。
 同一屏的等待、重复滚动、无意义返回不写。
 ```
 
-- [ ] **Step 5: 跑测试确认通过**
+- [ ] **Step 5: Run the test to confirm it passed**
 
-Run: 同 Step 2。Expected: PASS。
+Run: Same as Step 2. [[[twenty three]]].
 
-- [ ] **Step 6: 提交**
+- [ ] **Step 6: Submit**
 
 ```bash
 git add core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/Teach.kt core/src/main/resources/prompts/roles/teach_skill.md core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachDraftTest.kt
@@ -198,12 +198,12 @@ git commit -m "feat(teach): summarize demonstrated routes with direct actions"
 
 ---
 
-### Task 4: 自动整理与收下
+### Task 4: Automatic sorting and collection
 
 **Files:**
 - Create: `app/src/main/java/com/wangzan101/mika/teach/TeachApps.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/teach/TeachRuntime.kt`
-- Modify: `app/src/main/java/com/wangzan101/mika/teach/ui/TeachScreen.kt`(只改调用点,保证能编译;版式在 Task 5 重做)
+- Modify: `app/src/main/java/com/wangzan101/mika/teach/ui/TeachScreen.kt` (only the call point is changed to ensure it can be compiled; the layout is redone in Task 5)
 - Create: `core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/TeachPending.kt`
 - Test: `core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachPendingTest.kt`
 
@@ -211,12 +211,12 @@ git commit -m "feat(teach): summarize demonstrated routes with direct actions"
 - Consumes: Task 2/3;`PersonalSkills.drafts()[id]`、`approve(id)`、`reject(id)`;`ConfirmationNotifier.appLabel(context, pkg)`。
 - Produces:
   - `object TeachApps { fun launchers(context: Context): Set<String>; fun defaultBrowsers(context: Context): Set<String>; fun label(context: Context, packageName: String): String }`
-  - `object TeachPending { fun find(drafts: Map<String, PersonalSkill>, traceId: String): Pair<String, PersonalSkill>? }`(匹配 `learned_from == TeachSkill.PREFIX + traceId`)
+  - `object TeachPending { fun find(drafts: Map<String, PersonalSkill>, traceId: String): Pair<String, PersonalSkill>? }` (matches `learned_from == TeachSkill.PREFIX + traceId`)
   - `TeachUi(session, notice, hint, draft: PersonalSkill? = null, folded: List<String> = emptyList(), basic: Boolean = false, acceptedName: String? = null)`
   - `TeachSession(..., acceptedName: String? = null)`
-  - `TeachRuntime.end()` 自动整理;`TeachRuntime.accept()`;删除 `generate()/annotate()/remove()`。
+  - `TeachRuntime.end()` Automatically organize; `TeachRuntime.accept()`; delete `generate()/annotate()/remove()`.
 
-- [ ] **Step 1: 写 `TeachPending` 失败测试**
+- [ ] **Step 1: Write `TeachPending` failed test**
 
 ```kotlin
 @Test fun findsTheDraftAlreadyStoredForTheSameTrace() {
@@ -226,30 +226,30 @@ git commit -m "feat(teach): summarize demonstrated routes with direct actions"
 @Test fun ignoresDraftsFromOtherTraces() { assertNull(TeachPending.find(mapOf("d1" to skill(learnedFrom = "teach:t-2")), "t-1")) }
 ```
 
-Run: `./gradlew :core:test --tests '*TeachPendingTest'` → FAIL;实现 → PASS。
+Run: `./gradlew :core:test --tests '*TeachPendingTest'` → FAIL; implements → PASS.
 
-- [ ] **Step 2: 实现 `TeachApps`**
+- [ ] **Step 2: Implementation `TeachApps`**
 
-`launchers`: `ACTION_MAIN + CATEGORY_HOME` 的 `queryIntentActivities(intent, 0)`,异常回退空集。`defaultBrowsers`:`ACTION_VIEW` + `http://` 的 `queryIntentActivities(intent, MATCH_DEFAULT_ONLY)`;空集合法。`label` 直接转 `ConfirmationNotifier.appLabel`。全部 `internal`。
+`launchers`: `ACTION_MAIN + CATEGORY_HOME` of `queryIntentActivities(intent, 0)`, exception fallback to empty set. `defaultBrowsers`:`ACTION_VIEW` + `http://` of `queryIntentActivities(intent, MATCH_DEFAULT_ONLY)`; empty set method. `label` directly to `ConfirmationNotifier.appLabel`. All `internal`.
 
-- [ ] **Step 3: 改 `TeachRuntime`**
+- [ ] **Step 3: Change `TeachRuntime`**
 
-- `end()`:把 phase 设成 `Drafting` 后立刻 `scope.launch { summarize(snapshot) }`,不再只停在 Reviewing。
-- `summarize` = 原 `generate()` 的主体:先 `TeachPending.find(skills.drafts(), snapshot.id)` 复用,否则 `build(snapshot)`;`build` 用 `TeachRoute.fold(snapshot.steps, TeachApps.launchers(app), TeachApps.defaultBrowsers(app), { TeachApps.label(app, it) })`;完成后 phase `Reviewing`、`draftId` 落盘、`_ui` 带上 `draft/folded/basic`(basic = 未配置模型)。
-- `accept()`:校验草稿仍在 → `skills.approve(draftId)` → `acceptedName` 写进 session、phase `Saved`、保存并发布;失败给 `TeachNotice.DraftFailed`。
-- `recover()`:`Drafting` 与「`Reviewing` 且无 draftId」重新整理;`Reviewing` 有 draftId 时从 `drafts()` 取回并发布;找不到草稿 → 保持 `Reviewing` + TeachNotice.DraftFailed。
-- 删除 `generate()/annotate()/remove()` 与 `TeachEdit` 的 UI 引用;`discard()` 仍拒绝草稿并删轨迹。
+- `end()`: Set phase to `Drafting` immediately after `scope.launch { summarize(snapshot) }`, no longer just stop at Reviewing.
+- `summarize` = The main body of the original `generate()`: reuse `TeachPending.find(skills.drafts(), snapshot.id)` first, otherwise `build(snapshot)`;`build` use `TeachRoute.fold(snapshot.steps, TeachApps.launchers(app), TeachApps.defaultBrowsers(app), { TeachApps.label(app, it) })`; after completion phase `Reviewing`, `draftId` drop, `_ui` bring `draft/folded/basic`(basic = Model not configured).
+- `accept()`: Verification draft still → `skills.approve(draftId)` → `acceptedName` Write to session, phase `Saved`, save and publish; fail to `TeachNotice.DraftFailed`.
+- `recover()`: `Drafting` Rearranged with "`Reviewing` and without draftId"; `Reviewing` retrieved and published from `drafts()` with draftId; draft not found → keep `Reviewing` + TeachNotice.DraftFailed.
+- Remove `generate()/annotate()/remove()` and `TeachEdit` references to UI; `discard()` still rejects the draft and deletes the track.
 
-- [ ] **Step 4: 改 `TeachScreen` 的调用点(临时版)**
+- [ ] **Step 4: Change the call point of `TeachScreen` (temporary version)**
 
-去掉 `generate()`/`annotate()`/`remove()` 的调用与逐条编辑器;`Drafting` 显示「正在整理」,`Reviewing` 有草稿时先直接显示 `SkillReadingView` 与一个「收下」按钮(最小可用,Task 5 再按原型重排版式与文案)。
+Remove the call and item-by-item editor of `generate()`/`annotate()`/`remove()`; `Drafting` displays "organizing", `Reviewing` directly displays `SkillReadingView` and an "Accept" button when there is a draft (the minimum available, Task 5 and then press the prototype to rearrange the layout and copy).
 
-- [ ] **Step 5: 编译**
+- [ ] **Step 5: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL。
 
-- [ ] **Step 6: 提交**
+- [ ] **Step 6: Submit**
 
 ```bash
 git add app/src/main/java/com/wangzan101/mika/teach/TeachApps.kt app/src/main/java/com/wangzan101/mika/teach/TeachRuntime.kt app/src/main/java/com/wangzan101/mika/teach/ui/TeachScreen.kt core/src/main/kotlin/com/wangzan101/mika/core/learn/teach/TeachPending.kt core/src/test/kotlin/com/wangzan101/mika/core/learn/teach/TeachPendingTest.kt
@@ -258,27 +258,27 @@ git commit -m "feat(teach): summarize automatically after demonstration"
 
 ---
 
-### Task 5: 页面改版与文案
+### Task 5: Page revision and copywriting
 
 **Files:**
 - Rewrite: `app/src/main/java/com/wangzan101/mika/teach/ui/TeachScreen.kt`
-- Modify: `app/src/main/res/values*/strings_teach.xml`(12 个文件)
-- Test: `app/src/androidTest/java/com/wangzan101/mika/ui/TeachScreenTest.kt`(新建)
+- Modify: `app/src/main/res/values*/strings_teach.xml`(12 files)
+- Test: `app/src/androidTest/java/com/wangzan101/mika/ui/TeachScreenTest.kt`(New)
 
 **Interfaces:**
-- Consumes: Task 4 的 `TeachUi`、`TeachRuntime.accept/discard/resume/end/pause`;`SkillReadingView(markdown)`、`skillPreviewBody(markdown)`、`FrontMatter.parse`。
-- Produces(无状态、可测):
+- Consumes: Task 4 of `TeachUi`, `TeachRuntime.accept/discard/resume/end/pause`; `SkillReadingView(markdown)`, `skillPreviewBody(markdown)`, `FrontMatter.parse`.
+- Produces(stateless, testable):
   - `internal data class TeachSummaryView(val display: String, val description: String, val body: String, val folded: List<String>, val basic: Boolean)`
   - `internal fun TeachSummaryPage(view, onAccept, onRedo, onDiscard)`
   - `internal fun TeachIntroPage(goal, hint, notice, onGoal, onStart)`
   - `internal fun TeachDonePage(name, description, onBackToChat, onTeachAgain)`
-  - `TeachScreen` 只做状态分发与 runtime 调用。
+  - `TeachScreen` only does state distribution and runtime calls.
 
-- [ ] **Step 1: 写 UI 失败测试**
+- [ ] **Step 1: Write UI failed test**
 
 ```kotlin
 @Test fun summaryShowsTheSkillSectionsAndFoldedNote() {
-    compose.setContent { MikaTheme { TeachSummaryPage(fixture(), {}, {}, {}) } }
+    compose.setContent { MaxTheme { TeachSummaryPage(fixture(), {}, {}, {}) } }
     compose.onNodeWithText("入口").assertIsDisplayed()
     compose.onNodeWithText("怎样算办成").assertIsDisplayed()
     compose.onNodeWithText("已自动省掉 2 个只用手的步骤").assertIsDisplayed()
@@ -292,45 +292,45 @@ git commit -m "feat(teach): summarize automatically after demonstration"
 ```
 
 Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest`
-Expected: FAIL(TeachSummaryPage 未定义)。
+Expected: FAIL(TeachSummaryPage is undefined).
 
-- [ ] **Step 2: 写文案(zh 基准)**
+- [ ] **Step 2: Writing copy (zh benchmark)**
 
-新增/替换(`strings_teach.xml`):
-- `teach_intro_body`「你先完整做一遍,我在旁边看。做完自动整理成技能,下次直接用。」
-- `teach_disclosure_short`「只看这台手机上的操作;密码、验证码、支付内容不记录。详细说明」
-- `teach_summarizing`「正在整理成技能…」
-- `teach_summary_head`「按 Mika 自己的做法整理,不是把你的操作重放一遍。」
-- `teach_folded_n`「已自动省掉 %1$d 个只用手的步骤」
-- `teach_basic_note`「这次没接模型,按本机规则整理。配好模型后能理解得更细。」
-- `teach_accept`「收下这个技能」
-- `teach_redo`「再示范一次」
-- `teach_retry`「再整理一次」
-- `teach_accepted_title`「学会了」
-- `teach_accepted_body`「『%1$s』已经能用。下次说类似的事,我会先想到它。」
-- `teach_back_chat`「回对话」
-- `teach_teach_again`「再教一件」
-- `teach_no_steps_again`「这次没看到操作,再来一次?」
-- 删除不再使用的 `teach_review`、`teach_generate`、`teach_correct`、`teach_clarify`、`teach_remove`、`teach_insufficient_note`、`teach_draft_ready`、`teach_open_drafts`。
+Add/Replace(`strings_teach.xml`):
+- `teach_intro_body`"You do it completely first, I will watch from the side. After you finish it, it will be automatically sorted into skills and you can use them directly next time."
+- `teach_disclosure_short`"Only watch the operations on this phone; passwords, verification codes, and payment contents are not recorded. Detailed description"
+- `teach_summarizing`"Organizing into skills..."
+- `teach_summary_head`"Organize according to MAX's own practice, not replay your operations."
+- `teach_folded_n`"%1$d hand-only steps automatically eliminated"
+- `teach_basic_note`"I didn't connect the model this time. I organized it according to the local rules. After the model is assembled, I can understand it in more detail."
+- `teach_accept`"Accept this skill"
+- `teach_redo`"Demonstrate again"
+- `teach_retry`"Take it again"
+- `teach_accepted_title`"Learned"
+- `teach_accepted_body` "『%1$s』 is already available. Next time I talk about something similar, I will think of it first."
+- `teach_back_chat`「Return to conversation」
+- `teach_teach_again`「Teach me one more thing」
+- `teach_no_steps_again`"I didn't see the operation this time, try again?"
+- Delete `teach_review`, `teach_generate`, `teach_correct`, `teach_clarify`, `teach_remove`, `teach_insufficient_note`, `teach_draft_ready`, `teach_open_drafts` that are no longer used.
 
-其余 11 个语言按同样语义翻译;阿拉伯语注意复数形式,所有 `%1$s/%1$d` 占位符保持一致。
+The remaining 11 languages ​​are translated with the same semantics; Arabic pays attention to the plural form and all `%1$s/%1$d` placeholders remain consistent.
 
-- [ ] **Step 3: 重写 `TeachScreen.kt`**
+- [ ] **Step 3: Rewrite `TeachScreen.kt`**
 
 - 介绍:顶部栏 + 小卡说明 + 目标输入(App 现有输入样式)+ `开始示范`;开始后 `moveTaskToBack` 保持现状。
-- 示范中与中断:沿用现有 `Live`/`Interrupted` 版式与按钮(已确认不重做),不显示任何步骤列表。
-- 整理中:说明文字 + 取消,不显示任何步骤列表。
-- 总结:TeachSummaryPage(view, onAccept, onRedo, onDiscard);`display/description` 从 `FrontMatter.parse(draft.markdown)` 取,正文用 `skillPreviewBody`。
-- 已学会:TeachDonePage(name, description, onBackToChat, onTeachAgain);回对话用 `onBack`。
-- 再示范:`runtime.discard()`,再把目标 `prefill` 回介绍。
+- Demonstration in progress and interrupted: Keep the existing `Live`/`Interrupted` layout and buttons (it has been confirmed not to be redone), and no step list will be displayed.
+- Organizing: Description text + Cancel, no step list will be displayed.
+- Summary: TeachSummaryPage(view, onAccept, onRedo, onDiscard); `display/description` is taken from `FrontMatter.parse(draft.markdown)`, and the text uses `skillPreviewBody`.
+- Learned: TeachDonePage(name, description, onBackToChat, onTeachAgain); use `onBack` to reply.
+- Demonstrate again: `runtime.discard()`, and then introduce the target `prefill` back.
 - `testTag`:`teach-form/teach-goal/teach-start/teach-summary/teach-folded/teach-accept/teach-redo/teach-discard/teach-done`。
 
-- [ ] **Step 4: 跑测试与 i18n**
+- [ ] **Step 4: Run the test with i18n**
 
 Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest` → PASS。
-Run: `./gradlew :app:testDebugUnitTest` → PASS(含 `StringResourcesTest`)。
+Run: `./gradlew :app:testDebugUnitTest` → PASS (including `StringResourcesTest`).
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: Submit**
 
 ```bash
 git add app/src/main/java/com/wangzan101/mika/teach/ui/TeachScreen.kt app/src/main/res/values*/strings_teach.xml app/src/androidTest/java/com/wangzan101/mika/ui/TeachScreenTest.kt
@@ -339,42 +339,42 @@ git commit -m "feat(teach): show an auto-written skill instead of raw steps"
 
 ---
 
-### Task 6: 真机端到端与回归
+### Task 6: Real machine end-to-end and regression
 
-**Files:** 无代码改动(除非发现 bug)。
+**Files:** No code changes (unless bug is found).
 
 **Interfaces:**
-- Consumes: 前五任务全部产物。
-- Produces: 设备验证结论;发现的 bug 回到对应任务修。
+- Consumes: All products of the first five tasks.
+- Produces: Equipment verification conclusion; the discovered bug returns to the corresponding task for repair.
 
-- [x] **Step 1: 安装并跑真机示范**
+- [x] **Step 1: Install and run the real machine demonstration**
 
-`./gradlew :app:installDebug`;在 A94VUT2C28001694 上从教 Mika 开始,示范「打开小红书 → 搜索装修 → 打开第一条 → 收藏 → 做完了」。截图确认:总结第一步为「启动 小红书」,不含「桌面/图标」;折叠提示数量合理;正文五节齐全。
+`./gradlew :app:installDebug`; Start by teaching MAX on A94VUT2C28001694 and demonstrate "Open Little Red Book → Search for decoration → Open the first item → Collection → Finished". Screenshot confirmation: The first step in summary is "Start Little Red Book", which does not include "Desktop/Icon"; the number of folding prompts is reasonable; the five sections of the main text are complete.
 
-- [x] **Step 2: 收下与可用性**
+- [x] **Step 2: Acceptance and Availability**
 
-点「收下这个技能」→ 已学会页;进 设置 › 记忆 › 技能,确认它以试用状态存在;回到对话说「用刚才学的技能再搜一次」,确认技能能被检索/读到。
+Click "Accept this skill" → Learned page; go to Settings › Memory › Skills and confirm that it exists in trial status; return to the dialogue and say "Search again using the skill you just learned" to confirm that the skill can be retrieved/read.
 
-- [ ] **Step 3: 网页示例(本机受限,未能在真机完成)**
+- [ ] **Step 3: Web page example (this machine is limited and cannot be completed on a real machine)**
 
-再示范一次网页操作(默认浏览器搜索),确认总结写成「打开/搜索」,不含地址栏步骤;若模型未改写,记录 prompt 证据并修 Task 3。
+Demonstrate web page operation again (default browser search), confirm that the summary is written as "Open/Search", without the address bar step; if the model has not been rewritten, record prompt evidence and revise Task 3.
 
-本机实测:Edge/WebView 页面里的点按不产生 TYPE_VIEW_CLICKED,只演示浏览器时采集到的全是 Window 步骤,折叠后没有真实操作、页面报「没有留下步骤」(已加窗口-only 的单测锁住这一行为)。浏览器改写规则目前只由 `TeachDraftTest` 覆盖;等采集层能收到 WebView 事件后再补真机这一条。
+Actual measurement on this machine: Edge/WebView Clicks on the page do not generate TYPE_VIEW_CLICKED. When only demonstrating the browser, all collected are Window steps. There is no real operation after folding, and the page reports "no steps left" (the single test of adding window-only locks this behavior). Browser rewriting rules are currently only covered by `TeachDraftTest`; wait until the collection layer can receive the WebView event before completing this rule.
 
-- [x] **Step 4: 失败与恢复**
+- [x] **Step 4: Failure and recovery**
 
-- 0 步:开始后立刻结束 → 显示「没看到操作」,可重来。
-- 整理中被杀:整理中按返回/强杀 Mika,重进教 Mika → 自动继续整理或显示重试,轨迹不丢。
-- 无模型:临时切到一个未配置模型的资料?若成本高,直接用 Task 3 的本机整理单测 + 代码审阅代替,并在真机只看有模型路径。
+- Step 0: End immediately after starting → "No operation seen" is displayed, you can try again.
+- Killed during sorting: During sorting, press Return/Kill MAX, re-enter MAX → Automatically continue sorting or display retry, the track will not be lost.
+- No model: Temporarily cut to a data without configured model? If the cost is high, directly use Task 3's local unit testing + code review instead, and only see the model path on the real machine.
 
-- [x] **Step 5: 回归**
+- [x] **Step 5: Return**
 
 Run: `./gradlew :core:test :app:testDebugUnitTest` → PASS。
 Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hmx.assistant.ui.TeachScreenTest,com.hmx.assistant.chat.ui.ChatAttachmentsTest` → PASS。
 Run: `./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` → PASS。
-不做全量 connectedAndroidTest。
+Not doing the full amount connectedAndroidTest.
 
-- [x] **Step 6: 提交(如有小修)**
+- [x] **Step 6: Submit (minor revisions if needed)**
 
 ```bash
 git add -A

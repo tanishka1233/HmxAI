@@ -1,29 +1,29 @@
 package com.hmx.assistant.core.proactive
 
 /**
- * 认出「状态显示」:同一条通知被 App 一遍遍重发,每次换几个字——导航的「300 米后右转」、配送还有几站、比分、倒计时。
- * 它们不是一件件的事,每换一次字就收一条的话,几分钟就是上百条没用的东西,判定、归纳和通知原文里全是它。
+ * Recognize the "status display": the same notification is resent over and over again by App, changing a few words each time - "Turn right after 300 meters" for navigation, how many stops are left for delivery, score, and countdown.
+ * They are not one thing after another. If you collect one sentence every time you change a word, there will be hundreds of useless things in a few minutes. The original text of judgment, summary and notification is all full of them.
  *
- * 常驻的、前台服务的、不可清除的、类别写着导航或进度的,[NoticeFilter] 已经不收了。这里管的是那些什么都没标的:
- * 真机上看到的一个地图 App 的导航播报就是一条普通的可清除通知,没有类别,不出声,每两三秒重发一次。
- * 能认它的只剩「重发得有多密」这一样,所以只看这个,不看是哪个 App、标题里写了什么:
- * - 不出声的通知([NoticeRecord.silent]):一分钟里重发到第 [SILENT_POSTS] 次;
- * - 会出声的通知:一分钟里重发到第 [LOUD_POSTS] 次(人发消息到不了这么密)。
- * 认出来之后这个键的都不收,一直到它安静了 [QUIET_MS]。
+ * Permanent, front-end service, non-clearable, category with navigation or progress, [NoticeFilter] are no longer accepted. What’s in charge here are those that don’t have anything marked:
+ * The navigation report of a map App seen on the real device is an ordinary clearable notification. It has no category, no sound, and is resent every two or three seconds.
+ * The only thing that can identify it is "How dense is the resend?", so just look at this, not which App it is, or what is written in the title:
+ * - Silent notification ([NoticeRecord.silent]): resent to [SILENT_POSTS] times in one minute;
+ * - Audible notification: resent to [LOUD_POSTS] times in one minute (people cannot send messages this densely).
+ * After recognizing it, this key will not be accepted until it becomes quiet [QUIET_MS].
  *
- * 聊天不算:一个会话的通知本来就是来一句更新一次。带会话样式的、类别是消息/邮件/社交的、已经按聊天的写法拆开了的
- * ([NoticeRecord.group] 不为空)都不看。没有这些标记、又没测过的聊天 App,要一个键上一分钟来 [LOUD_POSTS] 条才会被当成状态显示
- * (它的通知被用户设成了不出声时是 [SILENT_POSTS] 条)。
+ * Chat does not count: the notification of a conversation is originally updated once. With conversational style, the category is message/email/social, and has been split according to the chat writing method
+ * ([NoticeRecord.group] is not empty) do not look at it. For chats App that do not have these marks and have not been tested, it takes one minute to press a key for [LOUD_POSTS] chats before they are displayed as status
+ * (Its notifications are [SILENT_POSTS] when the user sets them to silent.
  *
- * 只在内存里,不落盘;按通知键认,最多记 [capacity] 个键。不是线程安全的:在 ProactiveRuntime 那条串行协程上用。
+ * Only in the memory, not saved to the disk; press the notification key to confirm, and a maximum of [capacity] keys will be remembered. Not thread-safe: use it on the ProactiveRuntime serial coroutine.
  */
 class LiveUpdates(private val capacity: Int = 200) {
     enum class Verdict {
-        /** 照常收。 */
+        /** Collect as usual. */
         Normal,
-        /** 这一次重发让它被认成了状态显示:这一条不收,它前面刚收进来的那几条也该去掉。 */
+        /** This resending caused it to be recognized as a status display: this one is not accepted, and the ones that were just received before it should also be removed. */
         BecameLive,
-        /** 已经认成状态显示了:不收。 */
+        /** It has been recognized and the status shows: Not accepted. */
         Live,
     }
 
@@ -33,12 +33,12 @@ class LiveUpdates(private val capacity: Int = 200) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Track>) = size > capacity
     }
 
-    /** [record] 是清洗、拆好的。同一次发出(发出时间一样)再看一遍不多算一次。 */
+    /** [record] It is cleaned and dismantled. It will not be counted as an extra time if you read it again if it is sent out at the same time (same time). */
     fun observe(record: NoticeRecord): Verdict {
         if (conversation(record)) return Verdict.Normal
         val at = record.postedAtMs
         val t = tracks.getOrPut(record.key) { Track() }
-        // 钟被往回拨了很多:以前记的没法比,重来
+        // The clock has been set back a lot: what I remembered before is incomparable, let’s start again
         if (at < t.lastPostedAtMs - WINDOW_MS) { t.posts.clear(); t.liveUntilMs = Long.MIN_VALUE; t.lastPostedAtMs = Long.MIN_VALUE }
         val live = at <= t.liveUntilMs
         if (at != t.lastPostedAtMs) {
@@ -59,9 +59,9 @@ class LiveUpdates(private val capacity: Int = 200) {
     }
 
     /**
-     * 用户点开、划掉了这个键上的通知:这一条到此为止,同一个键的下一条从头数(原来被认成状态显示的,也重新认)。
-     * 不这样的话:很多 App 所有推送共用一个通知键,用户一条条处理掉的几条各不相干的通知,也会被数成「同一条在重发」。
-     * App 自己撤回再发的不算(那多半就是在重发),只有用户动的手才调这里。真的状态显示被划掉后接着重发的,数到第几次照样再认出来。
+     * The user clicked on and crossed out the notification on this key: this one ends here, and the next one for the same key is counted from the beginning (the ones that were originally recognized as status displays are also recognized again).
+     * Otherwise: many App all push notifications share the same notification key, and several unrelated notifications processed by the user one by one will also be counted as "the same notification is being resent".
+     * App It does not count if you withdraw and repost by yourself (that is probably reposting), only the user's hands can change this. If the real status display is crossed out and then resent, you can still recognize it after counting the number of times.
      */
     fun ended(key: String) {
         tracks.remove(key)
@@ -70,18 +70,18 @@ class LiveUpdates(private val capacity: Int = 200) {
     fun clear() = tracks.clear()
 
     companion object {
-        /** 数重发次数的窗口。 */
+        /** Window to count the number of retransmissions. */
         const val WINDOW_MS = 60_000L
-        /** 不出声的通知:窗口里重发到第几次就算状态显示。 */
+        /** Silent notification: The status will be displayed in the window after the number of times it has been resent. */
         const val SILENT_POSTS = 4
-        /** 会出声的通知:窗口里重发到第几次才算。 */
+        /** A notification will be made audibly: the number of times the message will be resent in the window will be considered. */
         const val LOUD_POSTS = 12
-        /** 认成状态显示之后,安静这么久才重新照常收。 */
+        /** After recognizing the status display, it took such a long time for it to be closed again as usual. */
         const val QUIET_MS = 5 * 60_000L
 
         private val CONVERSATION_CATEGORIES = setOf("msg", "email", "social")
 
-        /** 这是一条会话的通知(来一句更新一次是它本来的样子)。 */
+        /** This is a session notification (update it once is what it is). */
         internal fun conversation(r: NoticeRecord): Boolean =
             r.conversation || r.messages.isNotEmpty() || r.group != null || r.category in CONVERSATION_CATEGORIES
     }

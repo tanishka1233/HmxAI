@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.ChineseUi
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport.pollUntil
 import com.hmx.assistant.core.agent.QuoteMessage
 import com.hmx.assistant.core.model.ChatModel
@@ -45,13 +45,13 @@ import com.hmx.assistant.chat.ui.draft
 import com.hmx.assistant.settings.ui.models.edit
 import com.hmx.assistant.settings.ui.models.use
 
-/** 真实对话页与任务服务;脚本模型延迟取消收尾,让消息稳定停在尚未交给模型的阶段。 */
+/** Real dialogue page and task service; the script model delays the cancellation of the ending, allowing the message to stably stop at the stage that has not yet been handed over to the model. */
 @RunWith(AndroidJUnit4::class)
 class SteerEditingDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val app get() = context.applicationContext as MikaApp
+    private val app get() = context.applicationContext as MaxApp
     private val vm get() = app.chat
     private val script = ScriptedModel()
     private val release = CompletableDeferred<Unit>()
@@ -157,7 +157,7 @@ class SteerEditingDeviceTest {
         shot("processed-menu")
     }
 
-    // 电脑追加的插话只归当前任务:手机上长按只有复制、引用、选择文字,撤回也被拒,照常交给模型
+    // Interjections added by the computer only belong to the current task: Long pressing on the mobile phone can only copy, quote, and select text. Undoing will also be rejected and will be handed over to the model as usual.
     @Test fun remoteSteersOfferNoWithdrawOrEdit() {
         val started = app.remoteTasks.start("请核对今天的资料", conversation)
         val task = (started as com.hmx.assistant.core.remote.StartOutcome.Started).task

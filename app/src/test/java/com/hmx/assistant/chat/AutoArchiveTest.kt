@@ -22,7 +22,7 @@ class AutoArchiveTest {
     private fun summary(id: String, updatedAt: Long, pinnedAt: Long? = null, archivedAt: Long? = null, restoredAt: Long? = null) =
         ConversationSummary(id, id, updatedAt, pinnedAt = pinnedAt, archivedAt = archivedAt, restoredAt = restoredAt)
 
-    /** 只挑没归档、没置顶、最后改动早于分界线的;在跑的和当前在看的留着。 */
+    /** Only select those that are not archived, not pinned, and whose last changes are earlier than the dividing line; keep those that are running and currently being viewed. */
     @Test fun candidatesOnlyTakeOldUnpinnedChats() {
         val now = 1_000_000_000_000L
         val cutoff = AutoArchive.cutoff(30, now)
@@ -38,7 +38,7 @@ class AutoArchiveTest {
         assertEquals(listOf("old"), AutoArchive.candidates(all, cutoff, setOf("running", "current")))
     }
 
-    /** 手动恢复的对话有 N 天宽限:刚恢复的不收,宽限期过了才可能再收走。 */
+    /** Conversations that are manually restored have a N day grace period: those that have just been restored will not be collected until the grace period has passed. */
     @Test fun candidatesGiveRestoredChatsAGracePeriod() {
         val now = 1_000_000_000_000L
         val cutoff = AutoArchive.cutoff(30, now)
@@ -49,7 +49,7 @@ class AutoArchiveTest {
         assertEquals(listOf("restored-long-ago"), AutoArchive.candidates(all, cutoff))
     }
 
-    /** 按设置把老对话真的归档;新对话、置顶的、在跑的和当前在看的都不动。 */
+    /** Press the settings to really archive old conversations; new conversations, pinned conversations, running conversations, and currently viewed conversations will not be moved. */
     @Test fun runArchivesOldChatsAndSkipsTheKeptOnes() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -70,11 +70,11 @@ class AutoArchiveTest {
         assertNull(store.archivedAt("running"))
         assertNull(store.archivedAt("pinned"))
         assertNull(store.archivedAt("current"))
-        // 已经归档的不会重复归档
+        // Already archived items will not be archived again.
         assertEquals(0, AutoArchive.run(store, days = 30, running = listOf("running"), currentId = "current", now = now + day))
     }
 
-    /** 从归档里手动恢复的老对话,下次自动归档不会马上又收走。 */
+    /** Old conversations that are manually restored from the archive will not be collected immediately next time they are automatically archived. */
     @Test fun runLeavesAJustRestoredChatAlone() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -118,7 +118,7 @@ class AutoArchiveTest {
         assertEquals(now, store.archivedAt("old"))
     }
 
-    /** 扫描已读取运行列表后旧对话才开始任务：逐条归档前重查，不能拿旧快照把它收走。 */
+    /** The old conversation starts the task only after scanning the read running list: re-check before archiving one by one, and you cannot take away the old snapshot. */
     @Test fun taskStartingAfterRunningSnapshotIsRecheckedBeforeArchiving() {
         val dir = tmp.newFolder()
         val now = System.currentTimeMillis()
@@ -227,7 +227,7 @@ class AutoArchiveTest {
         assertNull(store.archivedAt("fresh"))
     }
 
-    /** 关着(0 天)时一次都不跑。 */
+    /** It does not run even once when it is closed (0 days). */
     @Test fun runDoesNothingWhenOff() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)

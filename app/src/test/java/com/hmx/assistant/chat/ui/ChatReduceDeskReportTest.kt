@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 前台写进会话的轮次重读出来:前台的一问一答带着它派出的任务,汇报是一句正常的回话,不是失败。 */
+/** The rounds written into the conversation by the front desk are re-read: the front desk's questions and answers carry the tasks it assigned, and the report is a normal reply, not a failure. */
 class ChatReduceDeskReportTest {
     @Test fun deskReportRowRendersAsAReply() {
         val exchange = ChatReduce.fromTurn(Turn(userText = "", outcome = "订票：办好了：明早 8 点", status = DeskNotifier.STATUS))
@@ -15,7 +15,7 @@ class ChatReduceDeskReportTest {
         assertTrue("desk_report 不能显示成失败: $status", status is ExchangeStatus.Done)
         assertEquals("订票：办好了：明早 8 点", (status as ExchangeStatus.Done).answer)
         assertEquals("", exchange.goal)
-        // 画成一句前台回话
+        // Draw it as a reply to the front desk
         assertEquals("订票：办好了：明早 8 点", exchange.deskReply)
     }
 
@@ -33,7 +33,7 @@ class ChatReduceDeskReportTest {
     @Test fun restoredDeskRowsKeepOrderAndNoEmptyDoneBubble() {
         val turns = listOf(
             Turn("帮我订日料", "好,我让后面去订。", DeskTurn.STATUS, runId = "desk:1", deskTasks = listOf("c1")),
-            // 只派了单、前台一句话没说(通话里常见):只有用户气泡,不画空的「完成」
+            // Only an order was dispatched, and the front desk didn't say a word (common in calls): only user bubbles, no empty "Done"
             Turn("顺便查汇率", "", DeskTurn.STATUS, deskTasks = listOf("c2")),
             Turn("", "订日料:办好了", DeskTurn.REPORT_STATUS, deskTasks = listOf("c1")),
             Turn("谢谢", "不客气。", DeskTurn.STATUS, runId = "desk:3"),
@@ -43,7 +43,7 @@ class ChatReduceDeskReportTest {
         assertTrue(exchanges.all { it.status is ExchangeStatus.Done })
         assertTrue(deskReplyShown(exchanges[0]))
         assertTrue(!deskReplyShown(exchanges[1]))
-        // 汇报那一行指的是派过的那件,不算新派(「这个对话里的事」不重复列);对话里不夹任务卡片
+        // The line of the report refers to the one that has been assigned before, and is not considered a new one ("Things in this conversation" are not repeated); there are no task cards included in the conversation.
         assertEquals(emptyList<String>(), exchanges[2].deskCards)
         assertEquals("c1", exchanges[2].deskRef)
         assertEquals(

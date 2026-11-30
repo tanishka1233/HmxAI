@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Mika authors
+# Copyright (c) 2026 MAX authors
 """Generate app/src/main/assets/mcp/catalog.json from a curated service list plus shared translations.
 
 The catalog is declarative and secret-free: presets only describe connection shape (transport, auth,

@@ -35,20 +35,20 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.launch
 import com.hmx.assistant.memory.ui.Link
 
-/** 设置 › MCP 服务器 › 服务管理:查看真实工具、启停、重新测试、重新授权、替换凭据、删除。 */
+/** Settings › MCP Server › Service Management: View real tools, start and stop, retest, reauthorize, replace credentials, delete. */
 @Composable
 fun McpServerManageScreen(
     store: McpServerStore,
@@ -66,7 +66,7 @@ fun McpServerManageScreen(
     val current = servers.firstOrNull { it.id == config.id } ?: config
     val state = health[current.id]
     val scope = rememberCoroutineScope()
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
 
     var showTools by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf(false) }
@@ -90,27 +90,27 @@ fun McpServerManageScreen(
 
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(current.name, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(current.name, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 GroupCard(Modifier.padding(top = 8.dp)) {
                     ListRow(
-                        logo ?: MikaIcons.Link, statusTitle, subtitle = address, first = true,
+                        logo ?: MaxIcons.Link, statusTitle, subtitle = address, first = true,
                         tone = if (state?.ok == true) TileTone.Ok else TileTone.Neutral,
                         brandTile = current.presetId?.let { logos.tile(it) },
                     ) {
-                        MikaSwitch(current.enabled, { on -> store.setEnabled(current.id, on) })
+                        MaxSwitch(current.enabled, { on -> store.setEnabled(current.id, on) })
                     }
                 }
                 GroupCard {
                     ListRow(
-                        MikaIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
+                        MaxIcons.ListChecks, stringResource(R.string.mcp_connect_view_tools), first = true,
                         onClick = { showTools = !showTools },
                     ) { RowChevron() }
                     if (showTools) (state?.tools.orEmpty()).forEach { tool -> ListRow(null, tool) }
                 }
                 GroupCard {
                     ListRow(
-                        MikaIcons.Refresh, stringResource(R.string.mcp_manage_test), first = true,
+                        MaxIcons.Refresh, stringResource(R.string.mcp_manage_test), first = true,
                         titleColor = c.accent,
                         onClick = {
                             testing = true
@@ -126,7 +126,7 @@ fun McpServerManageScreen(
                     ) { RowChevron() }
                     if (isOAuth) {
                         ListRow(
-                            MikaIcons.Key, stringResource(R.string.mcp_manage_reauthorize), titleColor = c.accent,
+                            MaxIcons.Key, stringResource(R.string.mcp_manage_reauthorize), titleColor = c.accent,
                             onClick = {
                                 signingIn = true
                                 scope.launch {
@@ -145,18 +145,18 @@ fun McpServerManageScreen(
                     }
                     if (secretFields.isNotEmpty() || (!isPreset && current.auth == "token")) {
                         ListRow(
-                            MikaIcons.Key, stringResource(R.string.mcp_manage_replace), titleColor = c.accent,
+                            MaxIcons.Key, stringResource(R.string.mcp_manage_replace), titleColor = c.accent,
                             onClick = { replacing = !replacing },
                         ) { RowChevron() }
                     }
                     if (!isPreset) {
                         ListRow(
-                            MikaIcons.Edit, stringResource(R.string.mcp_manage_edit), titleColor = c.accent,
+                            MaxIcons.Edit, stringResource(R.string.mcp_manage_edit), titleColor = c.accent,
                             onClick = onEdit,
                         ) { RowChevron() }
                     }
                     ListRow(
-                        MikaIcons.Trash, stringResource(R.string.mcp_servers_delete), titleColor = c.bad, tone = TileTone.Bad,
+                        MaxIcons.Trash, stringResource(R.string.mcp_servers_delete), titleColor = c.bad, tone = TileTone.Bad,
                         onClick = { confirmingDelete = true },
                     )
                 }
@@ -184,7 +184,7 @@ fun McpServerManageScreen(
                             )
                         }
                         FooterNote(stringResource(R.string.mcp_manage_replace_hint))
-                        MikaButton(
+                        MaxButton(
                             stringResource(R.string.mcp_servers_save),
                             {
                                 if (secretFields.isNotEmpty()) {
@@ -198,15 +198,15 @@ fun McpServerManageScreen(
                         )
                     }
                 }
-                if (testing) Text(stringResource(R.string.mcp_servers_testing), Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.ink3)
-                if (signingIn) Text(stringResource(R.string.mcp_servers_signing_in), Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.ink3)
-                message?.let { Text(it, Modifier.padding(top = 8.dp), style = MikaType.Caption, color = c.bad) }
+                if (testing) Text(stringResource(R.string.mcp_servers_testing), Modifier.padding(top = 8.dp), style = MaxType.Caption, color = c.ink3)
+                if (signingIn) Text(stringResource(R.string.mcp_servers_signing_in), Modifier.padding(top = 8.dp), style = MaxType.Caption, color = c.ink3)
+                message?.let { Text(it, Modifier.padding(top = 8.dp), style = MaxType.Caption, color = c.bad) }
             }
         }
     }
 
     if (confirmingDelete) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(current.name) },
             text = { Text(stringResource(R.string.mcp_manage_delete_note)) },

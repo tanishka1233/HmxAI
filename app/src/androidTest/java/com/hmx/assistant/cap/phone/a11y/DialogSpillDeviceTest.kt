@@ -16,12 +16,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:后台进程在主屏上打开一个对话框样式的页面(登录验证、账号确认一类要用户在主屏点确认的弹窗)。
- * 这种弹窗要留在主屏给用户;Mika 的屏不该被它盖住,也不该把它挪到后台屏上。
+ * Real machine test: The background process opens a dialog-style page on the home screen (pop-up windows such as login verification and account confirmation that require the user to click on the home screen to confirm).
+ * This kind of pop-up window should be left on the home screen for the user; the MAX screen should not be covered by it, nor should it be moved to the background screen.
  */
 @RunWith(AndroidJUnit4::class)
 class DialogSpillDeviceTest {
-    // 和任务里一样,屏的尺寸、密度同主屏:挪过来的页面不必因尺寸变了重建
+    // Just like in the task, the screen size and density are the same as the main screen: the moved pages do not need to be rebuilt due to the size change.
     private val agent = run {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val m = android.util.DisplayMetrics().also {
@@ -37,13 +37,13 @@ class DialogSpillDeviceTest {
 
     @After
     fun tearDown() {
-        // 失败时弹窗可能还留在主屏:关掉它
+        // The pop-up window may remain on the home screen when failed: close it
         val main = shell.topTaskId(Display.DEFAULT_DISPLAY)
         if (main >= 0 && shell.packageOfTask(main) == DeviceSupport.TEST_PACKAGE) DeviceSupport.sh("input keyevent 4")
         agent.release()
     }
 
-    /** 主屏上各窗口的类型、包和范围:对话框样式的窗口明显比整屏小。 */
+    /** Type, package and scope of each window on the main screen: Dialog-style windows are significantly smaller than the entire screen. */
     private fun dumpMainWindows(label: String) {
         val service = DeviceSupport.service()
         for (w in service.windowsOn(Display.DEFAULT_DISPLAY)) {
@@ -55,7 +55,7 @@ class DialogSpillDeviceTest {
 
     @Test
     fun dialogOnTheMainScreenIsLeftForTheUser() = runBlocking<Unit> {
-        // 先单独看一眼这种对话框在主屏上的窗口(不经过 Mika 的动作)
+        // First take a look at the window of this kind of dialog box on the home screen alone (without going through the MAX action)
         DeviceSupport.sh("am start -n ${DeviceSupport.TEST_PACKAGE}/${DialogSpillTestActivity::class.java.name}")
         DeviceSupport.pollUntil(5_000) {
             shell.topActivity(Display.DEFAULT_DISPLAY)?.takeIf { it.contains("DialogSpillTestActivity") }
@@ -81,7 +81,7 @@ class DialogSpillDeviceTest {
         val r = screen.tapRef(button.ref, s.snapshotId)
         println("tap result: $r")
 
-        // 从助手的记录里认这次冒到主屏上的弹窗任务(挪走后任务号不变)
+        // Identify the pop-up task that pops up on the home screen from the assistant's record (the task number remains unchanged after it is removed)
         val b = shell.mainArrivals(since)
         val packages = b?.getStringArray(MainScreenWatch.KEY_PACKAGE)
         val tasks = b?.getIntArray(MainScreenWatch.KEY_TASK)
@@ -89,7 +89,7 @@ class DialogSpillDeviceTest {
         assertNotNull("no arrival on the main screen was reported for the popup", dialogTask)
         dumpMainWindows("after action")
 
-        // 让 Mika 有机会处理这次冒到主屏上的任务(动作里没赶上的,读屏时会补)
+        // Give MAX a chance to handle the task that pops up on the home screen this time (anything that is not caught up in the action will be made up when reading the screen)
         delay(1_500)
         val now = screen.snapshot()
         delay(500)
@@ -100,9 +100,9 @@ class DialogSpillDeviceTest {
             "after: opened=$opened main top=${shell.topTaskId(Display.DEFAULT_DISPLAY)} " +
                 "dialogTask=$dialogTask stillOnMain=$stillThere vd top=${shell.topTaskId(vd)} (before $vdBefore, main before $mainBefore)",
         )
-        // 弹窗还在主屏,用户能接着点确认
+        // The pop-up window is still on the home screen, and the user can then click to confirm.
         assertTrue("the dialog was moved off the user's screen", stillThere)
-        // Mika 的屏还是原来那一页
+        // The screen of MAX is still the same page
         assertEquals("Mika's screen changed", vdBefore, shell.topTaskId(vd))
         assertNotNull("the popup was not reported to the model", opened)
         assertEquals(DeviceSupport.TEST_PACKAGE, opened!!.packageName)

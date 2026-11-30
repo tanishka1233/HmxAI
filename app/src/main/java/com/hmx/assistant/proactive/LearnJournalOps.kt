@@ -18,22 +18,22 @@ import com.hmx.assistant.proactive.LearnRunner.Companion.LIVE_WINDOW_MS
 import com.hmx.assistant.proactive.LearnRunner.Companion.OBSERVED_TOPICS
 import com.hmx.assistant.proactive.LearnRunner.Companion.OBSERVED_PEOPLE
 
-// 学习:通知日志的读写与观察到的原始数据
-/** 没读出来时读一次(没有文件就从现在开始记);读不出来(密钥库一时不可用、IO)为 null,下次再试,这期间不记也不存。 */
+// Learning: Notification log reading and writing with observed raw data
+/** If it is not read out, read it once (if there is no file, it will be remembered from now on); if it cannot be read out (the keystore is temporarily unavailable, IO), it will be null, and try again next time. During this period, it will not be remembered or saved. */
 internal fun LearnRunner.loadedJournal(): NoticeJournal? {
     journal?.let { return it }
     return try {
         NoticeJournal(journalStore.load(), clock = clock).also {
             journal = it
-            // 记着的还没落盘的按 App 删除(当时读不出来的、删了没存上的):现在补做,存上了才划掉(见 saveJournal)
+            // Press App to delete the memorized ones that have not yet been recorded (those that could not be read at the time, deleted but not saved): make up for them now and cross them out after they have been saved (see saveJournal)
             val pending = purges.journalPurges
             if (pending.isNotEmpty()) {
                 it.removePackages { p -> MARK_ALL !in pending && p !in pending }
-                // 记着的状态显示(见 dropLive):只去掉那一阵的——同一个键上之后的正常通知不动
+                // Remembered status display (see dropLive): only remove that period - normal notifications after pressing the same key remain unchanged
                 for (w in pending) keyIn(w)?.let { (keyId, since) -> it.removeKey(keyId, since, since + LIVE_WINDOW_MS) }
                 journalPurgesApplied = journalPurgesApplied + pending
             }
-            // 读进来时就有过期的:内存里已经去掉了,文件里还在——马上存一次(存里面会刷新页面上的数)
+            // When reading in, there are expired ones: they have been removed from the memory, but they are still in the file - save them immediately (saving them will refresh the numbers on the page)
             if (it.expiredOnLoad || pending.isNotEmpty()) saveJournal() else publish(status)
         }
     } catch (e: CancellationException) {
@@ -44,7 +44,7 @@ internal fun LearnRunner.loadedJournal(): NoticeJournal? {
     }
 }
 
-/** 到期的删掉,有改动或有没存的就存上。「当日消息归纳」关着、或日志还没用过时什么都不做。 */
+/** Delete those that have expired, and save those that have been changed or not saved. Nothing will be done when "News Summary of the Day" is turned off or the log has not been used. */
 internal fun LearnRunner.tendJournal() {
     if (!on() || !digest()) return
     val j = loadedJournal() ?: return
@@ -57,7 +57,7 @@ internal fun LearnRunner.saveJournal() {
     try {
         journalStore.save(j.data())
         journalUnsaved = 0
-        // 做过的按 App 删除存上了:不再记着,免得这个 App 以后又被允许时,把那之后新记的也删掉
+        // Press App to delete and save what you have done: don’t remember it again, so that when this App is allowed again in the future, delete the new ones after that.
         if (journalPurgesApplied.isNotEmpty()) {
             purges.journalPurges = purges.journalPurges - journalPurgesApplied
             journalPurgesApplied = emptySet()
@@ -66,20 +66,20 @@ internal fun LearnRunner.saveJournal() {
         throw e
     } catch (e: Exception) {
         log("learn journal save failed: ${e.javaClass.simpleName}")
-        // 记着还有没存的:下次整理时再存(不然到期删掉的那些,之后再没有别的改动来带它们落盘)
+        // Remember that there are still some that have not been saved: save them during the next sorting (otherwise, there will be no other changes to bring them to disk after expiration and deletion)
         if (journalUnsaved == 0) journalUnsaved = 1
     }
     publish(status)
 }
 
-/** 整份删掉:内存里的和文件(读不出来时也删)。正在发的那一批分段归纳取消。 */
+/** Delete the entire file: the file in the memory (also delete it if it cannot be read). The batch being sent will be canceled in batches. */
 internal fun LearnRunner.dropJournal() {
     if (notesApp != null) stopRequest()
     val had = journal?.size ?: 0
     journal = null
     journalUnsaved = 0
-    // 整份删掉了,没有还要补做的。删不掉的(文件里还是旧的,内存里那份已经丢了,下次一读又回来了):
-    // 记一个「全清」,读得出来时照它清空
+    // The entire copy has been deleted and there is nothing left to make up. What cannot be deleted (the file is still old, the copy in the memory has been lost, and it will come back the next time I read it):
+    // Make a note of "Full Clear" and clear it according to it when you can read it.
     journalPurgesApplied = emptySet()
     if (wipe("journal") { journalStore.wipe() }) {
         if (purges.journalPurges.isNotEmpty()) purges.journalPurges = emptySet()
@@ -90,10 +90,10 @@ internal fun LearnRunner.dropJournal() {
 }
 
 /**
- * 从通知原文里去掉这几个 App 的。和 [digestRemove] 一个做法:删掉了就先记进 [purges] 再存,存上了才划掉([saveJournal]);
- * 这时读不出来的记下来,读得出来时补做([loadedJournal])。不记的话,读不出来那次等于没删,删了没存上、进程又没了的
- * 文件里还是旧的——之后这个 App 又被允许,两天内的旧原文就又能被读到、被拿去归纳。
- * 不因为读不出来就整份删:[forgetApps] 每次名单变动都带着整个不够格的名单来,密钥库一时不可用就会把攒下的原文全删光。
+ * Remove these App from the original notification text. The same method as [digestRemove]: if you delete it, write it in [purges] and then save it, and then cross it out after saving it ([saveJournal]);
+ * Write down what you can't read at this time, and make up for it when you can ([loadedJournal]). If you don't remember it, if you can't read it out, it means you didn't delete it, you deleted it but didn't save it, and the process is gone.
+ * The file is still old - after this App is allowed again, the old original text within two days can be read and summarized again.
+ * Don't delete the entire text just because you can't read it: [forgetApps] Every time the list changes, the entire list of unqualified people will come with it. If the key database is temporarily unavailable, all the original texts saved will be deleted.
  */
 internal fun LearnRunner.journalRemove(packages: Set<String>) {
     if (packages.isEmpty()) return
@@ -112,14 +112,14 @@ internal fun LearnRunner.journalRemove(packages: Set<String>) {
 }
 
 /**
- * 这次任务要带的「从通知里得来的」那一段(见 [ObservedContext]):按激进程度 [level] 和各 App 的来源档位 [tier] 挑出够格的,
- * 排成一段、限好长。归纳关着、最保守的一档、什么都不够格时为 null。不调模型;在串行协程上调。
+ * The "obtained from the notice" section to be brought in this mission (see [ObservedContext]): Select the qualified ones according to the degree of radicalness [level] and the source level [tier] of each App,
+ * Line up a section, the limit is very long. When the summary is closed, the most conservative level, and nothing else is qualified, it is null. Do not tune the model; tune on the serial coroutine.
  *
- * 够格的:来源档位在 [LearnLevel.intoTasks] 里、现在还在归纳的 App 的——
- * - 当日归纳里今天(到现在的)和昨天的句子:一句依据的几个 App 都够格才带;
- * - 话题:只数够格的 App 印证过的日子,满 [LearnLevel.topicDays] 天;
- * - 联系人:已确立的。
- * 敏感的话题和联系人只有「敏感类推断」开着时才带。
+ * Qualified: The source file is in [LearnLevel.intoTasks], and it is still summarized in App——
+ * - Today's (up to now) and yesterday's sentences in the day's summary: Only those sentences based on several App are qualified;
+ * - Topic: Only count the days that are qualified App to confirm, full [LearnLevel.topicDays] days;
+ * - Contact: Established.
+ * Sensitive topics and contacts are only included when "Sensitive Class Inference" is turned on.
  */
 internal fun LearnRunner.observed(level: LearnLevel, tier: (String) -> SourceTier): String? {
     if (!on() || suspended() || level.intoTasks.isEmpty()) return null
@@ -130,9 +130,9 @@ internal fun LearnRunner.observed(level: LearnLevel, tier: (String) -> SourceTie
     fun linesOf(day: Long): List<String> =
         digests?.day(day)?.lines.orEmpty().filter { it.apps.isNotEmpty() && it.apps.all(ok) }.map { it.text }
     val allowSensitive = sensitive()
-    // 该淡忘的(留存低于 FORGET_BELOW)不带:它们要等下一次整理才真的从池里去掉,而整理只在收下新归纳、
-    // 打开内容页时做——很久没有新归纳、也没开过页面的话,早该忘掉的话题和联系人还在池里。
-    // 这里只是不带,不在任务这条路上改池、存盘。用户自己定过关系的联系人不淡忘(同 ContactPool.maintain)
+    // Those that should be forgotten (retained below FORGET_BELOW) are not removed: they will not be removed from the pool until the next sorting, and sorting only accepts new summaries,
+    // Do this when opening the content page - if there has been no new summary for a long time and the page has not been opened, the topics and contacts that should have been forgotten are still in the pool.
+    // It's just not brought here, and we don't change the pool or save the disk on the way to the task. Contacts that the user has a relationship with will not be forgotten (same as ContactPool.maintain)
     val topics = loadedPool()?.all().orEmpty()
         .filter { (allowSensitive || !it.sensitive) && it.retention(now) >= LearnTuning.FORGET_BELOW && ObservedContext.qualifiedTopic(it, level, ok) }
         .sortedByDescending { it.score(now) }.take(OBSERVED_TOPICS)
@@ -143,7 +143,7 @@ internal fun LearnRunner.observed(level: LearnLevel, tier: (String) -> SourceTie
         .map { ObservedContext.Person(it.name, it.type == ContactType.Group, it.relation, it.userSet) }
     val asOf = digests?.day(today)?.let { java.time.Instant.ofEpochMilli(it.madeAtMs).atZone(zone()).toLocalTime() }
         ?.let { "%02d:%02d".format(java.util.Locale.ENGLISH, it.hour, it.minute) }
-    // 刚过完的那一周、那个月:只带完整的那份(「到现在为止」的不当成上周、上月)
+    // The week and month that just passed: only bring the complete portion (the "so far" does not count as the last week or month)
     fun earlier(kind: SpanKind, key: Long, days: LongRange): ObservedContext.Earlier? =
         digests?.span(kind, key)?.takeIf { !it.partial }?.lines.orEmpty()
             .filter { it.apps.isNotEmpty() && it.apps.all(ok) }.map { it.text }
@@ -153,37 +153,37 @@ internal fun LearnRunner.observed(level: LearnLevel, tier: (String) -> SourceTie
     return ObservedContext.render(
         linesOf(today), linesOf(today - 1), topics, people, asOf,
         lastWeek = earlier(SpanKind.Week, lastWeek, lastWeek..lastWeek + 6),
-        // 月归纳管的是结束在那个月的几周:标题写它实际管到的日子
+        // The monthly summary covers the weeks that end in that month: the title states the days it actually covers
         lastMonth = earlier(SpanKind.Month, lastMonth, DigestPool.monthCover(lastMonth)),
-        // 那两天的当日归纳做的时候有没有放不下的句子:有就在标题里说
+        // During those two days of daily summarization, were there any sentences that couldn’t be put down? If so, just say them in the title.
         todayLeftOut = digests?.day(today)?.leftOut ?: 0,
         yesterdayLeftOut = digests?.day(today - 1)?.leftOut ?: 0,
     )
 }
 
 /**
- * 任务读通知用([NoticeSource]):[fromMs] 到 [toMs] 之间、来源档位够格的 App 的通知原文和分段归纳。
- * 归纳或「当日消息归纳」关着、最保守的一档、日志读不出来时为 null。在串行协程上调。
+ * The task reading notification uses ([NoticeSource]): the original text and segmented summary of notifications between [fromMs] to [toMs] and App with qualified source files.
+ * When summary or "news summary of the day" is turned off, the most conservative file, and the log cannot be read, it is null. Upgraded in serial coroutines.
  */
 internal fun LearnRunner.notices(fromMs: Long, toMs: Long, level: LearnLevel, tier: (String) -> SourceTier): NoticeView? {
     if (!on() || suspended() || !digest() || level.intoTasks.isEmpty()) return null
     val ok: (String) -> Boolean = { eligible(it) && tier(it) in level.intoTasks }
     val j = loadedJournal() ?: return null
-    // 到期的先删:读的人不该看到过了保留期的
+    // Expired items will be deleted first: readers should not see items that have expired.
     if (j.expire()) saveJournal()
-    // 归纳那份读不出来时不能当成「没有句子」给出去:原文照给,另说明句子这会儿读不出来
+    // When the summary cannot be read out, it cannot be given as "no sentence": the original text is given, and it is explained that the sentence cannot be read out at this time.
     val pool = freshDigest()
     val notes = pool?.all().orEmpty()
         .filter { ok(it.packageName) && it.toMs in fromMs until toMs }.sortedBy { it.fromMs }
     val (given, rest) = j.between(fromMs, toMs).partition { ok(it.packageName) }
-    // 档位不够格所以没给的 App 有几个(只给个数):读的人据此说「还有几个 App 的没看」,而不是「今天没别的了」
+    // How many App were not given because the gear was not qualified (only the number was given): The reader said "there are still a few App who haven't read it" instead of "nothing else today"
     val withheld = rest.filter { eligible(it.packageName) }.mapTo(HashSet()) { it.packageName }.size
     return NoticeView(j.completeSinceMs, given, notes, withheld, notesUnavailable = pool == null)
 }
 
 /**
- * 页面用:[note] 这一句分段归纳是照着哪些通知写的(见 [NoticeJournal.around];给用户自己看,不看来源档位)。
- * 到期的先删再给。在串行协程上调。
+ * The page uses: [note] This sentence summarizes which notifications are written according to it (see [NoticeJournal.around]; for the user to see for themselves, without looking at the source file).
+ * Those that are due will be deleted first and then given. Upgraded in serial coroutines.
  */
 internal fun LearnRunner.rawFor(note: DigestNote): RawNotices {
     if (!on() || !digest()) return RawNotices.Off

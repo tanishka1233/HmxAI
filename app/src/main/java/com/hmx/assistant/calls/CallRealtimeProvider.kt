@@ -14,20 +14,20 @@ interface CallRealtimeSession : AutoCloseable {
     fun setMuted(muted: Boolean): Boolean
     fun sendToolResult(callId: String, result: JsonObject): Boolean = false
     /**
-     * 后台任务来了消息:等手上这句说完、用户也没在说话时再说,不打断;说不了返回 false(调用方改走别的路)。
-     * 收下的消息最后一定回一次 [ended]:说完了为 true;被插话打断、或没轮到说通话就断了为 false。
+     * A message comes from the background task: wait until the sentence in hand is finished and the user is not talking before speaking again, without interrupting; if unable to speak, return false (the caller takes another route).
+     * The received message must be replied to last time [ended]: when you finish speaking, it is true; when you are interrupted by an interruption, or the call ends before it is your turn to speak, it is false.
      */
     fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
     /**
-     * 交给模型的一条提示(不是对方说的话,也不原样念):模型读了以后用自己的话接着说。排队、[ended] 的约定同 [sendNotice]。
-     * 协议没有能让模型接着回话的文字输入时返回 false,调用方改走别的路。
+     * A tip for the model (not what the other person said, nor how it was read): After the model reads it, continue it in his own words. The convention of queuing and [ended] is the same as [sendNotice].
+     * The protocol returns false when there is no text input that allows the model to reply, and the caller takes another route.
      */
     fun sendCue(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
 
-    /** 只给模型当背景的一条提示:加进上下文,不让它为此开口;协议没有这种输入时返回 false。 */
+    /** Just give the model a hint as a background: add context and don't let it speak for it; if the protocol does not have such input, it returns false. */
     fun sendContext(text: String): Boolean = false
 
-    /** 用户打字说的话,当成一句话来回;不支持返回 false。 */
+    /** What the user types is treated as a sentence; returning false is not supported. */
     fun sendUserText(text: String): Boolean = false
     override fun close()
 }
@@ -41,7 +41,7 @@ interface CallRealtimeProvider {
         credentials: VolcRealtimeCredentials,
         systemPrompt: String,
         enablePhoneDtmf: Boolean = false,
-        /** 电话工具说明用的语言,跟 [systemPrompt] 同一种;null 按中文。 */
+        /** The language used for the phone tool instructions is the same as [systemPrompt]; null press Chinese. */
         languageTag: String? = null,
     ): CallRealtimeSession
 }

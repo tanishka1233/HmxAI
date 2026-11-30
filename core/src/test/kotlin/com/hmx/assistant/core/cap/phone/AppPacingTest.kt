@@ -9,8 +9,8 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * App 里的节奏:同一屏短停、新的一屏长停,限制浏览快慢的 App 按字数加读的时间、停得更久,都有上限;
- * 模型花掉的时间算在内;屏数上限只给限制浏览快慢的 App,用户答话后重来,做成对外动作后不再设;「快」从不等。
+ * The rhythm in App: short pause on the same screen, long pause on a new screen, limiting the browsing speed App, increasing the reading time according to the number of words, and pausing longer, there are upper limits;
+ * The time spent on the model is included; the upper limit of the number of screens is only limited to App that limits the browsing speed. The user starts over after answering, and it is no longer set after making an external action; "fast" never varies.
  */
 class AppPacingTest {
     private val std = AppPacing.Limits()
@@ -29,10 +29,10 @@ class AppPacingTest {
             if (same > std.sameScreenMs.last) assertTrue(same <= std.sameScreenMs.last + std.pauseMs.last)
             p.noteAction("com.a", 2_000, newScreen = true)
             val fresh = p.waitBefore(2_000, textChars = 5_000)
-            // 标准的范围不按字数加读的时间
+            // The standard range does not add reading time based on the number of words.
             assertTrue("$fresh", fresh in std.newScreenMs.first..std.maxDwellMs)
         }
-        // 平均来说新的一屏停得比同一屏久
+        // On average, the new screen stays longer than the same screen.
         fun mean(newScreen: Boolean) = (0 until 200).map { s ->
             AppPacing.human(Random(s)).apply { noteAction("com.a", 0, newScreen) }.waitBefore(0)
         }.average()
@@ -52,10 +52,10 @@ class AppPacingTest {
         p.noteAction("com.slow", 0, newScreen = true, tempo = AppTempo.CAREFUL)
         val empty = p.waitBefore(0, textChars = 0)
         assertTrue("$empty", empty in careful.newScreenMs.first..careful.newScreenMs.last + careful.pauseMs.last)
-        // 每个字加 readMsPerChar,读的时间至多 maxReadMs,整个停留至多 maxDwellMs
+        // Add readMsPerChar to each word, the reading time is at most maxReadMs, and the entire stay is at most maxDwellMs
         assertEquals(empty + 100 * careful.readMsPerChar, p.waitBefore(0, textChars = 100))
         assertEquals((empty + careful.maxReadMs).coerceAtMost(careful.maxDwellMs), p.waitBefore(0, textChars = 1_000_000))
-        // 同一屏上接着做不加读的时间
+        // Continue on the same screen without reading time
         p.noteAction("com.slow", 0, newScreen = false, tempo = AppTempo.CAREFUL)
         val same = p.waitBefore(0, textChars = 1_000)
         assertTrue("$same", same in careful.sameScreenMs.first..careful.sameScreenMs.last + careful.pauseMs.last)
@@ -65,7 +65,7 @@ class AppPacingTest {
         val p = AppPacing.human(Random(4))
         p.noteAction("com.a", 0, newScreen = true, tempo = AppTempo.NORMAL)
         assertTrue(p.waitBefore(0) > 0)
-        // 快的 App 里做完的动作不记停留:再等 0
+        // The actions completed in the quick App do not remember to stay: wait 0
         p.noteAction("com.quick", 0, newScreen = true, tempo = AppTempo.FAST)
         assertEquals(0, p.waitBefore(0, textChars = 1_000))
     }
@@ -92,14 +92,14 @@ class AppPacingTest {
     @Test fun carefulAppsHaveAScreenBudgetThatResetsWhenTheUserAnswers() {
         val p = AppPacing(Random(1), screenCap = 3)
         repeat(3) { p.noteAction("com.slow", 0, newScreen = true, tempo = AppTempo.CAREFUL, capped = true) }
-        // 同一屏上的动作、往下滚读余下的内容不算;节奏慢(careful)但不限屏的 App 也不算
+        // Actions on the same screen, scrolling down to read the rest of the content are not counted; slow-paced (careful) but not limited to the screen App are not counted either
         p.noteAction("com.slow", 0, newScreen = false, tempo = AppTempo.CAREFUL, capped = true)
         p.noteAction("com.slow", 0, newScreen = true, tempo = AppTempo.CAREFUL, capped = true, counts = false)
         p.noteAction("com.calm", 0, newScreen = true, tempo = AppTempo.CAREFUL, capped = false)
         assertEquals(3, p.screensIn("com.slow"))
         assertEquals(0, p.screensIn("com.calm"))
         assertTrue(p.capReached("com.slow", capped = true))
-        // 普通 App 没有上限
+        // Normal App No upper limit
         repeat(10) { p.noteAction("com.a", 0, newScreen = true) }
         assertFalse(p.capReached("com.a", capped = true))
         p.userAnswered()
@@ -114,13 +114,13 @@ class AppPacingTest {
         p.outwardDone("com.slow")
         assertFalse(p.capReached("com.slow", capped = true))
         assertTrue(p.capReached("com.other", capped = true))
-        // 用户答话也不恢复
+        // The user does not recover even after answering.
         p.userAnswered()
         repeat(3) { p.noteAction("com.slow", 0, newScreen = true, tempo = AppTempo.CAREFUL, capped = true) }
         assertFalse(p.capReached("com.slow", capped = true))
     }
 
-    /** 默认不限屏数:读、汇总一类的任务和没人在旁边的任务在限制浏览快慢的 App 里也能做完,只是停得更久。 */
+    /** By default, there is no screen limit: tasks such as reading and summarizing, and tasks that no one is around can be completed in App which limits the browsing speed, but it will just take longer. */
     @Test fun carefulAppsHaveNoScreenBudgetByDefault() {
         val p = AppPacing.human(Random(1))
         assertEquals(null, p.screenCap)
@@ -170,20 +170,20 @@ class AppPacingTest {
         val plan = AppPacePlan(OperatingPace.STANDARD, mapOf("com.xhs" to OperatingPace.HUMAN, "com.bank" to OperatingPace.FAST))
         assertEquals(OperatingPace.HUMAN, plan.of("com.xhs"))
         assertEquals(OperatingPace.FAST, plan.of("com.bank"))
-        // 未覆盖的跟随全局;不知道包名也是全局
+        // Uncovered ones follow the global; if you don’t know that the package name is also global
         assertEquals(OperatingPace.STANDARD, plan.of("com.other"))
         assertEquals(OperatingPace.STANDARD, plan.of(null))
-        // 上限只跟覆盖为「像人」的 App
+        // The upper limit is only limited to App with coverage of "like a person"
         assertTrue(plan.capped("com.xhs"))
         assertFalse(plan.capped("com.bank"))
         assertFalse(plan.capped("com.other"))
         assertFalse(plan.capped(null))
-        // 有更慢的覆盖时不能整个关掉停留
+        // Cannot turn off the stay entirely when there is slower coverage
         assertFalse(plan.allFast)
         assertTrue(AppPacePlan(OperatingPace.FAST).allFast)
         assertTrue(AppPacePlan(OperatingPace.FAST, mapOf("com.a" to OperatingPace.FAST)).allFast)
         assertFalse(AppPacePlan(OperatingPace.FAST, mapOf("com.a" to OperatingPace.HUMAN)).allFast)
-        // 全局快 + 单个像人:停留引擎仍要转,其余 App 由 tempo=FAST 跳过
+        // Global fast + single image person: the engine still needs to be turned on, and the rest App will be skipped by tempo=FAST
         val pacing = AppPacePlan(OperatingPace.FAST, mapOf("com.xhs" to OperatingPace.HUMAN)).appPacing()
         assertTrue(pacing.paced)
         assertSame(AppPacing.Off, AppPacePlan(OperatingPace.FAST).appPacing())

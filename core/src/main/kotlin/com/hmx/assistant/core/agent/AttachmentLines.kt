@@ -1,17 +1,17 @@
 package com.hmx.assistant.core.agent
 
 /**
- * 用户的话里带的附件怎么写:消息末尾每个附件一行「附件:/workspace/inbox/<名字>(<大小>)」,这几行原样存进对话、交给任务。
- * 对话页据此把附件画成照片格子和文件卡片(app 的 AttachmentMessage);语言提示、回答的语言检查和记忆、技能的引文都不算这几行(见 [UserWords])。
- * 旧对话里的消息也是这个写法。
+ * How to write attachments in the user's message: At the end of the message, each attachment has a line of "Attachment:/workspace/inbox/<Name>(<size>)". These lines are saved as they are in the conversation and handed over to the task.
+ * Accordingly, the dialogue page draws the attachments into photo grids and file cards (app of AttachmentMessage); language prompts, language check and memory of responses, and quotations of skills are not included in these lines (see [UserWords]).
+ * The messages in old conversations are also written this way.
  */
 object AttachmentLines {
     private const val PREFIX = "附件:"
 
-    /** 名字里可以有括号(「报表 (1).csv」):大小只认最后那对括号里的「数字 + B/KB/MB」;路径在沙箱的 /workspace 下。 */
+    /** There can be brackets in the name ("Report (1).csv"): the size only recognizes the "number + B/KB/MB" in the last pair of brackets; the path is under /workspace in the sandbox. */
     private val LINE = Regex("^附件:(/workspace/.+)\\((\\d+(?:\\.\\d+)? (?:B|KB|MB))\\)$")
 
-    /** 拆开的一句话:[files] 是每个附件的路径和写在消息里的大小(「2 KB」),按出现先后;[words] 是附件行以外的话(去掉首尾空白)。 */
+    /** A split sentence: [files] is the path of each attachment and the size written in the message ("2 KB"), in order of appearance; [words] is the words other than the attachment line (remove the leading and trailing blanks). */
     data class Parsed(val files: List<Pair<String, String>>, val words: String)
 
     fun sizeLabel(bytes: Long): String = when {
@@ -25,7 +25,7 @@ object AttachmentLines {
 
     fun line(path: String, size: String): String = "$PREFIX$path($size)"
 
-    /** 话在前,每个附件一行在后;话为空时只有附件行。 */
+    /** The words come first, and one line for each attachment follows; when the words are empty, there are only attachment lines. */
     fun compose(text: String, files: List<Pair<String, String>>): String =
         (listOf(text).filter { it.isNotEmpty() } + files.map { (p, s) -> line(p, s) }).joinToString("\n")
 
@@ -40,6 +40,6 @@ object AttachmentLines {
         return Parsed(files, rest.joinToString("\n").trim())
     }
 
-    /** 去掉附件行后的话;没有附件行的原样返回。 */
+    /** If the attachment line is removed, it will be returned without the attachment line. */
     fun words(text: String): String = parse(text).let { if (it.files.isEmpty()) text else it.words }
 }

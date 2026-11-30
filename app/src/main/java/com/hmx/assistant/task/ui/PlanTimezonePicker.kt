@@ -32,16 +32,16 @@ import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.i18n.uiLocale
 import com.hmx.assistant.ui.components.EmptyNote
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
- * 时区选择:按界面语言显示城市和时区名,可按城市、编号、时区名或「+8」「GMT+8」这样的偏移搜。
- * 几百个时区的本地化名字在后台线程建一次索引,输入时只在索引里筛,不再逐个查名字。
+ * Time zone selection: Display the city and time zone name according to the interface language. You can search by city, number, time zone name or offset such as "+8" or "GMT+8".
+ * The localized names of hundreds of time zones are indexed once in the background thread. When input, they are only screened in the index and no longer look up the names one by one.
  */
 @Composable
 internal fun PlanTimezonePickerDialog(
@@ -51,14 +51,14 @@ internal fun PlanTimezonePickerDialog(
 ) {
     val locale = uiLocale()
     var query by remember { mutableStateOf("") }
-    // 编辑器打开时已在后台预热,通常这里直接拿到现成索引;还没建好就后台建完再显示。
+    // The editor has been preheated in the background when it is opened, and usually the ready-made index is obtained directly here; before it is built, it will be displayed in the background after it is built.
     val index by produceState(PlanZoneIndex.cached(locale), locale) {
         if (value == null) value = withContext(Dispatchers.Default) { PlanZoneIndex.get(locale) }
     }
     val zones = remember(index, query, currentZoneId) {
         index?.let { PlanTimeFormat.searchZones(it, query, currentZoneId) }
     }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.plans_timezone)) },
         text = {
@@ -75,7 +75,7 @@ internal fun PlanTimezonePickerDialog(
                     Spacer(Modifier.height(8.dp))
                     when {
                         zones == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(24.dp), color = MikaTheme.colors.accent, strokeWidth = 2.dp)
+                            CircularProgressIndicator(Modifier.size(24.dp), color = MaxTheme.colors.accent, strokeWidth = 2.dp)
                         }
                         zones.isEmpty() -> EmptyNote(tr(R.string.plans_timezone_empty))
                         else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = listMaxHeight).testTag("plan-zone-list")) {
@@ -89,7 +89,7 @@ internal fun PlanTimezonePickerDialog(
                                     modifier = Modifier.testTag("plan-zone-${entry.id}"),
                                 ) {
                                     if (entry.id == currentZoneId) {
-                                        Icon(MikaIcons.Check, null, Modifier.size(18.dp), tint = MikaTheme.colors.accent)
+                                        Icon(MaxIcons.Check, null, Modifier.size(18.dp), tint = MaxTheme.colors.accent)
                                     }
                                 }
                             }
@@ -104,7 +104,7 @@ internal fun PlanTimezonePickerDialog(
     )
 }
 
-/** 选中时区在编辑器里的说法:本地化城市名 + 偏移。 */
+/** The selected time zone is expressed in the editor: localized city name + offset. */
 internal fun zoneSummary(zoneId: String, locale: Locale): String {
     val city = runCatching { TimeZoneNames.getInstance(locale).getExemplarLocationName(zoneId) }.getOrNull()
     val offset = runCatching { PlanTimeFormat.zoneOffsetLabel(java.time.ZoneId.of(zoneId)) }.getOrNull()
@@ -112,9 +112,9 @@ internal fun zoneSummary(zoneId: String, locale: Locale): String {
 }
 
 /**
- * 按界面语言建好的时区索引,进程内复用。几百个时区逐个查本地化城市名和时区名,真机上第一次要几百毫秒到几秒,
- * 不放在每次打开选择器时现查。偏移随夏令时会变,索引存一小时后重建。同一语言同时只建一份,别的调用方等它建完。
- * [get] 会阻塞,只在后台线程(或测试线程)调用。
+ * The time zone index is built according to the interface language and reused in the process. Checking localized city names and time zone names for hundreds of time zones one by one takes hundreds of milliseconds to several seconds for the first time on a real machine.
+ * Don't check it every time you open the selector. The offset will change with daylight saving time, and the index will be rebuilt after one hour. Only one copy of the same language is built at the same time, and other callers wait for it to be built.
+ * [get] will block and will only be called on the background thread (or test thread).
  */
 internal object PlanZoneIndex {
     private const val MAX_AGE_MS = 3_600_000L
@@ -122,7 +122,7 @@ internal object PlanZoneIndex {
     private val built = java.util.concurrent.ConcurrentHashMap<Locale, Built>()
     private val building = Any()
 
-    /** 主线程可调:只读现成的,不等正在建的那份。 */
+    /** The main thread is adjustable: only read the ready-made ones, not wait for the ones under construction. */
     fun cached(locale: Locale, nowMs: Long = System.currentTimeMillis()): List<ZoneEntry>? =
         built[locale]?.takeIf { nowMs - it.atMs < MAX_AGE_MS }?.zones
 

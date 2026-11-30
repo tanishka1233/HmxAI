@@ -1,20 +1,20 @@
 package com.hmx.assistant.core.trigger
 
-/** 本机用户的计划管理；宿主负责持久化和重新布置闹钟。 */
+/** Schedule management for native users; host is responsible for persistence and rescheduling alarms. */
 interface ScheduleAdmin {
     fun list(threadId: String): List<TriggerDefinition>
     fun setEnabled(threadId: String, id: String, enabled: Boolean): Boolean
     fun remove(threadId: String, id: String): Boolean
     fun reschedule(threadId: String, id: String, atMs: Long): Boolean
     fun runNow(threadId: String, id: String): Boolean
-    /** 保存完整编辑后的同一计划；宿主再次核对当前归属，且保留最新执行账本。 */
+    /** Save the same plan after complete editing; the host checks the current ownership again and retains the latest execution ledger. */
     fun edit(threadId: String, id: String, change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? = null
 }
 
 data class EditedSchedule(val plan: TriggerDefinition, val scheduled: Scheduled)
 
 /**
- * 存下一个定时任务之后的情况:[onTime] 为 false 表示系统没准许准时闹钟(到点可能不准时或起不来);
- * 这时 [userNotified] 说这次有没有真的给用户发出去开启的提示。
+ * The situation after saving a scheduled task: [onTime] is false which means the system does not allow the alarm clock to be on time (it may not be on time or it may not wake up);
+ * At this time [userNotified] asked whether the user was actually prompted to open it this time.
  */
 data class Scheduled(val onTime: Boolean, val userNotified: Boolean = false)

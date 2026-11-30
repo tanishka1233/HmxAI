@@ -3,7 +3,7 @@ package com.hmx.assistant.chat.ui
 import com.hmx.assistant.core.workspace.SandboxPaths
 import com.hmx.assistant.ui.MarkdownModel
 
-/** 把回复里抽出的 `/workspace/...` 引用转成附件渲染模型(照片/文件分好,大小留空);越界(`..`)的引用丢弃。 */
+/** Convert the `/workspace/...` references extracted from the reply into attachment rendering models (separate photos/files and leave the size blank); out-of-bounds (`..`) references are discarded. */
 fun outputRefsParsed(answer: String): AttachmentMessage.Parsed {
     val items = MarkdownModel.workspaceRefs(answer)
         .filter { SandboxPaths.normalize(it) != null }

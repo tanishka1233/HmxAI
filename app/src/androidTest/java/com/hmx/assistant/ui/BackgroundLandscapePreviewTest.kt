@@ -23,7 +23,7 @@ import com.hmx.assistant.chat.ui.AgentPip
 import com.hmx.assistant.chat.ui.PipUi
 import com.hmx.assistant.settings.ui.models.use
 
-/** 真实后台 Activity → ImageReader → Task 预览帧 → 应用内画中画,检查整条链路。 */
+/** Real backend Activity → ImageReader → Task Preview frame → In-app picture-in-picture, check the entire link. */
 @RunWith(AndroidJUnit4::class)
 class BackgroundLandscapePreviewTest {
     @get:Rule val compose = createComposeRule()
@@ -38,7 +38,7 @@ class BackgroundLandscapePreviewTest {
             }
             val pkg = InstrumentationRegistry.getInstrumentation().context.packageName
             DeviceSupport.sh("am start -W --display ${agent.display.displayId} -n $pkg/${RotationTestActivity::class.java.name} --ei orientation 0")
-            // 转屏时宽高会先变,像素仍可能是旧帧;等后台 Activity 的四个象限真的画好。
+            // When switching the screen, the width and height will change first, and the pixels may still be the old frame; wait until the four quadrants of Activity in the background are really drawn.
             compose.waitUntil(10_000) { agent.display.frames.value?.let(::readyFrame) == true }
             compose.waitForIdle()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("pip-frame", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }

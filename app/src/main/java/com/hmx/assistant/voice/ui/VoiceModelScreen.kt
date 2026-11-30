@@ -34,10 +34,10 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.InputRow
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaSwitch
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxSwitch
+import com.hmx.assistant.ui.components.MaxTextField
 import com.hmx.assistant.ui.components.RadioRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
@@ -56,8 +56,8 @@ import java.util.Locale
 import com.hmx.assistant.settings.ui.models.Page
 
 /**
- * 设置 › 模型 › 声音模型:选服务商、模型、接口、音色、语速;打开朗读/自动朗读/主动说话。
- * 不在 [com.hmx.assistant.core.model.ModelRole] 里;和语音转写、图片模型一样独立。
+ * Settings › Model › Sound model: Select service provider, model, interface, timbre, speaking speed; turn on reading/automatic reading/active speaking.
+ * Not in [com.hmx.assistant.core.model.ModelRole]; as independent as speech transcription and image models.
  */
 @Composable
 fun VoiceModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: (() -> Unit)? = null) {
@@ -92,7 +92,7 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
         GroupCard {
             ListRow(
                 null, tr(R.string.voice_enable), note = tr(R.string.voice_enable_note), first = true,
-                trailing = { MikaSwitch(state.enabled, settings::setEnabled) },
+                trailing = { MaxSwitch(state.enabled, settings::setEnabled) },
             )
         }
 
@@ -133,7 +133,7 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
                     ListRow(
                         null, tr(R.string.voice_streaming), note = tr(R.string.voice_streaming_note),
                         trailing = {
-                            MikaSwitch(choice.streaming, onCheckedChange = {
+                            MaxSwitch(choice.streaming, onCheckedChange = {
                                 settings.setChoice(choice.copy(streaming = it))
                                 test = null
                             })
@@ -146,19 +146,19 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
         GroupCard {
             ListRow(
                 null, tr(R.string.voice_auto_read), first = true,
-                trailing = { MikaSwitch(state.autoRead, settings::setAutoRead) },
+                trailing = { MaxSwitch(state.autoRead, settings::setAutoRead) },
             )
             ListRow(
                 null, tr(R.string.voice_speak_tool),
-                trailing = { MikaSwitch(state.speakTool, settings::setSpeakTool) },
+                trailing = { MaxSwitch(state.speakTool, settings::setSpeakTool) },
             )
             ListRow(
                 null, tr(R.string.voice_save_enabled), note = tr(R.string.voice_save_note),
-                trailing = { MikaSwitch(state.saveEnabled, settings::setSaveEnabled) },
+                trailing = { MaxSwitch(state.saveEnabled, settings::setSaveEnabled) },
             )
             ListRow(
                 null, tr(R.string.voice_ask_before_save),
-                trailing = { MikaSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
+                trailing = { MaxSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
             )
             NumericSettingRow(
                 label = tr(R.string.voice_max_chars),
@@ -171,17 +171,17 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
         }
 
         val isPlaying = playback is VoicePlayback.Loading || playback is VoicePlayback.Playing
-        MikaButton(
+        MaxButton(
             if (isPlaying) tr(R.string.chat_audio_stop) else tr(R.string.voice_test),
             onClick = {
                 if (isPlaying) {
                     player.stop()
                     test = null
-                    return@MikaButton
+                    return@MaxButton
                 }
-                val choice = choice ?: return@MikaButton
-                val caps = settings.capabilities() ?: return@MikaButton
-                val tts = store.ttsModel(choice, caps) ?: return@MikaButton
+                val choice = choice ?: return@MaxButton
+                val caps = settings.capabilities() ?: return@MaxButton
+                val tts = store.ttsModel(choice, caps) ?: return@MaxButton
                 previewScope.launch {
                     test = tr(R.string.voice_testing)
                     try {
@@ -220,7 +220,7 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
     }
 }
 
-/** 迁移后只选择目录里声明了 TTS 的模型;音色、语速、流式等使用偏好仍由 [VoiceSettings] 保存。 */
+/** After migration, only models declared with TTS in the directory will be selected; preferences such as timbre, speaking speed, and streaming are still saved by [VoiceSettings]. */
 @Composable
 private fun MigratedVoiceModelContent(
     voiceModels: VoiceModelEnvironment,
@@ -275,8 +275,8 @@ private fun MigratedVoiceModelContent(
 
     val previewScope = key(selection) { rememberCoroutineScope() }
 
-    // 音色面板里的试听:和「测试」共用 [player],同一时间只播一条(新的替换旧的);
-    // 面板关掉、换了模型、离开页面都停。合成和播放在 VoicePlayer 里挂起进行,不占主线程。
+    // Audition in the tone panel: shared with "Test" [player], only one piece is played at the same time (the new one replaces the old one);
+    // It stops even when the panel is closed, the model is changed, or the page is left. Composition and playback are suspended in VoicePlayer and do not occupy the main thread.
     fun audition(voice: String, locale: Locale? = null) {
         if (auditioningVoice == voice) {
             stopAudition()
@@ -312,7 +312,7 @@ private fun MigratedVoiceModelContent(
         GroupCard {
             ListRow(
                 null, tr(R.string.voice_enable), note = tr(R.string.voice_enable_note), first = true,
-                trailing = { MikaSwitch(state.enabled, settings::setEnabled) },
+                trailing = { MaxSwitch(state.enabled, settings::setEnabled) },
             )
         }
 
@@ -392,7 +392,7 @@ private fun MigratedVoiceModelContent(
                     ListRow(
                         null, tr(R.string.voice_streaming), note = tr(R.string.voice_streaming_note),
                         trailing = {
-                            MikaSwitch(state.streaming, onCheckedChange = {
+                            MaxSwitch(state.streaming, onCheckedChange = {
                                 settings.setStreaming(it)
                                 test = null
                             })
@@ -405,19 +405,19 @@ private fun MigratedVoiceModelContent(
         GroupCard {
             ListRow(
                 null, tr(R.string.voice_auto_read), first = true,
-                trailing = { MikaSwitch(state.autoRead, settings::setAutoRead) },
+                trailing = { MaxSwitch(state.autoRead, settings::setAutoRead) },
             )
             ListRow(
                 null, tr(R.string.voice_speak_tool),
-                trailing = { MikaSwitch(state.speakTool, settings::setSpeakTool) },
+                trailing = { MaxSwitch(state.speakTool, settings::setSpeakTool) },
             )
             ListRow(
                 null, tr(R.string.voice_save_enabled), note = tr(R.string.voice_save_note),
-                trailing = { MikaSwitch(state.saveEnabled, settings::setSaveEnabled) },
+                trailing = { MaxSwitch(state.saveEnabled, settings::setSaveEnabled) },
             )
             ListRow(
                 null, tr(R.string.voice_ask_before_save),
-                trailing = { MikaSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
+                trailing = { MaxSwitch(state.askBeforeSave, settings::setAskBeforeSave, enabled = state.saveEnabled) },
             )
             NumericSettingRow(
                 label = tr(R.string.voice_max_chars),
@@ -430,22 +430,22 @@ private fun MigratedVoiceModelContent(
         }
 
         val isPlaying = playback is VoicePlayback.Loading || playback is VoicePlayback.Playing
-        MikaButton(
+        MaxButton(
             if (isPlaying) tr(R.string.chat_audio_stop) else tr(R.string.voice_test),
             onClick = {
                 if (isPlaying) {
                     player.stop()
                     test = null
-                    return@MikaButton
+                    return@MaxButton
                 }
-                val ref = selection ?: return@MikaButton
-                val protocol = selectedModel?.tts?.protocol ?: return@MikaButton
-                val caps = settings.capabilities(protocol.settingsProtocol() ?: return@MikaButton)
+                val ref = selection ?: return@MaxButton
+                val protocol = selectedModel?.tts?.protocol ?: return@MaxButton
+                val caps = settings.capabilities(protocol.settingsProtocol() ?: return@MaxButton)
                 val model = try {
                     tts.createTts(context, ref, caps)
                 } catch (e: VoiceModelError) {
                     test = e.detail
-                    return@MikaButton
+                    return@MaxButton
                 }
                 previewScope.launch {
                     test = tr(R.string.voice_testing)
@@ -502,11 +502,11 @@ private fun NumericSettingRow(
     }
     if (editing) {
         var draft by remember(value) { mutableStateOf(value) }
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { editing = false },
             title = { Text(label) },
             text = {
-                MikaTextField(
+                MaxTextField(
                     draft,
                     { draft = it },
                     Modifier.fillMaxWidth(),

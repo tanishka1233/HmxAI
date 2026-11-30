@@ -19,8 +19,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * 主动能力的请求次数上限按实际发出的 HTTP 请求算。适配器在一次调用里会自己再发(这里用的是不认 include 参数的服务:
- * 第一个请求 400,去掉参数再发一个),这些要等调用结束才记进账本——再发之前得把它们加上再查一次上限。
+ * The upper limit of requests for active abilities is calculated based on the actual HTTP requests issued. The adapter will send it again by itself in a call (here we use a service that does not recognize the include parameter:
+ * The first request is 400, remove the parameters and send another one), these will not be recorded in the ledger until the call is completed - you must add them and check the upper limit again before sending again.
  */
 class ProactiveRetryBudgetTest {
     private val limit = ProactiveBudget.DEFAULT_DAILY_LIMIT
@@ -44,10 +44,10 @@ class ProactiveRetryBudgetTest {
             beforeCall = { checks++; ProactiveBudget.check(0, limit, calls) },
             beforeRetry = { _, started -> retryChecks++; ProactiveBudget.check(0, limit, calls + started) },
         )
-        suspend fun ask() = model.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika)), emptyList())
+        suspend fun ask() = model.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.MAX)), emptyList())
     }
 
-    // 只剩最后一次额度:第一个请求发出去了,服务不认参数要再发一个——不发,次数停在上限上
+    // Only the last quota is left: the first request has been sent, but the service does not recognize the parameters and needs to send another one - it will not be sent, and the number of times stops at the upper limit.
     @Test fun aRetryInsideOneCallDoesNotGoPastTheLastRemainingRequest() = runTest {
         val server = MockWebServer().apply { start() }
         try {
@@ -69,7 +69,7 @@ class ProactiveRetryBudgetTest {
         }
     }
 
-    // 额度够的时候照常重发,两个请求都记账
+    // When the quota is sufficient, it will be reissued as usual, and both requests will be accounted for.
     @Test fun aRetryStillGoesOutWhileThereIsRoom() = runTest {
         val server = MockWebServer().apply { start() }
         try {

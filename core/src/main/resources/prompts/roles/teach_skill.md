@@ -1,33 +1,33 @@
-你把同一次人工示范整理成一份待确认的技能。你看不到屏幕，只能根据下面的目标和步骤摘要来写。摘要里没有输入的原文，也没有截图。
+You organize the same manual demonstration into a list of skills to be confirmed. You can't see the screen and can only write based on the summary of goals and steps below. There is no original text entered in the summary, and no screenshots.
 
-只输出一份 Markdown，不要输出别的文字。格式：
+Only output one copy of Markdown, do not output other text. Format:
 
 ---
-name: <小写英文和连字符>
-display: <简短名称>
-description: <什么情况下用这份技能>
-apps: [<这次出现过的包名>]
-aliases: [<用户可能怎么说这件事>]
+name: <lowercase English and hyphens>
+display: <short name>
+description: <When to use this skill>
+apps: [<Package name that appeared this time>]
+aliases: [<What users might say about this>]
 source: demonstrated
 ---
-## 入口
-## 步骤
-## 容易出错的地方
-## 怎样算办成(核实证据)
-## 什么时候停下交给用户
+## entrance
+## steps
+## What's easy to make mistakes
+## How to calculate it (verify evidence)
+## When to stop and hand it over to the user
 
-要求：
-- 五个小节都要有，标题照抄。全文不超过 3000 字。
-- display、description、aliases 和各小节的正文用「目标」所用的语言写（目标是西班牙语就写西班牙语，是英语就写英语），不要因为这份说明是中文就写中文。五个小节的标题照抄、不翻译；App 名、按钮文字这类界面上的字保持原样。
-- 写的是难找的入口和操作策略，不是坐标，也不是逐步宏。
-- 示范者的一些动作只是因为人在做，不算知识：
-  - 回桌面、找图标、点开 App → 写成「启动/打开 <App>」，不要写桌面和图标。
-  - 打开浏览器、点地址栏、输入、点搜索 → 写成「打开 <链接>」或「在 <站点> 搜索」；具体链接/关键词由请求提供，示范里没有保存。
-  - 点输入框、输入、提交 → 合成一步「输入 <内容> 并提交」。
-- 保留真正决定结果的：入口、具体按钮、选项、判据、什么时候停。同一屏的等待、重复滚动、无意义返回不写。
-- 给你的是折叠后的路线；「已按 Mika 的直达能力省掉」后面是示范里被省略的人工动作，只用来帮助理解，不要写回技能。
-- 每条事实标明来源：观察到的、你说明的、推测。摘要里没有的内容只能写成推测，而且要少。
-- 这次没走到的入口不能写成不存在。
-- 不要写密码、验证码、卡号，也不要声称 Mika 已经试跑成功。
-- 「什么时候停下交给用户」要写明：当前界面看不出入口或前置条件时，停止套用，改用平常的查看和询问。付款、发送、下单交给用户。
-- 不要用反引号包工具名。
+Requirements:
+- All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
+- display, description, aliases and the main text of each section should be written in the language of the "target" (if the target is Spanish, write Spanish, if the target is English, write English). Do not write Chinese just because the description is in Chinese. The titles of the five sections are copied and not translated; the words on the interface such as App names and button text remain the same.
+- What is written is the hard-to-find entrance and operation strategies, not coordinates or step-by-step macros.
+- Some of the actions of the demonstrator are just because people are doing them and do not count as knowledge:
+  - Go back to the desktop, find the icon, click App → write "Start/Open <App>", do not write desktop and icon.
+  - Open the browser, click on the address bar, enter, click search → write "Open <link>" or "Search on <site>"; the specific link/keyword is provided by request and is not saved in the demonstration.
+  - Click the input box, enter, submit → synthesize one step "Enter <content> and submit".
+- Keep what really determines the result: entrance, specific buttons, options, criteria, and when to stop. Waiting, repeated scrolling, and meaningless returns on the same screen are not written.
+- What is given to you is the collapsed route; "The direct ability that has been pressed MAX is omitted" followed by the manual actions that were omitted in the demonstration. They are only used to help understanding, do not write back the skills.
+- Indicate the source of each fact: observed, explained by you, conjectured. What is not in the abstract can only be written as speculation, and it should be sparse.
+- The entrance you didn't reach this time cannot be written as non-existent.
+- Do not write passwords, verification codes, card numbers, or claim that MAX has successfully tried it.
+- "When to stop and hand it over to the user" should state: When no entrance or preconditions are visible in the current interface, stop applying and use normal viewing and questioning instead. Payment, delivery, and order placement are handed over to the user.
+- Do not wrap tool names in backticks.

@@ -11,7 +11,7 @@ import com.hmx.assistant.core.search.WebSearchProvider
 import com.hmx.assistant.core.search.YouSearch
 import java.util.Base64
 
-/** 一家搜索服务自己的设置:地址(只有要填地址的那几家用)和密钥。 */
+/** A search service's own settings: address (only those users whose addresses need to be filled in) and keys. */
 data class WebSearchEntry(val endpoint: String = "", val apiKey: String = "")
 
 /** Whether Google Search grounding is available for the current main model. */
@@ -21,8 +21,8 @@ data class GroundingStatus(
 )
 
 /**
- * 网页搜索设置。默认关闭;只有用户明确选好服务商、填好它要的东西并启用后才创建服务。
- * 各家的地址和密钥分开存([entries]),切换服务商不会把一家的密钥发给另一家。
+ * Web search settings. Off by default; the service is created only after the user explicitly selects the service provider, fills in the required information, and enables it.
+ * The addresses and keys of each company are stored separately ([entries]), and the switching service provider will not send the key of one company to another.
  */
 data class WebSearchConfig(
     val enabled: Boolean = false,
@@ -33,8 +33,8 @@ data class WebSearchConfig(
     val current: WebSearchEntry get() = entries[provider] ?: WebSearchEntry()
 
     /**
-     * 选中的那一家此刻的问题;能保存为 null。必须有密钥的那几家没填密钥一律不让保存(开没开都一样);
-     * 地址只在启用时才查。
+     * The current issue of the selected company can be saved as null. Those companies that must have a key will not be allowed to save it if they do not fill in the key (it does not matter whether they have opened it or not);
+     * The address is only checked when enabled.
      */
     val problem: WebSearchProvider.Problem? get() = when {
         provider.keyRequired && current.apiKey.isBlank() -> WebSearchProvider.Problem.Key
@@ -60,9 +60,9 @@ class WebSearchSettings(
         val enabled = prefs.getBoolean(ENABLED, false)
         val saved = WebSearchProvider.of(prefs.getString(PROVIDER, null))
         if (saved != null) return WebSearchConfig(enabled, saved, stored, grounding)
-        // 升级前的设置:那时只有一个「搜索端点网址 + 可选密钥」。网址是 Exa、Jina 的官方接口时归到那一家、密钥跟过去
-        // (原来的请求方式它们不认,这样升级后直接能用)。别的网址没有对应的服务商:归到 You.com 但先关掉、旧密钥不要,
-        // 免得用户不知道就把搜索词改发给另一家、把给别家的密钥发出去。下次保存时写成新的样子,旧的两个键随之删掉。
+        // Pre-upgrade setup: At that time there was only a "search endpoint URL + optional key". When the URL is the official interface of Exa or Jina, which one should you return to, and the key should be followed.
+        // (They don't recognize the original request method, so it can be used directly after the upgrade). Other URLs do not have corresponding service providers: return to You.com but turn it off first and do not need the old key.
+        // This prevents the user from changing the search terms to another company and sending the key to another company without knowing it. The next time you save it, write it in a new way, and the old two keys will be deleted.
         val legacyEndpoint = prefs.getString(LEGACY_ENDPOINT, null).orEmpty()
         val official = legacyOfficial(legacyEndpoint)
         return when {
@@ -95,7 +95,7 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
-    /** 每次任务重读设置;关闭、没填好或配置损坏时返回 null,任务只会走浏览器。 */
+    /** The settings are reread every time the task is closed; null is returned when it is closed, not filled in, or the configuration is damaged, and the task will only go through the browser. */
     fun service(): WebSearch? {
         val config = get()
         if (!config.enabled || config.problem != null) return null
@@ -110,7 +110,7 @@ class WebSearchSettings(
         }
     }
 
-    /** 升级前填的网址是不是 Exa、Jina 的官方接口。 */
+    /** Is the URL filled in before upgrading the official interface of Exa or Jina? */
     private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
         "api.exa.ai" -> WebSearchProvider.Exa
         "s.jina.ai" -> WebSearchProvider.Jina
@@ -125,7 +125,7 @@ class WebSearchSettings(
         private const val PREFS = "web_search"
         private const val ENABLED = "enabled"
         private const val PROVIDER = "provider"
-        // 升级前只有一个端点网址和一个密钥;只在迁移时读,保存时删掉
+        // Before the upgrade, there was only one endpoint URL and one key; they were only read during migration and deleted when saving.
         private const val LEGACY_ENDPOINT = "endpoint"
         private const val LEGACY_API_KEY = "api_key_encrypted"
 

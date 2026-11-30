@@ -21,17 +21,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 一条要发出去的前台通知:点开进 [conversationId];[needsYou] 为 true 时走「需要你处理」频道。 */
+/** A front-end notification to be sent: Click to enter [conversationId]; when [[needsYou] is true, go to the "Need Your Handling" channel. */
 data class DeskNotice(val conversationId: String, val title: String, val text: String, val needsYou: Boolean)
 
 /**
- * 没有入口在线时前台的兜底:收尾了的汇报作为一行前台回话(`status = desk_report`)写回会话;哪些再发一条通知由
- * [ReportPolicy.notifies] 定(收尾了的、前置条件不满足的发;开始、排队、进度不发;要回答、确认、接管的由任务自己那条
- * 带按钮的通知提醒,这里不再发)。
- * 写哪些行:只写收尾的——办好了写后台给的完整结果原文,没办成写「这件:没办成…」一句。开始、排队、进度、要你处理不写
- * (聊天页的进度条和问题卡看的是任务的实时状态,不靠会话里的行)。前台正跟着的那次运行收尾时任务不再自己发「任务完成」
- * ([DeskRegistry.reportsEnding]),所以一件任务办完只有这一条。
- * 只有这条会话没有入口接着时才会走到这里(用户没在看它),所以不管 Mika 在不在前台都发。
+ * The backend of the front desk when there is no entrance online: the final report is written back to the session as a line of front desk reply (`status = desk_report`); which sends a notification by
+ * [ReportPolicy.notifies] Determined (ending, the preconditions are not met; the start, queue, and progress are not posted; the task itself needs to answer, confirm, and take over
+ * Notification reminders with buttons will not be posted here).
+ * Which lines to write: Only write the ending - if it is done, write the complete text of the result given by the backend, if it is not done, write "This: It was not done...". Start, queue, progress, if you want to handle it, don’t write it down
+ * (The progress bar and question card on the chat page show the real-time status of the task, not the lines in the session). At the end of the run that the front desk is following, the task no longer issues "Task Completed" by itself.
+ * ([DeskRegistry.reportsEnding]), so there is only one way to complete a task.
+ * It will only come here if there is no entry for this conversation (the user is not looking at it), so it will be sent regardless of whether MAX is in the foreground or not.
  */
 class DeskNotifier(
     private val conversations: ConversationStore,
@@ -46,22 +46,22 @@ class DeskNotifier(
             conversations.append(conversationId, Turn(userText = "", outcome = outcome, status = STATUS,
                 runId = DeskTurn.RUN_PREFIX + UUID.randomUUID(), deskTasks = listOf(event.taskId)))
         }
-        // 哪些发通知由 ReportPolicy 定
+        // Which notifications are sent is determined by ReportPolicy
         if (!ReportPolicy.notifies(event)) return
         val needsYou = event is DeskEvent.NeedsAnswer || event is DeskEvent.NeedsAction
-        // 通知不渲染 Markdown:正文去掉记号;写回会话的那一行保留原文,聊天页照常渲染
+        // The notification is not rendered Markdown: The mark is removed from the text; the line written back to the conversation retains the original text, and the chat page is rendered as usual
         val text = MarkdownModel.toPlainText(line).ifBlank { line }
         notify(DeskNotice(conversationId, report.title, text, needsYou))
     }
 
     companion object {
-        /** 前台兜底写回会话的那一行的状态。 */
+        /** The front desk writes back the status of the row in the session. */
         const val STATUS = DeskTurn.REPORT_STATUS
-        private const val TAG = "MikaDesk"
+        private const val TAG = "MaxDesk"
 
         /**
-         * 收尾的汇报写回会话的那一行:办好了是完整结果原文(结果为空时退回「这件:办好了」),没办成、取消是「这件:…」一句;
-         * 开始、排队、进度、要你处理不写行,为 null。
+         * The closing report is written back to the line of the session: Done is the complete text of the result (if the result is empty, "This item: Done" is returned), if it is not completed or canceled, it is "This item:...";
+         * Start, queue, progress, you need to process the non-writing line, which is null.
          */
         fun rowText(report: DeskReport): String? = when (val event = report.event) {
             is DeskEvent.Succeeded -> event.answer.trim().ifBlank { tr(R.string.desk_report_line, report.title, line(event)) }
@@ -69,7 +69,7 @@ class DeskNotifier(
             else -> null
         }
 
-        /** 一件任务这次变化的一句话(不带任务名),按界面语言。 */
+        /** A sentence that changes a task this time (without the task name), according to the interface language. */
         fun line(event: DeskEvent): String = when (event) {
             is DeskEvent.Started -> tr(R.string.desk_report_started)
             is DeskEvent.Queued -> trPlural(R.plurals.queue_ahead, event.position)
@@ -85,7 +85,7 @@ class DeskNotifier(
             is DeskEvent.Cancelled -> tr(R.string.desk_report_cancelled)
         }
 
-        /** 用任务通知的频道发出去:要你处理的走「需要你处理」,其余走结果频道;点开进那条会话。 */
+        /** Use the task notification channel to send out: if you want to handle it, go to "Need You to Handle", and for the rest, go to the results channel; click to open that conversation. */
         fun post(context: Context, notice: DeskNotice) {
             try {
                 TaskService.ensureChannels(context)
@@ -100,7 +100,7 @@ class DeskNotifier(
                         .setAutoCancel(true)
                         .build())
             } catch (e: Exception) {
-                // 发不出通知(没有通知权限等)时汇报已经写回会话,打开会话照样看得到。
+                // When the notification cannot be sent (no notification permission, etc.), the report has been written back to the session and can still be seen when the session is opened.
                 Log.w(TAG, "could not post desk notice", e)
             }
         }

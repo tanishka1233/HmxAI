@@ -37,13 +37,13 @@ import com.hmx.assistant.ui.components.Hairline
 import com.hmx.assistant.ui.components.PageBackground
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.TopBar
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 设置 › 模型:和上手时的配置模型是同一页([ModelSetupScreen]),不在引导流程里。 */
+/** Settings › Model: It is the same page as the configuration model when getting started ([ModelSetupScreen]), not in the boot process. */
 @Composable
 fun ModelsScreen(
     store: ProviderStore, onBack: () -> Unit,
@@ -58,7 +58,7 @@ fun ModelsScreen(
     ModelSetupScreen(store, onboarding = false, onBack = onBack, onDone = onBack, onOpenSpeech = onOpenSpeech, onOpenVoice = onOpenVoice, onOpenImage = onOpenImage, onOpenVideo = onOpenVideo, onOpenUsage = onOpenUsage, onOpenVoiceCatalog = onOpenVoiceCatalog, onOpenCallMode = onOpenCallMode)
 }
 
-/** 子页面共用的骨架:顶栏 + 可滚动内容。 */
+/** The skeleton shared by sub-pages: top bar + scrollable content. */
 @Composable
 internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     val scrollState = rememberSaveable(saver = androidx.compose.foundation.ScrollState.Saver) {
@@ -66,7 +66,7 @@ internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> 
     }
     PageBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).windowInsetsPadding(WindowInsets.ime)) {
-            TopBar(title, MikaIcons.Back, onBack, stringResource(R.string.back))
+            TopBar(title, MaxIcons.Back, onBack, stringResource(R.string.back))
             Column(Modifier.weight(1f).verticalScroll(scrollState).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 content()
             }
@@ -74,10 +74,10 @@ internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> 
     }
 }
 
-/** 用途卡:大图标块、「名字 · 做什么」、选了什么(模型名用等宽字)、说明。 */
+/** Usage card: large icon block, "name · what to do", what was selected (use monospaced fonts for the model name), and description. */
 @Composable
 internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLine, first: Boolean = false, tag: String, onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column {
         if (!first) Hairline(start = 0.dp)
         Row(
@@ -88,15 +88,15 @@ internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLin
                 Icon(icon, null, Modifier.size(21.dp), tint = c.ink)
             }
             Column(Modifier.weight(1f)) {
-                Text(label, style = MikaType.Hint, color = c.ink3)
+                Text(label, style = MaxType.Hint, color = c.ink3)
                 Text(
-                    line.title, Modifier.padding(top = 1.dp), style = MikaType.BodyStrong,
+                    line.title, Modifier.padding(top = 1.dp), style = MaxType.BodyStrong,
                     fontFamily = if (line.isModel) FontFamily.Monospace else null, color = if (line.unset) c.ink3 else c.ink,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (line.subtitle.isNotEmpty()) {
                     Text(
-                        line.subtitle, Modifier.padding(top = 1.dp), style = MikaType.Caption,
+                        line.subtitle, Modifier.padding(top = 1.dp), style = MaxType.Caption,
                         color = if (line.subtitleOk) c.ok else c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -106,12 +106,12 @@ internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLin
     }
 }
 
-private val RoleTileShape = MikaShapes.Chip
+private val RoleTileShape = MaxShapes.Chip
 
-/** 服务商一行:左边是名字首字的图标块;[warning] 是要提醒的一句(用提醒色另起一行)。 */
+/** Service provider line: On the left is the icon block with the initials of the name; [warning] is a sentence to be reminded (use a reminder color to start a new line). */
 @Composable
 internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: String? = null, onClick: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val shownName = ModelsCopy.providerName(p)
     Column {
         if (!first) Hairline()
@@ -119,18 +119,18 @@ internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: Str
             Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("provider-${p.name}").padding(horizontal = 16.dp).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(MikaSize.Tile).background(c.neutralSoft, MikaShapes.Tile), contentAlignment = Alignment.Center) {
-                Text(shownName.take(1).uppercase(), style = MikaType.Caption.copy(fontWeight = FontWeight.Bold), color = c.ink)
+            Box(Modifier.size(MaxSize.Tile).background(c.neutralSoft, MaxShapes.Tile), contentAlignment = Alignment.Center) {
+                Text(shownName.take(1).uppercase(), style = MaxType.Caption.copy(fontWeight = FontWeight.Bold), color = c.ink)
             }
             Column(Modifier.weight(1f)) {
-                Text(shownName, style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(shownName, style = MaxType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val poolCount = com.hmx.assistant.core.model.KeyPoolManager.shared.keyCount(p.id)
-                Text(KeyPoolCopy.providerLine(line, poolCount), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = if (poolCount > 1) c.ok else c.ink3)
-                warning?.let { Text(it, Modifier.padding(top = 2.dp).testTag("provider-warning-${p.name}"), style = MikaType.Caption, color = c.warn) }
+                Text(KeyPoolCopy.providerLine(line, poolCount), Modifier.padding(top = 2.dp), style = MaxType.Caption, color = if (poolCount > 1) c.ok else c.ink3)
+                warning?.let { Text(it, Modifier.padding(top = 2.dp).testTag("provider-warning-${p.name}"), style = MaxType.Caption, color = c.warn) }
             }
             RowChevron()
         }
     }
 }
 
-// ---------- 选某个用途用哪个模型 ----------
+// ---------- Choose which model to use for a certain purpose ----------

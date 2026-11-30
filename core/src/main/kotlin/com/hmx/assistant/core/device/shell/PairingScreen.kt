@@ -1,15 +1,15 @@
 package com.hmx.assistant.core.device.shell
 
-/** 从系统配对窗口上读到的配对码和端口;没读到或有歧义时为 null。 */
+/** The pairing code and port read from the system pairing window; when not read or ambiguous, it is null. */
 data class PairingScreenReading(val code: String?, val port: Int?)
 
-/** 用读到的码去配对;[port] 为空时用找到的配对端口。 */
+/** Use the read code to pair; when [port] is empty, use the found pairing port. */
 data class PairingAttempt(val code: String, val port: Int?)
 
 /**
- * 从一个窗口的全部文字里认出配对码和「IP:端口」。只看文字的样子,不靠控件 id、界面语言或某种布局:
- * 配对码是整段文字恰好 6 位数字(中间可以有空格);端口取「IPv4:端口」或「[IPv6]:端口」里冒号后的数字。
- * 同一窗口里出现两个不同的码或端口就当没读到,宁可退回让用户手动填。
+ * Recognize the pairing code and "IP:port" from all the text in a window. Just look at the appearance of the text, without relying on controls id, interface language or some kind of layout:
+ * The pairing code is exactly 6 digits in the entire text (there can be spaces in the middle); the port is the number after the colon in "IPv4:port" or "[IPv6]:port".
+ * If two different codes or ports appear in the same window, just treat it as if it has not been read, and would rather return it to the user to fill it in manually.
  */
 object PairingScreen {
     private val CODE = Regex("""\d{6}""")
@@ -31,8 +31,8 @@ object PairingScreen {
     }
 
     /**
-     * 该不该拿读到的码去配对:有码、有端口(屏上读到,或已找到配对窗口)、这个码没试过,
-     * 而且助手正等着配对(不在配对中、没有已经好了)。码不对时同一个码不会再试,等配对窗口换新码。
+     * Should I use the read code to pair? There is a code, there is a port (read on the screen, or the pairing window has been found), this code has not been tried,
+     * And the assistant is waiting for pairing (not in the process of pairing, not ready yet). If the code is incorrect, the same code will not be tried again, and you will have to wait for the pairing window to change the code.
      */
     fun attempt(
         reading: PairingScreenReading,
@@ -48,7 +48,7 @@ object PairingScreen {
         val waiting = when (status) {
             BuiltinShellStatus.NotPaired, BuiltinShellStatus.WirelessDebuggingOff -> true
             is BuiltinShellStatus.Failed -> status.reason.duringPairing || status.fix == BuiltinShellFix.RePair
-            // 用户暂停了 Mika:不拿屏上读到的码去配对。
+            // The user paused MAX: and did not use the code read on the screen to match.
             BuiltinShellStatus.Connecting, BuiltinShellStatus.Running, BuiltinShellStatus.Paused -> false
         }
         return if (waiting) PairingAttempt(code, reading.port) else null

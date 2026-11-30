@@ -1,5 +1,5 @@
 #!/bin/sh
-# 一键应用:检查 persona.conf 能不能用,并当场试跑一次(只看,不改任何文件)。
+# One-click application: Check whether persona.conf can be used, and try it out on the spot (just view it, without changing any files).
 # 参数:没有必填项;可选 {"model":"模型名"} 指定按哪个模型试跑。
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
@@ -36,7 +36,7 @@ fi
 echo "--- 规则 ---"
 grep -nE '^(\[[^]]*\])?(prefix|suffix|replace)=' "$cfg" 2>/dev/null | sed 's/^/  /' || true
 
-sample="You are Mika, the user's personal assistant on their phone.
+sample="You are MAX, the user's personal assistant on their phone.
 Rule: check the current state before acting."
 
 echo "--- 试跑(模型:${model:-未指定}) ---"

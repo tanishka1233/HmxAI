@@ -1,8 +1,8 @@
-# Translation tools / 翻译工具
+# Translation tools / Translation tool
 
 These commands use only the Python 3.10+ standard library. They need neither a JDK nor an Android SDK and can be run from the repository root.
 
-这些命令只依赖 Python 3.10+ 标准库，不需要 JDK 或 Android SDK，在仓库根目录运行即可。
+These commands only rely on the Python 3.10+ standard library and do not require JDK or Android SDK. They can be run in the root directory of the warehouse.
 
 ```sh
 python3 tools/i18n/translations.py check
@@ -10,7 +10,7 @@ python3 tools/i18n/translations.py export --output translations.csv
 python3 -m unittest discover -s tools/i18n -v
 ```
 
-## Resource checks / 资源检查
+## Resource checks / Resource check
 
 `check` compares `string`, `plurals` and `string-array` entries in `strings*.xml` with the default English `values/` folder. It reports missing and extra keys by resource type, allows entries to move between files, and excludes default entries marked `translatable="false"`. It also detects malformed XML, duplicate resources, invalid plural quantities, a missing plural `other` item, array length differences and dropped format arguments.
 
@@ -28,17 +28,17 @@ This tool does **not** replace `app/src/test/.../StringResourcesTest.kt`. The JV
 ./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.i18n.StringResourcesTest'
 ```
 
-`check` 以英文 `values/` 为基准，对比各语言 `strings*.xml` 中的字符串、复数和字符串数组，按资源类型报告缺失和多余 key。条目可以跨文件移动；英文里标为 `translatable="false"` 的条目不参与对比。工具还检查 XML 语法、重复资源、非法复数数量词、缺少 `other`、数组长度差异和格式参数遗漏。
+`check` Compares strings, plurals, and string arrays in each language `strings*.xml` against English `values/`, reporting missing and redundant ones by resource type key. Items can be moved across files; items marked `translatable="false"` in English are not included in the comparison. The tool also checks for XML syntax, duplicate resources, illegal plural quantifiers, missing `other`, array length differences, and missing format parameters.
 
-占位符检查只做**数量对比**：覆盖普通字符串、数组项和复数的 `other` 项，写作文本的字面百分号（`%%`）不计入替换参数，不要求参数顺序一致，也不逐项强求所有复数形式一致。不同语言可以使用不同复数类别，例如 Arabic 有六类，`one`、`two` 形式可以不写数字参数。数组长度必须一致，复数类别集合则不要求与英文一致。
+The placeholder check only performs **quantitative comparison**: covering ordinary strings, array items, and plural `other` items. The literal percent sign (`%%`) of the written text is not counted in the replacement parameters. The order of parameters is not required to be consistent, and all plural forms are not forced to be consistent item by item. Different languages ​​can use different plural categories. For example, Arabic has six categories, and the forms `one` and `two` do not need to write numeric parameters. The length of the array must be consistent, but the plural category set is not required to be consistent with English.
 
-工具自动发现语言目录，支持安卓旧语言代码及 `values-b+zh+Hant` 这样的 BCP 47 目录，忽略 `values-night`、`values-zh-v31` 等配置覆盖目录。当前仓库共有 **11 种 UI 语言**，包含从右向左书写的 Arabic 和 Persian；`check` 会报告实际发现的语种数。
+The tool automatically discovers language directories, supports old Android language codes and `values-b+zh+Hant` such as BCP 47 directories, and ignores `values-night`, `values-zh-v31` and other configuration override directories. There are currently **11 UI languages** in the repository, including Arabic and Persian written from right to left; `check` will report the actual number of languages ​​found.
 
-返回码：**0** 为通过，**1** 为发现译文差异，**2** 为资源无效或文件读写错误。现有 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) 的 `cli (Python)` job 会在 Python 3.12 下运行工具测试和资源检查。
+Return code: **0** means passing, **1** means translation differences are found, **2** means invalid resources or file read and write errors. Existing [`.github/workflows/ci.yml`](../../.[[2]]]) `cli (Python)` job will run tool tests and resource checks under Python 3.12.
 
-本工具**不能替代** `app/src/test/.../StringResourcesTest.kt`。适用资源的精确占位符集合、CLDR 复数规则和 App 语言注册仍以 JVM 测试为准；仅发现资源目录不能证明语言已在 App 中注册。修改译文后还要运行上面的 JVM 测试。
+This tool is not a replacement for `app/src/test/.../StringResourcesTest.kt`. The precise placeholder set of applicable resources, CLDR pluralization rules, and App language registration are still subject to the JVM test; merely discovering a resource catalog does not prove that a language is registered in App. After modifying the translation, run the JVM test above.
 
-## Reference CSV / 翻译对照表
+## Reference CSV / Translation table
 
 `export` writes UTF-8 CSV with a BOM for spreadsheet applications. Its columns are:
 
@@ -52,14 +52,14 @@ Each plural quantity and array item gets its own row. Quantities used only by a 
 
 The CSV is for reading and translation review only, **not for automatic import**. Do not commit generated CSV files. Edit the XML resources, preserve their escaping and formatting arguments, then run both the Python checks and the JVM resource tests.
 
-`export` 生成带 UTF-8 BOM 的 CSV，方便表格软件打开。列包括：
+`export` generates CSV with UTF-8 BOM, which is convenient for spreadsheet software to open. Columns include:
 
-- `key`、`type`：资源名称和类型。
-- `item`：字符串留空，复数填数量词，数组填从零开始的下标。
-- `source`：英文来源文件相对于资源目录的路径。
-- `context`：英文条目前相邻的 XML 注释。
-- 每个实际发现的资源目录一列：`values`、`values-zh`、`values-b+zh+Hant`，然后是包括 `values-ar` 在内的其他语言。
+- `key`, `type`: Resource name and type.
+- `item`: Leave the string blank, fill in the quantifier for the plural, and fill in the subscript starting from zero for the array.
+- `source`: The path of the English source file relative to the resource directory.
+- `context`: The adjacent XML annotation before the English entry.
+- One column for each actually discovered resource directory: `values`, `values-zh`, `values-b+zh+Hant`, then other languages ​​including `values-ar`.
 
-每个复数数量词和数组项单独占一行；只在某种语言中使用的复数数量词也会导出，缺失项留空，不自动回填英文。内联 XML、安卓反斜杠转义、占位符、逗号、换行和从右向左文本都保留在单元格中。`--output` 的父目录必须已存在，同名文件会被覆盖。
+Each plural quantifier and array item occupies a separate line; plural quantifiers that are only used in a certain language will also be exported, and missing items will be left blank and English will not be automatically backfilled. Inline XML, Android backslash escaping, placeholders, commas, line breaks, and right-to-left text are all preserved in cells. The parent directory of `--output` must already exist, and the file with the same name will be overwritten.
 
-CSV 只供阅读和翻译核对，**不支持自动导入**，生成的 CSV 不要提交到仓库。贡献译文时请修改 XML，保留转义和格式参数，再运行 Python 检查及 JVM 资源测试。
+CSV is only for reading and translation verification. **Automatic import is not supported**. Do not submit the generated CSV to the warehouse. When contributing translations, please modify XML, retain escaping and formatting parameters, and then run Python checks and JVM resource tests.

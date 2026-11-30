@@ -12,7 +12,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
-/** 沙箱命令请求手机工具时,交回本任务的动作执行入口。 */
+/** When the sandbox command requests a mobile tool, the action execution entry for this task is returned. */
 fun interface PhoneCommandHandler {
     suspend fun call(tool: String, args: JsonObject): JsonObject
 }
@@ -25,78 +25,78 @@ sealed interface SandboxStatus {
     data class Broken(val reason: String) : SandboxStatus
 }
 
-/** Agent 接触 Linux 沙箱的唯一入口;路径都是沙箱里的路径([SandboxPaths])。 */
+/** Agent Contact Linux The only entrance to the sandbox; the paths are all paths in the sandbox ([SandboxPaths]). */
 interface SandboxPort {
     val folderFiles: FolderFiles? get() = null
 
-    /** 沙箱目录的树锁:往工作区写的都在它的许可里写。 */
+    /** Tree lock of sandbox directory: Everything written to the workspace is written in its permission. */
     val tree: SandboxTree
 
     fun status(): SandboxStatus
 
-    /** 用户是否允许沙箱联网(运行环境还没准备好时也知道);默认按就绪状态里的。 */
+    /** Whether the user allows the sandbox to connect to the Internet (it will also be known when the running environment is not ready); by default, it is in the ready state. */
     fun networkAllowed(): Boolean = (status() as? SandboxStatus.Ready)?.network == true
 
-    /** [cwd]:`/workspace` 下的相对路径,null 为 `/workspace` 本身。 */
+    /** [cwd]: The relative path under `/workspace`, null is `/workspace` itself. */
     suspend fun run(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit): CommandResult
 
     /**
-     * 启动一条长驻命令(stdio MCP server),stdin/stdout/stderr 直接接到进程。默认不支持;
-     * 实现必须把进程关在沙箱里,不能让它拿到 App 私有目录。[environment] 是显式追加的环境
-     * (秘密经这里进进程,不进 argv),实现按 allowlist 合并,不继承宿主/App 环境。
+     * Start a permanent command (stdio MCP server), and stdin/stdout/stderr is directly connected to the process. Not supported by default;
+     * The implementation must sandbox the process and not allow it to access the App private directory. [environment] is an explicitly appended environment
+     * (The secret is passed here to enter the process, not argv), to achieve merging according to allowlist, and not to inherit the host/App environment.
      */
     suspend fun openProcess(workspace: String, argv: List<String>, cwd: String? = null, environment: Map<String, String> = emptyMap()): SandboxProcess =
         throw SandboxError("sandbox_stdio_unsupported", "This device cannot run stdio MCP servers.", recoverable = true)
 
     /**
-     * 用户自己打开的终端:在 [workspace] 里起一个带伪终端的 shell。它不属于任何任务,不经过模型,
-     * 也不写运行记录;和 [run] 一样按当时的联网设置执行。默认不支持。
+     * The terminal opened by the user: Create a shell with a pseudo terminal in [workspace]. It does not belong to any task and does not go through the model.
+     * No running records are written; just like [run], it is executed according to the current network settings. Not supported by default.
      */
     suspend fun openShell(workspace: String, cols: Int = 80, rows: Int = 24): SandboxShell =
         throw SandboxError("sandbox_shell_unsupported", "This device cannot open a terminal.", recoverable = true)
 
-    /** 当前任务提供手机工具入口时，命令可通过桥接调用；旧实现仍可只实现 [run]。 */
+    /** When the current task provides a mobile tool entrance, the command can be called through the bridge; the old implementation can still only implement [run]. */
     suspend fun runWithPhone(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long,
         onProgress: (String) -> Unit, phone: PhoneCommandHandler?): CommandResult =
         run(workspace, argv, cwd, timeoutMs, onProgress)
 
-    /** 沙箱路径对应的宿主文件;越界(含符号链接指到外面)或 [forWrite] 时不在工作区下,返回 null。只用来判断,读写走 [files]。 */
+    /** The host file corresponding to the sandbox path; when it is out of bounds (including symbolic links pointing outside) or [forWrite] is not in the workspace, null is returned. Only used for judgment, read and write [files]. */
     fun hostPath(workspace: String, sandboxPath: String, forWrite: Boolean): File?
 
-    /** 宿主侧读写沙箱目录里的文件都过这一道:打开一次、在句柄上核实、再在这个句柄上读写。 */
+    /** Reading and writing files in the sandbox directory on the host side go through this process: open once, verify on the handle, and then read and write on this handle. */
     val files: WorkspaceFileGate
 
-    /** 规范化后的沙箱路径 → (宿主根目录, 根下相对路径),交给 [files];技能目录只读,越界为 null。工作区目录不存在时建上。 */
+    /** The normalized sandbox path → (host root directory, relative path under the root) is given to [files]; the skill directory is read-only and out of bounds is null. Create the workspace directory if it does not exist. */
     fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>?
 
-    /** 存到手机的「下载/Mika」,返回 "Download/Mika/<名字>"。 */
+    /** Save it to "Download/MAX" on your phone and return "Download/MAX/<Name>". */
     suspend fun share(file: File, name: String): String
 
     fun freeBytes(): Long
     fun workspaceBytes(workspace: String): Long
 
     /**
-     * 存完整输出到 /workspace/.mika/out-<n>.txt,返回沙箱路径。经 [files] 新建(.mika 被换成链接等时抛异常,不写任何东西)。
+     * Save the complete output to /workspace/.mika/out-<n>.txt and return to the sandbox path. Created by [files] (when .mika is replaced by a link, an exception will be thrown and nothing will be written).
      */
     fun saveOutput(workspace: String, text: String): String
 
-    /** [skillPath]:`/opt/mika/skills` 下的技能目录(相对路径);读随 App 打包的那份清单,没有为空。 */
+    /** [skillPath]: The skill directory (relative path) under `/opt/mika/skills`; read the list packaged with App, and it is not empty. */
     fun scriptManifest(skillPath: String): List<ScriptEntry>
 
     /**
-     * 运行环境还没准备好(首次启动解包中、或还没开始)时:开始准备并等它,最多 [timeoutMs];返回等完后的状态。
-     * 不支持的设备、准备失败时尽快返回。默认实现不等。
+     * When the running environment is not ready yet (unpacking is being started for the first time, or it has not yet started): start preparation and wait for it, up to [timeoutMs]; return to the state after waiting.
+     * Unsupported devices, return as soon as possible when preparation fails. The default implementation is not equal.
      */
     suspend fun awaitReady(timeoutMs: Long): SandboxStatus = status()
 
-    /** 把 `/opt/mika/skills` 核对成随 App 打包的那份:多出、缺少、改过的都重新同步。失败只记下,不抛。 */
+    /** Check `/opt/mika/skills` to the copy packaged with App: excess, missing, and modified ones will be resynchronized. Just record the failures, don't throw them away. */
     suspend fun prepare() {}
 
-    /** [skillPath] 下的 [file] 与打包的那份逐字节相同;不同就重新同步一次再核,仍不同为 false。 */
+    /** The [file] under [skillPath] is the same as the packaged copy byte by byte; if it is different, resynchronize it and check again. The difference is still false. */
     suspend fun verifyScript(skillPath: String, file: String): Boolean = true
 }
 
-/** [SandboxPort.openProcess] 返回的长驻进程;关闭时整棵进程树结束。 */
+/** [SandboxPort.openProcess] Returns the resident process; the entire process tree ends when it is closed. */
 interface SandboxProcess : Closeable {
     val stdin: OutputStream
     val stdout: InputStream
@@ -104,19 +104,19 @@ interface SandboxProcess : Closeable {
 }
 
 /**
- * 用户终端的会话:[input] 写进 shell 的 stdin,[output] 是 stdout 和 stderr 合并后的输出。
- * 关闭时整棵进程树结束;树锁被重置/清理收回时 [revoked] 变为 true。
+ * User terminal session: [input] written into shell stdin, [output] is the combined output of stdout and stderr.
+ * The entire process tree ends when it is closed; when the tree lock is reset/cleaned up, [revoked] becomes true.
  */
 interface SandboxShell : Closeable {
     val input: OutputStream
     val output: InputStream
 
-    /** shell 退出时的退出码;被信号杀死是 128 + 信号。 */
+    /** shell Exit code on exit; killed by signal is 128 + signal. */
     val exited: Deferred<Int>
 
-    /** 被 [SandboxTree] 的独占许可收回(重置、清工作区)后为 true。 */
+    /** After being revoked by the exclusive license of [SandboxTree] (resetting, clearing the workspace), it is true. */
     val revoked: StateFlow<Boolean>
 
-    /** 改窗口大小;实现不支持时什么也不做。 */
+    /** Change the window size; do nothing if the implementation does not support it. */
     fun resize(cols: Int, rows: Int) {}
 }

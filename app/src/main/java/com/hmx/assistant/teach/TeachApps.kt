@@ -7,8 +7,8 @@ import android.net.Uri
 import com.hmx.assistant.task.ConfirmationNotifier
 
 /**
- * 按系统意图识别桌面和默认浏览器,不认品牌、不写死包名。
- * 任何一步查不到都返回空集/回退包名:折叠因此 fail-open,不误删步骤。
+ * Identify the desktop and default browser according to system intent, without recognizing the brand or spelling out the package name.
+ * If any step cannot be found, an empty set will be returned/the package name will be rolled back: folding will be fail-open, so steps will not be deleted by mistake.
  */
 internal object TeachApps {
     fun launchers(context: Context): Set<String> = runCatching {

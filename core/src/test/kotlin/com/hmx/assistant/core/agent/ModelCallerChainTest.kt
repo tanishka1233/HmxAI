@@ -20,7 +20,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 项目 3 的链行为:主模型失败自动换备援、换过去就留在备援、不该换的原样失败。 */
+/** Chain behavior of Project 3: If the main model fails, it will be automatically replaced by the backup model. If it is replaced, it will remain in the backup model. If it should not be replaced, it will fail as it is. */
 class ModelCallerChainTest {
     private class Scripted(override val name: String, var fail: ModelError?) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = true, contextTokens = 32_000, reasoning = false)
@@ -46,7 +46,7 @@ class ModelCallerChainTest {
         assertSame(backup, caller.lastMainUsed)
         assertEquals(1, main.calls)
         assertEquals(1, backup.calls)
-        // 切过去之后下一步直接问备援,不再先撞一次坏掉的主模型
+        // After cutting through, the next step is to directly ask for backup, instead of hitting the broken main model first.
         caller.ask(history, emptyList(), step = 2)
         assertEquals(1, main.calls)
         assertEquals(2, backup.calls)
@@ -94,7 +94,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun rateLimitWithoutFallbackRetriesUpToThePolicyLimit() = runTest {
-        // 单模型、没有备援:限流照策略的次数重试(1 次请求 + 3 次重试),用完原样交出。
+        // Single model, no backup: limit the number of retries of the current license policy (1 request + 3 retries), and hand it over as is after use.
         RateLimitGovernor.reset()
         val err = ModelError.RateLimited(1L)
         val main = Scripted("main-rate-limit-single", err)
@@ -109,7 +109,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun chainExhaustionSurfacesPrimaryError() = runTest {
-        // 整条链都失败:主消息是主模型最初的错误,备援的错误进记录(MK-1 第 2 批;第 1 批是直接交出主错误)。
+        // The entire chain fails: the main message is the initial error of the main model, and the backup errors are recorded (MK-1 Batch 2; Batch 1 is to hand over the main error directly).
         val mainErr = ModelError.Server(500)
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", ModelError.Server(503))
@@ -123,7 +123,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun mixedFailureSurfacesPrimaryWithTrail() = runTest {
-        // 主模型是可切换的错、备援是不可切换的错:照样以主模型的错领头,备援的错进记录(MK-1 第 2 批)。
+        // Errors in which the main model is switchable and backup is non-switchable: Errors in the main model are still led, and backup errors are recorded (MK-1 Batch 2).
         val mainErr = ModelError.RateLimited(null)
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", ModelError.BadResponse("HTTP 400 wrapped"))
@@ -137,7 +137,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun laterStepFailureStillSurfacesPrimary() = runTest {
-        // 第一步切到备援并成功,第二步备援自己失败:主模型的错靠任务级记录还在,仍由它领头(MK-1 第 2 批)。
+        // The first step was to switch to backup and succeed, but the second step failed on its own: the fault task-level record of the main model is still there, and it is still taking the lead (MK-1 Batch 2).
         val mainErr = ModelError.QuotaExceeded()
         val main = Scripted("main", mainErr)
         val backup = Scripted("backup", null)
@@ -152,7 +152,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun singleModelFailureIsNotWrapped() = runTest {
-        // 没有备援、只试过一个模型:原样交出,不包 ChainFailed。
+        // No backup, only tried one model: hand it over as is, excluding ChainFailed.
         val err = ModelError.BadResponse("HTTP 400 wrapped")
         val main = Scripted("main", err)
         val caller = caller(main, emptyList())
@@ -183,7 +183,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun fallbackBudgetErrorPropagatesAsItself() = runTest {
-        // 备援报的是任务级预算:说的是整个任务,照它自己交出,不被主模型的错盖掉。
+        // The backup report is a mission-level budget: it refers to the entire mission, handed over as it is, and will not be overwritten by the main model's mistakes.
         val budgetErr = ModelError.TaskBudgetExceeded(100, 100)
         val main = Scripted("main", ModelError.QuotaExceeded())
         val backup = Scripted("backup", budgetErr)
@@ -194,7 +194,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun server4xxSwitchesWithoutSameModelRetry() = runTest {
-        // 4xx 是这份请求本身被拒:同一家重试也没用,直接换下一家(MK-1 A-D1 第一点)。
+        // 4xx means that the request itself was rejected: it is useless to try again with the same company, just change to the next one (MK-1 A-D1 First point).
         val main = Scripted("main", ModelError.Server(400))
         val backup = Scripted("backup", null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
@@ -206,7 +206,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun server5xxRetriesSameModelFirst() = runTest {
-        // 5xx 是一时的故障:先在同一家把重试用完,才换备援。
+        // 5xx is a temporary failure: first use the redundant one in the same company, and then switch to the backup one.
         val main = Scripted("main", ModelError.Server(500))
         val backup = Scripted("backup", null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
@@ -250,7 +250,7 @@ class ModelCallerChainTest {
         assertSame(main, caller.lastMainUsed)
     }
 
-    /** 先给一条带私有字段的回复、之后按 [thenFail] 失败的假模型;顺手记下最后一次收到的历史。 */
+    /** First give a reply with a private field, and then press [thenFail] to fail the fake model; take note of the last received history. */
     private class Recorder(override val name: String, val first: ModelReply?, val thenFail: ModelError?) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = true, contextTokens = 32_000, reasoning = false)
         var calls = 0
@@ -276,7 +276,7 @@ class ModelCallerChainTest {
         val backup = Recorder("backup", null, null)
         val caller = caller(main, listOf(backup))
         val first = caller.ask(history, emptyList(), step = 1)
-        val h2 = history + Message(Role.Assistant, first.parts, Author.Mika)
+        val h2 = history + Message(Role.Assistant, first.parts, Author.MAX)
             .also { caller.noteReply(it, caller.lastMainUsed, first.usage) }
         caller.ask(h2, emptyList(), step = 2)
         assertSame(backup, caller.lastMainUsed)
@@ -290,7 +290,7 @@ class ModelCallerChainTest {
         val main = Recorder("main", richReply, null)
         val caller = caller(main, emptyList())
         val first = caller.ask(history, emptyList(), step = 1)
-        val h2 = history + Message(Role.Assistant, first.parts, Author.Mika)
+        val h2 = history + Message(Role.Assistant, first.parts, Author.MAX)
             .also { caller.noteReply(it, caller.lastMainUsed, first.usage) }
         caller.ask(h2, emptyList(), step = 2)
         val sent = main.seen.single { it.role == Role.Assistant }
@@ -299,12 +299,12 @@ class ModelCallerChainTest {
     }
 
     @Test fun firstFailoverStripsUnrecordedReplies() = runTest {
-        // 任务第一次调用就 fallover:history 里有一条未记录来源的 assistant 回复(视同主模型给的),
-        // 发给备援时必须剥除私有字段,不能因为 replyOrigin 为空就整份原样直送(审查 T-1112-b649d2 第 3 轮 D1)。
+        // The first time the task is called, there is a assistant reply from an unrecorded source in fallover:history (seen as given by the main model).
+        // Private fields must be stripped off when sending to backup, and the entire copy cannot be sent directly just because replyOrigin is empty (review T-1112-b649d2 Round 3 D1).
         val main = Recorder("main", null, ModelError.QuotaExceeded())
         val backup = Recorder("backup", null, null)
         val caller = caller(main, listOf(backup))
-        val h = history + Message(Role.Assistant, richReply.parts, Author.Mika)
+        val h = history + Message(Role.Assistant, richReply.parts, Author.MAX)
         caller.ask(h, emptyList(), step = 1)
         assertSame(backup, caller.lastMainUsed)
         val sent = backup.seen.single { it.role == Role.Assistant }
@@ -314,13 +314,13 @@ class ModelCallerChainTest {
     }
 
     @Test fun lightViewStripsUnrecordedReplies() = runTest {
-        // 一条来源未被记录的 assistant 回复(任务刚开始、replyOrigin 还是空的)发给轻量模型时,
-        // 仍须剥除私有字段,不能因为 map 为空就原样直送(审查 T-1112-b649d2 第 2 轮 D1)。
+        // When a assistant reply whose source is not recorded (the task has just started, replyOrigin is still empty) is sent to the lightweight model,
+        // Private fields must still be stripped and cannot be sent directly just because map is empty (review T-1112-b649d2 Round 2 D1).
         val main = Recorder("main", null, null)
         val light = Recorder("light", null, null)
         val caller = ModelCaller(main, toolDispatcher(FakeScreen()), ModelRouter(main, light),
             SpeedFlags.OFF, RetryPolicy.NONE, {}, { 0 }).also { it.reset("") }
-        val h = history + Message(Role.Assistant, richReply.parts, Author.Mika)
+        val h = history + Message(Role.Assistant, richReply.parts, Author.MAX)
         caller.ask(h, emptyList(), step = 1, using = light)
         val sent = light.seen.single { it.role == Role.Assistant }
         assertEquals(false, sent.parts.any { it is Part.Thinking })

@@ -2,7 +2,7 @@ package com.hmx.assistant.task
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.ChineseUi
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport.pollUntil
@@ -23,7 +23,7 @@ class WorkflowServiceDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
     @Test fun serviceOpensSettingsThenPassesResultToNextStep() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val app = context.applicationContext as MikaApp
+        val app = context.applicationContext as MaxApp
         val shell = DeviceSupport.shell()
         DeviceSupport.service()
         val launchCount = AtomicInteger()

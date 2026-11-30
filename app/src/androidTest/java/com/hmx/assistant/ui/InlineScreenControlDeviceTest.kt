@@ -13,7 +13,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.geometry.Offset
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.DeviceTaskState
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.phone.a11y.FieldsTestActivity
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport
 import com.hmx.assistant.core.run.ManualControl
@@ -29,7 +29,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import com.hmx.assistant.settings.ui.models.edit
 
-/** 真机完整链路：固定模型回复，真实 TaskRun、虚拟屏、系统设置与触控输入。 */
+/** Complete link to real device: fixed model reply, real TaskRun, virtual screen, system settings and touch input. */
 class InlineScreenControlDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
@@ -84,7 +84,7 @@ class InlineScreenControlDeviceTest {
     }
 
     @Test fun actualTaskCanBeControlledAndResumeWithFreshObservation() {
-        val vm = (ctx.applicationContext as MikaApp).chat
+        val vm = (ctx.applicationContext as MaxApp).chat
         compose.runOnUiThread {
             vm.newConversation()
             assertTrue(vm.send("打开设置，供我测试手动接管，不修改设置", Prerequisites.Check(emptyList())))
@@ -97,7 +97,7 @@ class InlineScreenControlDeviceTest {
         model.awaitCall()
         val run = DeviceTaskState.run(vm.ui.value.conversationId!!)!!
         assertNotNull(DeviceSupport.pollUntil(10_000) { run.frames.value })
-        // 用真实输入框验证坐标，避免依赖某一版系统设置的语言或导航状态。
+        // Verify coordinates with real input boxes to avoid relying on the language or navigation state set by a certain version of the system.
         DeviceSupport.startTestActivity(run.displayId.value, FieldsTestActivity::class.java)
         compose.onNodeWithTag("operation-screen-pane").assertExists()
         fit(run)
@@ -146,7 +146,7 @@ class InlineScreenControlDeviceTest {
         assertTrue(runBlocking { run.screenBack(frame.width, frame.height) })
         compose.onNodeWithTag("screen-control-toggle").performClick()
         assertNotNull(DeviceSupport.pollUntil(5_000) { true.takeIf { run.manualControl.state.value == ManualControl.State.Automatic } })
-        // 接管前已在等待的模型回复必须丢弃，而非执行这次返回动作。
+        // Model replies that were already waiting before the takeover must be discarded instead of performing this return action.
         model.feed("phone_back")
         val fresh = model.awaitCall()
         assertTrue(fresh.messages.toString().contains("The screen changed"))

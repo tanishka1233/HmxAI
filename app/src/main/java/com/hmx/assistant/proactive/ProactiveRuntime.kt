@@ -57,32 +57,32 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 主动能力(入口在设置首页,默认关着):读用户选定的 App 的通知,筛选、去重后放进内存里的收件箱。
- * 用户确认过把通知文字发给哪个服务商、哪个模型(轻量,没有用主模型)之后:[TriageRunner] 按 App 分批判成忽略、记下或
- * 值得提醒,结果只在内存里;[LearnRunner] 从中归纳话题、联系人和各级消息归纳,加密存在本机。没确认过、或实际要用的
- * 服务商和模型与确认过的不一样时,什么都不发。
+ * Active ability (entrance is on the settings home page, turned off by default): Read the notifications of App selected by the user, filter them, remove duplicates, and put them into the inbox in the memory.
+ * After the user confirms which service provider and which model the notification text is sent to (lightweight, no main model is used): [TriageRunner] Press App to select Ignore, Note or
+ * It is worth reminding that the results are only in memory; [LearnRunner] summarizes topics, contacts and messages at all levels, and encrypts them locally. Not confirmed or actually used
+ * If the service provider and model are different from those confirmed, nothing will be sent.
  *
- * 熄屏或锁屏时不读:看到锁着就记下时间并请系统解绑监听;解锁后请系统重绑,连上时把锁屏之后发出、还在通知栏里的补上。
- * 请了重绑却没连上(系统自己没绑上监听,那个请求对它无效)时,让系统重新登记一次,见 [ListenerReconnect]。
- * 锁屏状态由 [ProactiveLockWatch] 看:广播只当「该重新看一眼」,状态每次从系统读;熄屏时不定时做任何事,不让手机为这个功能醒。
- * 所有处理都在一条串行的协程上做,系统回调只是把事情丢过去。
+ * Do not read when the screen is off or locked: when you see it is locked, write down the time and ask the system to unbind the monitor; after unlocking, please rebind the system, and when connected, add the message sent after the screen is locked and still in the notification bar.
+ * When you request rebinding but fail to connect (the system itself is not bound to the monitor, the request is invalid for it), let the system register again, see [ListenerReconnect].
+ * The lock screen status is viewed by [ProactiveLockWatch]: the broadcast is only when "it's time to take another look", the status is read from the system every time; when the screen is turned off, nothing is done regularly to prevent the phone from waking up for this function.
+ * All processing is done on a serial coroutine, and the system callback just throws things over.
  */
 class ProactiveRuntime(
     context: Context,
     private val flags: FeatureFlags,
     val allowed: NoticeAllowStore,
-    /** 「应用访问」此刻的样子;读不出来时主动能力整个停着(见 [AppGate])。 */
+    /** What "Application Access" looks like at the moment; when it cannot be read out, the active ability is completely stopped (see [AppGate]). */
     private val access: () -> AppGate,
-    /** 「应用访问」变了就发一次(收集时先给现在的):禁用之后,已经收下的一并去掉;读不出来、又读得出来时重新看一遍。 */
+    /** If the "Application Access" changes, send it once (give it to the current one first when collecting): after disabling it, remove all the ones that have been collected; read it again if you can't read it out and can read it again. */
     private val accessChanges: Flow<AppGate>,
-    /** 「由 Mika 助手授权」用的 shell 命令通道;只在用户点了按钮时才取,功能关着时不碰手机能力。 */
+    /** shell command channel used by "Authorized by MAX Assistant"; it is only accessed when the user clicks the button, and does not touch the phone's capabilities when the function is turned off. */
     private val shellRunner: () -> ShellCommandRunner,
-    /** 判定要用的模型、用量和「有任务在跑」;判定关着时不碰。 */
+    /** Determine the model to be used, the dosage and "there is a task running"; do not touch it when it is turned off. */
     private val triageHooks: TriageHooks,
 ) {
     private val app = context.applicationContext
     private val prefs = ProactivePrefs(app.getSharedPreferences(ProactivePrefs.FILE, Context.MODE_PRIVATE))
-    // 上次选了「不读」、名单文件却没写成的 App:先照办,再做别的(下面没有哪一步在这之前读名单)
+    // App: If you selected "Don't read" last time and the list file was not written, please do it first before doing anything else (there is no step below to read the list before this)
     init { AllowEdits.replay(allowed, prefs) }
     private val power = app.getSystemService(PowerManager::class.java)
     private val keyguard = app.getSystemService(KeyguardManager::class.java)
@@ -93,20 +93,20 @@ class ProactiveRuntime(
 
     val inbox = NoticeInbox()
     private val dedup: NoticeDedup = NoticeDedup.decode(prefs.dedup)
-    /** 被 App 反复重发的状态显示(导航播报之类)认出来就不收;只在内存里。 */
+    /** Status displays (navigation announcements, etc.) that are repeatedly sent by App will not be accepted after being recognized; they are only stored in the memory. */
     private val live = LiveUpdates()
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它和 [consent]。 */
+    /** Master switch (available and on in this version). Judgment and induction only look at it and [consent]. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
     private val _consent = MutableStateFlow(prefs.consent)
-    /** 用户同意把通知文字发给的那个服务商和模型(判定、归纳共用);没有它什么都不发。 */
+    /** The service provider and model (determination, summary sharing) to which the user agrees to send the notification text; nothing is sent without it. */
     val consent: StateFlow<TriageConsent?> = _consent.asStateFlow()
     private val _triageLimit = MutableStateFlow(flags.proactiveDailyTokenBudget())
-    /** 主动能力每天的 Token 上限。 */
+    /** Token daily limit for active abilities. */
     val triageLimit: StateFlow<Long> = _triageLimit.asStateFlow()
-    /** 判定和归纳共用:主动能力的后台请求一次只发一个。 */
+    /** Determination and summary sharing: only one background request for active capabilities is sent at a time. */
     private val requests = RequestSlot()
     private val triage = TriageRunner(
         inbox, triageHooks,
@@ -122,19 +122,19 @@ class ProactiveRuntime(
     val triageState = triage.state
 
     private val _learnOptOut = MutableStateFlow(prefs.learnOptOut)
-    /** 来源档位是「低」的 App:读它的通知,但不从它归纳。 */
+    /** The source level is "low" App: reads its notifications, but does not generalize from it. */
     val learnOptOut: StateFlow<Set<String>> = _learnOptOut.asStateFlow()
     private val _learnSensitive = MutableStateFlow(prefs.learnSensitive)
-    /** 「敏感类推断」开关;默认关。 */
+    /** "Sensitive class inference" switch; off by default. */
     val learnSensitive: StateFlow<Boolean> = _learnSensitive.asStateFlow()
     private val _learnLevel = MutableStateFlow(LearnLevel.ofWire(prefs.learnLevel))
-    /** 激进程度(默认最保守的一档)。 */
+    /** Aggressiveness (default is the most conservative level). */
     val learnLevel: StateFlow<LearnLevel> = _learnLevel.asStateFlow()
     private val _learnHigh = MutableStateFlow(prefs.learnHigh)
-    /** 来源档位调成「高」的 App。 */
+    /** The source level is set to "High" App. */
     val learnHigh: StateFlow<Set<String>> = _learnHigh.asStateFlow()
     private val _learnDigest = MutableStateFlow(prefs.learnDigest)
-    /** 「当日消息归纳」开关(默认关):开着时通知原文加密存在本机,最多两天。 */
+    /** "Message summary of the day" switch (off by default): When turned on, it will notify the original text to be encrypted and stored on the machine for up to two days. */
     val learnDigest: StateFlow<Boolean> = _learnDigest.asStateFlow()
     private val learn = LearnRunner(
         triageHooks,
@@ -161,9 +161,9 @@ class ProactiveRuntime(
     val learnDigestRemoved = learn.digestRemoved
     val learnDigestRemovedDays = learn.digestRemovedDays
     val learnContactsView = learn.contactsView
-    /** 当日消息归纳攒下的句子(分段归纳)。 */
+    /** Sentences saved by summarizing the news of the day (summarizing in sections). */
     val learnDigestNotes = learn.digestNotes
-    /** 各天的当日归纳,新的在前。 */
+    /** A summary of each day, with the new ones first. */
     val learnDigestDays = learn.digestDays
     val learnDigestWeeks = learn.digestWeeks
     val learnDigestMonths = learn.digestMonths
@@ -172,21 +172,21 @@ class ProactiveRuntime(
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 
-    /** 「应用访问」设置读不读得出来(设置页的状态卡用;没在看守时也是准的)。读不出来时主动能力整个停着。 */
+    /** The "Application Access" setting can be read or not (the status card of the settings page is used; it is also accurate when not being watched). When it cannot be read out, the active ability is completely stopped. */
     val accessKnown: Flow<Boolean> = accessChanges.map { it.known }.distinctUntilChanged()
     fun accessKnownNow(): Boolean = access().known
-    /** 在跑(功能开着,且不在「完全退出」期间)时才有的看守:锁屏广播与状态收集。 */
+    /** Guards available only when running (the function is on and not during "complete exit"): lock screen broadcast and status collection. */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
-    /** 请过重绑之后等着看连上没有的那一下(见 [reconnectLater])。 */
+    /** Please tie it again and wait to see if the missing bit is connected (see [reconnectLater]). */
     private var reconnecting: Job? = null
 
-    /** 总开关:入口在设置首页,每个版本都看得到、关得掉。 */
+    /** Master switch: The entrance is on the settings homepage, and each version can be seen and turned off. */
     private fun wanted(): Boolean = flags.proactive()
 
     /**
-     * 功能开着时,进程起来、或用户从「完全退出」回来时调一次(MikaApp 只在开关开着时调)。
-     * [paused] 为 true(完全退出期间)时只把组件状态对齐开关,不开始看守。
+     * Called once when the function is on, when the process starts, or when the user returns from "Complete Exit" (MaxApp is only called when the switch is on).
+     * When [paused] is true (during complete exit), it only aligns the component status with the switch and does not start guarding.
      */
     fun start(paused: Boolean) {
         val on = wanted()
@@ -196,8 +196,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 「完全退出」时调:停下看守并请系统解绑,开关和白名单都不动。之后系统为别的服务把进程拉起来、
-     * 又把监听绑上时,[onConnected] 看到没在看守会再解绑;用户重新打开 Mika 时由 [start] 恢复。
+     * "Complete exit" time adjustment: stop guarding and ask the system to unbind, the switch and whitelist will not move. Then the system pulls up the process for other services,
+     * When the monitor is bound again, [onConnected] will unbind it after seeing that the monitor is no longer there; when the user reopens MAX, it will be restored by [start].
      */
     fun pause() {
         scope.launch {
@@ -207,9 +207,9 @@ class ProactiveRuntime(
     }
 
     /**
-     * 设置页的总开关:唯一改开关的入口。打开时 [target] 是确认框里给用户看过的那一家那个模型,同意就对着它记
-     * (没配模型时为 null:先开着收,不发任何东西,配好模型后在页面上确认)。关掉时同意一并清掉:再打开要重新确认。
-     * 关掉不删已经归纳出的东西(话题、联系人、各级归纳):那些由用户自己清;通知原文和内存里没处理完的清掉。
+     * The main switch of the settings page: the only entrance to change the switch. When opened, [target] is the model of the company shown to the user in the confirmation box. If you agree, mark it.
+     * (When there is no model configured, null: is opened to receive without sending anything. After the model is configured, confirm it on the page). Agree to clear it when you turn it off: you need to confirm again when you turn it on again.
+     * Turn off and do not delete things that have been summarized (topics, contacts, summarization at all levels): those are cleared by the user themselves; the original text of the notification and the unprocessed ones in the memory are cleared.
      */
     fun setEnabled(on: Boolean, target: TriageTarget? = null) {
         flags.setProactive(on)
@@ -217,13 +217,13 @@ class ProactiveRuntime(
         _enabled.value = on
         scope.launch {
             if (on) {
-                // 打开之前已在通知栏里的积压一条都不收
+                // Do not accept any of the backlog items that have been in the notification bar before opening.
                 prefs.enabledAtMs = System.currentTimeMillis()
                 enableComponent()
                 begin()
             } else {
-                // 关掉只请系统解绑,不把组件停用:真机上(Android 16)组件一停用,系统就把通知使用权收回,
-                // 再打开得让用户重新授权。解绑后系统不再送通知;进程重启被系统重新绑上时,[onConnected] 里再解绑。
+                // Turning it off only asks the system to unbind it, but does not deactivate the component: on the real machine (Android 16), as soon as the component is deactivated, the system will take back the right to use the notification.
+                // Opening it again requires the user to reauthorize. The system will no longer send notifications after unbinding; when the process is restarted and the system rebinds it, unbind again in [onConnected].
                 end()
                 unbind()
                 inbox.clear()
@@ -237,8 +237,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 系统设置里有没有给 Mika 通知使用权。问通知服务本身,不读 `enabled_notification_listeners` 那个设置项:
-     * 真机上使用权被收回后那个设置项里还留着旧值。
+     * Have you given MAX notification rights in the system settings? Ask the notification service itself, do not read the `enabled_notification_listeners` setting item:
+     * After the usage rights on the real machine are revoked, the old value still remains in the setting item.
      */
     fun authorized(): Boolean = runCatching {
         app.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component)
@@ -247,9 +247,9 @@ class ProactiveRuntime(
     private val granting = Mutex()
 
     /**
-     * 用户在主动能力页点「由 Mika 助手授权」并确认后调:经内置助手(或已配对的连接)以 shell 身份给监听开通知使用权。
-     * 只由用户操作触发,不在后台自动调;用户离开页面也跑完(授权生效了要重绑)。同一时间只跑一次(后来的排队,轮到时已授权就直接算成功)。
-     * 生效后照解锁的路子请系统重绑,不用离开页面。日志里只记结果类别和截短的命令输出,没有通知内容。
+     * The user clicks "Authorized by MAX Assistant" on the active capability page and confirms the call: the built-in assistant (or paired connection) gives the monitoring permission to use notifications as shell as shell.
+     * It is only triggered by user operations and is not automatically adjusted in the background; the run ends even when the user leaves the page (the authorization needs to be re-binded after it takes effect). It only runs once at the same time (for subsequent queues, if it is authorized when it is your turn, it will be directly counted as a success).
+     * After it takes effect, follow the unlocking method and ask the system to rebind without leaving the page. Only the result category and truncated command output are recorded in the log, without notification content.
      */
     suspend fun grantViaHelper(): GrantResult = execScope.async { granting.withLock { grantLocked() } }.await()
 
@@ -257,7 +257,7 @@ class ProactiveRuntime(
         val command = ListenerGrant.command(component.packageName, component.className)
         val r = ListenerGrant.run(
             command,
-            // 命令通道里的调用会阻塞、不响应取消:放到单独的协程里跑,超时只放弃等待,不必等它返回
+            // Calls in the command channel will block and not respond to cancellation: run it in a separate coroutine. When it times out, you just give up waiting, without waiting for it to return.
             exec = { cmd -> execScope.async { shellRunner().exec(cmd) }.await() },
             authorized = ::authorized,
             ensureEnabled = ::enableComponent,
@@ -272,14 +272,14 @@ class ProactiveRuntime(
 
     private val execScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // ---- 判定 ----
+    // ---- Judgment ----
 
-    /** 判定实际会用的服务商和模型;没配模型为 null。只在主动能力开着时由本页取。 */
+    /** Determine the service provider and model that will actually be used; the unmatched model is null. Can only be retrieved from this page when the active ability is on. */
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * 用户在确认框里同意了把通知发给 [target](总开关开着、但还没同意过,或服务商、模型变了之后):对着它记,
-     * 判定和归纳接着跑。
+     * The user agreed in the confirmation box to send the notification to [target](总开关开着、但还没同意过,或服务商、模型变了之后): mark it,
+     * Judgment and induction then run.
      */
     fun confirmModel(target: TriageTarget) {
         setConsent(TriageConsent.of(target))
@@ -292,11 +292,11 @@ class ProactiveRuntime(
     }
 
     /**
-     * 这个 App 的通知读不读、读的话是哪一档:[tier] 为 null 是不读(从名单里去掉,档位也复位);否则加进名单并设成这一档。
-     * 不读、或调成「低」时,它已收的事件、存着的原文、各级归纳里依据过它的句子一并去掉——总开关关着时也照做。
+     * This notification of App is read or not, and if so, which level: [tier] is null, which means it is not read (removed from the list, and the level is reset); otherwise, it is added to the list and set to this level.
+     * When it is not read or turned to "low", the events it has collected, the original text it has saved, and the sentences based on it in the various levels of summarization are all removed - the same is done when the main switch is turned off.
      *
-     * 返回名单存下来没有。没存下来(存储满了之类)时:要加进名单的不加,档位、存着的东西都不动;
-     * 「不读」照样生效、该删的照删(这是用户要的,不看文件写没写成),并记下来重启后补做。页面据此提示再试一次。
+     * Return to list saved or not. When it is not saved (the storage is full, etc.): the items to be added to the list are not added, and the gears and saved items are not moved;
+     * "Do not read" still takes effect, delete what should be deleted (this is what the user wants, do not check whether the file is written or not), and write it down to make it again after restarting. The page prompts you to try again.
      */
     fun setAppReading(packageName: String, tier: SourceTier?): Boolean {
         val saved = AllowEdits.set(allowed, prefs, packageName, tier != null)
@@ -306,7 +306,7 @@ class ProactiveRuntime(
         return saved
     }
 
-    /** 「敏感类推断」开关;关掉时 [deleteExisting] 为 true 就删掉已存的敏感话题(否则保留,但不再增加)。 */
+    /** "Sensitive category inference" switch; when [deleteExisting] is true when it is turned off, the existing sensitive topics will be deleted (otherwise they will be retained but will not be added). */
     fun setLearnSensitive(on: Boolean, deleteExisting: Boolean = false) {
         prefs.learnSensitive = on
         _learnSensitive.value = on
@@ -314,25 +314,25 @@ class ProactiveRuntime(
     }
 
     /**
-     * 这次任务要带的「从通知里得来的」那一段(当日归纳、对用户的认识里够格的);主动能力或归纳关着、最保守的一档、
-     * 什么都不够格时为 null。读的是攒下的东西,不调模型;在串行协程上读。
+     * The "obtained from the notification" section to be included in this task (the one that is qualified for the day's summary and understanding of the user); the active ability or summary, the most conservative one,
+     * null when nothing qualifies. What is being read is what has been saved, without adjusting the model; it is read on the serial coroutine.
      */
     suspend fun observedForTasks(): String? {
         if (!FeatureFlags.get(app).proactive()) return null
-        // 任务开工不能被主动能力那条串行协程拖住:它忙着的话(读写文件)等一小会儿,等不到这次就不带
+        // The start of the task cannot be delayed by the active serial coroutine: if it is busy (reading and writing files), wait for a while, and it will not be started until this time.
         return kotlinx.coroutines.withTimeoutOrNull(OBSERVED_WAIT_MS) { scope.async { learn.observed(_learnLevel.value, ::learnTier) }.await() }
     }
 
     /**
-     * 任务读这两天通知用的来源(notices_read 工具)。主动能力、归纳、「当日消息归纳」有一样没开,或激进程度是最保守的一档:null,
-     * 工具就不出现。读的时候再按那一刻的开关和档位过滤一遍(任务跑着的时候用户可能改了设置)。
+     * The source used by the task to read the notifications of the past two days (notices_read tool). One of the active abilities, summary, and "news summary of the day" is not enabled, or the degree of radicalness is the most conservative level: null,
+     * The tool does not appear. When reading, filter again according to the switch and gear at that moment (the user may have changed the settings while the task is running).
      */
     fun noticeSource(): NoticeSource? {
         if (!tasksMayReadNotices(_enabled.value && FeatureFlags.get(app).proactive(), _learnDigest.value, _learnLevel.value)) return null
         return object : NoticeSource {
             override val zone: java.time.ZoneId get() = java.time.ZoneId.systemDefault()
             override fun appLabel(packageName: String) = com.hmx.assistant.task.ConfirmationNotifier.appLabel(app, packageName)
-            // 等太久、存着的那份读不出、任务跑着的时候被关掉:null,工具报读不出来(不是「什么都没收到」)
+            // Waiting for too long, the saved copy cannot be read, the task is closed while running: null, the tool cannot be read (not "nothing received")
             override suspend fun read(fromMs: Long, toMs: Long): NoticeView? =
                 kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) {
                     scope.async { learn.notices(fromMs, toMs, _learnLevel.value, ::learnTier) }.await()
@@ -344,20 +344,20 @@ class ProactiveRuntime(
         }
     }
 
-    /** 激进程度:只是换一组门槛,已经攒下的东西不动。 */
+    /** Radical level: Just change a set of thresholds, and the things you have already saved will remain unchanged. */
     fun setLearnLevel(level: LearnLevel) {
         prefs.learnLevel = level.wire
         _learnLevel.value = level
     }
 
-    /** 这个 App 的来源档位:「不从它归纳」里的是低,调高过的是高,其余是中。 */
+    /** The source level of this App: the ones in "not generalizing from it" are low, the ones that have been raised are high, and the rest are medium. */
     fun learnTier(packageName: String): SourceTier = when (packageName) {
         in _learnOptOut.value -> SourceTier.Low
         in _learnHigh.value -> SourceTier.High
         else -> SourceTier.Mid
     }
 
-    /** 记下档位(状态流先改,串行协程上的事后做:它们读的是改好的值)。 */
+    /** Make a note of the gear (the status stream is changed first, and the serial coroutine is done afterwards: they read the changed value). */
     private fun storeTier(packageName: String, tier: SourceTier) {
         val high = if (tier == SourceTier.High) _learnHigh.value + packageName else _learnHigh.value - packageName
         prefs.learnHigh = high
@@ -367,19 +367,19 @@ class ProactiveRuntime(
         _learnOptOut.value = low
     }
 
-    /** 「当日消息归纳」开关;关掉时存着的通知原文一并删掉(已经归纳出的句子和各级归纳留着);在串行协程上做。 */
+    /** "News summary of the day" switch; delete the original text of the notification saved when it is turned off (the sentences that have been summarized and the summarization at all levels remain); do it on the serial coroutine. */
     fun setLearnDigest(on: Boolean) {
         prefs.learnDigest = on
         _learnDigest.value = on
         scope.launch { learn.poke() }
     }
 
-    /** 归纳页上的操作(读话题池、删话题之类)丢到串行协程上做。 */
+    /** The operations on the summary page (reading the topic pool, deleting topics, etc.) are thrown into the serial coroutine. */
     internal fun onLearn(block: LearnRunner.() -> Unit) {
         scope.launch { learn.block() }
     }
 
-    /** 页面用:一句分段归纳是照着哪些通知写的。等太久(串行协程正忙着读写文件)算读不出来。 */
+    /** The page uses: One sentence summarizes which notices are written according to it. Waiting too long (the serial coroutine is busy reading and writing files) cannot be read. */
     internal suspend fun learnRaw(note: com.hmx.assistant.core.proactive.DigestNote): RawNotices =
         kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) { scope.async { learn.rawFor(note) }.await() } ?: RawNotices.Unavailable
 
@@ -393,25 +393,25 @@ class ProactiveRuntime(
         scope.launch { triage.budgetChanged(); learn.budgetChanged() }
     }
 
-    /** 主动能力今天已用的 Token 和请求数。 */
+    /** The number of Token and requested active capabilities used today. */
     fun triageUsage(): Pair<Long, Long> = triageHooks.tokensToday() to triageHooks.callsToday()
 
     fun usageVersion(): StateFlow<Long> = triageHooks.usageVersion()
 
-    /** 理由用界面的语言写(和应用分类同一个说法)。 */
+    /** The reason is written in the language of the interface (the same term as application classification). */
     private fun triageLanguage(): String {
         val tag = runCatching { AppLanguage.current(app).tag }.getOrNull()
         val locale = tag?.let(java.util.Locale::forLanguageTag) ?: app.resources.configuration.locales[0]
         return classifierLanguage(locale)
     }
 
-    // ---- 服务转来的回调 ----
+    // ---- Callback transferred from the service ----
 
     internal fun onConnected(s: NoticeListenerService) = scope.launch {
         service = s
         connected.value = true
         if (watching == null) {
-            // 功能关着,或在完全退出期间被系统拉起:不读,请系统解绑
+            // The function is turned off, or is pulled up by the system during complete exit: Do not read, please unbind the system.
             unbind()
             return@launch
         }
@@ -438,16 +438,16 @@ class ProactiveRuntime(
         hintBoard.dismissed(key)
         inbox.remove(key)
         learn.removed(key, reason)
-        // 用户处理掉了这一条:同一个键的下一条从头数,不接着算成「同一条在重发」(见 [LiveUpdates.ended])
+        // The user has processed this item: the next item with the same key is counted from the beginning, and if it is not followed, it will be counted as "the same item is being resent" (see [LiveUpdates.ended])
         live.ended(key)
     }
 
-    // ---- 内部 ----
+    // ---- Internal ----
 
     private fun begin() {
         if (watching != null) return
         val r = object : BroadcastReceiver() {
-            // 广播在主线程上来:丢到串行协程上读,和轮询、[readLocked] 不并发
+            // Broadcast on the main thread: thrown to the serial coroutine for reading, and polling, [readLocked] are not concurrent
             override fun onReceive(context: Context, intent: Intent) {
                 scope.launch { lock.refresh() }
             }
@@ -467,25 +467,25 @@ class ProactiveRuntime(
         var handled = lock.locked.value
         run(policy.start(handled, connected.value))
         watching = scope.launch {
-            // 只处理和上次不同的值:开始看守之后、收集起来之前的变化也不会漏掉
+            // Only process values that are different from last time: changes after starting guarding and before collecting will not be missed
             launch { lock.locked.collect { locked ->
                 if (locked == handled) return@collect
                 handled = locked
                 run(if (locked) policy.locked(System.currentTimeMillis(), connected.value) else policy.unlocked(connected.value))
             } }
-            // 取消勾选的 App,它已收的记录一并去掉
+            // Uncheck App, and its collected records will be removed as well.
             launch {
                 allowed.state.collect { set ->
                     inbox.removePackages { it in set }
-                    // 取消勾选的 App 正在发的那一批判定也取消(和「应用访问」里禁用一样)
+                    // Unchecking App will also cancel the batch of judgments being issued (same as disabling in "Application Access")
                     triage.dropApps { it in set }
                     learn.poke()
                 }
             }
-            // 在「应用访问」里禁用了的 App,它已收的记录、待判定、待归纳的一并去掉,在发的请求取消。
-            // 那份设置读不出来时什么都不删(不知道禁用了哪些),只让判定和归纳重新看一遍:它们会停下在发的请求、停着等
+            // If App is disabled in "Application Access", its collected records, pending judgments, and pending summary will be removed, and the requests being sent will be cancelled.
+            // When the settings cannot be read, nothing will be deleted (I don’t know which ones are disabled), and only the judgment and summary will be read again: they will stop the request being sent, stop, etc.
             launch { accessChanges.collect { gate -> BlockedApps.accessChanged(gate, inbox, triage, learn) } }
-            // 判定只在看守期间跑;锁屏状态和看守用的是同一份
+            // It is determined that it can only run during guarding; the lock screen state and guarding use the same copy.
             launch { triage.watch(lock.locked) { readLocked() } }
             launch { learn.watch(lock.locked) { readLocked() } }
         }
@@ -520,15 +520,15 @@ class ProactiveRuntime(
     }
 
     /**
-     * 请过重绑之后过一会儿再看:还是没连上,多半是系统自己没绑上(见 [ListenerReconnect]),那个请求对它无效,
-     * 换成先按组件名解绑、再重绑。每次请重绑只补这一次;再不行等下一次解锁或打开 Mika。
+     * Please re-bind and check again after a while: it is still not connected. It is probably because the system itself has not connected (see [ListenerReconnect]), and the request is invalid for it.
+     * Instead, first unbind by component name and then rebind. Please rebind only this time each time; if not, wait until the next time it is unlocked or opened MAX.
      */
     private fun reconnectLater() {
         reconnecting?.cancel()
         reconnecting = scope.launch {
             delay(ListenerReconnect.WAIT_MS)
             val step = ListenerReconnect.next(watching != null, readLocked(), connected.value, authorized(), Build.VERSION.SDK_INT)
-            // 第二个条件和 [ListenerReconnect.next] 里的是同一个,这里再写一遍只为让编译期的版本检查看得见
+            // The second condition is the same as [ListenerReconnect.next]. I write it again here just to make the version check visible during compilation.
             if (step != ListenerReconnect.Step.Reregister || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@launch
             runCatching {
                 NotificationListenerService.requestUnbind(component)
@@ -539,8 +539,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 解绑请求发出后系统就不再送回调了,断开的回调可能晚到:请求发出去就当已断开,
-     * 免得这段时间里解锁被当成「还连着」而不去重绑。
+     * After the unbinding request is sent, the system will no longer send callbacks. The disconnection callback may arrive late: the request is considered disconnected when it is sent.
+     * In order to prevent the unlocking during this period from being regarded as "still connected" and not rebinding.
      */
     private fun unbind() {
         val s = service ?: return
@@ -551,37 +551,37 @@ class ProactiveRuntime(
     }
 
     private fun catchUp() {
-        // 监听没连着、通知栏读不出来:这次没补成,还欠着(下次解锁、连上、来新通知时再试)
+        // The monitoring is not connected and the notification bar cannot be read: I did not make up for it this time and still owe it (try again next time when you unlock, connect, and receive new notifications)
         val s = service ?: return
         val active = s.activeOrNull() ?: return Unit.also { Log.i(TAG, "catch-up read failed, still owed") }
-        // 通知栏读出来了:先和收件箱对一遍——锁屏那一阵监听是解绑的,被处理掉、撤回、超时的通知没有回调,
-        // 不对的话它们一直留在收件箱里、提醒的数字上,点开还会写成一条早就没了的提醒。
-        // 拿通知栏里的全部键来对(不只是我们读的那些 App 的);这样去掉的不算用户「点开」或「划掉」,不记给归纳
+        // The notification bar reads: Check the inbox first - the monitoring during the lock screen is unbound, and there is no callback for notifications that are processed, withdrawn, or timed out.
+        // If they are not correct, they will remain in the inbox, on the reminder number, and when clicked on, they will be written as a reminder that has long since disappeared.
+        // Match all the keys in the notification bar (not just the App ones we read); the ones removed in this way are not counted as "clicked" or "crossed out" by the user, and are not included in the summary
         try {
             val dropped = inbox.retainKeys(active.mapNotNullTo(HashSet()) { it.key })
             if (dropped > 0) Log.i(TAG, "catch-up dropped $dropped records no longer in the shade")
             val records = active.mapNotNull { sbn -> gatedRecord(sbn) }
-            // 锁屏时间往前留几秒:解绑前已排队、被系统丢掉的回调也补得上,重复的由去重挡掉
+            // Leave the lock screen time forward a few seconds: callbacks that have been queued before unbinding and lost by the system can be made up, and repeated ones can be blocked again.
             CatchUp.select(records, prefs.enabledAtMs, policy.lockedAtMs - CATCH_UP_SLACK_MS).forEach(::admit)
         } finally {
-            // 欠的是「把通知栏读一遍」:读出来了就算还上。哪一条收的时候出了错不让它一直欠着(每来一条通知都重试、每次都卡在同一条上)
+            // What I owe is "read the notification bar once": once you read it out, you will pay it back. Which one made an error when receiving it? Don’t let it remain outstanding (retry every time a notification comes, and get stuck on the same one every time)
             policy.caughtUp()
         }
     }
 
-    /** [sbn] 是没锁屏时到的(调用方已经看过锁屏状态)。 */
+    /** [sbn] arrives when the screen is not locked (the caller has already seen the lock screen status). */
     private fun ingest(sbn: StatusBarNotification) {
         try {
             val r = gatedRecord(sbn) ?: return
-            // 实时到的通知也守住「打开之前的不收」(系统偶尔把旧通知重发一遍)
+            // Notifications that arrive in real time are also subject to "not received before opening" (the system occasionally resends old notifications)
             if (r.postedAtMs > prefs.enabledAtMs) admit(r)
         } finally {
-            // 上一次补收没读成还欠着:趁现在有通知来、监听连着,再试一次(先收刚到的这一条;重复的由去重挡掉)
+            // The last supplementary collection was not read as it is still owed: take advantage of the notification coming now and the monitoring is connected, try again (receive the one just received first; delete the duplicates and block them again)
             if (policy.catchUpOwed) run(policy.retry(locked = false, connected = connected.value))
         }
     }
 
-    /** 包名这一关在读通知内容之前:不在白名单里(或是 Mika 自己、或被应用访问禁用)的连内容都不读。 */
+    /** The package name level is before reading the notification content: if it is not in the whitelist (or MAX itself, or is disabled by application access), even the content will not be read. */
     private fun gatedRecord(sbn: StatusBarNotification): NoticeRecord? {
         val pkg = sbn.packageName ?: return null
         if (!BlockedApps.readable(pkg, allowed.current(), access())) return null
@@ -590,15 +590,15 @@ class ProactiveRuntime(
 
     private fun admit(raw: NoticeRecord) {
         inbox.noteReceived()
-        // 清洗之后按 App 的写法把会话、说话的人、那句话拆开(QQ、微信;见 [NoticeShapes]),后面都用拆好的
+        // After cleaning, use App to separate the conversation, speaker, and sentence (QQ, WeChat; see [NoticeShapes]), and use the separated ones later.
         val r = NoticeShapes.apply(NoticeFilter.sanitize(raw))
         if (!BlockedApps.admits(r, allowed.current(), access())) return
-        // 被 App 一遍遍重发的状态显示(导航播报之类)不收;刚认出来时,它前面收进来的那几条也去掉(见 [LiveUpdates])
+        // Status displays (navigation broadcasts and the like) that are resent over and over again by App are not accepted; when they are first recognized, the ones that were included in front of them are also removed (see [LiveUpdates])
         when (live.observe(r)) {
             LiveUpdates.Verdict.Normal -> {}
             LiveUpdates.Verdict.Live -> return
             LiveUpdates.Verdict.BecameLive -> {
-                // 只记是哪个 App、出不出声,不记内容
+                // Just remember which one it is App, no sound, don’t remember the content
                 Log.i(TAG, "status display, not taken: ${r.packageName} silent=${r.silent}")
                 hintBoard.withdraw(r.key)
                 inbox.remove(r.key)
@@ -609,13 +609,13 @@ class ProactiveRuntime(
         val admitted = dedup.admit(r) ?: return
         prefs.dedup = dedup.encode()
         inbox.add(r)
-        // 归纳拿这回才见到的那几条消息(会话样式的通知),不只是通知的正文
+        // Summarize the messages I just saw this time (conversation-style notifications), not just the text of the notifications
         learn.capture(r, admitted.newMessages)
     }
 
     /**
-     * 清单里监听组件默认是停用的(没用过这个功能的人,系统「通知使用权」列表里没有 Mika);第一次打开功能时启用,
-     * 之后不再停用(停用会让系统收回使用权,见 [setEnabled])。
+     * The listening component in the list is disabled by default (for those who have never used this function, there is no MAX in the system's "Notification Rights" list); it is enabled when the function is turned on for the first time.
+     * It will not be deactivated later (deactivation will cause the system to take back usage rights, see [setEnabled]).
      */
     private fun enableComponent() {
         val pm = app.packageManager
@@ -626,17 +626,17 @@ class ProactiveRuntime(
         }.onFailure { Log.w(TAG, "cannot enable the notification listener", it) }
     }
 
-    // ---- 值得提醒(见 [NoticeHints]):只在内存里,胶囊上只给条数;点开时才写成对话里 Mika 的一条消息(见 [NoticeTalks]) ----
+    // ---- Worth reminding (see [NoticeHints]): only in memory, only the number is given on the capsule; when clicked, it will be written as a message of MAX in the conversation (see [NoticeTalks]) ----
 
     private val hintBoard = NoticeHints()
-    /** 判为值得提醒、还在收件箱里的几条,和还没看过的条数。 */
+    /** The number of items judged as worthy of reminder, still in the inbox, and the number of items that have not been read yet. */
     val hints: StateFlow<NoticeHints.State> = hintBoard.state
 
     private val talks = NoticeTalks(com.hmx.assistant.chat.ConversationStore.shared(app), prefs)
 
     /**
-     * 用户点开了提醒(悬浮窗上的数字,或主动能力页那一行):把还没看的几条写成 Mika 的一条消息,放进今天的提醒对话,
-     * 设为当前对话,这几条记为看过(见 [NoticeTalks.open])。返回那个对话的 id;没有可开的、写不进去为 null。不调模型。
+     * The user clicks on the reminder (the number on the floating window, or the line on the active ability page): put a message written as MAX that has not been read yet into today's reminder dialogue,
+     * Set as the current conversation, these items are recorded as viewed (see [NoticeTalks.open]). Returns id for that conversation; if there is nothing to open or write in, it will be null. Do not tune the model.
      */
     suspend fun openHintTalk(): String? {
         val now = System.currentTimeMillis()
@@ -657,7 +657,7 @@ class ProactiveRuntime(
         }
     }
 
-    /** App 名按包名从系统读(不用通知里的字);时间是当天的只写几点几分。 */
+    /** App The name is read from the system according to the package name (no words in the notification are used); the time is the day's time and only the time is written. */
     private fun talkItem(h: com.hmx.assistant.core.proactive.NoticeHint, now: Long) = NoticeTalk.Item(
         app = com.hmx.assistant.task.ConfirmationNotifier.appLabel(app, h.packageName),
         time = DateUtils.formatSameDayTime(h.postedAtMs, now, java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString(),
@@ -672,7 +672,7 @@ class ProactiveRuntime(
     )
 
     init {
-        // 收件箱、判定结果、总开关变了才对一遍;不计时
+        // Only correct the inbox, judgment results, and main switch after changing; no timer
         scope.launch {
             combine(inbox.state, triage.state, _enabled) { box, t, on -> Triple(box.records, t.marks, on) }
                 .collect { (records, marks, on) -> hintBoard.sync(records, marks, on) }
@@ -680,15 +680,15 @@ class ProactiveRuntime(
     }
 
     companion object {
-        /** 任务开工时等「从通知里得来的」那一段最多等多久。 */
+        /** How long should you wait at most for "getting it from the notification" when starting the task? */
         private const val OBSERVED_WAIT_MS = 2_000L
-        /** 任务读通知时最多等多久(读文件、解密在主动能力那条协程上)。 */
+        /** How long should the task wait at most when reading notifications (reading files and decrypting are in the coroutine of the active capability). */
         private const val NOTICES_WAIT_MS = 5_000L
 
-        /** 任务能不能有读通知的工具:主动能力、「当日消息归纳」都开着,激进程度不是最保守的一档。 */
+        /** Whether the task can have a tool for reading notifications: the active ability and "news summary of the day" are both turned on, and the degree of aggressiveness is not the most conservative. */
         internal fun tasksMayReadNotices(proactive: Boolean, digest: Boolean, level: LearnLevel): Boolean =
             proactive && digest && level.intoTasks.isNotEmpty()
-        private const val TAG = "MikaProactive"
+        private const val TAG = "MaxProactive"
         private const val CATCH_UP_SLACK_MS = 5_000L
 
         fun create(

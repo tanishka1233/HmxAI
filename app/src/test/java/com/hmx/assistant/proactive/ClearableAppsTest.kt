@@ -16,7 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「清空来自它的」列哪些 App:只在归纳里出现过的 App 也要列出来(只看话题和联系人的话,那样的 App 没有入口)。 */
+/** "Clear from it" list which App: only appear in the summary App should also be listed (if you only look at topics and contacts, there will be no entry for such App). */
 class ClearableAppsTest {
     @Test fun appsThatOnlyAppearInDigestsAreListedToo() {
         val topic = ObservedTopic("k1", TopicKind.Interest, "徒步", 1L, 1L).copy(evidence = mapOf("com.topic" to listOf(20_000L)))
@@ -31,12 +31,12 @@ class ClearableAppsTest {
         )
         assertEquals(setOf("com.day", "com.note"), clearableApps(emptyList(), emptyList(), emptyList(), listOf(day), emptyList()))
         assertEquals(emptySet<String>(), clearableApps(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()))
-        // 只留着通知原文、还没归纳出任何东西的 App 也列出来
+        // App that only retain the original text of the notice and have not summarized anything are also listed.
         assertEquals(setOf("com.day", "com.note", "com.raw"), clearableApps(emptyList(), emptyList(), emptyList(), listOf(day), emptyList(), setOf("com.raw", "com.note")))
     }
 
-    // 一个 App 只剩在某一份归纳的概述里(存下的句子没引过它,它的分段归纳、那一天的归纳都到期了):照样列出来。
-    // 清掉它之后那份概述清空,和它无关的句子留着,列表里也不再有它。日、周、月各走一遍真的池子
+    // One App is only left in a summary of a certain summary (the saved sentence has not quoted it, and its segmented summary and the summary for that day have expired): it is still listed.
+    // After clearing it, the summary is cleared, the sentences that have nothing to do with it remain, and it is no longer in the list. Walk through the real pond every day, week, and month
     @Test fun appsThatOnlySurviveInAnOverviewAreListedAndCanBeCleared() {
         val utc = java.time.ZoneOffset.UTC
         val day = 20_000L
@@ -49,7 +49,7 @@ class ClearableAppsTest {
         fun listed(p: DigestPool) = clearableApps(emptyList(), emptyList(), p.all(), p.days(), p.spans(SpanKind.Week) + p.spans(SpanKind.Month))
         fun both(p: DigestPool) = p.dayInput(day).let { input -> input.indices.map { NoteSignal(listOf(it), input[it].text) } }
 
-        // 当日归纳:存下的句子只引了 B,概述是照着 A、B 写的;分段归纳到期
+        // Summary of the day: The saved sentences only quoted B, and the summary was written according to A, B; segmented summarization is due
         pool().let { p ->
             val input = p.dayInput(day)
             p.setDay(day, input, listOf(NoteSignal(listOf(input.indexOfFirst { it.packageName == "com.b" }), "只写了 B 的")), at, partial = false, brief = "A 和 B 的事")
@@ -61,7 +61,7 @@ class ClearableAppsTest {
             assertEquals(listOf("只写了 B 的"), p.days().single().lines.map { it.text })
             assertEquals(setOf("com.b"), listed(p))
         }
-        // 周归纳:那一天的归纳也到期了,A 只剩在周归纳的概述里
+        // Weekly summary: The summary for that day has also expired, A is only left in the summary of the weekly summary
         pool().let { p ->
             p.setDay(day, p.dayInput(day), both(p), at, partial = false)
             val week = DigestPool.weekOf(day)
@@ -76,7 +76,7 @@ class ClearableAppsTest {
             assertEquals(listOf("这一周只写了 B 的"), p.spans(SpanKind.Week).single().lines.map { it.text })
             assertEquals(setOf("com.b"), listed(p))
         }
-        // 月归纳:周归纳也到期了,A 只剩在月归纳的概述里
+        // Monthly summary: The weekly summary has also expired, A is only left in the summary of the monthly summary
         pool().let { p ->
             p.setDay(day, p.dayInput(day), both(p), at, partial = false)
             val week = DigestPool.weekOf(day)
@@ -96,23 +96,23 @@ class ClearableAppsTest {
         }
     }
 
-    // 概述已经清掉、只剩旧的来源记录:不能凭它把 App 列出来(已经没东西可清了)
+    // The overview has been cleared and only the old source records remain: it cannot be used to list App (there is nothing left to clear)
     @Test fun aClearedOverviewsLeftoverSourcesAreNotListed() {
         val lines = listOf(DigestLine("只写了 B 的", apps = listOf("com.b")))
         val day = DayDigest(20_000, 1L, lines, brief = "", briefApps = listOf("com.a", "com.b"))
         val span = SpanDigest(19_996, 1L, lines, brief = "", briefApps = listOf("com.a", "com.b"))
         assertEquals(setOf("com.b"), clearableApps(emptyList(), emptyList(), emptyList(), listOf(day), listOf(span)))
-        // 概述还在时才算
+        // Only when the overview is still there
         assertEquals(setOf("com.b", "com.a"), clearableApps(emptyList(), emptyList(), emptyList(), listOf(day.copy(brief = "A 和 B")), emptyList()))
         assertEquals(setOf("com.b", "com.a"), clearableApps(emptyList(), emptyList(), emptyList(), emptyList(), listOf(span.copy(brief = "A 和 B"))))
     }
 
-    // 「归纳到现在」做不了的几种情况都有一句话可说;做得了时没有
+    // "Summary to the present" There is one thing to say about several situations that cannot be done; there is nothing to say when you can do it.
     @Test fun manualDigestSaysWhyItCannotRun() {
         assertEquals(null, makeBlocked(budgetOut = false, status = LearnStatus.Idle))
         assertEquals(null, makeBlocked(budgetOut = false, status = LearnStatus.Waiting))
         assertEquals(com.hmx.assistant.R.string.proactive_learn_state_budget, makeBlocked(budgetOut = true, status = LearnStatus.Idle))
-        // 账本上还有、但请求时被拒过(执行器记着今天不再发)
+        // There is still one in the ledger, but the request was rejected (the executor remembers that it will not be sent again today)
         assertEquals(com.hmx.assistant.R.string.proactive_learn_state_budget, makeBlocked(budgetOut = false, status = LearnStatus.BudgetUsedUp))
         assertEquals(com.hmx.assistant.R.string.proactive_status_access, makeBlocked(budgetOut = false, status = LearnStatus.Suspended))
         assertEquals(com.hmx.assistant.R.string.proactive_status_access, makeBlocked(budgetOut = true, status = LearnStatus.Suspended))

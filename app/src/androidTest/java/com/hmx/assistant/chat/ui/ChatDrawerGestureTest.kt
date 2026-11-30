@@ -42,7 +42,7 @@ import com.hmx.assistant.core.agent.TaskState
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.settings.Prerequisites
 import com.hmx.assistant.takeover.Takeover
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.ui.theme.systemBarsFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +62,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import com.hmx.assistant.settings.ui.models.use
 
-/** 通过真实触摸验证推开聊天页、半程取消、横向滚动优先、窄窗口/RTL 和返回层级。 */
+/** Push chat page, half-way cancellation, horizontal scroll priority, narrow window/RTL and return level with real touch verification. */
 @RunWith(AndroidJUnit4::class)
 class ChatDrawerGestureTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -104,7 +104,7 @@ class ChatDrawerGestureTest {
         )
         if (realChat) compose.runOnUiThread { vm.openConversation("sample") }
         compose.setContent {
-            MikaTheme(dark = dark.value) {
+            MaxTheme(dark = dark.value) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     BackHandler { underlyingBacks++ }
                     Box(Modifier.width(windowWidth.value).fillMaxHeight().testTag("drawer-host")) {
@@ -130,7 +130,7 @@ class ChatDrawerGestureTest {
                                     val scroll = rememberScrollState(200)
                                     scrollPosition = { scroll.value }
                                     Box(Modifier.width(360.dp).height(180.dp).horizontalScroll(scroll).testTag("wide-code")) {
-                                        Text("宽代码 ".repeat(100), Modifier.width(1500.dp).background(MikaTheme.colors.fill))
+                                        Text("宽代码 ".repeat(100), Modifier.width(1500.dp).background(MaxTheme.colors.fill))
                                     }
                                 }
                             }
@@ -198,7 +198,7 @@ class ChatDrawerGestureTest {
         assertClosed()
     }
 
-    /** 停住后再松手以排除惯性,按实际拖出位置验证 40% 分界,并覆盖越过中点的情况。 */
+    /** Stop and then let go to eliminate inertia, verify the 40% boundary based on the actual dragging position, and cover the situation beyond the midpoint. */
     @Test fun slowReleaseOpensAtFortyPercentAndRemainsMonotonic() {
         show()
         val drawerWidth = compose.onNodeWithTag("drawer").fetchSemanticsNode().size.width

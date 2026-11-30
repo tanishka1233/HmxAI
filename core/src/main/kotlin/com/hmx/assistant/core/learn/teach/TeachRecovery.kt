@@ -1,11 +1,11 @@
 package com.hmx.assistant.core.learn.teach
 
 /**
- * 进程重启后怎么接着用硬盘上的会话。
+ * How to continue using the session on the hard disk after the process is restarted.
  *
- * 采集、暂停都不能在重启后继续采，改成已停下。
- * 已经在总结、但草稿还没存下来的会话，要退回总结中再整理一次：只有总结中才允许写入草稿和失败原因，
- * 停在总结好会让这次示范一直卡在「没能写成草稿」，草稿即使写成了也显示不出来。
+ * Collection and pause cannot be continued after restarting, and are changed to stopped.
+ * Conversations that are already being summarized but the draft has not been saved must be returned to the summary and sorted again: only the summary is allowed to write the draft and the reason for the failure.
+ * If you stop at the summary, the demonstration will always be stuck in "Failed to write a draft." Even if the draft is written, it will not be displayed.
  */
 object TeachRecovery {
     fun afterLoad(session: TeachSession): TeachSession = when {

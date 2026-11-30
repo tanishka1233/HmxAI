@@ -26,13 +26,13 @@ import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.IconTile
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaCard
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxCard
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.chat.ui.readiness
 import com.hmx.assistant.memory.ui.Link
 import com.hmx.assistant.settings.ui.models.Page
@@ -57,11 +57,11 @@ internal fun callSetupMissing(
 }
 
 private fun CallSetupStep.icon() = when (this) {
-    CallSetupStep.Voice -> MikaIcons.Mic
-    CallSetupStep.Phone -> MikaIcons.Phone
-    CallSetupStep.Helper -> MikaIcons.Link
-    CallSetupStep.Audio -> MikaIcons.Sound
-    CallSetupStep.Standby -> MikaIcons.Shield
+    CallSetupStep.Voice -> MaxIcons.Mic
+    CallSetupStep.Phone -> MaxIcons.Phone
+    CallSetupStep.Helper -> MaxIcons.Link
+    CallSetupStep.Audio -> MaxIcons.Sound
+    CallSetupStep.Standby -> MaxIcons.Shield
 }
 
 private fun CallSetupStep.title(): Int = when (this) {
@@ -75,18 +75,18 @@ private fun CallSetupStep.title(): Int = when (this) {
 /** Top of the receive and call tabs: ready, or how many steps are left, one tap from the checklist. */
 @Composable
 internal fun CallReadyCard(missing: List<CallSetupStep>, config: CallConfig, standby: Boolean, onOpen: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val done = missing.isEmpty()
-    MikaCard(Modifier.padding(bottom = 10.dp).testTag("call-ready-card")) {
+    MaxCard(Modifier.padding(bottom = 10.dp).testTag("call-ready-card")) {
         Row(
             Modifier.fillMaxWidth().background(if (done) c.surface else c.warnSoft).padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (done) IconTile(MikaIcons.Check, TileTone.Ok)
+            if (done) IconTile(MaxIcons.Check, TileTone.Ok)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     if (done) stringResource(R.string.calls_ready_title) else stringResource(R.string.calls_ready_missing, missing.size),
-                    style = MikaType.Title, color = if (done) c.ink else c.warn,
+                    style = MaxType.Title, color = if (done) c.ink else c.warn,
                 )
                 Text(
                     when {
@@ -96,10 +96,10 @@ internal fun CallReadyCard(missing: List<CallSetupStep>, config: CallConfig, sta
                         standby -> stringResource(R.string.calls_ready_standby, config.autoAnswerDelaySeconds)
                         else -> stringResource(R.string.calls_ready_manual)
                     },
-                    style = MikaType.Caption, color = c.ink2,
+                    style = MaxType.Caption, color = c.ink2,
                 )
             }
-            MikaButton(
+            MaxButton(
                 stringResource(if (done) R.string.calls_ready_view else R.string.calls_ready_finish), onOpen,
                 Modifier.testTag("call-ready-open"), kind = if (done) ButtonKind.Tonal else ButtonKind.Primary, size = ButtonSize.Small,
             )
@@ -118,7 +118,7 @@ internal fun CallChecklistPage(
     val checks = device.readiness
     Page(stringResource(R.string.calls_checklist_title), onBack) {
         Text(stringResource(R.string.calls_checklist_lead), Modifier.padding(top = 4.dp, bottom = 12.dp),
-            style = MikaType.Body, color = MikaTheme.colors.ink2)
+            style = MaxType.Body, color = MaxTheme.colors.ink2)
         GroupCard(Modifier.testTag("call-checklist")) {
             CallSetupStep.entries.forEachIndexed { index, step ->
                 val todo = step in missing
@@ -129,7 +129,7 @@ internal fun CallChecklistPage(
                     CallSetupStep.Audio -> stringResource(R.string.calls_step_audio_sub)
                     CallSetupStep.Standby -> stringResource(R.string.calls_step_standby_sub)
                 }
-                // 每一步自己的「去做」:权限缺哪个开哪个;都给了还没启用就走准备流程
+                // Each step has its own "doing": open whichever one lacks permissions; go through the preparation process before it is enabled even if it is given.
                 val action: (() -> Unit)? = when (step) {
                     CallSetupStep.Voice -> onVoice
                     CallSetupStep.Phone -> when {
@@ -156,7 +156,7 @@ internal fun CallChecklistPage(
                     first = index == 0, tone = if (todo) TileTone.Warn else TileTone.Ok,
                     modifier = Modifier.testTag("call-step-" + step.name.lowercase()),
                 ) {
-                    if (label != null && action != null) MikaButton(
+                    if (label != null && action != null) MaxButton(
                         stringResource(label), action, Modifier.testTag("call-step-" + step.name.lowercase() + "-go"),
                         kind = if (todo) ButtonKind.Primary else ButtonKind.Tonal, size = ButtonSize.Small,
                     )
@@ -170,7 +170,7 @@ internal fun CallChecklistPage(
                 if (config.autoAnswer) CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby)
                 CallBatterySettingsRow(device, canConfigure)
                 if (checks.callNotificationsAllowed) ListRow(
-                    MikaIcons.Bell, stringResource(R.string.calls_notification_settings),
+                    MaxIcons.Bell, stringResource(R.string.calls_notification_settings),
                     onClick = device.callChannelAction.takeIf { canConfigure },
                 )
             }
@@ -180,10 +180,10 @@ internal fun CallChecklistPage(
     }
 }
 
-/** ⑫: three cells, the lit one is what Mika is doing now, so a pause never looks like a hang. */
+/** ⑫: three cells, the lit one is what MAX is doing now, so a pause never looks like a hang. */
 @Composable
 internal fun CallVoiceStageRow(stage: CallVoiceStage, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val now = stringResource(R.string.calls_stage_now, stringResource(stage.label()))
     Row(modifier.testTag("call-voice-stage").semantics(mergeDescendants = true) { contentDescription = now },
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -191,9 +191,9 @@ internal fun CallVoiceStageRow(stage: CallVoiceStage, modifier: Modifier = Modif
             val lit = s == stage
             Text(
                 stringResource(s.label()),
-                Modifier.background(if (lit) c.okSoft else c.fill, MikaShapes.Pill).padding(horizontal = 10.dp, vertical = 3.dp)
+                Modifier.background(if (lit) c.okSoft else c.fill, MaxShapes.Pill).padding(horizontal = 10.dp, vertical = 3.dp)
                     .then(if (lit) Modifier.testTag("call-voice-stage-now") else Modifier),
-                style = MikaType.Caption, color = if (lit) c.ok else c.ink3,
+                style = MaxType.Caption, color = if (lit) c.ok else c.ink3,
             )
         }
     }

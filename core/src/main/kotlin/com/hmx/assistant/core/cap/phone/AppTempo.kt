@@ -1,20 +1,20 @@
 package com.hmx.assistant.core.cap.phone
 
 /**
- * 一个 App 在任务里实际按哪套节奏操作:设置里「操作节奏」的全局档位和按应用覆盖解析出来的结果
- * (见 [OperatingPace] 与 app 设置里的按应用列表)。和 App 知识里两态的 [com.hmx.assistant.core.screen.uistate.PlacePace]
- * 分开:知识只说「这个 App 限制浏览快慢」([AppTempo.CAREFUL]),没有「快」——快来自用户的设置。
+ * Which rhythm does a App actually operate in the task: the global gear of "Operation Rhythm" in the settings and the results analyzed by application coverage
+ * (See the By-App list in [OperatingPace] and app settings). And App two-state [com.hmx.assistant.core.screen.uistate.PlacePace] in knowledge
+ * Separate: The knowledge only says "this App limits the browsing speed" ([AppTempo.CAREFUL]), there is no "fast" - the speed comes from the user's settings.
  */
 enum class AppTempo {
-    /** 快:这个 App 里动作之间不停留、打字一次写入、不设屏数上限。 */
+    /** Fast: In this App, there is no pause between actions, typing is done once, and there is no upper limit on the number of screens. */
     FAST,
-    /** 标准:同一屏停一小会儿、换屏稍长,打字一段一段。 */
+    /** Standard: Stay on the same screen for a short while, change screens for a little longer, and type paragraph by paragraph. */
     NORMAL,
-    /** 像人/限制浏览快慢:停得更久、按字数读、打字更慢。 */
+    /** Like people/limit browsing speed: pause longer, read by word count, type slower. */
     CAREFUL;
 
     companion object {
-        /** App 知识头部的 pace 值(`careful`;不写或认不出为 [NORMAL])。 */
+        /** App The pace value of the knowledge header (`careful`; not written or recognized as [NORMAL]). */
         fun of(value: String?): AppTempo = if (value == "careful") CAREFUL else NORMAL
     }
 }

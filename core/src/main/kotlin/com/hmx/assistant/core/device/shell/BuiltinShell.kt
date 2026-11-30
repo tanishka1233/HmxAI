@@ -3,107 +3,107 @@ package com.hmx.assistant.core.device.shell
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 内置助手(经本机「无线调试」、电脑或 su 以 shell 身份拉起的特权进程)此刻的状态。
- * 界面、设置页和任务入口都只看它;配对、连接、看门狗的实现各自把结果写成这几种之一。
+ * The current status of the built-in assistant (a privileged process launched by "Wireless Debugging" on this machine, the computer, or su as shell.
+ * The interface, settings page and task entry only look at it; the implementation of pairing, connection and watchdog each write the results as one of these types.
  */
 sealed interface BuiltinShellStatus {
-    /** 还没配对过(或解除了配对):要走一遍引导。 */
+    /** Not paired yet (or unpaired): You need to go through the guidance. */
     data object NotPaired : BuiltinShellStatus
 
-    /** 配对过,但无线调试关着:打开后会自动连上。 */
+    /** Paired, but wireless debugging is turned off: it will connect automatically after turning it on. */
     data object WirelessDebuggingOff : BuiltinShellStatus
 
-    /** 正在配对、连接或启动助手。 */
+    /** Pairing, connecting, or launching assistant. */
     data object Connecting : BuiltinShellStatus
 
     data object Running : BuiltinShellStatus
 
     /**
-     * 用户手动暂停了 Mika:助手已停下,看门狗不会把它起回来。
-     * 配对没有解除(钥匙、端口缓存都还在),恢复时直接用已配对的连接重连,不用重新配对。
-     * [BuiltinShellControl.paired] 仍为 true,所以这不是 [NotPaired]。
+     * The user manually paused MAX:The assistant has been stopped and the watchdog will not bring it back up.
+     * The pairing is not released (the key and port cache are still there). When restoring, reconnect directly with the paired connection without re-pairing.
+     * [BuiltinShellControl.paired] is still true, so this is not [NotPaired].
      */
     data object Paused : BuiltinShellStatus
 
-    /** 出错了:[reason] 说明是哪一类,[fix] 是一键修复走哪条路。 */
+    /** An error occurred: [reason] indicates which category it is, and [fix] indicates which path to take for one-click repair. */
     data class Failed(val reason: BuiltinShellFailure, val fix: BuiltinShellFix = reason.defaultFix) : BuiltinShellStatus
 }
 
-/** 失败的类别。文案在界面层;这里只区分「用户该做什么」不同的情况。 */
+/** Failure category. The copywriting is at the interface level; here only different situations of "what the user should do" are distinguished. */
 enum class BuiltinShellFailure(val defaultFix: BuiltinShellFix, val duringPairing: Boolean) {
-    /** 配对码不对或已过期。 */
+    /** The pairing code is incorrect or expired. */
     WrongCode(BuiltinShellFix.RePair, duringPairing = true),
-    /** 配对窗口在填码前关掉了(找不到配对端口)。 */
+    /** The pairing window was closed before filling in the code (pairing port not found). */
     PairingWindowClosed(BuiltinShellFix.RePair, duringPairing = true),
-    /** 没连 Wi-Fi:无线调试打不开或连不上。 */
+    /** Not connected Wi-Fi: Wireless debugging cannot be opened or connected. */
     NoWifi(BuiltinShellFix.OpenWifi, duringPairing = false),
-    /** Mika 替用户打开无线调试,系统马上又关掉了:这个 Wi-Fi 还没被允许无线调试,要用户亲手打开一次并允许。 */
+    /** MAX turned on wireless debugging for the user, but the system immediately turned it off again: This Wi-Fi has not yet been allowed wireless debugging, and the user needs to turn it on and allow it. */
     WifiNotAllowed(BuiltinShellFix.OpenWirelessDebugging, duringPairing = false),
-    /** 连不上本机的无线调试。 */
+    /** Unable to connect to the wireless debugging of this machine. */
     ConnectFailed(BuiltinShellFix.Retry, duringPairing = false),
-    /** ADB 目标不是本机自己的地址:调用方错误,不是会自己恢复的网络故障。 */
+    /** ADB The target is not the machine's own address: caller error, not a network failure that will recover on its own. */
     NotLocal(BuiltinShellFix.Retry, duringPairing = false),
-    /** 已配对的授权不认了(太久没用被系统撤销,或用户在系统里删了)。 */
+    /** The paired authorization is not recognized (it has been revoked by the system if it has not been used for too long, or the user deleted it in the system). */
     AuthorizationRevoked(BuiltinShellFix.RePair, duringPairing = false),
-    /** 配对用的钥匙存着却读不出来了:设备只认那一把,不能悄悄换,要重新配对(配对时才换新钥匙)。 */
+    /** The key used for pairing is stored but cannot be read: the device only recognizes that one and cannot change it quietly. It needs to be paired again (a new key is required only when paired). */
     KeyUnreadable(BuiltinShellFix.RePair, duringPairing = false),
-    /** 连上了,助手却没能启动或交接。 */
+    /** It was connected, but the assistant failed to start or handover. */
     HelperStartFailed(BuiltinShellFix.Retry, duringPairing = false),
     /**
-     * 经 USB 启动命令起的助手停了(多半是手机重启过),又没配对过无线调试,Mika 自己起不来:
-     * 再运行一次启动命令。不往无线调试引:有的手机根本没有能用的无线调试。
+     * The assistant stopped after USB startup command (mostly because the phone has been restarted), and it has not been paired for wireless debugging. MAX cannot get up by itself:
+     * Run the startup command again. Do not refer to wireless debugging: Some mobile phones do not have wireless debugging available at all.
      */
     UsbHelperStopped(BuiltinShellFix.RunUsbCommand, duringPairing = false),
-    /** 打开了「用 root 启动」,su 却拒绝了:不再自己去问,等用户点重试(重试时 su 会再弹一次授权)。 */
+    /** I turned on "Start with root", but su refused: I stopped asking myself and waited for the user to click to try again (su will ask for authorization again when retrying). */
     RootDenied(BuiltinShellFix.Retry, duringPairing = false),
-    /** su 没回话(授权弹框没人点):同样等用户点重试。 */
+    /** su No reply (no one clicked on the authorization pop-up box): Wait for the user to click again and try again. */
     RootNoAnswer(BuiltinShellFix.Retry, duringPairing = false),
-    /** 打开了「用 root 启动」,手机上却找不到 su 了(root 被去掉了):关掉这一项,或去配对无线调试。 */
+    /** "Start with root" is turned on, but su cannot be found on the phone (root has been removed): Turn off this item, or go to pairing wireless debugging. */
     RootUnavailable(BuiltinShellFix.RePair, duringPairing = false),
-    /** su 答应了,却切不到 shell 身份:这种 su 起不了助手,改用无线调试或电脑。 */
+    /** su agreed, but could not switch to shell Identity: This su cannot get the assistant, so use wireless debugging or computer instead. */
     RootNoShellUid(BuiltinShellFix.RePair, duringPairing = false),
-    /** 手机上还没装 Shizuku。 */
+    /** Shizuku is not installed on the phone yet. */
     ShizukuNotInstalled(BuiltinShellFix.Retry, duringPairing = false),
-    /** Shizuku 装了但服务没跑起来(比如重启后还没激活)。 */
+    /** Shizuku It is installed but the service is not running (for example, it has not been activated after restarting). */
     ShizukuNotRunning(BuiltinShellFix.Retry, duringPairing = false),
-    /** Shizuku 跑着,还没给 Mika 授权。 */
+    /** Shizuku is running, but MAX has not been authorized yet. */
     ShizukuPermissionNeeded(BuiltinShellFix.Retry, duringPairing = false),
-    /** 经 Shizuku 调起助手,却没能绑定或交接过来。 */
+    /** I called up the assistant via Shizuku, but failed to bind or transfer it. */
     ShizukuBindFailed(BuiltinShellFix.Retry, duringPairing = false),
     Unknown(BuiltinShellFix.Retry, duringPairing = false),
 }
 
 enum class BuiltinShellFix {
-    /** 用已配对的钥匙再连一次。 */
+    /** Connect again with the paired key. */
     Retry,
-    /** 重新走配对那一步。 */
+    /** Go through the pairing step again. */
     RePair,
-    /** 去系统的 Wi-Fi 设置。 */
+    /** Go to your system's Wi-Fi settings. */
     OpenWifi,
-    /** 去开发者选项里亲手打开无线调试。 */
+    /** Go to developer options and turn on wireless debugging yourself. */
     OpenWirelessDebugging,
-    /** 再运行一次 USB 启动命令(界面给出命令和复制按钮)。 */
+    /** Run the USB startup command again (the interface gives the command and copy button). */
     RunUsbCommand,
 }
 
 /**
- * 助手停了以后靠什么再起来,取决于它上次是怎么起的。停了时往哪儿引用户、成功页和设置页怎么说,都看它。
+ * What the assistant relies on to get up again after it stops depends on how it got up last time. It all depends on where to redirect users when stopped, what to say about the success page and settings page.
  */
 enum class HelperRestart {
-    /** 还没设置过。 */
+    /** Haven't set it up yet. */
     None,
-    /** 配对过无线调试:Mika 自己经它再起;手机重启后打开无线调试就行(能替用户打开时连这一步也不用)。 */
+    /** Paired with wireless debugging: MAX Try it again by yourself; just turn on wireless debugging after restarting the phone (you don’t even need this step if you can turn it on for the user). */
     Wireless,
     /**
-     * 只用 USB 启动命令起过、没配对过无线调试:Mika 自己起不来,停了(比如手机重启后)要再运行一次命令。
-     * 有的手机没有能用的无线调试,只能走这条路,所以这时不提示去打开无线调试。
+     * Only the USB startup command has been used, but wireless debugging has not been paired: MAX cannot get up by itself, and if it stops (for example, after the phone is restarted), the command must be run again.
+     * Some mobile phones do not have wireless debugging available and can only take this route, so they are not prompted to turn on wireless debugging at this time.
      */
     UsbCommand,
-    /** 经 Shizuku 起助手:不需要无线调试或电脑命令。 */
+    /** Started by Shizuku Assistant: No wireless debugging or computer commands required. */
     Shizuku,
 }
 
-/** 找「使用配对码配对设备」窗口公布的配对端口(本机 mDNS)的结果。 */
+/** Find results for the pairing port (local mDNS) published in the "Pair a device with a pairing code" window. */
 sealed interface PairingDiscovery {
     data object Idle : PairingDiscovery
     data object Searching : PairingDiscovery
@@ -111,63 +111,63 @@ sealed interface PairingDiscovery {
 }
 
 /**
- * 内置助手对界面的接口。实现负责配对(mDNS 找端口、6 位码)、连接本机 adbd、拉起并看住助手;
- * 所有结果都通过 [status] 反映出来,动作本身不抛异常。
+ * Built-in assistant interface to the interface. Responsible for pairing (mDNS to find the port, 6-digit code), connect the machine adbd, pull up and watch the assistant;
+ * All results are reflected through [status], and the action itself does not throw exceptions.
  */
 interface BuiltinShellControl {
     val status: StateFlow<BuiltinShellStatus>
     val pairingDiscovery: StateFlow<PairingDiscovery>
 
-    /** 配对过无线调试(Mika 能自己经它起助手、跑命令)。助手也可能是电脑经 USB 起的,所以在运行不等于配对过。 */
+    /** Paired with wireless debugging (MAX, you can start the assistant and run commands through it yourself). The assistant may also be started by the computer USB, so running it does not mean it has been paired. */
     val paired: Boolean get() = status.value != BuiltinShellStatus.NotPaired
 
-    /** 助手停了以后靠什么再起来(见 [HelperRestart])。 */
+    /** What does the assistant rely on to get up again after it stops (see [HelperRestart]). */
     val restart: HelperRestart get() = when {
         status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped) -> HelperRestart.UsbCommand
         paired -> HelperRestart.Wireless
         else -> HelperRestart.None
     }
 
-    /** 用户打开了「用 root 启动」且此刻能用:看门狗先经 su 起助手(状态是正在连接时,界面说正在用 root 启动)。 */
+    /** The user has turned on "Start with root" and it can be used at this moment: Watchdog first starts the assistant through su (when the status is connecting, the interface says it is starting with root). */
     val rootStart: Boolean get() = false
 
-    /** 此刻优先走 Shizuku 起助手(非仅无线调试模式且 Shizuku 已就绪)。 */
+    /** At this moment, priority is given to Shizuku to start the assistant (not only wireless debugging mode and Shizuku is ready). */
     val shizukuStart: Boolean get() = false
 
-    /** 当前选择的启动通道。 */
+    /** The currently selected launch channel. */
     val transport: ShellTransport get() = ShellTransport.Auto
 
-    /** 切换启动通道。 */
+    /** Switch the startup channel. */
     fun selectTransport(transport: ShellTransport) {}
 
-    /** 开始找配对端口(用户正在去打开配对窗口)。重复调用无害:还在找就从这时起重新计时。 */
+    /** Start looking for the pairing port (the user is opening the pairing window). There is no harm in calling it repeatedly: if you are still looking, just restart the timer from this point on. */
     fun startDiscovery()
     fun stopDiscovery()
 
-    /** 用 6 位配对码配对,成功后接着连接并启动助手。[port] 为空时用找到的配对端口。 */
+    /** Use the 6-digit pairing code to pair, then connect and start the assistant after success. When [port] is empty, the found paired port is used. */
     suspend fun startPairing(code: String, port: Int? = null)
 
-    /** 用已配对的钥匙重新连接并启动助手。 */
+    /** Reconnect with the paired key and start the assistant. */
     suspend fun retry()
 
-    /** 删除配对钥匙、停掉助手、撤销助手给 Mika 的授权;之后状态是 [BuiltinShellStatus.NotPaired]。 */
+    /** Delete the paired key, stop the assistant, and revoke the assistant's authorization to MAX; the subsequent status is [BuiltinShellStatus.NotPaired]. */
     suspend fun unpair()
 
-    /** 用户是否暂停了 Mika(读持久化的暂停标记,不另存):暂停时看门狗不重起助手,[status] 是 [BuiltinShellStatus.Paused]。 */
+    /** Whether the user has paused MAX (read the persistent pause mark, do not save it separately): The watchdog does not restart the assistant when paused, [status] is [BuiltinShellStatus.Paused]. */
     val paused: Boolean get() = false
 
     /**
-     * 暂停标记刚变过,按它重新投影:暂停就停掉助手、取消重试和配对发现;恢复就按已有配对重连。
-     * 配对不解除,钥匙和端口缓存都留着。重复调用无害。
+     * The pause mark has just changed, press it to re-project: pause to stop the assistant, cancel retry and pairing discovery; to resume, press the existing pairing to reconnect.
+     * Pairing is not released, the key and port cache are retained. Repeated calls are harmless.
      */
     fun pauseChanged() {}
 }
 
-/** 配对码:6 位数字。用户可能带空格、横线或全角数字,一并规范掉;不是 6 位数字就返回 null。 */
+/** Pairing code: 6 digits. Users may include spaces, dashes or full-width numbers, which will be standardized; if the number is not 6 digits, null will be returned. */
 object PairingCode {
     const val LENGTH = 6
 
-    /** 输入法可能打出的各种横线:半角、全角、连字号、短横、长横。 */
+    /** Various horizontal lines that may be typed by the input method: half-width, full-width, hyphen, short horizontal line, long horizontal line. */
     private const val DASHES = "-－‐‑–—"
 
     fun normalize(input: String): String? {
@@ -177,6 +177,6 @@ object PairingCode {
         return digits.takeIf { it.length == LENGTH && it.all { c -> c in '0'..'9' } }
     }
 
-    /** 手动输入的端口:1–65535。 */
+    /** Manually entered port: 1–65535. */
     fun port(input: String): Int? = input.trim().toIntOrNull()?.takeIf { it in 1..65535 }
 }

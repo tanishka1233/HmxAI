@@ -21,7 +21,7 @@ com.wangzan101.mika → com.hmx.assistant everywhere: declarations, imports, sou
 
 ## Branding summary
 
-Mika→MAX (assistant/user-facing); Mika→HMXPANEL (project/legal/CLI); preserve Mika* internal ids, mika, mika-phone-cli, mika@…, Download/Mika, Pictures/Mika, Music/Mika, Movies/Mika, Download/Mika Browser, Theme.Mika, Mika-$tag.apk, wangzan101, @wangzan101, upstream github.com/wangzan101/Mika|mika, x.com/wangzan101, NOTICE, LICENSE, Apache-2.0, licenses/. ADB mika@${Build.MODEL}→hmx@${Build.MODEL}.
+Mika→MAX (assistant/user-facing); Mika→HMXPANEL (project/legal/CLI); preserve Mika* internal ids, mika, mika-phone-cli, mika@…, Download/Mika, Pictures/Mika, Music/Mika, Movies/Mika, Download/Mika Browser, Theme.MAX, Mika-$tag.apk, wangzan101, @wangzan101, upstream github.com/wangzan101/Mika|mika, x.com/wangzan101, NOTICE, LICENSE, Apache-2.0, licenses/. ADB mika@${Build.MODEL}→hmx@${Build.MODEL}.
 
 ## English-only scope & retained exceptions
 
@@ -33,7 +33,7 @@ No new features, no redesign, no unrelated refactor, no dependency/Gradle upgrad
 
 ## Remaining external configuration needs (not in repo)
 
-Re-register **com.hmx.assistant** (+ .com.hmx.assistant.dev/.com.hmx.assistant.logs if used) in Firebase Console / Google Cloud OAuth / Play / Android package lists tied to old com.wangzan101.mika; replace google-services.json, OAuth client IDs, intent-filter/deep-link registration; third-party SDK package registration (Volcengine, WeChat, Shizuku, MCP clientName, OAuth redirect http://127.0.0.1); Play Store app id + signing continuity (KEYSTORE_BASE64,KEYSTORE_PASSWORD,KEY_ALIAS,KEY_PASSWORD,GITHUB_TOKEN in repo CI unchanged); mika-phone-cli CLI name retained; re-pair mika@…→hmx@… ADB once; mika@sandbox, Download/Mika*, mika, mika@, Theme.Mika, Mika* retained; upstream wangzan101/Mika, NOTICE/LICENSE intact. mcp_usb_client_instructions → HMXPANEL; mika-phone-cli command preserved.
+Re-register **com.hmx.assistant** (+ .com.hmx.assistant.dev/.com.hmx.assistant.logs if used) in Firebase Console / Google Cloud OAuth / Play / Android package lists tied to old com.wangzan101.mika; replace google-services.json, OAuth client IDs, intent-filter/deep-link registration; third-party SDK package registration (Volcengine, WeChat, Shizuku, MCP clientName, OAuth redirect http://127.0.0.1); Play Store app id + signing continuity (KEYSTORE_BASE64,KEYSTORE_PASSWORD,KEY_ALIAS,KEY_PASSWORD,GITHUB_TOKEN in repo CI unchanged); mika-phone-cli CLI name retained; re-pair mika@…→hmx@… ADB once; mika@sandbox, Download/Mika*, mika, mika@, Theme.MAX, Mika* retained; upstream wangzan101/Mika, NOTICE/LICENSE intact. mcp_usb_client_instructions → HMXPANEL; mika-phone-cli command preserved.
 
 ## CI / verification
 

@@ -31,10 +31,10 @@ import com.hmx.assistant.cap.phone.shell.ShellService.Companion.TASK_INFO
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.USER_CURRENT
 import com.hmx.assistant.cap.phone.shell.ShellService.Companion.sameCopy
 
-// 助手服务:启动应用、链接与分享、系统动作、分身与多用户、自家页面
+// Assistant services: starting applications, linking and sharing, system actions, clones and multi-users, and own pages
 /**
- * 以 shell 包名调 IActivityTaskManager.startActivityAsUser([ShellService.startActivityAsUser]),带 [options](落在哪块屏)。
- * 系统接下了(结果 >= 0)为 true;拒绝时记下结果码([what] 标明是哪一次启动)、返回 false。接口不可用时抛出,由调用方退回别的路。
+ * To shell package name is called IActivityTaskManager.startActivityAsUser([ShellService.startActivityAsUser]), with [options](落在哪块屏).
+ * The system accepted (result >= 0) as true; when rejected, record the result code ([what] indicates which time it was started) and return false. Thrown when the interface is unavailable, the caller will fall back to another way.
  */
 internal fun ShellService.startAsShell(intent: Intent, resolvedType: String?, options: Bundle, userId: Int, what: String): Boolean {
     // (caller, callingPackage, callingFeatureId, intent, resolvedType, resultTo, resultWho,
@@ -48,9 +48,9 @@ internal fun ShellService.startAsShell(intent: Intent, resolvedType: String?, op
 }
 
 /**
- * 启动前的占用检查:[onMain] 为真(用户在主屏用着)→ [START_IN_USE_ON_MAIN];[packages] 在 Mika 另一块屏上
- * ([userId] 不为空时只看那份用户里的)→ [START_IN_USE_BY_OTHER];都没有为 null。
- * 看不清任务状态时为 [START_ERROR]:宁可不启动,也不冒险打扰用户。
+ * Occupancy check before startup: [onMain] is true (user is using it on the home screen) → [START_IN_USE_ON_MAIN];[packages] on another screen MAX
+ * (When [userId] is not empty, only look at the user list) → [START_IN_USE_BY_OTHER]; none of them are null.
+ * When the task status cannot be seen clearly, it is [START_ERROR]: It is better not to start it than to risk disturbing the user.
  */
 internal inline fun ShellService.inUseCode(packages: Collection<String>, displayId: Int, userId: Int? = null, onMain: () -> Boolean): Int? = try {
     when {
@@ -63,24 +63,24 @@ internal inline fun ShellService.inUseCode(packages: Collection<String>, display
     START_ERROR
 }
 
-/** 能接链接或系统动作的这些包里,有一个在主屏有任务(规则见 [ShellLinks.inUse])。 */
+/** Among these packages that can receive links or system actions, one has a task on the home screen (see [ShellLinks.inUse] for the rules). */
 internal fun ShellService.linkInUseOnMain(packages: List<String>): Boolean =
     ShellLinks.inUse(packages, tasksOn(Display.DEFAULT_DISPLAY).flatMap(::packagesOf).toSet())
 
 /**
- * 在 [userId] 那份用户里启动 [packageName](见 [startApp]);占用只看这一份(包名 + 用户)。
- * [userId] 是 Mika 自己的用户时按原来的方式启动(USER_CURRENT、包管理器给的入口);别的用户先在那份用户里查启动入口,
- * 再以那份用户启动,接口不可用时退回 `am start --user`。
+ * Start [packageName](见 [startApp]) in the user share of [userId]; only look at this share (package name + user) for occupation.
+ * [userId] is the MAX own user, start it in the original way (USER_CURRENT, the entry given by the package manager); other users first check the startup entry in that user,
+ * Then start with that user, and return `am start --user` when the interface is unavailable.
  */
 internal fun ShellService.start(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     inUseCode(listOf(packageName), displayId, userId) { inUseOnMainScreen(packageName, userId) }?.let { return it }
-    // 上次任务留下的那个任务还在主屏后面:整个挪回来,接着那一页做,不另开一个从头来
+    // The task left behind from the last task is still behind the main screen: move the whole thing back and continue on that page without opening a new one and starting from the beginning.
     if (resumeKept(displayId, packageName, userId)) return START_OK
     val intent = launchIntent(packageName, userId) ?: return START_NOT_FOUND
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
-    // 另一份用户里的先走桌面打开图标的那条路:有的系统对程序启动的另一份先弹「用哪一个打开」,桌面这条路不弹
+    // In another user's copy, the desktop path is used to open the icon first: some systems prompt "Which one to open with" when the program is started in another copy, but the desktop path is not displayed?
     val component = intent.component
     if (userId != myUser && component != null && startAsLauncher(component, userId, options)) return START_OK
     val ok = try {
@@ -95,14 +95,14 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
 }
 
 /**
- * 像桌面那样打开另一份用户 [userId] 里的启动页 [component]:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
- * 背后的接口),带同样的 [options](启动到 Mika 的屏)。系统那边按调用方查能不能碰那份用户:shell 有跨用户的权限,
- * 包名也对得上自己的 uid。接口不在、或被拒(抛错)返回 false,调用方改走 startActivityAsUser。
+ * Open the startup page in another user [userId] like a desktop [component]:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
+ * interface behind), with the same [options](启动到 MAX 的屏). On the system side, press the caller to check whether that user can be accessed: shell has cross-user permissions.
+ * The package name also matches your own uid. If the interface does not exist or is rejected (error thrown), false is returned, and the caller changes to startActivityAsUser.
  */
 internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int, options: Bundle): Boolean = try {
     val la = launcherApps ?: throw IllegalStateException("no launcherapps service")
     val user = UserHandle.getUserHandleForUid(userId * PER_USER_RANGE)
-    // 安卓 11 起:(caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user);更早没有 callingFeatureId
+    // Android 11 onwards: (caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user); no earlier callingFeatureId
     val m = la.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size in 6..7 && ComponentName::class.java in it.parameterTypes }
     val args: Array<Any?> = if (m.parameterTypes.size == 7) arrayOf(null, ShellContext.SHELL_PACKAGE, null, component, null, options, user)
     else arrayOf(null, ShellContext.SHELL_PACKAGE, component, null, options, user)
@@ -114,8 +114,8 @@ internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int,
 }
 
 /**
- * 打开 [packageName] 用的 intent:Mika 自己的用户里就是包管理器给的入口;别的用户里查那份用户的启动页
- * (隐藏接口 queryIntentActivitiesAsUser,不行改问 `cmd package query-activities --user`)。查不到为 null。
+ * Open [packageName] using intent:MAX. In your own user, it is the entrance given by the package manager; in other users, check the startup page of that user.
+ * (Hidden interface queryIntentActivitiesAsUser, cannot change `cmd package query-activities --user`). Cannot be found as null.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent? {
@@ -134,7 +134,7 @@ internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent
     return Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(pkg, cls))
 }
 
-/** 这些包里有在 Mika 另一块屏(不是 [displayId])上的任务:那是别的任务正在用的 App。[userId] 不为空时只看那份用户里的。 */
+/** These packages contain tasks on MAX on another screen (not [displayId]): that is what other tasks are using App. [userId] When it is not empty, only look at that user. */
 internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displayId: Int, userId: Int? = null): Boolean {
     val others = synchronized(displays) { displays.keys.toSet() } - displayId
     if (others.isEmpty()) return false
@@ -142,18 +142,18 @@ internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displa
     return allTasks().any { t -> displayField.getInt(t) in others && packages.any { isCopy(t, it, userId) } }
 }
 
-/** 任务是 [packageName] 在 [userId] 那份用户里的那份(规则见 [sameCopy])。 */
+/** The task is [packageName] among the [userId] users (see [sameCopy] for rules (see [sameCopy] for rules). */
 internal fun ShellService.isCopy(task: Any, packageName: String, userId: Int?): Boolean =
     sameCopy(packagesOf(task), runCatching { TASK_INFO.getField("userId").getInt(task) }.getOrNull(), packageName, userId)
 
-/** [restartApp] 作用在 [userId] 那份用户里的那份:只看这一份的任务、只结束这份用户里的进程,装在别的用户里的另一份不动。 */
+/** [restartApp] acts on the copy in the [userId] user: only the tasks of this user are viewed, and the processes in this user are only terminated. The other copy installed in other users remains unchanged. */
 internal fun ShellService.restart(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
-    // 不是自己建的屏(含主屏)一律不动,更不能先结束进程
+    // Screens (including the main screen) that are not created by yourself will not move, and you cannot end the process first.
     if (!ownDisplay(displayId)) return START_ERROR
     val decision = try {
-        // 别的任务正在 Mika 另一块屏上用它:绝不结束它的进程
+        // Another task is using it on another screen MAX: never terminate its process
         if (onOtherOwnDisplay(listOf(packageName), displayId, userId)) return START_IN_USE_BY_OTHER
-        // 要从头开:上次任务留在主屏后面的那份是 Mika 自己留下的,先关掉,不算用户的状态
+        // To start from the beginning: The copy left behind the home screen from the last task was left by MAX himself, so close it first and it will not be counted as the user's status.
         dropKept(packageName, userId)
         val displayField = TASK_INFO.getField("displayId")
         val taskDisplays = allTasks().filter { isCopy(it, packageName, userId) }.map { displayField.getInt(it) }
@@ -175,8 +175,8 @@ internal fun ShellService.restart(displayId: Int, packageName: String, userId: I
 }
 
 /**
- * 这台手机的用户,按安卓原版的 UserInfo / UserProperties 读(隐藏接口反射):标记、类型、资料组、是否在运行、安静模式、
- * 是否和当前用户共用媒体、是否对别的 App 隐藏。读不到用户列表为 null;单项读不到的留空(按不满足算,见 [AppCopies])。
+ * Users of this phone, press the original Android UserInfo / UserProperties to read (hide interface reflection): tag, type, data group, whether it is running, quiet mode,
+ * Whether to share the media with the current user and hide it from other App. The list of users who cannot be read is null; single items that cannot be read are left blank (counted as unsatisfactory, see [AppCopies]).
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.users(): List<AppCopies.User>? {
@@ -185,7 +185,7 @@ internal fun ShellService.users(): List<AppCopies.User>? {
     val list = (runCatching { um.javaClass.getMethod("getAliveUsers").invoke(um) }.getOrNull()
         ?: runCatching { um.javaClass.getMethod("getUsers").invoke(um) }.getOrNull()) as? List<*> ?: return null
     val info = Class.forName("android.content.pm.UserInfo")
-    // 系统自己给标记起的名字(dumpsys user 用的同一个 UserInfo.flagsToString,含系统自定义的标记);反射不行时读 dumpsys user
+    // The name given to the mark by the system itself (dumpsys user uses the same UserInfo.flagsToString, including system-defined marks); when reflection fails, read dumpsys user
     val flagsToString = runCatching { info.getMethod("flagsToString", Int::class.javaPrimitiveType) }.getOrNull()
     val dumped by lazy { sh("dumpsys", "user").takeIf { it.first == 0 }?.second?.let(AppCopies::parseDumpsys).orEmpty() }
     return list.filterNotNull().map { u ->
@@ -209,26 +209,26 @@ internal fun ShellService.users(): List<AppCopies.User>? {
             mediaShared = prop("isMediaSharedWithParent") as? Boolean,
             hidden = (prop("getProfileApiVisibility") as? Int)?.let { it == PROFILE_API_VISIBILITY_HIDDEN },
             flagNames = names,
-            // dumpsys 里的 parentId 就是资料组(不是自己、也不是「不在组里」时才写);读到了一并带上
+            // The parentId in dumpsys is the data group (write it when you are not yourself or "not in the group"); read it and bring it with you
             parentId = group.takeIf { it != id && it != AppCopies.NO_PROFILE_GROUP } ?: if (flagsToString == null) dumped[id]?.parentId else null,
         )
     }
 }
 
-/** flagsToString 的结果(如 "CLONED_PROFILE|FULL|INITIALIZED",有的版本带花括号)拆成名字。 */
+/** The result of flagsToString (such as "CLONED_PROFILE|FULL|INITIALIZED", some versions have curly brackets) is split into names. */
 internal fun ShellService.flagNames(s: String): List<String> = s.trim('{', '}', ' ').split('|', ' ', ',').map(String::trim).filter(String::isNotEmpty)
 
 /**
- * 以 shell 身份把 Mika 的兼容性自检页([SystemIntents.OWN_PAGE_CLASS])开到这块屏,和 [startApp] 同一条路
- * (startActivityAsUser 带 setLaunchDisplayId,不行退回 `am start --display`)。那一页只对持有 INTERACT_ACROSS_USERS_FULL 的
- * 调用方开放(shell 有,普通 App 没有);shell 启动不受后台启动页面的限制。包名必须是 Mika 自己的,别的组件一律不开。
+ * As shell, open the compatibility self-check page ([SystemIntents.OWN_PAGE_CLASS] of [shell to this screen, which is the same path as [startApp]
+ * (startActivityAsUser with setLaunchDisplayId, cannot return `am start --display`). That page is only open to those holding INTERACT_ACROSS_USERS_FULL
+ * Caller open (shell yes, normal App no); shell startup is not restricted by the background startup page. The package name must be MAX's own, and other components will not be opened.
  */
 internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
     val component = intent.component ?: return START_INVALID_LINK
     val mine = runCatching { context.packageManager.getPackagesForUid(allowedUid)?.toList() }.getOrNull().orEmpty()
-    // 只有 Mika 调得到这个服务;包名再核一次(查不到 Mika 的包名时只认类名)
+    // Only MAX can call this service; check the package name again (only the class name will be recognized when the package name of MAX cannot be found)
     if (component.className != SystemIntents.OWN_PAGE_CLASS || (mine.isNotEmpty() && component.packageName !in mine)) return START_INVALID_LINK
-    // 每次都从头开一页:旧的那一页连同它的任务清掉,新的一定在 Mika 屏的最上面
+    // Open a page from the beginning every time: the old page and its tasks are cleared, and the new one must be at the top of the MAX screen
     val page = Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
     val ok = try {
@@ -241,8 +241,8 @@ internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
 }
 
 /**
- * 能接 [intent] 的页面,(包名, 完整类名)。系统接口在这一侧查不了时改问系统服务(见 [ActivityQuery]);都不行时为 null。
- * [type] 是 intent 的数据类型(命令里要单独给)。
+ * Pages that can be accessed [intent], (package name, complete class name). If the system interface cannot be found on this side, ask the system service instead (see [ActivityQuery]); if neither is possible, go to null.
+ * [type] is the data type of intent (to be given separately in the command).
  */
 internal fun ShellService.activitiesFor(intent: Intent, type: String?): List<Pair<String, String>>? = try {
     context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName to it.activityInfo.name }
@@ -257,14 +257,14 @@ internal fun ShellService.packagesOf(task: Any): List<String> = listOf("baseActi
     (TASK_INFO.getField(it).get(task) as? ComponentName)?.packageName
 }
 
-/** [ShellService.startView] 的实现。 */
+/** Implementation of [ShellService.startView]. */
 internal fun ShellService.launchView(displayId: Int, action: String?, uri: String?, packageName: String?): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     ShellLinks.refuse(action, uri, packageName)?.let { return it }
     val intent = Intent(action ?: Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     uri?.let { intent.data = Uri.parse(it) }
     packageName?.let { intent.setPackage(it) }
-    // 网页式链接只交给声明了可从链接打开的页面,不碰 App 的内部页面
+    // Web-style links are only given to pages that are declared to be open from the link, and internal pages of App are not touched.
     if (action == null) intent.addCategory(Intent.CATEGORY_BROWSABLE)
     val candidates = activitiesFor(intent, null) ?: return START_ERROR
     if (candidates.isEmpty()) return START_UNRESOLVED
@@ -284,7 +284,7 @@ internal fun ShellService.launchView(displayId: Int, action: String?, uri: Strin
     if (ok) START_OK else START_ERROR
 }
 
-/** [ShellService.startShare] 的实现。 */
+/** Implementation of [ShellService.startShare]. */
 internal fun ShellService.launchShare(displayId: Int, packageName: String, text: String): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     val intent = ShareIntent.of(packageName, text)
@@ -302,7 +302,7 @@ internal fun ShellService.launchShare(displayId: Int, packageName: String, text:
     if (ok) START_OK else START_ERROR
 }
 
-/** [ShellService.startShareFile] 的实现。 */
+/** Implementation of [ShellService.startShareFile]. */
 internal fun ShellService.launchShareFile(displayId: Int, packageName: String, uri: String, mime: String, text: String): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     val target = Uri.parse(uri)
@@ -321,10 +321,10 @@ internal fun ShellService.launchShareFile(displayId: Int, packageName: String, u
     if (ok) START_OK else START_ERROR
 }
 
-/** [ShellService.startSystemAction] 的实现。 */
-internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asMika: PendingIntent?): Int = synchronized(launchLock) {
+/** Implementation of [ShellService.startSystemAction]. */
+internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asMax: PendingIntent?): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
-    // Mika 自己的兼容性自检页:以 shell 身份直接开到这块屏
+    // MAX Your own compatibility self-check page: Open this screen directly as shell
     if (intent.component?.className == SystemIntents.OWN_PAGE_CLASS) return startOwnPage(displayId, intent)
     if (!SystemIntents.allowed(intent.action, intent.dataString)) return START_INVALID_LINK
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -340,16 +340,16 @@ internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asM
         false
     }
     if (asShell) return START_OK
-    if (asMika == null) return START_ERROR
-    // 安卓 14 起 PendingIntent 的发出方要明说允许它从后台启动页面
+    if (asMax == null) return START_ERROR
+    // Starting from Android 14, the issuer of PendingIntent must explicitly state that it is allowed to launch the page from the background
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
     }
     return try {
-        asMika.send(context, 0, null, null, null, null, options.toBundle())
+        asMax.send(context, 0, null, null, null, null, options.toBundle())
         START_OK
     } catch (t: Throwable) {
-        Log.w(TAG, "sending ${intent.action} as Mika failed", t)
+        Log.w(TAG, "sending ${intent.action} as MAX failed", t)
         START_ERROR
     }
 }

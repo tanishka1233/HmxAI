@@ -40,15 +40,15 @@ import kotlin.coroutines.resume
 import com.hmx.assistant.cap.phone.PhoneServices
 
 /**
- * 真机测试:网页标签经 DevTools 记网络、动作后等网络空闲、取 fetch 的 JSON 正文、web_wait_for 的各种条件。
- * 页面和接口都由测试经 WebViewAssetLoader 的路径处理器给出(https 的本地假域名,不走真网络,也不受明文 HTTP 限制);
- * DevTools 会话由测试自己连本进程的调试套接字建好,交给 [devtools.provider]。
+ * Real machine test: The web page tag passes through DevTools to record various conditions such as network, action, etc. when the network is idle, fetch, JSON body, and web_wait_for.
+ * Pages and interfaces are given by the path processor of WebViewAssetLoader under test (the local fake domain name of https does not go through the real network and is not restricted by the plain text HTTP);
+ * DevTools The session is established by the tester's own debug socket connected to the process and handed over to [devtools.provider].
  */
 @RunWith(AndroidJUnit4::class)
 class NetworkCaptureDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
-    /** 本测试自己的一份:换会话来源、连法都不影响别的测试。 */
+    /** This test is my own: changing the session source and connection method will not affect other tests. */
     private val devtools = WebDevtools(PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext).hub::openDevtoolsSocket)
     private lateinit var host: WebHost
     private lateinit var tab: WebTab
@@ -91,7 +91,7 @@ class NetworkCaptureDeviceTest {
         val r = screen.tapRef(load.ref, s.snapshotId)
         assertTrue("$r", r is ActionResult.Ok)
         assertEquals(true, (r as ActionResult.Ok).settled)
-        // 自动等待等到了接口返回、页面写完
+        // Automatically wait until the interface returns and the page is written.
         assertEquals("\"n=42\"", js("document.getElementById('out').textContent"))
 
         val list = screen.captures("data.json", null, sinceLastAction = true)
@@ -136,9 +136,9 @@ class NetworkCaptureDeviceTest {
         assertTrue(runCatching { screen.captures(null, null, false) }.exceptionOrNull() is com.hmx.assistant.core.cap.web.DevtoolsUnavailable)
     }
 
-    // ---------- 连接 ----------
+    // ---------- Connection ----------
 
-    /** 本进程调试套接字上找到这个标签的页面:先在页面里写个记号,再逐个目标读回来对。 */
+    /** The page with this label is found on the debugging socket of this process: first write a mark in the page, and then read it back one by one. */
     private suspend fun connect(): CdpSession {
         val mark = UUID.randomUUID().toString()
         js("window.__netTestMark='$mark'")

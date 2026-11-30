@@ -20,38 +20,38 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * 工具上下文里的界面状态:开局由 [Interfaces.attach] 放进去,有界面的工具(手机、网页、通用工具里点名屏幕的)从这里取。
- * 工具引擎(core/tool)不认识这些,只经 [com.hmx.assistant.core.tool.SurfaceLayer] 用到界面一侧。
+ * Interface status in the tool context: The opening is put in by [Interfaces.attach], and tools with interfaces (mobile phones, web pages, and the roll call screen in general tools) are taken from here.
+ * The tool engine (core/tool) does not understand these and only uses the interface side via [com.hmx.assistant.core.tool.SurfaceLayer].
  */
 
-/** 界面状态在工具上下文里的键。 */
+/** Interface state key in tool context. */
 internal val INTERFACES = CapabilityKey<Interfaces>("interfaces")
 
-/** 本任务的界面状态(开局放进来的那一份)。 */
+/** The interface status of this task (the one put in at the beginning). */
 internal val ToolContext.interfaces: Interfaces get() = this[INTERFACES] ?: error("interfaces not attached")
 
-/** 分发器那个任务的界面状态(执行入口、回放按读屏判定时用)。 */
+/** The interface status of the task of the dispatcher (used when executing entry and playback based on screen reading). */
 internal val ToolDispatcher.interfaces: Interfaces get() = ctx.interfaces
 
-/** 每块屏的读屏状态,按能力的 id。 */
+/** For the screen reading status of each screen, press id of the ability. */
 internal val ToolContext.sessions: Map<String, ScreenSession> get() = interfaces.sessions
 
-/** 最近操作的是哪块屏。 */
+/** Which screen was used recently. */
 internal val ToolContext.focus: SurfaceFocus get() = interfaces.focus
 
-/** 此刻在操作的那块屏的读屏状态(分发器在每次调用前按工具所属的屏记下,见 [focus])。 */
+/** The screen reading status of the screen being operated at the moment (the distributor records the screen to which the tool belongs before each call, see [focus]). */
 internal val ToolContext.session: ScreenSession get() = sessions.getValue(focus.current.id)
 internal val ToolContext.screen: ScreenPort get() = session.screen
 
-/** 此刻在操作的那块屏。 */
+/** The screen you are operating at the moment. */
 internal val ToolContext.surface: Surface get() = focus.current
 internal val ToolContext.lastSnapshot: ScreenSnapshot? get() = session.lastSnapshot
 
-/** 此刻那块屏上 find_visually 找到的点(@vN);那块屏上任何写操作后清空。 */
+/** The point (@vN) found by find_visually on that screen at this moment; it will be cleared after any writing operation on that screen. */
 internal val ToolContext.located: LocateRegistry get() = session.located
 internal val ToolContext.locatedInfo: MutableMap<String, Located> get() = session.locatedInfo
 
-/** 上次写操作之后看过 describe:这期间的坐标点击按看图得来的点对待。 */
+/** After the last write operation, I saw describe:. The coordinates clicked during this period are treated as points obtained from the picture. */
 internal var ToolContext.described: Boolean
     get() = session.described
     set(v) { session.described = v }
@@ -59,21 +59,21 @@ internal val ToolContext.locator: Locator? get() = session.locator
 
 internal fun ToolContext.clearLocated() = session.clearLocated()
 
-/** 端口的动作结果转成工具结果:没变化、被切到别的 App、页面没静下来都写进提示;失败按错误码给说明。 */
+/** The action results of the port are converted into tool results: there is no change, it is switched to another App, and the page does not quiet down, all prompts are written; failure is explained by the error code. */
 internal fun ToolContext.action(r: ActionResult): ToolExecution = when (r) {
     is ActionResult.Ok -> {
-        // 被切到别的 App(不是目标 App 自己调起的付款页之类):付款申报作废
+        // Cut to another App (not the payment page called up by the target App, etc.): The payment declaration is invalid
         if (r.appSwitched != null && !r.switchedByTarget) refusedPay = null
         val hints = listOfNotNull(
             HINT_TAP_UNCHANGED.takeIf { r.changed == false && !reportsEffect && r.opened == null },
-            // 开到用户主屏上又挪回来的,由下面那句说清,不再说被切走
+            // It is opened to the user's home screen and then moved back. It is explained clearly in the following sentence, and it is no longer said to be cut away.
             r.appSwitched?.takeIf { r.opened == null }?.let { switchHint(it, r.switchedByTarget) },
             HINT_NOT_SETTLED.takeIf { r.settled == false },
             r.coveredBy?.let { Feedback.format("covered_by", "pkg" to it) },
             r.opened?.let { openedHint(it) },
-            // 系统在用户屏上问的,留给用户选:不说怎么选
+            // The system asks on the user screen, leaving it to the user to choose: it doesn’t say how to choose.
             r.chooser?.takeIf { r.opened?.picker != true }?.let { Feedback.format("launch.chooser", "pkg" to it.packageName) },
-            // 要的就是另一份时,开出另一份不用再提醒;开出的不是要的那份,照实说
+            // When what you want is another copy, there is no need to remind you when you order another copy; if you order another copy if it is not the one you asked for, tell the truth.
             (r.opened?.inProfile ?: r.inProfile)?.takeIf { it == OpenedElsewhere.OTHER_PROFILE && r.requestedUser == null }?.let { Feedback["profile.other"] },
             r.requestedUser?.takeIf { r.profileUser != null && r.profileUser != it }?.let { wanted ->
                 if (r.inProfile == OpenedElsewhere.MAIN_PROFILE) Feedback["profile.main_not_requested"]
@@ -107,10 +107,10 @@ internal fun ToolContext.action(r: ActionResult): ToolExecution = when (r) {
 }
 
 /**
- * 动作让 App 开到了用户主屏上时给模型的那句:挪回来了就说在 Mika 的屏上接着做、别再点一次;系统在用户屏上问打开哪一个的,
- * 说留给用户选、别再点也别替用户选,下一个动作会等用户选完;用户关了那个问题、用户亲手处理完了的,照实说;
- * 要用户亲手处理的弹窗(登录验证一类)留在用户屏上,说别挪回来、请用户在那里点;留在用户屏上没动的(用户正用着),
- * 说别再来、请用户处理。
+ * The sentence given to the model when the action moves App to the user's home screen: when it is moved back, continue on the screen of MAX and don't click it again; the system asks which one to open on the user's screen.
+ * It is said that it is left to the user to choose. Don’t click or choose for the user. The next action will wait until the user has finished choosing. If the user closed the issue and the user has finished it personally, it is true.
+ * Pop-up windows that require the user to handle by themselves (such as login verification) remain on the user screen, telling the user not to move them back and ask the user to click there; those that remain untouched on the user screen (the user is currently using them)
+ * Say not to come again and ask the user to handle it.
  */
 internal fun openedHint(o: OpenedElsewhere): String {
     val app = o.app ?: o.packageName
@@ -125,8 +125,8 @@ internal fun openedHint(o: OpenedElsewhere): String {
 }
 
 /**
- * 稳定编号开着时先把模型编号翻译成端口编号再交给 [act]:编号已退役返回 ref_expired,不执行;
- * 旧一屏的编号仍在最新一屏时照常执行并标 relocated。运行记录里另记端口编号。
+ * When the stable numbering is on, first translate the model number into a port number and then hand it over to [act]: The number has been retired and returns to ref_expired, not executed;
+ * The numbering of the old screen is still performed as usual and marked relocated for the latest screen. Also record the port number in the running record.
  */
 internal suspend fun ToolContext.withPortRef(ref: Pair<String, String>?, act: suspend (Pair<String, String>?) -> ToolExecution): ToolExecution {
     val st = session.stabilizer
@@ -141,8 +141,8 @@ internal suspend fun ToolContext.withPortRef(ref: Pair<String, String>?, act: su
         record = JsonObject(e.record + buildJsonObject { put("portRef", r.portRef); put("portSnapshotId", r.portSnapshotId) }))
 }
 
-/** 坐标换算用的一屏:最近一次读屏,还没读过就读一次。 */
+/** One screen used for coordinate conversion: the most recent screen reading, and the one that has not yet been read. */
 internal suspend fun ToolContext.lastOrSnapshot(): ScreenSnapshot = session.lastSnapshot ?: session.snapshot()
 
-/** 确认申报的 app 按当前那块屏的写法校验(手机上是包名,网页上是站点主机名)。 */
+/** Confirm the declared app according to the writing method of the current screen (it is the package name on the mobile phone, and the site host name on the web page). */
 internal fun ToolContext.confirmTarget(app: String): String = surface.declaredTarget(app)

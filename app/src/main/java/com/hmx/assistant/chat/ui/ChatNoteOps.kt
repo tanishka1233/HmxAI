@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 任务结束后的记忆与技能提示:撤销、批准、恢复、删除。 */
+/** Memory and skill prompts after the task: undo, approve, restore, delete. */
 internal class ChatNoteOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val ui get() = vm.ui
@@ -14,10 +14,10 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
     private val learning = vm.learning
     private val memoryItems = vm.memoryItems
 
-    /** 提示这一行的文字,内容从此刻的记忆里取;那条已经删掉时写「一条已删除的记忆」。 */
+    /** Prompt this line of text, the content is taken from the memory at the moment; if the item has been deleted, write "a deleted memory". */
     fun noteText(note: MemoryNote): String = note.text(memoryItems.value.find { it.id == note.memoryId })
 
-    /** 撤销这条记忆改动;令牌已失效(重启过)时只把「撤销」去掉。 */
+    /** Undo this memory change; only remove "Undo" when the token has expired (restarted). */
     fun undoNote(runId: String, note: MemoryNote) {
         val token = note.undoToken ?: return
         scope.launch {
@@ -26,7 +26,7 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** 做法:「好」批准。 */
+    /** Practice: "Good" approval. */
     fun approveNote(runId: String, note: MemoryNote) {
         val id = note.pendingId ?: return
         scope.launch {
@@ -35,7 +35,7 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** 做法:「不要」撤销这次新增;令牌没了就直接删掉那条。 */
+    /** Method: "Don't" undo this new addition; if the token is gone, just delete it. */
     fun rejectNote(runId: String, note: MemoryNote) {
         scope.launch {
             val undone = note.undoToken?.let { learning?.undo(it) } ?: false
@@ -44,7 +44,7 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** 「用到 n 条记忆」点开时的内容;已删掉的不列。 */
+    /** The content when "n memories used" was clicked; deleted ones are not listed. */
     fun usedMemoryTexts(ids: List<String>): List<String> {
         val byId = memoryItems.value.associateBy { it.id }
         return ids.mapNotNull { byId[it]?.content }

@@ -1,32 +1,32 @@
 package com.hmx.assistant.cap.phone.shell
 
 /**
- * 收尾时挪到主屏后面的任务,等它们真的退到用户看不见的地方(纯逻辑,不碰系统接口,单元测试直接测)。
+ * At the end, move the tasks behind the main screen until they are really out of sight of the user (pure logic, do not touch the system interface, and directly test the unit test).
  *
- * 挪过去以后系统要放一段 TO_BACK 过渡,这期间 TaskInfo.isVisible 仍是 true,不能拿某一次读到的「看得见」当失败,
- * 所以隔 [POLL_MS] 看一次:都看不见了就定下来;还看得见的每隔 [REORDER_EVERY_MS] 再排一次到最后面;
- * 到 [TIMEOUT_MS] 还看得见的不能留在用户眼前,交给退路([Plan.Done.fallback]):挪回 Mika 的屏随屏关掉,挪不回再直接关掉
- * (和挪过去又出声的同一条路),结果里记成没留下。已经不在主屏的(被别的任务拿去用了,或已经关了)不再管,也不算留下。
+ * After moving over, the system has to put a period of TO_BACK transition. During this period, TaskInfo.isVisible is still true. The "visible" read at a certain time cannot be regarded as a failure.
+ * So look at it every [POLL_MS]: if you can’t see it, settle it down; if you can still see it, line it up again every [REORDER_EVERY_MS] to the end;
+ * What is still visible at [TIMEOUT_MS] cannot be left in front of the user's eyes. Leave it to the escape route ([Plan.Done.fallback]): move it back to MAX and close it with the screen. If you can't move it back, close it directly.
+ * (The same path as the one who moved over and made a sound again). As a result, it was recorded that nothing was left. Those that are no longer on the home screen (used for other tasks, or have been closed) are no longer managed and do not count as remaining.
  */
 object SettleBehind {
     const val TIMEOUT_MS = 2_000L
     const val REORDER_EVERY_MS = 750L
     const val POLL_MS = 100L
 
-    /** 一个挪过去的任务此刻的样子:[onMain] 还在主屏上;[visible] 在主屏看得见(读不到 isVisible 时调用方按「是不是主屏最上面」给)。 */
+    /** What a moved task looks like now: [onMain] is still on the home screen; [visible] is visible on the home screen (when isVisible cannot be read, the caller presses "Is it at the top of the home screen"? */
     data class Seen(val id: Int, val onMain: Boolean, val visible: Boolean)
 
     sealed interface Plan {
-        /** 还在过渡:[reorder] 是这一轮要再排到最后面的(可能为空),[gone] 从此不再跟;过 [POLL_MS] 再看。 */
+        /** Still in transition: [reorder] is the one that will be queued to the end in this round (may be empty), [gone] will not be followed from now on; look at [POLL_MS] again. */
         data class Wait(val reorder: Set<Int>, val gone: Set<Int>) : Plan
 
-        /** 定了:[kept] 留在主屏后面;[fallback] 超时还看得见,走退路;[gone] 已不在主屏。 */
+        /** It’s decided: [kept] will stay behind the main screen; [fallback] will still be visible after the timeout, so retreat; [gone] will no longer be on the main screen. */
         data class Done(val kept: Set<Int>, val fallback: Set<Int>, val gone: Set<Int>) : Plan
     }
 
     /**
-     * 这一轮怎么办。[moved] 是还在跟的任务,[seen] 是它们此刻的样子(没列出的当作已不在主屏),
-     * [elapsedMs] 是从开始等起过了多久,[sinceReorderMs] 是离上次再排过了多久(还没排过为 null)。
+     * What to do this round. [moved] is the tasks that are still being followed, [seen] is what they look like at the moment (those not listed are considered to be no longer on the home screen),
+     * [elapsedMs] is how long it has been since the start of waiting, [sinceReorderMs] is how long it has been since the last time it was queued (it has not been queued yet for null).
      */
     fun plan(moved: Set<Int>, seen: List<Seen>, elapsedMs: Long, sinceReorderMs: Long?): Plan {
         val byId = seen.associateBy { it.id }
@@ -40,9 +40,9 @@ object SettleBehind {
     }
 
     /**
-     * 等完以后、回到锁里再定一次(等的时候不占锁,这段时间里任务可能被别的任务拿走)。[moved] 是挪过去的全部,
-     * [fallback] 是等到超时还看得见的,[seen] 是此刻主屏上的样子:不在主屏的不再算留下;走退路的只限超时那几个、此刻仍看得见的;
-     * 原本已退到后面、此刻又看得见的是用户自己点开的,照留不动。
+     * After waiting, go back to the lock and set it again (the lock is not occupied while waiting, and the task may be taken away by other tasks during this time). [moved] is everything moved over,
+     * [fallback] is what is still visible after the timeout, [seen] is what it looks like on the main screen at this moment: those who are not on the main screen are no longer counted as remaining; only those who have timed out and are still visible at this moment are left;
+     * What was originally moved to the back but is now visible is what the user clicked on and remains unchanged.
      */
     fun closeOut(moved: Set<Int>, fallback: Set<Int>, seen: List<Seen>): Plan.Done {
         val byId = seen.associateBy { it.id }

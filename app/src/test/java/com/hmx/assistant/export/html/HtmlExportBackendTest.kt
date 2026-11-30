@@ -35,7 +35,7 @@ class HtmlExportBackendTest {
                 meta = ExportMeta("c", "T <script>&\"'", 1_000L, "test", "en"),
                 blocks = listOf(
                     ExportBlock.UserMessage(
-                        ExportIds.user(0), "<b>x</b>", QuotedText(QuoteSource.Mika, "quote <i>"),
+                        ExportIds.user(0), "<b>x</b>", QuotedText(QuoteSource.MAX, "quote <i>"),
                         PageRef("https://example.com/?a=1&b=2", "p <i>", "sel <b>"),
                         listOf(file), listOf(image), 1_000L,
                     ),

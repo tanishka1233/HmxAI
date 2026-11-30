@@ -10,7 +10,7 @@ import com.hmx.assistant.settings.RoleChoices
 import com.hmx.assistant.settings.effectiveRoles
 
 /**
- * 用量面板「当前模型」区要显示的内容:主模型的显示名,和它相关的服务商(余额按服务商查)。
+ * The content to be displayed in the "Current Model" area of ​​the usage panel: the display name of the main model and its related service provider (the balance is checked according to the service provider).
  */
 data class CurrentModelAllowance(
     val modelLabel: String,
@@ -18,10 +18,10 @@ data class CurrentModelAllowance(
 )
 
 /**
- * 主模型是具体模型时显示它的模型标识（和设置里模型行的口径一致，见 [com.hmx.assistant.settings.ui.models.ModelsCopy.modelLine]；
- * `ProviderConfig.name` 在 `use()` 建的配置里就是服务商名，不能当模型名用），余额只查它服务商一家;
- * 是模型组时显示组名,余额按启用成员的服务商去重显示。没选主模型、引用的配置或服务商
- * 已不在(删了 Key、prune 了配置)时返回 null,面板不显示这个区。
+ * When the main model is a specific model, its model identification is displayed (the same as the caliber of the model row in the settings, see [com.hmx.assistant.settings.ui.models.ModelsCopy.modelLine];
+ * `ProviderConfig.name` In the configuration created by `use()`, it is the service provider name and cannot be used as a model name). The balance can only be checked by one service provider;
+ * When it is a model group, the group name is displayed, and the balance is displayed according to the service provider that enables members to deduplicate. No main model, referenced configuration or service provider selected
+ * When it is no longer there (deleted Key, prune and configured), it returns to null, and the panel does not display this area.
  */
 fun currentModelAllowance(
     roles: RoleChoices, configs: List<ProviderConfig>, groups: List<ModelGroup>, providers: List<Provider>,
@@ -43,9 +43,9 @@ fun currentModelAllowance(
 }
 
 /**
- * 本对话此刻的主模型:[mainOverride] 是对话自己存的选择(输入框上方的主模型入口),跟任务启动时
- * 走同一个解析入口(`ProviderStore.effectiveRoles`)——面板显示的模型必须和这个对话下一次任务
- * 真正用的一致;选择已失效(配置被删、组不可用)时由它退回全局主模型。
+ * The main model of this dialogue at this moment: [mainOverride] is the choice saved by the dialogue itself (the main model entrance above the input box), which is the same as when the task is started.
+ * Take the same analysis entrance (`ProviderStore.effectiveRoles`) - the model displayed in the panel must talk to this for the next task
+ * The real usage is the same; when the selection is invalid (the configuration is deleted, the group is unavailable), it returns to the global main model.
  */
 fun currentModelAllowance(store: ProviderStore, mainOverride: ModelChoice? = null): CurrentModelAllowance? =
     currentModelAllowance(store.effectiveRoles(mainOverride), store.configs.value, store.groups.value, store.providers.value)

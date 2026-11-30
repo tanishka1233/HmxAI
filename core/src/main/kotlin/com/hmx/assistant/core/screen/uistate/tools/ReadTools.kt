@@ -25,7 +25,7 @@ import com.hmx.assistant.core.screen.uistate.lastSnapshot
 import com.hmx.assistant.core.screen.uistate.screen
 import com.hmx.assistant.core.screen.uistate.session
 
-/** 读这块屏:元素表(observe 按配置补截图)、单独截图。 */
+/** Read this screen: element table (observe screenshot according to configuration), separate screenshot. */
 internal class Observe(f: ScreenFamily) : ScreenTool(f, "observe") {
     override val verb = Verb.Observe
     override val label = "看屏幕"
@@ -83,7 +83,7 @@ internal class Screenshot(f: ScreenFamily) : ScreenTool(f, "screenshot") {
             catch (e: SandboxError) { return fail(e.code, e.message ?: e.code, e.recoverable) }
         val s = ctx.lastSnapshot
         val shots = ctx.shots
-        // 和读屏一样登记进回看,旧图被裁掉后还能按 screenshotId 找回;付款页的图不留
+        // Register and review the same as screen reading. After the old picture is cropped, you can press screenshotId to retrieve it; the picture on the payment page will not be retained.
         val shotId = shots.next()
         shots.remember(Recall(shotId, ctx.currentStep, s?.packageName, png, s?.let(::screenText).orEmpty()))
         return ToolExecution(okObj {

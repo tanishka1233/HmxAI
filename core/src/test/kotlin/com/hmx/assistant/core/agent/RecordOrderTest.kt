@@ -5,7 +5,7 @@ import com.hmx.assistant.core.run.record.RunSink
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 运行记录的因果顺序:观察到的内容跟在本次调用的工具结果后面,模型回复与工具结果之间不插别的。 */
+/** The causal order of running records: the observed content follows the tool result of this call, and nothing else is inserted between the model response and the tool result. */
 class RecordOrderTest {
     private class Sink : RunSink {
         val events = mutableListOf<RunEvent>()

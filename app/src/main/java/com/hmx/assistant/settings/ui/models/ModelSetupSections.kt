@@ -30,19 +30,19 @@ import com.hmx.assistant.ui.components.ListRow
 import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.TileTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 服务商:每家一行(写明在给哪些用途干活),加「添加服务商」;没有服务商或点了添加时,表单就摊在这里。 */
+/** Service Provider: One line for each company (indicate which purposes it is working for), add "Add Service Provider"; when there is no service provider or click Add, the form will be displayed here. */
 @Composable
 internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     if (ui.providers.isNotEmpty()) {
         GroupCard {
             ui.providers.forEachIndexed { i, p ->
                 val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui.listing[p.id], ui.rolesOf(p))
-                // 有用着却没试通过的模型、或跳过测试存下且已经在用:这一行就提醒「没测试通过」
+                // There is a model that is used but failed to pass the test, or the test is skipped and saved and is already in use: this line reminds "the test did not pass"
                 val warning = ModelsCopy.UNVERIFIED.takeIf {
                     ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
                 }
@@ -50,7 +50,7 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
             }
             if (!ui.showForm) {
                 ListRow(
-                    MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.accent, tone = TileTone.Accent,
+                    MaxIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.accent, tone = TileTone.Accent,
                     onClick = actions.openForm,
                 )
             }
@@ -61,26 +61,26 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     FooterNote(ModelsCopy.KEY_NOTE)
 }
 
-/** 存下服务商时的说明;推荐的模型没试通过、还没有主模型时,给「选主模型」(选的时候先试调用)。 */
+/** Save the service provider's instructions; if the recommended model has not passed the test and there is no main model yet, give "Select Main Model" (try calling it first when selecting). */
 @Composable
 internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
-    val c = MikaTheme.colors
-    // 首次上手:服务商一存下,摊开的表单就收起了,推荐的模型还在试调用,这里接着说一声
+    val c = MaxTheme.colors
+    // Getting started for the first time: As soon as the service provider saves it, the spread form is put away, and the recommended model is still being tried and called. Let me continue here.
     if (ui.form.test == ListState.Running && !ui.formOpen && ui.providers.isNotEmpty()) {
         FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("setup-probe-running"))
     }
     ui.probeNote?.let { FooterNote(it, Modifier.testTag("setup-probe-note"), color = c.warn) }
-    // 刚存下的那家一个模型都没试通过:直接去选主模型(选的时候先试调用)
+    // None of the models I just saved passed the test: go directly to select the main model (try calling it first when selecting)
     if (ui.pickToProbe != null && !ui.roles.hasMain) {
         Text(
             ModelSetupCopy.PICK_MAIN,
             Modifier.padding(start = 16.dp, bottom = 12.dp).clickable { actions.pickRole(ModelRole.Main) }.testTag("setup-pick-main").padding(vertical = 4.dp),
-            style = MikaType.Label, color = c.accent,
+            style = MaxType.Label, color = c.accent,
         )
     }
 }
 
-/** 对话和声音模型共用一组用途卡。 */
+/** Dialogue and sound models share a set of usage cards. */
 @Composable
 internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReasoning: (ModelRole, String?) -> Unit,
     onContext: ((String, ModelContextSettings) -> Boolean)? = null,
@@ -101,7 +101,7 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReaso
                         Hairline(start = 0.dp)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             if (reasoning) ReasoningControl(ui, role, Modifier.weight(1f)) { onReasoning(role, it) }
-                            if (reasoning && context) Box(Modifier.width(0.5.dp).height(14.dp).background(MikaTheme.colors.hair))
+                            if (reasoning && context) Box(Modifier.width(0.5.dp).height(14.dp).background(MaxTheme.colors.hair))
                             if (onContext != null && context) ModelContextControl(ui, role, onContext, Modifier.weight(1f))
                         }
                     }
@@ -117,7 +117,7 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit, onReaso
     }
 }
 
-/** 语音转文字独立设置。 */
+/** Speech-to-text settings are independent. */
 @Composable
 internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     if (onSpeech == null) return
@@ -129,7 +129,7 @@ internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     }
 }
 
-/** 图片模型:生成/改图用的模型,和语音一样单独一行。 */
+/** Image model: A model used to generate/modify images, on a separate line just like voice. */
 @Composable
 internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
     if (onImage == null) return
@@ -141,7 +141,7 @@ internal fun ImageModelSection(ui: ModelSetupUi, onImage: (() -> Unit)?) {
     }
 }
 
-/** 视频模型:生成短视频用的模型,和图片一样单独一行。 */
+/** Video model: A model used to generate short videos, on a separate line like pictures. */
 @Composable
 internal fun VideoModelSection(onVideo: (() -> Unit)?) {
     if (onVideo == null) return
@@ -153,7 +153,7 @@ internal fun VideoModelSection(onVideo: (() -> Unit)?) {
     }
 }
 
-/** 统一语音模型目录入口:能力与协议在此声明;语音输入、朗读和通话页只负责选择与使用偏好。 */
+/** Unified Speech Model Catalog Entry: Capabilities and protocols are declared here; the voice input, reading and call pages are only responsible for selection and usage preferences. */
 @Composable
 internal fun VoiceCatalogSection(onOpenVoiceCatalog: (() -> Unit)?) {
     if (onOpenVoiceCatalog == null) return

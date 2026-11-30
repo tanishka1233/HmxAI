@@ -1,4 +1,4 @@
-outcome: Succeeded(answer=Android version: 14 (Android 版本). Storage: 250.53 GB of 512 GB is used (已使用), as shown on About phone (关于手机)., verified=true, note=null, sources=[AnswerSource(obsId=1, kind=read, place=com.android.settings, title=null, step=1, mediaIds=[], source=phone)], unconfirmed=[], reviewed=true)
+outcome: Succeeded(answer=Android version: 14 (Android version). Storage: 250.53 GB of 512 GB is used (used), as shown on About phone (About mobile phones)., verified=true, note=null, sources=[AnswerSource(obsId=1, kind=read, place=com.android.settings, title=null, step=1, mediaIds=[], source=phone)], unconfirmed=[], reviewed=true)
 
 ## main #1
 system: len=18064 #9b3b6c06 | You are Mika, the user's personal assistant on their phone. Your job is to get ⏎…
@@ -20,7 +20,7 @@ tool:
 ## main #3
 … 3 messages unchanged
 assistant:
-  text #d427f3b4 | 我打开了关于手机页面看过了：这台手机的安卓版本是 14，存储已使用 250.53 GB，总共 512 GB，两个数字都是页面上显示的。
+  text #d427f3b4 | I opened the About Phone page and saw: The Android version of this phone is 14, the storage has been used 250.53 GB, a total of 512 GB, both numbers are displayed on the page.
 user:
   ctx:notice source="answer language" #912cf3e7 | Before this answer goes to the user: it is written mostly in Chinese, but the user's latest message is in Latin script. …
   ctx:runtime_state source="runtime" #5ab05e38 | Current place: app com.android.settings ⏎…

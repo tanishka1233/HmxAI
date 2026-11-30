@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.foundation.layout.padding
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.ui.components.InputRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
@@ -41,8 +41,8 @@ import com.hmx.assistant.settings.ProviderConfig
 import com.hmx.assistant.settings.RoleChoice
 import com.hmx.assistant.ui.components.CapabilityTag
 import com.hmx.assistant.ui.components.TagTone
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
 internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean =
     (ui.roles[role] is RoleChoice.Model || ui.roles[role] is RoleChoice.Group) && ui.configFor(role) != null
@@ -51,7 +51,7 @@ internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean 
 internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     onSave: (String, ModelContextSettings) -> Boolean, modifier: Modifier = Modifier,
 ) {
-    // 具体模型和组都能设;组先给排在最前的成员,成员级设置在组编辑页
+    // Specific models and groups can be set; for groups, the first member is assigned first, and member-level settings are set on the group edit page.
     if (ui.roles[role] !is RoleChoice.Model && ui.roles[role] !is RoleChoice.Group) return
     val cfg = ui.configFor(role) ?: return
     val saved = ui.providerOf(cfg)?.contextSettings?.get(cfg.model) ?: ModelContextSettings()
@@ -63,7 +63,7 @@ internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     }
 }
 
-/** 一个模型配置的上下文窗口/压缩触发点;用途页和组编辑页共用。[onSave] 返回 false 时留在对话框上说明。 */
+/** A context window for model configuration/compression trigger points; shared between the Usage page and the Group Edit page. [onSave] Leave a description on the dialog when returning false. */
 @Composable
 internal fun ModelContextDialog(
     cfg: ProviderConfig, saved: ModelContextSettings, tagPrefix: String,
@@ -82,16 +82,16 @@ internal fun ModelContextDialog(
     val badTrigger = trigger.isNotBlank() && (settings.triggerTokens == null || (!badWindow && settings.triggerTokens != limits.trigger))
     val badReadTimeout = readTimeout.isNotBlank() && settings.readTimeoutSeconds == null
     val keyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         title = { Text(stringResource(R.string.model_context_title)) },
         text = {
-            val c = MikaTheme.colors
+            val c = MaxTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${cfg.model} · ${stringResource(R.string.model_context_note)}", style = MikaType.Hint, color = c.ink3)
-                // 三个数一组放在浅底块里,和设置页的输入行同一套;留空用自动值,占位里写着自动值是多少
-                Column(Modifier.fillMaxWidth().clip(MikaShapes.Button).background(c.fill)) {
+                Text("${cfg.model} · ${stringResource(R.string.model_context_note)}", style = MaxType.Hint, color = c.ink3)
+                // A group of three numbers is placed in a shallow bottom block, which is the same set as the input line on the setting page; leave it blank to use automatic values, and write the automatic values in the placeholder.
+                Column(Modifier.fillMaxWidth().clip(MaxShapes.Button).background(c.fill)) {
                     InputRow(stringResource(R.string.model_context_window), window, { window = it; saveFailed = false },
                         modelWindow.toString(), first = true, keyboard = KeyboardType.Number,
                         labelWidth = 150.dp, modifier = Modifier.testTag("$tagPrefix-window"))
@@ -108,14 +108,14 @@ internal fun ModelContextDialog(
                     saveFailed -> stringResource(R.string.model_context_save_failed)
                     else -> null
                 }
-                if (problem != null) Text(problem, style = MikaType.Hint, color = c.bad)
+                if (problem != null) Text(problem, style = MaxType.Hint, color = c.bad)
                 if (!badWindow && (trigger.isBlank() || settings.triggerTokens != null)) Text(
                     stringResource(R.string.model_context_effective, limits.window, limits.trigger) +
                         if (limits.usable > 0) " · " + stringResource(R.string.model_context_range, limits.minTrigger.coerceAtLeast(1), limits.usable) else "",
-                    Modifier.testTag("$tagPrefix-effective"), style = MikaType.Hint, color = c.ink3)
-                Text(stringResource(R.string.reset), Modifier.clip(MikaShapes.Chip)
+                    Modifier.testTag("$tagPrefix-effective"), style = MaxType.Hint, color = c.ink3)
+                Text(stringResource(R.string.reset), Modifier.clip(MaxShapes.Chip)
                     .clickable { window = ""; trigger = ""; readTimeout = ""; saveFailed = false }
-                    .padding(vertical = 6.dp), style = MikaType.Label, color = c.ink2)
+                    .padding(vertical = 6.dp), style = MaxType.Label, color = c.ink2)
             }
         },
         confirmButton = { TextButton(onClick = {
@@ -125,7 +125,7 @@ internal fun ModelContextDialog(
     )
 }
 
-/** 模型的能力标签;[accent] 为假时一律中性色(列表行里强调色留给「在用」的胶囊)。 */
+/** The model's ability tag; [accent] is always a neutral color when false (the accent color in the list row is reserved for "in use" capsules). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Tags(o: ModelOption, forVision: Boolean = false, accent: Boolean = true) {
@@ -134,4 +134,4 @@ internal fun Tags(o: ModelOption, forVision: Boolean = false, accent: Boolean = 
     }
 }
 
-internal val ModelIdStyle = MikaType.Value.copy(fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
+internal val ModelIdStyle = MaxType.Value.copy(fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)

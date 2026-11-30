@@ -3,7 +3,7 @@ package com.hmx.assistant.chat
 import android.app.NotificationManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.core.trigger.TriggerDefinition
 import com.hmx.assistant.task.TriggerRuntime
@@ -14,12 +14,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机走 App 的生产接线与真实文件:删历史不删计划,保留下来的提醒只写一段新历史。 */
+/** The production wiring and real files of the real machine walking App: deleting the history does not delete the plan, and the retained reminder only writes a new history. */
 @RunWith(AndroidJUnit4::class)
 class ConversationScheduleDeletionDeviceTest {
     @Test
     fun deletedConversationKeepsItsPlanAndStartsFreshHistoryOnNextDelivery() = runBlocking {
-        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MikaApp
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MaxApp
         val suffix = UUID.randomUUID().toString()
         val conversationId = "test-delete-schedule-$suffix"
         val planId = "test-plan-$suffix"

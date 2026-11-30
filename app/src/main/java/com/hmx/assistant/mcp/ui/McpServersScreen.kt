@@ -25,24 +25,24 @@ import com.hmx.assistant.ui.components.ButtonSize
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
-import com.hmx.assistant.ui.components.MikaSwitch
+import com.hmx.assistant.ui.components.MaxButton
+import com.hmx.assistant.ui.components.MaxSwitch
 import com.hmx.assistant.ui.components.PageScaffold
-import com.hmx.assistant.ui.theme.MikaIcons
+import com.hmx.assistant.ui.theme.MaxIcons
 import kotlinx.coroutines.launch
 import com.hmx.assistant.memory.ui.Link
 
-/** 设置 › MCP 服务器:连接外部 MCP server(outbound),和「连接电脑」的 inbound 设置分开。 */
+/** Settings › MCP Server: Connect to external MCP server(outbound), separate from inbound settings of "Connect to Computer". */
 @Composable
 fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val connector = remember { McpConnectorState(store, store.catalog, scope) }
     var route by remember { mutableStateOf(McpRoute.List) }
     var editing by remember { mutableStateOf<McpServerConfig?>(null) }
-    // 「自定义服务器」是从列表还是目录进来的:返回时回原来那一级
+    // Is the "custom server" coming in from a list or a directory: Return to the original level when returning
     var customFrom by remember { mutableStateOf(McpRoute.List) }
 
-    // 系统返回键和顶栏返回按钮走同一条路:逐级回到上一层,到了列表才离开这一页
+    // The system return key and the top bar return button follow the same path: go back to the previous level step by step, and only leave this page when you reach the list.
     val back: () -> Unit = {
         if (route == McpRoute.Connect) connector.cancel()
         if (route == McpRoute.Manage) editing = null
@@ -106,11 +106,11 @@ private fun McpServerList(
     PageScaffold(stringResource(R.string.mcp_servers_title), onBack) {
         if (servers.isEmpty()) {
             GroupCard {
-                ListRow(MikaIcons.Link, stringResource(R.string.mcp_servers_empty), subtitle = stringResource(R.string.mcp_servers_empty_sub), first = true)
+                ListRow(MaxIcons.Link, stringResource(R.string.mcp_servers_empty), subtitle = stringResource(R.string.mcp_servers_empty_sub), first = true)
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MikaButton(stringResource(R.string.mcp_catalog_browse), onBrowseCatalog, Modifier.weight(1f), size = ButtonSize.Medium)
-                MikaButton(
+                MaxButton(stringResource(R.string.mcp_catalog_browse), onBrowseCatalog, Modifier.weight(1f), size = ButtonSize.Medium)
+                MaxButton(
                     stringResource(R.string.mcp_catalog_custom_server), onCustomServer, Modifier.weight(1f),
                     kind = ButtonKind.Secondary, size = ButtonSize.Medium,
                 )
@@ -122,7 +122,7 @@ private fun McpServerList(
                     val address = if (server.transport == "stdio") server.command else server.url
                     val logo = server.presetId?.let { logos.logo(it) }
                     ListRow(
-                        logo ?: MikaIcons.Link, server.name,
+                        logo ?: MaxIcons.Link, server.name,
                         subtitle = (state?.let {
                             if (it.ok) stringResource(R.string.mcp_servers_status_ok, it.tools.size)
                             else stringResource(R.string.mcp_servers_status_fail, it.message.orEmpty())
@@ -132,13 +132,13 @@ private fun McpServerList(
                         brandTile = server.presetId?.let { logos.tile(it) },
                         onClick = { onEdit(server) },
                     ) {
-                        MikaSwitch(server.enabled, { on -> store.setEnabled(server.id, on) })
+                        MaxSwitch(server.enabled, { on -> store.setEnabled(server.id, on) })
                     }
                 }
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MikaButton(stringResource(R.string.mcp_servers_add), onBrowseCatalog, size = ButtonSize.Small)
-                MikaButton(
+                MaxButton(stringResource(R.string.mcp_servers_add), onBrowseCatalog, size = ButtonSize.Small)
+                MaxButton(
                     stringResource(if (refreshing) R.string.mcp_servers_testing else R.string.mcp_servers_refresh_all),
                     {
                         refreshing = true

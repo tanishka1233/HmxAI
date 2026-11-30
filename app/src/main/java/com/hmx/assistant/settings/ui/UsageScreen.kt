@@ -81,16 +81,16 @@ import com.hmx.assistant.core.model.usage.UsageTotals
 import com.hmx.assistant.settings.ProviderStore
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.IconTile
-import com.hmx.assistant.ui.components.MikaCard
+import com.hmx.assistant.ui.components.MaxCard
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.cardSurface
-import com.hmx.assistant.ui.theme.MikaColors
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxColors
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -103,13 +103,13 @@ import com.hmx.assistant.i18n.uiLocale
 import kotlin.math.roundToInt
 import com.hmx.assistant.settings.ui.models.pick
 
-/** 用量页顶上的五段:前四段是固定的范围,[Custom] 打开日期选择。 */
+/** The five paragraphs at the top of the usage page: the first four paragraphs are fixed ranges, [Custom] opens date selection. */
 enum class UsagePreset(private val labelRes: Int) {
     Day(R.string.usage_24h), Week(R.string.usage_7d), Month(R.string.usage_30d), Quarter(R.string.usage_90d), Custom(R.string.usage_custom);
 
     val label: String get() = tr(labelRes)
 
-    /** 这一段对应的范围;[Custom] 要给出 [from]..[to](本地日期)。 */
+    /** The corresponding range of this paragraph; [Custom] should be given as [from]..[to](本地日期). */
     fun range(from: LocalDate?, to: LocalDate?): UsageRange = when (this) {
         Day -> UsageRange.Last24Hours
         Week -> UsageRange.LastDays(7)
@@ -119,10 +119,10 @@ enum class UsagePreset(private val labelRes: Int) {
     }
 }
 
-/** 按模型排行里的一行:[share] 是占这一排(全部服务商,或选中的那家)的比例。 */
+/** A row in the model ranking: [share] is the proportion of this row (all service providers, or the selected one). */
 data class ModelRank(val provider: ProviderUsage, val model: ModelUsage, val share: Double)
 
-/** Token 用量的文字、数字写法和图表用的小规则。 */
+/** Token Small rules for writing quantities in words, numbers, and graphs. */
 object UsageCopy {
     val TITLE: String get() = tr(R.string.usage_title)
     val NONE: String get() = tr(R.string.usage_none)
@@ -141,12 +141,12 @@ object UsageCopy {
     val CHANGE_DATES: String get() = tr(R.string.usage_change_dates)
     const val UNIT = "Token"
 
-    /** 图表里有自己颜色的服务商最多几家(主题里 [MikaColors.series] 的个数),其余在趋势图里归为「其他」。 */
+    /** The maximum number of service providers with their own colors in the chart (the number of [MaxColors.series] in the theme), and the rest are classified as "others" in the trend chart. */
     const val COLORED = 3
 
     /**
-     * token 数:一万以下照写;往上按万、亿,保留三位有效数字(四舍五入,去掉末尾的 0),
-     * 例如 8765、1.23 万、12.3 万、123 万、1.5 亿;繁体写成萬、億。
+     * token Numbers: Write down numbers below ten thousand; press upwards into tens of thousands and billions, and keep three significant figures (round off and remove the 0 at the end),
+     * For example, 8765, 12,300, 123,000, 1.23 million, 150 million; in traditional Chinese, it is written as ten thousand or billion.
      */
     fun tokens(n: Long): String {
         if (n < 10_000) return n.toString()
@@ -185,12 +185,12 @@ object UsageCopy {
         RoundingMode.HALF_UP,
     )
 
-    /** 设置首页那一行的值:近 7 天的合计,没有时写「还没有」。 */
+    /** Set the value of the row on the home page: the total of the past 7 days. If not, write "not yet". */
     fun settingsValue(weekTokens: Long): String = if (weekTokens <= 0) NONE else tr(R.string.usage_last_7d, tokens(weekTokens))
 
     fun calls(n: Long) = trPlural(R.plurals.times, n.toInt())
 
-    /** 占比:不到 1% 但不是 0 时写「<1%」。 */
+    /** Proportion: less than 1% but not 0, write "<1%". */
     fun percent(share: Double): String {
         if (share > 0 && share < 0.01) return "<1%"
         return "${(share * 100).roundToInt()}%"
@@ -206,12 +206,12 @@ object UsageCopy {
         UsageStep.Week -> tr(R.string.usage_weekly)
     }
 
-    /** 本地日期:今年的不写年份。 */
+    /** Local date: Do not write the year of this year. */
     fun date(d: LocalDate, today: LocalDate): String =
         if (d.year == today.year) tr(R.string.date_month_day, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
         else tr(R.string.date_year_month_day, d.year, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
 
-    /** 范围选择下面那一行,写出实际是哪几天。 */
+    /** Select the line below for the range and write down the actual days. */
     fun rangeText(range: UsageRange, today: LocalDate): String = when (range) {
         UsageRange.Last24Hours -> tr(R.string.usage_past_24h)
         is UsageRange.LastDays -> tr(R.string.usage_until_today, date(UsageQuery.days(range, today).first, today))
@@ -220,7 +220,7 @@ object UsageCopy {
         }
     }
 
-    /** 趋势图下面的刻度:按小时写「18:00」(此刻那一格写「现在」),按天、按周写「10/27」(今天写「今天」)。 */
+    /** The scale under the trend chart: write "18:00" by hour (write "now" in the box at this moment), write "10/27" by day and week (write "today" by day). */
     fun axis(b: UsageBucket, step: UsageStep, today: LocalDate, last: Boolean = false): String = when {
         step == UsageStep.Hour && last -> tr(R.string.usage_now)
         step == UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
@@ -228,7 +228,7 @@ object UsageCopy {
         else -> "${b.start.monthValue}/${b.start.dayOfMonth}"
     }
 
-    /** 点中一根柱子时说的是哪段时间。 */
+    /** Which period of time is indicated when you click on a pillar. */
     fun period(b: UsageBucket, step: UsageStep, today: LocalDate): String = when (step) {
         UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
         UsageStep.Day -> date(b.start.toLocalDate(), today)
@@ -239,10 +239,10 @@ object UsageCopy {
         }
     }
 
-    /** 这家服务商在图表里用第几种颜色;排在 [COLORED] 家之后的为 null(灰色、趋势图里归「其他」)。 */
+    /** What color does this service provider use in the chart? The one after [COLORED] is null (gray, classified as "other" in the trend chart). */
     fun colorSlot(p: ProviderUsage): Int? = p.order.takeIf { it < COLORED }
 
-    /** 网格线的顶:不小于 [max] 的 1、2、4、6、8 乘 10 的幂,一半处的刻度也是整数。 */
+    /** The top of the grid line: no less than [max] raised to the power of 1, 2, 4, 6, 8 times 10, and half of the ticks are also integers. */
     fun niceMax(max: Long): Long {
         if (max <= 0) return 1
         var scale = 1L
@@ -250,7 +250,7 @@ object UsageCopy {
         return listOf(1L, 2L, 4L, 6L, 8L, 10L).map { it * scale }.first { it >= max }
     }
 
-    /** 按模型排行:选了服务商只列这家的,没选列全部服务商的;按 token 从多到少,占比按这一排的合计。 */
+    /** Ranking by model: If the service provider is selected, only this one will be listed, and if all service providers are not selected, press token from most to least, and the proportion will be based on the total of this row. */
     fun modelRanking(report: UsageReport, providerId: String?): List<ModelRank> {
         val from = providerId?.let { id -> listOfNotNull(report.provider(id)) } ?: report.providers
         val rows = from.flatMap { p -> p.models.map { p to it } }
@@ -261,15 +261,15 @@ object UsageCopy {
 }
 
 /**
- * 设置 › Token 用量。选时间和查看总用量及三张图：用量趋势(按服务商叠起来)、
- * 按服务商排行(点一家选中,再点取消)、按模型排行(可切服务商)。选中的服务商只影响图里亮哪家、模型列哪家的,
- * 总用量始终是全部。账本每记一笔([UsageLedger.version])就重新统计;本地时区在统计时换算。
- * 服务商的当前额度在服务商页面上看([UsageAllowanceCard])。
+ * Settings › Token Usage. Select a time and view the total usage and three graphs: usage trend (stacked by service provider),
+ * Ranking by service provider (click on one to select, then click to cancel), ranking by model (service providers can be switched). The selected service provider only affects which one is highlighted in the picture and which one is listed in the model.
+ * Total usage is always total. Every time a record is recorded in the ledger ([UsageLedger.version], the statistics are recalculated; the local time zone is converted during statistics.
+ * The current quota of the service provider can be seen on the service provider page ([UsageAllowanceCard]).
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     var preset by rememberSaveable { mutableStateOf(UsagePreset.Week) }
-    // 自定义范围的两头,存成纪元日(rememberSaveable 能存的类型)
+    // Both ends of the custom range are saved as the epoch day (rememberSaveable can be saved)
     var customFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var customTo by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -280,11 +280,11 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val report by produceState<UsageReport?>(null, version, range, live) {
         value = withContext(Dispatchers.Default) {
-            // 连着的服务商按连接先后传进去,配色按这个先后固定
+            // The connected service providers are passed in according to the connection order, and the color matching is fixed according to this order.
             UsageQuery.report(ledger.snapshot(), range, Instant.now(), zone, live.associate { it.id to it.name })
         }
     }
-    // 换了时间后选中的服务商在这段里没有用量了,就退回全部
+    // If the service provider selected after changing the time has no usage during this period, all will be refunded.
     LaunchedEffect(report) {
         val r = report ?: return@LaunchedEffect
         if (selected?.let(r::provider) == null) selected = null
@@ -313,9 +313,9 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
 }
 
 /**
- * 不带状态的用量页，便于测试。[report] 为 null 表示还在统计历史用量。
- * [onPreset] 收到 [UsagePreset.Custom] 时由调用方打开日期选择;已经是自定义时点「改日期」也打开([onPickCustom])。
- * [selected] 是选中的服务商(null 为全部),点排行或胶囊经 [onSelect] 改。
+ * Usage page without status for easy testing. [report] is null indicating that historical usage is still being counted.
+ * [onPreset] When receiving [UsagePreset.Custom], the caller opens the date selection; "Change date" is also opened at the custom time point ([onPickCustom]).
+ * [selected] is the selected service provider (null is all), click the ranking or capsule to change [onSelect].
  */
 @Composable
 fun UsageContent(
@@ -328,7 +328,7 @@ fun UsageContent(
     onSelect: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     PageScaffold(UsageCopy.TITLE, onBack) {
         SegmentedControl(
             UsagePreset.entries.map { it.label }, preset.ordinal, { onPreset(UsagePreset.entries[it]) },
@@ -336,12 +336,12 @@ fun UsageContent(
         )
         if (report == null) return@PageScaffold
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.Center) {
-            Text(UsageCopy.rangeText(report.range, today), style = MikaType.Hint, color = c.ink3)
+            Text(UsageCopy.rangeText(report.range, today), style = MaxType.Hint, color = c.ink3)
             if (preset == UsagePreset.Custom) {
-                Text(" · ", style = MikaType.Hint, color = c.ink3)
+                Text(" · ", style = MaxType.Hint, color = c.ink3)
                 Text(
                     UsageCopy.CHANGE_DATES, Modifier.clickable(role = Role.Button, onClick = onPickCustom).testTag("usage-change-dates"),
-                    style = MikaType.Hint, color = c.accent, fontWeight = FontWeight.Medium,
+                    style = MaxType.Hint, color = c.accent, fontWeight = FontWeight.Medium,
                 )
             }
         }
@@ -399,20 +399,20 @@ fun UsageContent(
     }
 }
 
-private fun seriesColor(c: MikaColors, p: ProviderUsage): Color = UsageCopy.colorSlot(p)?.let { c.series.getOrNull(it) } ?: c.seriesOther
+private fun seriesColor(c: MaxColors, p: ProviderUsage): Color = UsageCopy.colorSlot(p)?.let { c.series.getOrNull(it) } ?: c.seriesOther
 
-/** 总用量卡:大字是输入加输出,下面一排输入、输出、缓存命中、调用次数。 */
+/** Total usage card: The big words are input plus output, and the bottom row is input, output, cache hits, and call times. */
 @Composable
 private fun TotalsCard(t: UsageTotals) {
-    val c = MikaTheme.colors
-    MikaCard {
+    val c = MaxTheme.colors
+    MaxCard {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp)) {
-            Text(UsageCopy.TOTAL, style = MikaType.Caption, color = c.ink3)
+            Text(UsageCopy.TOTAL, style = MaxType.Caption, color = c.ink3)
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {
                 Text(UsageCopy.tokens(t.tokens), Modifier.testTag("usage-total"), style = TotalStyle, color = c.ink)
                 Text(
                     UsageCopy.UNIT, Modifier.padding(start = 4.dp, bottom = 6.dp),
-                    style = MikaType.Value, fontWeight = FontWeight.Medium, color = c.ink2,
+                    style = MaxType.Value, fontWeight = FontWeight.Medium, color = c.ink2,
                 )
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -425,62 +425,62 @@ private fun TotalsCard(t: UsageTotals) {
     }
 }
 
-private val TotalStyle = MikaType.Display
+private val TotalStyle = MaxType.Display
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
     Column(modifier) {
-        Text(label, style = MikaType.Hint, color = MikaTheme.colors.ink3, maxLines = 1)
+        Text(label, style = MaxType.Hint, color = MaxTheme.colors.ink3, maxLines = 1)
         Text(
-            value, Modifier.padding(top = 2.dp), style = MikaType.Value, fontWeight = FontWeight.SemiBold,
-            color = MikaTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            value, Modifier.padding(top = 2.dp), style = MaxType.Value, fontWeight = FontWeight.SemiBold,
+            color = MaxTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** 一张图的卡片:左边标题,右边一句小字。 */
+/** A card with a picture: a title on the left and a small text on the right. */
 @Composable
 private fun ChartCard(title: String, hint: String, content: @Composable () -> Unit) {
-    val c = MikaTheme.colors
-    MikaCard(Modifier.padding(top = 12.dp)) {
+    val c = MaxTheme.colors
+    MaxCard(Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = CardTitle, color = c.ink)
-                Text(hint, style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(hint, style = MaxType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             content()
         }
     }
 }
 
-private val CardTitle = MikaType.Value.copy(fontWeight = FontWeight.SemiBold)
+private val CardTitle = MaxType.Value.copy(fontWeight = FontWeight.SemiBold)
 
-/** 没有用量时:一张居中的说明卡。 */
+/** Without dosage: a centered instruction card. */
 @Composable
 private fun EmptyCard() {
-    val c = MikaTheme.colors
-    MikaCard(Modifier.testTag("usage-empty")) {
+    val c = MaxTheme.colors
+    MaxCard(Modifier.testTag("usage-empty")) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconTile(MikaIcons.Chart)
-            Text(UsageCopy.EMPTY_TITLE, Modifier.padding(top = 12.dp), style = MikaType.BodyStrong, color = c.ink)
-            Text(UsageCopy.EMPTY_BODY, Modifier.padding(top = 6.dp), style = MikaType.Caption, color = c.ink3, textAlign = TextAlign.Center)
+            IconTile(MaxIcons.Chart)
+            Text(UsageCopy.EMPTY_TITLE, Modifier.padding(top = 12.dp), style = MaxType.BodyStrong, color = c.ink)
+            Text(UsageCopy.EMPTY_BODY, Modifier.padding(top = 6.dp), style = MaxType.Caption, color = c.ink3, textAlign = TextAlign.Center)
         }
     }
 }
 
 /**
- * 排行的一行:名字、横条(颜色是服务商的)、用量和占比。[dim] 时整行变淡(选了别的服务商),[bold] 时名字加粗(选中的);
- * [muted] 的名字用辅助文字色(已删除的服务商)。
+ * The ranking row: name, horizontal bar (the color is that of the service provider), usage and proportion. When [dim], the entire line becomes lighter (when another service provider is selected), when [bold], the name becomes bold (when selected);
+ * Use secondary text color for the name of [muted] (deleted service provider).
  */
 @Composable
 private fun RankRow(
     name: String, mono: Boolean, muted: Boolean, color: Color, fraction: Float, tokens: Long, share: Double,
     dim: Boolean = false, bold: Boolean = false, onClick: (() -> Unit)? = null, tag: String,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(
         Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clip(RowShape).clickable(role = Role.Button, onClick = onClick) else Modifier)
@@ -512,16 +512,16 @@ private fun RankRow(
     }
 }
 
-private val RowShape = MikaShapes.Tile
-private val RankText = MikaType.Caption
-private val RankMono = MikaType.Hint.copy(fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
-private val RankValue = MikaType.Caption
-private val RankShare = MikaType.Micro
+private val RowShape = MaxShapes.Tile
+private val RankText = MaxType.Caption
+private val RankMono = MaxType.Hint.copy(fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
+private val RankValue = MaxType.Caption
+private val RankShare = MaxType.Micro
 
-/** 切换服务商的胶囊:选中时强调色实底;[deleted] 的名字变淡、后面写「（已删除）」。 */
+/** Switch the service provider's capsule: when selected, the emphasis color is solid; the name of [deleted] becomes lighter and "(deleted)" is written after it. */
 @Composable
 private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, deleted: Boolean = false, tag: String) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val fg = when {
         selected -> c.onAccent
         deleted -> c.ink3
@@ -529,8 +529,8 @@ private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, dele
     }
     Box(
         Modifier.height(34.dp)
-            .then(if (selected) Modifier.background(c.accent, MikaShapes.Pill) else Modifier.cardSurface(c, MikaShapes.Pill))
-            .clip(MikaShapes.Pill)
+            .then(if (selected) Modifier.background(c.accent, MaxShapes.Pill) else Modifier.cardSurface(c, MaxShapes.Pill))
+            .clip(MaxShapes.Pill)
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 14.dp)
             .testTag(tag),
@@ -540,20 +540,20 @@ private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, dele
     }
 }
 
-private val ChipText = MikaType.Body.copy(fontWeight = FontWeight.Medium)
+private val ChipText = MaxType.Body.copy(fontWeight = FontWeight.Medium)
 
-/** 趋势图里的一段:有自己颜色的服务商各一段([slot] 是颜色序号),其余合成「其他」([slot] 为 null)。 */
+/** A segment in the trend chart: each service provider has its own color ([slot] is the color number), and the rest are combined into "others" ([slot] is null). */
 private data class StackPart(val slot: Int?, val tokens: Long)
 
 /**
- * 用量趋势:每格一根柱子,按服务商叠起来(有颜色的在下、「其他」在最上),段与段、柱与柱之间留 2dp,每根柱子顶上圆角 4dp。
- * 右边留一列写两条虚线网格的刻度(整数的顶和一半)。点一根在上方写出这一格的合计和各家的用量,再点一次收起;
- * 选了服务商时别家的段淡到四分之一。
+ * Usage trend: One pillar per grid, stacked according to the service provider (the colored one is at the bottom, "other" is at the top), leaving 2dp between segments and columns, and 4dp rounded corners on the top of each column.
+ * Leave a column on the right to write the scale of the two dotted grids (the top and half of the integer). Click one to write the total of this grid and the consumption of each household at the top, and click again to close it;
+ * When choosing a service provider, the price of other providers is reduced to a quarter.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val series = report.series
     if (series.isEmpty()) return
@@ -561,7 +561,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
     val colored = report.providers.filter { UsageCopy.colorSlot(it) != null }.sortedBy { it.order }
     val hasOthers = report.providers.any { UsageCopy.colorSlot(it) == null && it.totals.tokens > 0 }
     val selectedSlot = selected?.let(byId::get)?.let { UsageCopy.colorSlot(it) ?: -1 }
-    // 自下而上:有颜色的按先后,「其他」在最上
+    // Bottom-up: colored items in order, "others" on top
     val slots: List<Int?> = colored.map(UsageCopy::colorSlot) + if (hasOthers) listOf(null) else emptyList()
     val stacks = series.map { b ->
         val bySlot = b.byProvider.entries.groupBy { byId[it.key]?.let(UsageCopy::colorSlot) }
@@ -623,13 +623,13 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
                 }
             }
         }
-        // 网格刻度写在右边那一列
+        // The grid scale is written in the right column
         GridLabel(UsageCopy.tokens(nice), Modifier.align(Alignment.TopEnd).offset(y = (-7).dp))
         GridLabel(UsageCopy.tokens(nice / 2), Modifier.align(Alignment.CenterEnd).offset(y = (-7).dp))
         tapped?.let { i -> TrendTip(series[i], report, i, gutter, today) }
     }
     Box(Modifier.fillMaxWidth().padding(top = 6.dp, end = gutter)) {
-        val style = MikaType.Hint
+        val style = MaxType.Hint
         Text(UsageCopy.axis(series.first(), report.step, today), Modifier.align(Alignment.CenterStart), style = style, color = c.ink3)
         if (series.size > 2) {
             Text(UsageCopy.axis(series[series.size / 2], report.step, today), Modifier.align(Alignment.Center), style = style, color = c.ink3)
@@ -644,23 +644,23 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
 private fun LegendItem(color: Color, name: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Box(Modifier.size(9.dp).background(color, LegendShape))
-        Text(name, style = MikaType.Hint, color = MikaTheme.colors.ink2, maxLines = 1)
+        Text(name, style = MaxType.Hint, color = MaxTheme.colors.ink2, maxLines = 1)
     }
 }
 
-private val LegendShape = MikaShapes.Micro
+private val LegendShape = MaxShapes.Micro
 
 @Composable
 private fun GridLabel(text: String, modifier: Modifier) {
-    Text(text, modifier.width(34.dp), style = GridText, color = MikaTheme.colors.ink3, textAlign = TextAlign.End, maxLines = 1)
+    Text(text, modifier.width(34.dp), style = GridText, color = MaxTheme.colors.ink3, textAlign = TextAlign.End, maxLines = 1)
 }
 
-private val GridText = MikaType.Micro
+private val GridText = MaxType.Micro
 
-/** 点中一根柱子时的说明:哪段时间、合计,下面各家服务商各一行(按用量从多到少);横向对着那根柱子,不出图的左右边。 */
+/** Instructions when clicking on a pillar: Which period of time, total, each service provider below has one line (from most to least usage); face that pillar horizontally, and do not show the left and right sides of the picture. */
 @Composable
 private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp, today: LocalDate) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rows = b.byProvider.entries.sortedByDescending { it.value }
     Column(
@@ -685,14 +685,14 @@ private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp
     }
 }
 
-private val TipShape = MikaShapes.Tile
-private val TipText = MikaType.Micro
+private val TipShape = MaxShapes.Tile
+private val TipText = MaxType.Micro
 
-/** 自定义范围的日期选择:只能选账本还留着的日子(最近 [UsageLedger.KEEP_DAYS] 天)到今天,两头都选了才可查看。 */
+/** Custom range date selection: You can only select the days from which the ledger is still available (the last [UsageLedger.KEEP_DAYS] days to today. You can view both ends by selecting both. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UsageRangePicker(today: LocalDate, from: LocalDate?, to: LocalDate?, onPicked: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    // 日期选择器的日期是 UTC 零点的毫秒数
+    // The date picker's date is UTC milliseconds from zero
     fun millis(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
     val earliest = today.minusDays(UsageLedger.KEEP_DAYS.toLong())

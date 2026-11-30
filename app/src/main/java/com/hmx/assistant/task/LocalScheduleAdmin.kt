@@ -22,7 +22,7 @@ class LocalScheduleAdmin internal constructor(
         { thread, id, change -> TriggerRuntime.edit(context, thread, id, change) },
     )
 
-    // 计划按设备全局可见,不按对话过滤:抽屉里手动建的计划各挂在一个新建对话下,按对话过滤会让 AI 在别的对话里 list 不到(#478)
+    // Plans are globally visible by device and are not filtered by conversations: Manually created plans in the drawer are each hung under a new conversation. Filtering by conversation will make AI less than list in other conversations (#478)
     override fun list(threadId: String): List<TriggerDefinition> = plans()
 
     private fun owned(threadId: String, id: String): Boolean = list(threadId).any { it.id == id }
@@ -51,7 +51,7 @@ class LocalScheduleAdmin internal constructor(
     }
 
     override fun edit(threadId: String, id: String, change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? {
-        // 编辑要用计划自己所属的对话(全局后不再拿当前对话的 threadId 去匹配)
+        // Editors should use the plan to own the dialogue (after globalization, the threadId of the current dialogue will no longer be used to match)
         val own = plans().firstOrNull { it.id == id }?.threadId ?: return null
         return editPlan(own, id, change)
     }

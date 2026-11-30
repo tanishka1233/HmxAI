@@ -46,11 +46,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
 import com.hmx.assistant.BuildConfig
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.about.Diagnostics
 import com.hmx.assistant.about.DiagnosticsCollector
-import com.hmx.assistant.about.MikaLinks
+import com.hmx.assistant.about.MaxLinks
 import com.hmx.assistant.about.QrImage
 import com.hmx.assistant.about.ReleaseInfo
 import com.hmx.assistant.browser.UserBrowser
@@ -83,7 +83,7 @@ import com.hmx.assistant.task.TaskService
 import com.hmx.assistant.ui.components.KeyboardDismissArea
 import com.hmx.assistant.ui.components.glassSource
 import com.hmx.assistant.ui.components.rememberGlassBackdrop
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.ui.theme.animationsOff
 import com.hmx.assistant.ui.theme.appearanceDark
 import com.hmx.assistant.ui.theme.systemBarsFor
@@ -173,12 +173,12 @@ class MainActivity : ComponentActivity() {
     private var verifiedShareUris: List<String> = emptyList()
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // 用户选过「不再询问」时系统不再弹窗,只能去设置里打开
+        // When the user selects "Don't ask again", the system will no longer pop up the window and can only be opened in the settings.
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings()
         monitor.refresh()
     }
 
-    // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
+    // For Android 12 and before, the language selected in App is set; from 13 onwards, the system sets it by itself
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
         recentsExclusion = RecentsExclusion(FeatureFlags.get(this), ActivityRecentsSystem(this))
         recentsExclusion.reapply()
         if (savedInstanceState == null) {
-            (application as MikaApp).chat.cancelPendingSharedDraft()
+            (application as MaxApp).chat.cancelPendingSharedDraft()
         }
         requestedConversation = intent.getStringExtra(EXTRA_OPEN_CONVERSATION)
         requestedCalls = intent.getBooleanExtra(EXTRA_OPEN_CALLS, false)
@@ -200,20 +200,20 @@ class MainActivity : ComponentActivity() {
         shareInCurrent = savedInstanceState?.getBoolean(STATE_SHARE_IN_CURRENT, false) ?: false
         shareHandled = savedInstanceState?.getBoolean(STATE_SHARE_HANDLED, false) ?: false
         verifiedShareUris = savedInstanceState?.getStringArrayList(STATE_VERIFIED_SHARE_URIS).orEmpty()
-        // 已处理完的分享在旋转/重建时不重复触发;真正的冷启动分享或尚未完成的后台分享继续收下。
+        // Processed shares will not be triggered repeatedly during rotation/reconstruction; real cold start shares or unfinished background shares will continue to be accepted.
         if (!shareHandled && (savedInstanceState == null || isShareIntent(intent))) {
             receiveShare(intent, inCurrentConversation = shareInCurrent)
         }
         monitor = SystemStatusMonitor(this, PhoneServices.of(this).shellControl)
         val store = ProviderStore.get(this)
         setContent {
-            // 外观按设置来,改了当场换;系统栏图标的深浅跟着界面
+            // The appearance is set according to the settings. If you change it, change it on the spot; the depth of the system bar icon will follow the interface.
             val dark = appearanceDark()
             LaunchedEffect(dark) { systemBarsFor(dark) }
-            MikaTheme(dark = dark, reduceMotion = animationsOff(this)) {
-                // 在输入框外面点一下或拖动就收起键盘,全 App 统一
+            MaxTheme(dark = dark, reduceMotion = animationsOff(this)) {
+                // Click or drag outside the input box to close the keyboard, all App unified
                 KeyboardDismissArea(Modifier.fillMaxSize()) {
-                    MikaRoot(
+                    MaxRoot(
                         store, monitor, ::perform, requestedConversation, { requestedConversation = null },
                         requestedCalls, requestedCallHistoryId, { requestedCalls = false; requestedCallHistoryId = null },
                         voiceCallSignal,
@@ -221,10 +221,10 @@ class MainActivity : ComponentActivity() {
                         onSharedDraftOpened = { accepted, draft ->
                             requestedSharedDraft = null
                             shareHandled = true
-                            // 处理完后换掉 intent,避免后续旋转屏幕再次把这次分享当成新分享或重复弹失败提示。
+                            // After processing, replace intent to prevent subsequent screen rotations from treating this share as a new share or repeating the failure prompt.
                             setIntent(Intent(this@MainActivity, MainActivity::class.java))
                             if (!accepted) {
-                                (application as MikaApp).sharedDrafts.discard(draft.attachments)
+                                (application as MaxApp).sharedDrafts.discard(draft.attachments)
                                 Toast.makeText(this@MainActivity, R.string.share_draft_failed, Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
         } else {
             setIntent(intent)
         }
-        val app = application as MikaApp
+        val app = application as MaxApp
         shareJob?.cancel()
         requestedConversation = intent.getStringExtra(EXTRA_OPEN_CONVERSATION)
         requestedCalls = intent.getBooleanExtra(EXTRA_OPEN_CALLS, false)
@@ -258,7 +258,7 @@ class MainActivity : ComponentActivity() {
         takeTeach(intent)
         requestedSharedDraft?.let { app.sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
-        // 界面已在后台存活时收到分享:放入当前打开的会话,而不是新建会话。
+        // Sharing received when the interface is already alive in the background: Put the currently open session instead of creating a new session.
         shareInCurrent = true
         shareHandled = false
         verifiedShareUris = emptyList()
@@ -293,7 +293,7 @@ class MainActivity : ComponentActivity() {
                 }
                 verifiedShareUris = uriStrings
                 shareJob = lifecycleScope.launch {
-                    val prepared = SharedDraftImporter(this@MainActivity, (application as MikaApp).sharedDrafts)
+                    val prepared = SharedDraftImporter(this@MainActivity, (application as MaxApp).sharedDrafts)
                         .attachments(content.text, content.uris, content.type)
                     if (prepared == null) rejectShare()
                     else requestedSharedDraft = SharedDraftRequest(
@@ -309,20 +309,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // 用户先前点了「完全退出」:打开 Mika 就回来,胶囊和退出时略过的启动工作在这里补上
-        com.hmx.assistant.MikaQuit.resume(this)
-        // 主人亲手打开 Mika:清掉「系统里被主动停止」的记录,按已有授权重新排上来电待命的周期检查
-        CallStandbyRecoveryJob.onOwnerOpenedApp(application as MikaApp)
+        // The user previously clicked "Complete Exit": open MAX and come back. The capsule and the startup work skipped when exiting are completed here.
+        com.hmx.assistant.MaxQuit.resume(this)
+        // The owner manually opened MAX: to clear the record of "actively stopped in the system" and rescheduled the periodic check for incoming call standby according to the existing authorization.
+        CallStandbyRecoveryJob.onOwnerOpenedApp(application as MaxApp)
         monitor.start()
-        // 每次打开都悄悄查一次新版本(两分钟内连着打开的只查一次),失败不吭声
-        val app = application as MikaApp
+        // Every time it is opened, it will quietly check for new versions (only once if it is opened within two minutes), and no sound will be made if it fails.
+        val app = application as MaxApp
         val check = app.updates.autoCheckInBackground()
         updateWatch = lifecycleScope.launch {
             check.join()
             app.automaticUpdates.watch(app.updates.state)
         }
-        // 电脑连接开着、服务却不在(被系统停过、从后台没能起来):界面在前台时补起来
-        (application as MikaApp).mcp.ensureRunning()
+        // The computer connection is open but the service is not there (it was stopped by the system and failed to get up from the background): the interface is restored when it is in the foreground.
+        (application as MaxApp).mcp.ensureRunning()
     }
 
     override fun onResume() {
@@ -330,8 +330,8 @@ class MainActivity : ComponentActivity() {
         foreground = true
         monitor.refresh()
         recentsExclusion.reapply()
-        // 回到前台时按最新设置查一次自动归档(启动时也查过,这里照顾长期不退出的进程)
-        (application as MikaApp).autoArchiveNow()
+        // When returning to the front desk, check the automatic archive according to the latest settings (it also checks it at startup, taking care of processes that do not exit for a long time)
+        (application as MaxApp).autoArchiveNow()
     }
 
     override fun onStop() {
@@ -343,11 +343,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         shareJob?.cancel()
-        // 还没绑到对话的私有副本随这次接收结束清掉;已接受的草稿由 CurrentChat 恢复,不在这里删除。
-        requestedSharedDraft?.let { (application as MikaApp).sharedDrafts.discard(it.draft.attachments) }
+        // Private copies that have not been bound to the conversation will be cleared at the end of this reception; accepted drafts are restored by CurrentChat and are not deleted here.
+        requestedSharedDraft?.let { (application as MaxApp).sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
         if (isFinishing) {
-            (application as MikaApp).chat.cancelPendingSharedDraft()
+            (application as MaxApp).chat.cancelPendingSharedDraft()
         }
         super.onDestroy()
     }
@@ -376,7 +376,7 @@ class MainActivity : ComponentActivity() {
             } else openNotificationSettings()
             Fix.OpenPairingChannel -> openChannelSettings(PairingNotifier.ensureChannel(this).id)
             Fix.AddModel -> Unit // 设置页自己处理
-            // 换页由 MikaRoot 处理
+            // Page breaks are handled by MaxRoot
             Fix.OpenPhoneSetup, Fix.OpenPhoneOps, Fix.RepairPhoneHelper, Fix.OpenPause -> Unit
             Fix.RetryPhoneHelper -> phone.pairing.scope.launch {
                 phone.sharedShell.reconnect()
@@ -396,7 +396,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openNotificationSettings() = open(appNotificationSettings())
 
-    /** 直接打开某个通知频道的设置页;系统没有这个页面时退回应用通知总页。 */
+    /** Directly open the settings page of a certain notification channel; if the system does not have this page, return to the application notification general page. */
     private fun openChannelSettings(channelId: String) {
         val channelPage = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
@@ -406,7 +406,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 依次试,第一个能打开的就用:各家设置页不一定都认同一个入口。 */
+    /** Try them in order, and use the first one that can be opened: Not all settings pages agree with the same entrance. */
     private fun openFirst(intents: List<Intent>) {
         val hit = intents.firstOrNull { it.resolveActivity(packageManager) != null } ?: intents.last()
         open(hit)
@@ -423,18 +423,18 @@ class MainActivity : ComponentActivity() {
     private fun takeTeach(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_TEACH, false)) return
         openTeach = true
-        (application as MikaApp).teach.prefill(intent.getStringExtra(EXTRA_TEACH_GOAL))
+        (application as MaxApp).teach.prefill(intent.getStringExtra(EXTRA_TEACH_GOAL))
         intent.removeExtra(EXTRA_OPEN_TEACH)
     }
 
-    /** 胶囊菜单「语音聊天」直开:信号 +1 交给界面层;读一次就摘掉,旋转不重复触发。 */
+    /** The capsule menu "Voice Chat" opens directly: the signal +1 is given to the interface layer; it is removed after being read once, and the rotation is not triggered repeatedly. */
     private fun takeVoiceCall(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_VOICE_CALL, false)) return
         voiceCallSignal++
         intent.removeExtra(EXTRA_OPEN_VOICE_CALL)
     }
 
-    /** 待命通知「去处理」直开电话页的待命检查:一次性请求,电话页打开检查页后清掉;读一次就摘掉,旋转不重复触发。 */
+    /** The on-call notification "Go to processing" directly opens the on-call check of the phone page: a one-time request, the phone page opens the check page and clears it; it is removed after being read once, and the rotation is not triggered repeatedly. */
     private fun takeCallStandby(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_CALL_STANDBY, false)) return
         requestedCallStandby = true
@@ -452,16 +452,16 @@ class MainActivity : ComponentActivity() {
         private const val STATE_SHARE_IN_CURRENT = "share_in_current"
         private const val STATE_SHARE_HANDLED = "share_handled"
         private const val STATE_VERIFIED_SHARE_URIS = "verified_share_uris"
-        private const val TAG = "MikaMain"
+        private const val TAG = "MaxMain"
 
-        /** 主界面(聊天)此刻是否在前台可见。任务完成时据此决定要不要弹完成通知(#731)。 */
+        /** Whether the main interface (chat) is visible in the foreground at this moment. When the task is completed, it is decided whether to pop up the completion notification (#731). */
         @Volatile var foreground: Boolean = false
     }
 }
 
 /**
- * 打开网页链接(GitHub、X、说明文档等):Mika 自带浏览器,网页一律在内置浏览器的新标签页里打开;
- * 不是网页的链接(或内置浏览器还没准备好)才交给系统。
+ * Open web links (GitHub, X, documentation, etc.: MAX comes with its own browser, and web pages will always be opened in a new tab of the built-in browser;
+ * Links that are not web pages (or the built-in browser is not ready yet) are handed over to the system.
  */
 internal fun openInBrowser(context: Context, url: String) {
     val web = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
@@ -469,12 +469,12 @@ internal fun openInBrowser(context: Context, url: String) {
     openInSystemBrowser(context, url)
 }
 
-/** 内置浏览器打开网页的入口,由主界面在显示时挂上。 */
+/** The built-in browser opens the entrance to the web page and is hung up by the main interface when it is displayed. */
 internal object InAppLinks {
     @Volatile var open: ((String) -> Boolean)? = null
 }
 
-/** 一定用系统浏览器打开:登录授权页要回跳 Mika,得走系统浏览器。 */
+/** Be sure to use the system browser to open it: the login authorization page will jump back to MAX, so you have to use the system browser. */
 internal fun openInSystemBrowser(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -483,7 +483,7 @@ internal fun openInSystemBrowser(context: Context, url: String) {
     }
 }
 
-/** 依次试 [candidates],第一个 [start] 成功的就停;都不行返回 false。系统设置页各家不一定都有,靠这个退回通用页。 */
+/** Try [candidates] in sequence, and if the first [start] succeeds, stop; if it fails, return to false. Not all companies have a system settings page, so you can use this to return to the general page. */
 internal fun <T> firstThatStarts(candidates: List<T>, start: (T) -> Boolean): Boolean = candidates.any(start)
 
 private data class SharedDraftRequest(
@@ -495,11 +495,11 @@ private data class SharedDraftRequest(
 )
 
 /**
- * 页面切换:对话页是根,侧栏和设置等入口把页面压进 [NavStack],返回键和页面上的返回按钮都走 [NavStack.back]。
- * 各页面只通过回调进出,不知道彼此。
+ * Page switching: The dialog page is the root, the sidebar and settings and other entrances are pushed into [NavStack], and the return key and the return button on the page are all [NavStack.back].
+ * Each page only enters and exits through callbacks and does not know each other.
  */
 @Composable
-private fun MikaRoot(
+private fun MaxRoot(
     store: ProviderStore,
     monitor: SystemStatusMonitor,
     activityFix: (Fix) -> Unit,
@@ -522,9 +522,9 @@ private fun MikaRoot(
     val nav = rememberNavStack(if (personalStart && requestedConversation == null) Route.Personal else Route.Chat)
     var filesFromDrawer by rememberSaveable { mutableStateOf(false) }
     var filesConversation by rememberSaveable { mutableStateOf<String?>(null) }
-    // 从设置页「重新配对」进来时先回到配对一步
+    // When entering "re-pairing" from the settings page, go back to the pairing step first.
     var setupRepair by rememberSaveable { mutableStateOf(false) }
-    // 首次上手正在走哪一步;为空时不在上手流程里。配置模型页从哪儿来就回哪儿去
+    // Which step is being taken when getting started for the first time; if it is empty, it is not in the getting started process. The configuration model page goes back to where it came from.
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
     var openPhoneOps by rememberSaveable { mutableStateOf(false) }
     var openPause by rememberSaveable { mutableStateOf(false) }
@@ -539,7 +539,7 @@ private fun MikaRoot(
                 openPhoneOps = true
                 nav.push(Route.Settings)
             }
-            // 「暂停 Mika」是设置里的一页:直接打开它。
+            // "Pause MAX" is a page in settings: open it directly.
             Fix.OpenPause -> {
                 openPause = true
                 nav.push(Route.Settings)
@@ -548,7 +548,7 @@ private fun MikaRoot(
         }
     }
     var runId by rememberSaveable { mutableStateOf<String?>(null) }
-    // 「运行过程」是从通话页点开的:返回时调它把通话页亮回来;从别处打开时为 null
+    // "Running Process" is opened from the call page: when returning, it is called to bring the call page back; when opened from elsewhere, it is null
     var reportRunId by rememberSaveable { mutableStateOf<String?>(null) }
     var playbackScreenshotId by rememberSaveable { mutableStateOf<Int?>(null) }
     var sourceRunId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -557,9 +557,9 @@ private fun MikaRoot(
     val roles by store.roles.collectAsState()
     val hasMain = roles.hasMain
     val check = Prerequisites.check(status, hasMain)
-    val app = context.applicationContext as MikaApp
+    val app = context.applicationContext as MaxApp
     val personasOn = FeatureFlags.get(context).persona()
-    // 通话入口:输入栏常驻听筒按钮;信号一涨就亮出通话页(直开 extra 或按钮都行)
+    // Call entrance: Permanent handset button in the input field; the call page will appear as soon as the signal increases (directly open extra or button will do)
     var localVoiceCall by remember { mutableIntStateOf(0) }
     val voiceCallScope = rememberCoroutineScope()
     val voiceCallResumed = remember { MutableStateFlow(true) }
@@ -578,7 +578,7 @@ private fun MikaRoot(
             newConversation = { app.chat.claimConversation() },
             deskParent = { ConversationStore.shared(context).deskParent(it) },
             turns = { ConversationStore.shared(context).turns(it) },
-            // 通话里边说边存,从应用级作用域调过来:文件读写放到 IO 上
+            // Save while talking during the call, transfer it from the application level scope: file reading and writing is placed on IO
             appendTurn = { id, turn -> withContext(Dispatchers.IO) { ConversationStore.shared(context).append(id, turn) } },
             recordCall = { id, call -> withContext(Dispatchers.IO) { ConversationStore.shared(context).recordCall(id, call) } },
             attachService = { VoiceCallService.attach(context, it) },
@@ -587,13 +587,13 @@ private fun MikaRoot(
                 app.chat.openConversation(id)
                 nav.reset()
             },
-            // 运行过程压在通话页上面,返回就回到通话页
+            // The running process is on the call page, and you will return to the call page when you return.
             openRun = { id ->
                 runId = id
                 nav.push(Route.Run)
             },
             calls = { ConversationStore.shared(context).observeCalls(it) },
-            // 通话记录里点一条:到聊天里那一通开头(通话接着通,顶上有「通话中」那条)
+            // Click on an item in the call history: go to the beginning of the call in the chat (calls continue, and the one with "Call in progress" at the top)
             openCallRecord = { id, callId ->
                 app.chat.openConversationAt(id, com.hmx.assistant.chat.ui.ChatTarget.Call(callId))
                 nav.reset()
@@ -605,7 +605,7 @@ private fun MikaRoot(
         )
     }
     val voiceCall = rememberVoiceCallController(voiceCallDeps)
-    // 查到的新版本:侧栏、设置首页、关于页的红点都看它
+    // The new version found: Look at it for the red dots on the sidebar, settings home page, and about page.
     val updateState by app.updates.state.collectAsState()
     val autoUpdate by app.automaticUpdates.enabled.collectAsState()
     val readyUpdate by app.automaticUpdates.ready.collectAsState()
@@ -629,7 +629,7 @@ private fun MikaRoot(
             onCallsOpened()
         }
     }
-    // 只负责把电话页摆到最上面;请求留到电话页真的打开检查页时才清(onCallStandbyOpened)
+    // It is only responsible for placing the phone page at the top; the request is left until the phone page is actually opened to check the page (onCallStandbyOpened)
     LaunchedEffect(requestedCallStandby) {
         if (requestedCallStandby) {
             focusedCallHistoryId = null
@@ -649,7 +649,7 @@ private fun MikaRoot(
             onSharedDraftOpened(accepted, draft)
         }
     }
-    // 消费任务或内部通知入口提交的自身操作请求。
+    // Self-operation request submitted by consumption task or internal notification portal.
     suspend fun openSelfFile(file: com.hmx.assistant.self.SelfFileRequest) {
         if (!AttachFiles.openSent(context, file.conversationId, file.path)) {
             Toast.makeText(context, R.string.self_file_failed, Toast.LENGTH_SHORT).show()
@@ -666,7 +666,7 @@ private fun MikaRoot(
         UserBrowser.of(context).openFavorite(com.hmx.assistant.browser.FavoriteSite(host, loggedIn = false))
             ?.let { Toast.makeText(context, R.string.self_browser_failed, Toast.LENGTH_SHORT).show() }
     }
-    // 设置、关于、说明里的网页链接都进内置浏览器;这样打开的,退到头就回原来的页面
+    // The web links in Settings, About, and Description are all entered into the built-in browser; if you open them in this way, you will be returned to the original page.
     var browserReturn by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         val open: (String) -> Boolean = { url -> browserReturn = true; openSelfUrl(url, newTab = true); true }
@@ -685,7 +685,7 @@ private fun MikaRoot(
         app.selfUi.consumed(r.id)
     }
     val release = remember { Build.VERSION.RELEASE }
-    // 结果卡片上点了「看看」:打开技能分段
+    // Click "Look" on the result card: open skill segmentation
     val memoryRuntime = remember { MemoryRuntime.of(context) }
     val phoneSetup = remember { PhoneServices.of(context).setupPrompt }
     val openMemory by memoryRuntime.openRequest.collectAsState()
@@ -696,7 +696,7 @@ private fun MikaRoot(
             onTeachOpened()
         }
     }
-    // 第一次打开:欢迎 → 配置模型 → 手机操作;配过模型的跳过前两步,手机操作已就绪或看过引导的跳过最后一步
+    // Open for the first time: Welcome → Configure model → Mobile operation; if you have configured the model, skip the first two steps; if the mobile operation is ready or have seen the guide, skip the last step
     val onboardingState = remember { OnboardingState(context) }
     fun onboardingInputs() = Onboarding.Inputs(
         hasMainModel = store.roles.value.hasMain,
@@ -707,7 +707,7 @@ private fun MikaRoot(
     fun goOnboarding(step: OnboardingStep?) {
         onboarding = step
         when (step) {
-            // 上手的每一步都直接放在对话页上面一层,做完回到对话页
+            // Every step of getting started is placed directly above the dialogue page. When you are done, return to the dialogue page.
             OnboardingStep.Welcome -> nav.show(Route.Welcome)
             OnboardingStep.Model -> nav.show(Route.ModelSetup)
             OnboardingStep.Phone -> { setupRepair = false; nav.show(Route.PhoneSetup) }
@@ -720,14 +720,14 @@ private fun MikaRoot(
         }
     }
     val phoneSetupNeed by phoneSetup.needed.collectAsState()
-    // 页面有自己的返回处理时(设置页里的子页、侧栏)由它们先接;这里只管退回上一页
+    // When the page has its own return processing (subpages and sidebars in the settings page), they are connected first; here we just return to the previous page.
     BackHandler(enabled = nav.canGoBack) { nav.back() }
     val back: () -> Unit = { nav.back() }
-    // 各页离开组合树时保留列表位置和输入内容:还在返回栈里的页按返回原样恢复,出栈的页丢掉、下次进来从头开始;
-    // 对话页和个人助理是来回切的根页面,一直留着
+    // When each page leaves the combination tree, the list position and input content are retained: the pages still in the return stack are restored as they were returned, the pages that are popped out of the stack are lost, and the next time they come in, they start from the beginning;
+    // The conversation page and personal assistant are the root pages that can be switched back and forth, and they remain
     val screenStates = rememberPageStates(keep = { it == Route.Chat.name || it == Route.Personal.name })
     val sidebarPage = nav.current in setOf(Route.Chat, Route.Personal, Route.Plans, Route.Memory, Route.Browser)
-    // 通话页不在最上面时,顶上一条「通话中 · 回到通话」;下面的页面从它下面开始
+    // When the call page is not at the top, the top one is "In call · Return to call"; the following pages start below it
     val liveCall = voiceCall.liveCall()
     val callBar = liveCall != null && nav.current != Route.VoiceCall
     Column(Modifier.fillMaxSize()) {
@@ -735,7 +735,7 @@ private fun MikaRoot(
     Box(Modifier.weight(1f).fillMaxWidth().then(if (callBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
     AdaptiveWindow(navigation = sidebarPage) {
         val page: @Composable (() -> Unit) -> Unit = { openDrawer ->
-    // 全局换页套滑动推入过渡;页内一律用 route 不用 nav.current:过渡动画期间旧页还在渲染,读实时状态会瞬间变脸
+    // Global page change sets sliding push transition; always use route within the page and do not use nav.current: During the transition animation, the old page is still rendering, and the face will change instantly when reading the real-time status
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
     when (route) {
@@ -758,12 +758,12 @@ private fun MikaRoot(
             )
         }
         Route.Chat, Route.Personal -> {
-            // 对话页重新看得见(回到前台、从别的页面回来):补上别处存进来的轮次,接上别处开始的任务
+            // The conversation page is visible again (returning to the front desk, coming back from other pages): make up for rounds saved elsewhere, and pick up tasks started elsewhere.
             LifecycleStartEffect(Unit) {
                 app.chat.refresh()
                 onStopOrDispose {}
             }
-            // 聊天页看得见时,前台的汇报说在对话里;离开或退到后台就交回兜底(通知)
+            // When the chat page is visible, the front desk reports that it is in the conversation; when you leave or retreat to the background, you return the notification (notification)
             LifecycleStartEffect(route) {
                 app.chat.pageShown(route == Route.Chat)
                 onStopOrDispose { app.chat.pageShown(false) }
@@ -790,7 +790,7 @@ private fun MikaRoot(
                             screens = remember(app) { app.taskState.screenConversations(app.appScope) },
                             pipSoundOn = app.taskState.pipSoundOn,
                             pipOperateEnabled = FeatureFlags.get(context).pipOperate(),
-                            reduceMotion = MikaTheme.reduceMotion,
+                            reduceMotion = MaxTheme.reduceMotion,
                             onOpenDrawer = openDrawer,
                             openSettings = { nav.push(Route.Settings) },
                             openUsage = { nav.push(Route.Usage) },
@@ -805,7 +805,7 @@ private fun MikaRoot(
                                 app.teach.prefill(hint)
                                 nav.push(Route.Teach)
                             },
-                            // 入口常驻:没配凭据/协议不兼容时进的是门禁页(说明 + 去配置),不静默消失
+                            // Permanent entrance: When no credentials are provided/the protocol is incompatible, the access control page is entered (instruction + go to configuration) and does not disappear silently.
                             onVoiceCall = { localVoiceCall++ },
                             openDeskRun = { id, phase ->
                                 voiceCallScope.launch {
@@ -841,7 +841,7 @@ private fun MikaRoot(
         }
         Route.Settings -> {
             val autonomous by app.approvals.autonomous.collectAsState()
-            // 设置用简约列表:浅灰页面、纯白分组、图标不垫底块
+            // Simple list for setting: light gray page, pure white grouping, icons without bottom block
             com.hmx.assistant.ui.components.PlainListTheme { SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) },
                 onOpenModels = { nav.push(Route.Models) },
                 onOpenBrowser = { nav.push(Route.Browser) },
@@ -867,7 +867,7 @@ private fun MikaRoot(
                     })
                 }) }
         }
-        // 设置里点进去的独立页面同样用简约列表样式
+        // The independent page clicked in the settings also uses a simple list style.
         Route.Models -> com.hmx.assistant.ui.components.PlainListTheme { ModelsScreen(store, onBack = back, onOpenSpeech = { nav.push(Route.SpeechModel) }, onOpenVoice = { nav.push(Route.VoiceModel) }, onOpenImage = { nav.push(Route.ImageModel) }, onOpenVideo = { nav.push(Route.VideoModel) }, onOpenUsage = { nav.push(Route.Usage) }, onOpenVoiceCatalog = { nav.push(Route.VoiceServices) }, onOpenCallMode = { nav.push(Route.CallMode) }) }
         Route.VoiceModel -> com.hmx.assistant.ui.components.PlainListTheme { VoiceModelScreen(store, onBack = back, onOpenServices = { nav.push(Route.VoiceServices) }) }
         Route.VoiceCall -> VoiceCallScreen(voiceCall, onGone = { nav.leave(Route.VoiceCall) })
@@ -886,8 +886,8 @@ private fun MikaRoot(
             versionName = BuildConfig.VERSION_NAME, build = BuildConfig.GIT_HASH, beta = BuildConfig.BETA,
             update = updateState,
             issueUrl = remember {
-                MikaLinks.issueUrl(
-                    MikaLinks.Device(
+                MaxLinks.issueUrl(
+                    MaxLinks.Device(
                         Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                         BuildConfig.VERSION_NAME, BuildConfig.GIT_HASH,
                     ),
@@ -938,7 +938,7 @@ private fun MikaRoot(
             )
             val routeStore = remember { FileRouteStore.shared(context) }
             var routeCount by remember { mutableStateOf<Int?>(null) }
-            // 第一次取记忆要读盘解密,放到后台线程;页面的协程跟着这一屏走
+            // The first time you retrieve the memory, you need to read the disk and decrypt it, and put it in the background thread; the coroutine of the page follows this screen.
             val vmScope = rememberCoroutineScope()
             LaunchedEffect(Unit) { routeCount = withContext(Dispatchers.IO) { runCatching { routeStore.count() }.getOrNull() } }
             val vm by produceState<MemoryViewModel?>(null) {
@@ -957,7 +957,7 @@ private fun MikaRoot(
                 }
             }
             vm?.let { m ->
-                // 从结果卡片的「看看」进来:直接看技能分段
+                // Enter from "Look" on the result card: look directly at the skill segment
                 LaunchedEffect(m) {
                     val open = memoryRuntime.openRequest.value
                     if (open != null) m.select(if (open.draftId != null) Segment.Pending else Segment.Skills)
@@ -1021,7 +1021,7 @@ private fun MikaRoot(
             ChatWithDrawer(
                 vm = app.chat,
                 check = check,
-                reduceMotion = MikaTheme.reduceMotion,
+                reduceMotion = MaxTheme.reduceMotion,
                 conversations = { ConversationStore.shared(context).list(includeArchived = true) },
                 conversationChanges = ConversationStore.shared(context).changes,
                 conversationTitle = { ConversationStore.shared(context).title(it) },
@@ -1050,9 +1050,9 @@ private fun MikaRoot(
     }
     }
 
-    // 通话的宿主在导航外面:通话页是页面栈里的一页,离开它通话接着通(服务保活),随时能回去
+    // The host of the call is outside the navigation: the call page is a page in the page stack. If you leave it, the call will continue (the service is kept alive), and you can go back at any time.
     VoiceCallHost(voiceCall, voiceCallSignal + localVoiceCall, showPage = { nav.bringToTop(Route.VoiceCall) }, hidePage = { nav.leave(Route.VoiceCall) }, onGoConfigure = { gate ->
-        // 标准通话缺的是听和说的模型,去「通话方式」;实时通话缺凭据,去电话页的语音设置
+        // Standard calls lack listening and speaking models, go to "Call Mode"; real-time calls lack credentials, go to the voice settings on the phone page
         nav.push(if (gate == com.hmx.assistant.voicecall.ui.VoiceCallGateStage.NeedListenSpeak) Route.CallMode else Route.Calls)
     })
 
@@ -1073,7 +1073,7 @@ private fun MikaRoot(
     }
 }
 
-/** 自身工具能打开的 Mika 顶层页;只给这几页,不给权限/root/开发者子页。 */
+/** MAX top-level pages that can be opened by own tools; only these pages are given, and permissions/root/ are not given to the developer subpages. */
 private fun com.hmx.assistant.core.self.SelfScreen.route(): Route = when (this) {
     com.hmx.assistant.core.self.SelfScreen.Chat -> Route.Chat
     com.hmx.assistant.core.self.SelfScreen.Settings -> Route.Settings

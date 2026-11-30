@@ -8,7 +8,7 @@
 │                                                              │
 │  MainActivity / Compose screens (34 routes)                  │
 │  ────────────────────────────────────────────────            │
-│  MikaApp  (manual composition root, owner interfaces)        │
+│  MaxApp  (manual composition root, owner interfaces)        │
 │   ├─ ChatViewModel / ConversationStore / ProjectStore        │
 │   ├─ TaskService / TaskRun / TaskRecovery / TriggerRuntime   │
 │   ├─ Accessibility + virtual display automation              │
@@ -54,8 +54,8 @@
 
 ## 3. Application startup and lifecycle
 
-1. Android creates `MikaApp` (`android:name=".MikaApp"`).
-2. `MikaApp.onCreate()` installs `ResourceTexts`/`UiText`, loads language preferences,
+1. Android creates `MaxApp` (`android:name=".MaxApp"`).
+2. `MaxApp.onCreate()` installs `ResourceTexts`/`UiText`, loads language preferences,
    builds stores and runtimes, and registers lifecycle callbacks.
 3. `MainActivity` hosts the Compose tree. `singleTask` + `onNewIntent` keeps one UI
    instance; share intents become chat drafts.
@@ -103,7 +103,7 @@ User message
 
 ### Accessibility automation
 
-- `MikaAccessibilityService` binds with `BIND_ACCESSIBILITY_SERVICE`.
+- `MaxAccessibilityService` binds with `BIND_ACCESSIBILITY_SERVICE`.
 - `AndroidScreen` reads the accessibility tree and performs gestures.
 - The app creates a virtual display for background work; main-screen interaction only
   happens when the user hands over a task.
@@ -126,7 +126,7 @@ User message
 
 ### Calls
 
-- `MikaInCallService` is a Telecom companion (`BIND_INCALL_SERVICE`), not a replacement
+- `MaxInCallService` is a Telecom companion (`BIND_INCALL_SERVICE`), not a replacement
   dialer.
 - `CallStandbyService` keeps the assistant available on the lock screen.
 - `VoiceCallService` runs in-app real-time voice calls with a microphone foreground
@@ -149,7 +149,7 @@ User message
 
 | Component | Responsibility |
 | --- | --- |
-| `MikaApp` | Composition root, process-wide service ownership |
+| `MaxApp` | Composition root, process-wide service ownership |
 | `MainActivity` | Single UI host, intent handling, navigation stack |
 | `ChatViewModel` | Chat state, streaming, attachments, task actions |
 | `TaskService` / `TaskRun` | Foreground task execution and progress |
@@ -161,7 +161,7 @@ User message
 | `WebTabPool` / `WebDevtools` | WebView tabs and CDP control |
 | `SandboxService` / `AndroidSandbox` | proot rootfs lifecycle and terminal |
 | `McpService` / `RemoteHost` | Computer/MCP access and bearer auth |
-| `CallRuntime` / `MikaInCallService` | AI call handling |
+| `CallRuntime` / `MaxInCallService` | AI call handling |
 | `NoticeListenerService` / `ProactiveRuntime` | Notification-driven proactive features |
 | `TriggerRuntime` / `TriggerAlarmReceiver` | Scheduled tasks and plans |
 

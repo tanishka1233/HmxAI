@@ -11,9 +11,9 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /**
- * 真机测试里把 Mika 的界面固定成简体中文(断言写的是简体中文):安卓 13 起经系统的「应用语言」临时换成简体中文,测完换回;
- * 要放在最外层(`@get:Rule(order = Int.MIN_VALUE)`),在界面起来之前换好。
- * 安卓 12 及以前没有单个 App 的语言,测试界面跟着系统:请在简体中文系统上跑。
+ * During the real machine test, the interface of MAX was fixed to Simplified Chinese (it is asserted that it is written in Simplified Chinese): Starting from Android 13, the "Application Language" of the system was temporarily changed to Simplified Chinese, and it was changed back after testing;
+ * It should be placed on the outermost layer (`@get:Rule(order = Int.MIN_VALUE)`) and replaced before the interface comes up.
+ * There is no single App language for Android 12 and before. The test interface follows the system: please run on the Simplified Chinese system.
  */
 class ChineseUi : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {

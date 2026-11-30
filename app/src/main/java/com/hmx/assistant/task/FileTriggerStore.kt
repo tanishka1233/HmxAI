@@ -20,7 +20,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 计划扩展状态单独落盘；旧版仍能读主文件，多钟点降级为首个钟点。 */
+/** The planned expansion status is placed separately; the old version can still read the main file, and the multiple hours are downgraded to the first hour. */
 @Serializable
 private data class ConditionPlanState(
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
@@ -65,7 +65,7 @@ private fun TriggerDefinition.conditionState() = ConditionPlanState(
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
     triggers.associate { it.id to it.conditionState() }
 
-/** 主文件保持旧版 schema；新增字段只能进 sidecar。 */
+/** The main file remains the old version schema; new fields can only be added to sidecar. */
 private fun TriggerDefinition.legacy() = copy(
     notifyWhen = ConditionNotify.BecomesMet,
     cooldownMs = null,
@@ -82,7 +82,7 @@ private fun TriggerDefinition.legacy() = copy(
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
     if (state == null) return this
-    // 旧版改过首个钟点、或扩展列表损坏时，沿用主文件，不让 sidecar 破坏整份计划。
+    // When the old version is modified after the first hour, or the extension list is damaged, the main file will be used to prevent sidecar from destroying the entire plan.
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
     val executionZone = state.executionWindowZone.takeIf { zone ->
@@ -94,7 +94,7 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         calendarTimes = times,
         executionWindowZone = executionZone,
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
-        // 只认规范写法;读到别的(手改、损坏)就当没授权,到时照常要确认
+        // Only recognize standard writing; if you read anything else (manual modification, damage), treat it as not authorized, and you will need to confirm as usual.
         preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
     )
     if (conditionGoal == null) return plan
@@ -109,8 +109,8 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
 }
 
 /**
- * 触发器和时段账本同文件原子替换；认领时段落盘成功后才返回给派发器。
- * 扩展状态存于 sidecar，按主文件内容选择同一次提交的状态，主文件保持旧版格式。
+ * Triggers and period ledgers are replaced atomically with files; the period is returned to the dispatcher only after the claimed period is successfully allocated.
+ * The extended status is stored in sidecar, and the status of the same submission is selected according to the content of the main file. The main file remains in the old format.
  */
 class FileTriggerStore(
     private val file: File,

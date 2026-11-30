@@ -22,7 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 用量面板「当前模型」区的解析:具体模型、模型组与没选主模型各走哪条路;本对话单独指定主模型时跟着对话走。 */
+/** Analysis of the "Current Model" area of ​​the usage panel: which path should be taken by specific models, model groups, and unselected main models; follow the dialogue when specifying the main model alone in this dialog. */
 class CurrentModelAllowanceTest {
     @get:Rule val tmp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
@@ -35,7 +35,7 @@ class CurrentModelAllowanceTest {
     private val providers = listOf(provider("p1", "DeepSeek"), provider("p2", "Kimi"), provider("p3", "智谱"))
 
     @Test fun concreteModelShowsItsModelIdAndOnlyItsProvider() {
-        // 显示口径跟设置里模型行一致:用模型标识;name 不看(use() 建的配置 name 就是服务商名)
+        // The display caliber is the same as the model row in the settings: use model identification; name does not look (use() The built configuration name is the service provider name)
         val info = currentModelAllowance(
             RoleChoices(main = "c1"), listOf(config("c1", "p1", name = "服务商起的名字")), emptyList(), providers,
         )
@@ -53,7 +53,7 @@ class CurrentModelAllowanceTest {
                 GroupMember("missing", enabled = true),
             ),
         )
-        // c1、c2 同属 p1,去重成一家;c3 是 p2;禁用的 c4(p3)与找不到配置的成员不算
+        // c1, c2 belong to the same p1, and they will be reunited as a family; c3 is p2; disabled c4(p3) and members whose configuration cannot be found are not counted
         val info = currentModelAllowance(
             RoleChoices(mainGroup = "g1"),
             listOf(config("c1", "p1"), config("c2", "p1"), config("c3", "p2"), config("c4", "p3")),
@@ -68,7 +68,7 @@ class CurrentModelAllowanceTest {
     }
 
     @Test fun staleReferencesFallBackToNothing() {
-        // 配置已被删(不在 configs)或服务商已不存在(prune)都不显示,不拿旧余额误导
+        // If the configuration has been deleted (not in configs) or the service provider no longer exists (prune), it will not be displayed, and the old balance will not be used to mislead.
         assertNull(currentModelAllowance(RoleChoices(main = "gone"), emptyList(), emptyList(), providers))
         val info = currentModelAllowance(
             RoleChoices(main = "c1"), listOf(config("c1", "gone-provider")), emptyList(), providers,
@@ -77,15 +77,15 @@ class CurrentModelAllowanceTest {
         assertNull(currentModelAllowance(RoleChoices(mainGroup = "gone"), emptyList(), emptyList(), providers))
     }
 
-    // ---- 本对话的主模型选择(输入框上方的主模型入口) ----
+    // ---- Main model selection for this dialog (main model entrance above the input box) ----
 
     private fun store() = ProviderStore(tmp.root, AesGcmKeyCipher { key })
 
-    /** 连上一家服务商并列出它的模型,不选任何用途。 */
+    /** Connect to a service provider and list its models without selecting any usage. */
     private fun connected(s: ProviderStore, name: String, host: String, vararg models: String): Provider =
         s.connect(name, ProviderConfig.Kind.OpenAiCompat, "https://$host.test/v1", "key", models.map { ListedModel(it) })
 
-    /** 一家只挂一个模型的服务商,顺手把模型配置建好;返回 (服务商, 配置 id)。 */
+    /** A service provider that only hangs one model easily builds the model configuration; return (service provider, configuration id). */
     private fun ownModel(s: ProviderStore, name: String, host: String, model: String, tools: Boolean = true): Pair<Provider, String> {
         val p = connected(s, name, host, model)
         return p to s.ensureConfig(p.id, model, caps(tools))!!
@@ -97,10 +97,10 @@ class CurrentModelAllowanceTest {
         assertTrue(s.use(ModelRole.Main, global.id, "m-a", caps()))
         val (own, ownConfig) = ownModel(s, "本对话服务商", "own", "m-b")
 
-        // 跟随全局:照旧显示全局主模型和它的服务商
+        // Follow the global: still display the global main model and its service providers
         assertEquals(CurrentModelAllowance("m-a", listOf(global)), currentModelAllowance(s))
         assertEquals(CurrentModelAllowance("m-a", listOf(global)), currentModelAllowance(s, null))
-        // 本对话单独指定了别的模型:显示它和它的服务商,全局那家不出现
+        // This dialog specifies another model separately: it and its service provider are displayed, and the global one does not appear.
         assertEquals(CurrentModelAllowance("m-b", listOf(own)), currentModelAllowance(s, ModelChoice.Model(ownConfig)))
     }
 
@@ -115,7 +115,7 @@ class CurrentModelAllowanceTest {
         val d1 = s.ensureConfig(deepseek.id, "d1", caps())!!
         assertTrue(s.saveGroup(ModelGroup("g", "本对话的组", members = listOf(GroupMember(k1), GroupMember(k2), GroupMember(d1)))))
 
-        // 组名 + 启用成员的服务商去重:Kimi 的两个成员算一家
+        // Group name + enable member service provider deduplication: two members of Kimi are considered one family
         assertEquals(CurrentModelAllowance("本对话的组", listOf(kimi, deepseek)), currentModelAllowance(s, ModelChoice.Group("g")))
     }
 
@@ -125,8 +125,8 @@ class CurrentModelAllowanceTest {
         assertTrue(s.use(ModelRole.Main, global.id, "m-a", caps()))
         val (_, noTools) = ownModel(s, "不支持工具的", "notools", "m-c", tools = false)
 
-        // 指向的配置已经不在了(删了 Key、清掉了配置)、组已不存在、或那个模型当不了主模型:
-        // 这个对话下一次任务实际会用全局主模型,面板显示的也必须是它
+        // The pointed configuration no longer exists (Key was deleted, the configuration was cleared), the group no longer exists, or that model cannot be the main model:
+        // The next task of this dialogue will actually use the global main model, and it must also be displayed on the panel.
         val expected = CurrentModelAllowance("m-a", listOf(global))
         assertEquals(expected, currentModelAllowance(s, ModelChoice.Model("gone")))
         assertEquals(expected, currentModelAllowance(s, ModelChoice.Group("gone")))
@@ -137,7 +137,7 @@ class CurrentModelAllowanceTest {
         val s = store()
         val (own, ownConfig) = ownModel(s, "本对话服务商", "own", "m-b")
 
-        // 全局没选主模型时本来不显示这个区;本对话指定了一个能用的,它就是这个对话要用的模型
+        // This area is not originally displayed when no main model is selected globally; this dialog specifies a usable one, which is the model to be used in this dialog.
         assertNull(currentModelAllowance(s))
         assertEquals(CurrentModelAllowance("m-b", listOf(own)), currentModelAllowance(s, ModelChoice.Model(ownConfig)))
     }

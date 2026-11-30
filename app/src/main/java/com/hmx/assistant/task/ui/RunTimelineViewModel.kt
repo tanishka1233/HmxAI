@@ -20,10 +20,10 @@ import com.hmx.assistant.ui.ToolLabels
 
 enum class TagTone { Ok, Warn, Bad }
 
-/** 时间线上的标签:守卫、核查、确认、接管、障碍的结论。 */
+/** Tags on the timeline: Guard, Verification, Confirmation, Takeover, Obstacle Conclusion. */
 data class Tag(val text: String, val tone: TagTone)
 
-/** 实际执行入口报出的活动;连续的读取可以合在一行,动作保持逐条可见。 */
+/** Actual execution of the activities reported by the portal; consecutive reads can be combined into one line, and the actions remain visible one by one. */
 data class TimelineActivity(
     val kind: String,
     val label: String,
@@ -33,7 +33,7 @@ data class TimelineActivity(
     val obsIds: List<Int> = emptyList(),
 )
 
-/** 已记录的耗时。批量/脚本的子动作包含在外层工具耗时里，只计一次。 */
+/** Recorded elapsed time. Batch/script sub-actions are included in the outer tool time consumption and are only counted once. */
 data class StepTiming(
     val modelMs: Long? = null,
     val toolMs: Long? = null,
@@ -43,8 +43,8 @@ data class StepTiming(
 }
 
 /**
- * 时间线的一行。[said] 是模型这一步说的话(截到 80 字),[tool] 是工具的中文说法,
- * [detail] 是参数里最能说明对象的那一个(记录里已脱敏,原样显示),[screenshotId] 是这一步存下的画面。
+ * A line of the timeline. [said] is what is said in the model step (cut to 80 words), [tool] is the Chinese term for tool,
+ * [detail] is the parameter that best describes the object (the record has been desensitized and displayed as is), [screenshotId] is the picture saved in this step.
  */
 data class TimelineStep(
     val step: Int,
@@ -56,7 +56,7 @@ data class TimelineStep(
     val screenshotId: Int?,
     val activities: List<TimelineActivity> = emptyList(),
     val timing: StepTiming = StepTiming(),
-    /** 这一步点到的控件名(来自 action_target.target.name);取不到为 null。 */
+    /** The name of the control clicked in this step (from action_target.target.name); if not available, it is null. */
     val targetName: String? = null,
 )
 
@@ -64,32 +64,32 @@ data class TimelineHeader(
     val goal: String,
     val criteria: List<String>,
     val outcome: String,
-    /** 结局的基调:已办成(绿)、没办成(红)、只办成一部分(黄)、其余(灰)。 */
+    /** The tone of the ending: completed (green), not completed (red), only partially completed (yellow), and the rest (grey). */
     val outcomeTone: TileTone = TileTone.Neutral,
-    /** 这次运行还没结束:结局、核查、统计都还没写齐,页面按秒接着读(见 [RunTimelineScreen])。 */
+    /** This run is not over yet: the ending, verification, and statistics have not been written yet, and the page continues to be read every second (see [RunTimelineScreen]). */
     val running: Boolean = false,
     val verdict: String,
     val duration: String?,
     val modelCalls: Int,
-    /** 这次运行的步数上限;不限制或旧记录为 null。 */
+    /** Maximum number of steps for this run; no limit or old records as null. */
     val stepLimit: Int? = null,
-    /** 这次运行用的人格(名字 · 修订号);没有为 null。 */
+    /** The personality (name · revision) used for this run; is not null. */
     val persona: String? = null,
-    /** 用了几步(和 [stepLimit] 一起显示);步数用完后的最后一轮收尾记作第上限加一步,不算一步,所以不超过上限。 */
+    /** How many steps have been used (shown together with [stepLimit]; the final round after the number of steps is used up is recorded as the upper limit plus one step, not one step, so it does not exceed the upper limit. */
     val stepsUsed: Int = 0,
-    /** 整个运行共享的已报告 Token 预算；旧记录或不限制为 null。 */
+    /** Reported Token budget shared across the run; old records or not limited to null. */
     val tokenBudget: Long? = null,
-    /** 全部计量调用的已报告输入加输出；运行中尚无总计事件时先显示主循环用量。 */
+    /** Reported inputs plus outputs for all metering calls; main loop usage is shown first if there are no total events in the run. */
     val tokensUsed: Long = 0,
     val usedMemory: List<String> = emptyList(),
-    /** 这次运行的小结;记录里没有开始事件时为 null(只显示用时)。 */
+    /** Summary of this run; when there is no start event in the record, it is null (only the time is displayed). */
     val metrics: RunMetrics? = null,
     val confirmedIds: Set<Int>? = null,
 )
 
 sealed interface TimelineUi {
     data object Loading : TimelineUi
-    /** 记录已被清理(只保留最近 30 次)或编号不对。 */
+    /** The record has been cleared (only the last 30 records are retained) or the number is incorrect. */
     data object Expired : TimelineUi
     data class Ready(val header: TimelineHeader, val steps: List<TimelineStep>) : TimelineUi
 
@@ -98,14 +98,14 @@ sealed interface TimelineUi {
     }
 }
 
-/** 一次运行的只读时间线。[load] 读盘,要在后台线程调。 */
+/** Read-only timeline for one run. [load] Disk reading must be done in the background thread. */
 class RunTimelineViewModel(
     private val store: RunStore, val runId: String,
     private val toolLabels: ToolLabels = ToolLabels(knownTools()),
     private val resolveMemory: (List<String>) -> List<String> = { emptyList() },
     /**
-     * 这次运行的任务此刻还在跑。没有结束记录、任务也不在了(进程被杀、记录写到一半)的运行算已结束,
-     * 页面不为它一直按秒重读。
+     * The task run this time is still running at the moment. The running calculation has ended without ending the record and the task is no longer there (the process was killed and the record was written halfway).
+     * The page does not keep rereading every second for it.
      */
     private val alive: (runId: String) -> Boolean = { false },
 ) {
@@ -129,7 +129,7 @@ class RunTimelineViewModel(
             outcomeTone = outcomeTone(summary?.outcome ?: ended?.outcome,
                 summary?.judged ?: events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.outcome,
                 running = ended == null && summary?.endedAtMs == null && alive(runId)),
-            // 结束事件或结束时间只要有一个就算跑完了;都没有时还要任务真在跑,界面据此决定要不要按秒重读
+            // As long as there is one end event or end time, the run is complete; if there is neither end event nor end time, the task is actually running, and the interface decides whether to reread by the second based on this.
             running = ended == null && summary?.endedAtMs == null && alive(runId),
             verdict = verdictLabel(summary?.verdict ?: events.filterIsInstance<RunEvent.Verifier>().lastOrNull()?.verdict),
             duration = endMs?.let { duration(it - startMs) },
@@ -154,7 +154,7 @@ class RunTimelineViewModel(
     companion object {
         const val SAID_MAX = 80
 
-        /** 按步号归组;没有步号的事件(核查、确认、接管、障碍)挂在它之前最近的一步上。 */
+        /** Grouped by step number; events without a step number (verification, confirmation, takeover, obstacle) are hung on the most recent step before it. */
         internal fun steps(events: List<RunEvent>, toolLabel: (String) -> String = { it }): List<TimelineStep> {
             val rows = LinkedHashMap<Int, TimelineStep>()
             val modelTimes = mutableMapOf<Int, Long>()
@@ -164,7 +164,7 @@ class RunTimelineViewModel(
             fun at(step: Int) = rows.getOrPut(step) { TimelineStep(step, "", null, null, null, emptyList(), null) }.also { current = step }
             fun tag(t: Tag) { current?.let { s -> rows[s] = rows.getValue(s).let { it.copy(tags = it.tags + t) } } }
             for (e in events) when (e) {
-                // 改派掉的轻量模型回复没执行,不进步骤;调用次数照算
+                // The response to the dispatched lightweight model was not executed and no steps were entered; the number of calls will still be counted.
                 is RunEvent.ModelReply -> {
                     val elapsed = e.latencyMs.coerceAtLeast(0) + e.retryWaitMs.coerceAtLeast(0)
                     if (elapsed > 0) modelTimes[e.step] = modelTimes.getOrDefault(e.step, 0) + elapsed
@@ -196,7 +196,7 @@ class RunTimelineViewModel(
                 }
                 is RunEvent.Activity -> {
                     val row = at(e.step)
-                    // 经 MCP 的调用自成一种行:说连接器名,不把 MCP 工具名露给用户
+                    // Calling via MCP is a behavior of its own: saying the connector name without exposing the MCP tool name to the user
                     val mcp = e.mcpConnector?.let(StatusCopy::calledMcp)
                     val next = TimelineActivity(if (mcp != null) "mcp" else e.kind, mcp ?: toolLabel(e.label), e.target, e.effect, obsIds = e.obsIds)
                     val last = row.activities.lastOrNull()
@@ -219,7 +219,7 @@ class RunTimelineViewModel(
             }
             return rows.values.map { row ->
                 val results = toolTimes[row.step].orEmpty()
-                // do_steps 和复合工具也会记子动作;外层的 durationMs 已包含它们。
+                // do_steps and compound tools also remember subactions; the outer durationMs already contains them.
                 val outer = results.filter { it.source == "model" && it.durationMs > 0 }
                 val measured = (outer.ifEmpty { results.filter { it.durationMs > 0 } }).sumOf { it.durationMs }
                 row.copy(
@@ -230,8 +230,8 @@ class RunTimelineViewModel(
         }
 
         /**
-         * 一步「做了什么」的直白说法：有控件名就用「工具 · 名字」(界面有多种语言,不用中文引号)，参数是包名时用应用名兜底，
-         * 只剩内部编号(@e40)时只说工具，不把编号露给用户。文案决策放在这里，界面只负责显示。
+         * A straightforward explanation of "what was done" in one step: If there is a control name, use "Tool·Name" (the interface is available in multiple languages, so no Chinese quotation marks are needed). When the parameter is a package name, use the application name.
+         * When only the internal number (@e40 is left, only the tool is mentioned and the number is not exposed to the user. The copywriting decisions are placed here, and the interface is only responsible for display.
          */
         internal fun actionLabel(tool: String?, target: String?, detail: String?, appName: String? = null): String {
             val name = target?.takeIf { it.isNotBlank() } ?: appName?.takeIf { it.isNotBlank() }
@@ -268,12 +268,12 @@ class RunTimelineViewModel(
             return DETAIL_KEYS.firstNotNullOfOrNull { k -> (o[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }?.let(::clipSaid)
         }
 
-        // 结果可能被截短成不合法的 JSON:ok / error 只按顶层键的写法找(元素文字里的引号是转义过的,不会误中)
+        // The result may be truncated into illegal JSON:ok / error Only search according to the writing method of the top-level key (the quotation marks in the element text are escaped and will not be accidentally hit)
         private val NOT_OK = Regex(""""ok"\s*:\s*false""")
         private val NOT_COUNTED = Regex(""""counts_as_failure"\s*:\s*false""")
         private val ERROR = Regex(""""error"\s*:\s*"([a-z_]+)"""")
 
-        /** 回放按实际调用匹配结果后复用同一份错误译名，不从轮次或模型计划猜失败原因。 */
+        /** The playback reuses the same error translation after the actual call matching result, and does not guess the cause of failure from the round or model plan. */
         internal fun failureLabel(json: String): String? {
             val parsed = parse(json)
             if (parsed != null && parsed["ok"] != JsonPrimitive(false)) return null
@@ -287,8 +287,8 @@ class RunTimelineViewModel(
         }
 
         private fun resultLabel(json: String, changed: Boolean?): String = when {
-            // 按规矩没收、结果里写明不计入失败的(写记忆时)不是出错:只说没收和原因,不带「出错」,这一步也就不标成失败。
-            // 同样的错误码别的工具(存技能、改资料)照旧算失败,照旧说出错
+            // If it is confiscated according to the rules and the result states that it will not be counted as a failure (when writing the memory), it is not an error: if it only states the confiscation and the reason, without "error", this step will not be marked as a failure.
+            // The same error code and other tools (save skills, modify data) still fail, and still say an error
             NOT_OK.containsMatchIn(json) -> ERROR.find(json)?.groupValues?.get(1).let { code ->
                 ChatCopy.declinedLabel(code)?.takeIf { NOT_COUNTED.containsMatchIn(json) }
                     ?: ERROR_LABELS[code]?.let { tr(R.string.result_error_detail, it) } ?: tr(R.string.result_error)
@@ -306,8 +306,8 @@ class RunTimelineViewModel(
         }
 
         /**
-         * 结果里 guard 数组的每一项。完整的 JSON 直接解析;被截短时从 `"guard":[` 往后逐个取出完整的对象,
-         * 截断处那个不完整的丢掉。
+         * Each item in the guard array in the result. The complete JSON is parsed directly; when truncated, the complete objects are taken out one by one from `"guard":[`.
+         * The incomplete part at the truncation point is discarded.
          */
         private fun guardObjects(json: String): List<JsonObject> {
             parse(json)?.let { o -> return (o["guard"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty() }
@@ -378,7 +378,7 @@ class RunTimelineViewModel(
 
         private fun verdictLabel(verdict: String?) = if (verdict == null) tr(R.string.verify_none) else verifierTag(verdict).text
 
-        /** 结局的基调:已办成绿、没办成红、只办成一部分/做不了黄、进行中或没核实的灰。 */
+        /** The tone of the ending: completed (green), not completed (red), only partially completed/unable to complete (yellow), in progress or not verified (grey). */
         private fun outcomeTone(outcome: String?, judged: String?, running: Boolean): TileTone = when {
             running -> TileTone.Neutral
             outcome == "failed" || outcome == "error" -> TileTone.Bad
@@ -387,7 +387,7 @@ class RunTimelineViewModel(
             else -> TileTone.Neutral
         }
 
-        /** [judged]:交出回答后判的结局;回答如实说没办成、只办了一部分的按它写。 */
+        /** [judged]: The outcome will be judged after handing in the answer; write it if the answer truthfully says that it was not completed or only partially completed. */
         private fun outcomeLabel(outcome: String?, judged: String?) = when {
             outcome != "succeeded" && outcome != "unverified" -> outcomeLabel(outcome)
             judged == "partial" -> tr(R.string.outcome_partial)

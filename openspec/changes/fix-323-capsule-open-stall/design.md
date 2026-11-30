@@ -1,59 +1,59 @@
 ## Context
 
-`OverlayMotion`（`CapsuleCardContent.kt:272-314`）是胶囊两个浮层窗口共用的出入场动效：只动 `graphicsLayer` 的缩放/透明度，不改布局、不逐帧改窗口。收起路径经三轮加固：`runOverlayClose` 用 `withTimeoutOrNull((CARD_OUT_MS * scale) + CLOSE_GRACE_MS)` 兜底帧停（MotionDurationScale 最多按 10 倍算），超时后 `snapTo(0f)` + `closed()`；外加看门狗（97053397）与关闭后把浮层根视图显式置不可见（ce037717）。展开路径（`open = true` 分支）没有任何超时：
+`OverlayMotion` (`CapsuleCardContent.kt:272-314`) is the entry and exit animation shared by the two floating layer windows of the capsule: only the zoom/transparency of `graphicsLayer` is moved, the layout is not changed, and the window is not changed frame by frame. The folding path has undergone three rounds of reinforcement: `runOverlayClose` using `withTimeoutOrNull((CARD_OUT_MS * scale) + CLOSE_GRACE_MS)` to stop the frame (MotionDurationScale is calculated as 10 times at most), after timeout `snapTo(0f)` + `closed()`; plus a watchdog (97053397) and explicitly invisible the floating layer root view after closing (ce037717). Expanding the path (`open = true` branch) does not have any timeout:
 
 ```kotlin
 if (shown.value == 0f) repeat(SETTLE_FRAMES) { withFrameNanos { } }   // 帧停 → 永久挂起
 opened()                                                                // cardOut=true、syncWindowVisibility
-shown.animateTo(1f, tween(CARD_IN_MS, easing = MikaMotion.Decelerate)) // 帧停 → 卡在中间值
+shown.animateTo(1f, tween(CARD_IN_MS, easing = MaxMotion.Decelerate)) // 帧停 → 卡在中间值
 ```
 
-卡片窗口的 `onOpened` 回调把 `cardOut` 置 true（边窗 `CapsuleOverlay` 据此不再画那颗胶囊）并同步窗口可见性。帧停在 SETTLE 阶段 → `opened()` 不执行 → 边上的胶囊继续画（#323 里「藏在后面的悬浮球」）、窗口状态卡在 opening；帧停在 animateTo 阶段 → 卡片停在 0.6–1.0 之间的缩放、`transformOrigin` 指向停靠边（症状：画面不全、贴右缩小）。边窗自己（`CapsuleOverlay`，恒 `open = true`）的同一处 SETTLE 等待同理，帧停则胶囊永远不出现。
+The `onOpened` callback of the card window sets `cardOut` to true (the side window `CapsuleOverlay` will no longer draw the capsule accordingly) and synchronizes the window visibility. The frame stops at the SETTLE stage → `opened()` does not execute → the capsule on the edge continues to be drawn ("The floating ball hidden behind" in #323), the window status is stuck at opening; the frame stops at the animateTo stage → the card stops at the zoom between 0.6–1.0, `transformOrigin` points to the docked edge (symptoms: incomplete picture, shrinking to the right). The same is true for waiting for SETTLE in the same place of the side window itself (`CapsuleOverlay`, constant `open = true`. If the frame is stopped, the capsule will never appear.
 
-报告机为荣耀 30 Pro+ / HarmonyOS 4.2；本地真机华为 Mate X2 / HarmonyOS 4.2 同 OS 族，可做行为取证（能否复现帧停不强求，状态机层面代码可证）。
+The reporting machine is Honor 30 Pro+ / HarmonyOS 4.2; the local real machine Huawei Mate X2 / HarmonyOS 4.2 is the same as the OS family, and can be used for behavioral forensics (it is not mandatory whether the frame freeze can be reproduced, the state machine level code can be proved).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- 展开路径与收起路径同级防卡死：无论帧时钟是否停摆，`OverlayMotion` 的 open 分支在有限时间内到达终态（`shown = 1f`、`opened()` 已调用）。
-- 边窗恒开分支同样有守卫。
-- `OverlayMotionTest` 镜像四类场景（正常、关动画、缺帧超时、慢动作倍率）。
-- 真机取证收起残帧回归 + 展开态完整几何（全尺寸、居中、无裁切）。
+- The expansion path and the collapse path are at the same level to prevent stuck: No matter whether the frame clock is stopped or not, the open branch of `OverlayMotion` reaches the final state within a limited time (`shown = 1f`, `opened()` have been called).
+- The branches with permanent openings to the side windows are also guarded.
+- `OverlayMotionTest` Mirror four types of scenes (normal, animation off, missing frame timeout, slow motion magnification).
+- Real machine forensics, folding the broken frames and returning + expanding the complete geometry (full size, centered, no cropping).
 
 **Non-Goals:**
-- 不改停靠/居中几何算法（`CardDocking`、`CapsuleDocking`）。
-- 不改收起路径既有防护，不动窗口管理（`syncWindowVisibility` 的语义）。
-- 不处理「关闭动画期间用户再点胶囊」之类的交互竞态（现状行为保持）。
-- 不给 #323 报告人机型的其它症状（无线调试重连折腾）立案。
+- Do not change docking/centering geometry algorithms (`CardDocking`, `CapsuleDocking`).
+- The existing protection of the collapsed path is not changed, and the window management is not changed (the semantics of `syncWindowVisibility`).
+- Interaction races such as "the user clicks the capsule again during the closing animation" are not handled (status quo behavior is maintained).
+- Do not open a case for #323 reporting other symptoms of the model (wireless debugging and reconnection).
 
 ## Decisions
 
-1. **镜像 `runOverlayClose` 做 `runOverlayOpen`，而不是给整个 `LaunchedEffect` 套超时。**
-   收起侧的 `runOverlayClose(reduceMotion, animate)` 已有现成测试模式（`runTest` 直测挂起函数、`awaitCancellation` 模拟帧停），展开侧照抄这个形状：`runOverlayOpen(reduceMotion, animate)` 内部 `withTimeoutOrNull((CARD_IN_MS * scale) + OPEN_GRACE_MS)` 包住「SETTLE 等待 + `opened()` + `animateTo`」整段。超时时返回 false，由调用处 `snapTo(1f)` 兜底并确保 `opened()` 只补调一次。备选（整个 LaunchedEffect 套 withTimeoutOrNull）会把 reduceMotion 分支也卷进去，且超时粒度混在协程管理层，不如纯函数可测。
+1. ** Mirror `runOverlayClose` to do `runOverlayOpen` instead of giving the whole `LaunchedEffect` set of timeouts. **
+   `runOverlayClose(reduceMotion, animate)` on the collapsed side already has a ready-made test pattern (`runTest` direct test of the hang function, `awaitCancellation` simulated frame stop), and the expanded side copies this shape: `runOverlayOpen(reduceMotion, animate)` inside `withTimeoutOrNull((CARD_IN_MS * scale) + OPEN_GRACE_MS)` wraps the entire section of "SETTLE Wait + `opened()` + `animateTo`". When the timeout occurs, false is returned, and the caller `snapTo(1f)` takes care of the situation and ensures that `opened()` is only compensated once. The alternative (the entire LaunchedEffect set withTimeoutOrNull) will also involve the reduceMotion branch, and the timeout granularity is mixed in the coroutine management layer, which is not as testable as a pure function.
 
-2. **`opened()` 的调用时机保持「动画起步前」，超时兜底时改为「snap 之后补调」。**
-   正常路径顺序不变（SETTLE → `opened()` → animateTo）：`cardOut` 置位与窗口可见性同步发生在动画起步前，与现状一致。超时路径先 `snapTo(1f)` 再补调 `opened()`：帧停时本来就没有下一帧可画，顺序只影响状态——先把 `shown` 归位，再让状态机落位，恢复供帧后窗口直接是终态。用一个 `var openedCalled` 保证不重复调（`onOpened` 里的 `syncWindowVisibility` 非幂等开销也应只发生一次）。
+2. **The calling timing of `opened()` remains "before the animation starts", and when the timeout occurs, it is changed to "adjustment after snap". **
+   The normal path sequence remains unchanged (SETTLE → `opened()` → animateTo): `cardOut` synchronization of positioning and window visibility occurs before the animation starts, consistent with the status quo. The timeout path first adjusts `snapTo(1f)` and then adjusts `opened()`: when the frame is stopped, there is no next frame to draw, and the order only affects the state - first reset `shown`, and then let the state machine settle. After the frame is restored, the window will directly be in the final state. Use a `var openedCalled` to ensure no repeated calls (the non-idempotent overhead of `syncWindowVisibility` in `onOpened` should also occur only once).
 
-3. **超时时长 `CARD_IN_MS * scale + OPEN_GRACE_MS`，`OPEN_GRACE_MS` 沿用 500ms。**
-   展开动画 240ms，与收起 180ms 同量级；grace 同值，系统慢动作倍率同样 `coerceAtMost(10f)`。两条路径常数各自独立命名，不共用，避免以后单边调整牵连。
+3. **Timeout duration `CARD_IN_MS * scale + OPEN_GRACE_MS`, `OPEN_GRACE_MS` follows 500ms. **
+   The expansion animation takes 240ms, which is of the same magnitude as the collapse 180ms; grace has the same value, and the system slow-motion magnification is the same `coerceAtMost(10f)`. The two path constants are named independently and are not shared to avoid being involved in unilateral adjustments in the future.
 
-4. **边窗分支复用同一个 `runOverlayOpen`。**
-   `CapsuleOverlay` 的 `OverlayMotion(open = true, …, onClosed = {})` 与卡片共用 composable，守卫放在 `OverlayMotion` 内部则两处自动同时受益，不需要在调用点分别改。超时兜底对该分支表现为：胶囊直接以全尺寸出现（snap 过的头），可接受——它本来就该一直显示。
+4. **The side window branch reuses the same `runOverlayOpen`. **
+   The `OverlayMotion(open = true, …, onClosed = {})` of `CapsuleOverlay` shares composable with the card. If the guard is placed inside `OverlayMotion`, both places will automatically benefit from it at the same time. There is no need to change it separately at the call point. The timeout behavior for this branch is: the capsule appears directly in full size (snap header), which is acceptable - it should always be displayed.
 
-5. **真机取证用现有像素测试 + 新增几何断言，不新增依赖。**
-   `CapsuleWindowDeviceTest` 已有经 Mika 自身无障碍服务找浮层节点、`UiAutomation.takeScreenshot` 比像素的完整模式。展开态几何断言按同一模式：点开卡片后，从无障碍树取 `capsule-card` 节点 bounds，断言（a）节点在屏内、左右留边对称（水平居中，容差按 density 换算）；（b）可见高度达到该缩放档位的预期范围。这条断言防的是 #323 第 1 点一类的「半开/裁切」回归，不依赖复现帧停。
+5. **Real machine forensics uses existing pixel testing + adds new geometric assertions, without adding new dependencies. **
+   `CapsuleWindowDeviceTest` already has MAX its own accessibility service to find floating layer nodes, `UiAutomation.takeScreenshot` complete mode than pixels. The expanded state geometry assertion follows the same mode: after clicking on the card, take the `capsule-card` node bounds from the accessibility tree, and assert that (a) the node is symmetrical on the screen with left and right edges (centered horizontally, and the tolerance is converted according to density); (b) the visible height reaches the expected range of the zoom level. This assertion prevents "half-open/cropped" regressions such as point 1 of #323, and does not rely on recurring frame stops.
 
 ## Risks / Trade-offs
 
-- [真机上展开动画偶发超过 240ms+500ms（重负载）被误判超时] → 超时兜底只 `snapTo(1f)`，终态与动画自然结束完全一致，用户看到的差别只是动画跳变到全尺寸；状态机落位本就是目的。
-- [`opened()` 在超时路径晚于正常路径调用，边窗多画了一小会儿] → 与现状（永远不落位）相比严格更好；500ms 量级的胶囊多显示无功能影响。
-- [无法在本地复现报告机的帧停] → 守卫的价值由单测的 `awaitCancellation` 场景 + 状态机代码路径证明；真机取证覆盖「修复不破坏正常展开/收起」与「展开终态几何正确」。PR 里如实写明未能复现原始帧停。
-- [几何断言在不同缩放档位/分屏下脆弱] → 断言只取默认档位、竖屏主屏场景，与现有设备测试的环境约定一致（`GestureTapTestActivity` + `CapsuleMode.Always`）。
+- [The expansion animation on a real device occasionally exceeds 240ms+500ms (heavy load) and is mistakenly judged to be timed out] → The timeout is only `snapTo(1f)`, and the final state is completely consistent with the natural end of the animation. The only difference that the user sees is that the animation jumps to full size; the implementation of the state machine is the original purpose.
+- [`opened()` When the timeout path is called later than the normal path, the side window is drawn a little longer] → Strictly better than the status quo (never dropped); capsules of the order of 500ms show no functional impact.
+- [The frame freeze of the reporter cannot be reproduced locally] → The value of the guard is proved by the single test `awaitCancellation` scene + state machine code path; real machine forensics covers "repair without destroying normal expansion/collapse" and "expansion final state geometry is correct". PR It is stated here that the original frame stop cannot be reproduced.
+- [Geometry assertions are fragile under different zoom levels/split screens] → The assertion only takes the default gear and vertical screen main screen scenarios, which is consistent with the environment convention of existing device testing (`GestureTapTestActivity` + `CapsuleMode.Always`).
 
 ## Migration Plan
 
-单 PR 合入 main，无数据迁移；回滚 = revert 单提交。
+Single PR merges into main, no data migration; rollback = revert single commit.
 
 ## Open Questions
 
-（无——守卫参数、调用点、测试形状都已对照收起侧确定。）
+(None - the guard parameters, call points, and test shapes are all determined against the stowed side.)

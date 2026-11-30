@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 送达账本持久化；Attempting 在进程重启后是结果不明，不能自动重发。 */
+/** Delivered to ledger persistence; Attempting The result is unknown after the process is restarted and cannot be automatically resent. */
 class FileOutboxStore(private val file: File) : OutboxStore {
     private val records = linkedMapOf<String, DeliveryRecord>()
 
@@ -46,7 +46,7 @@ class FileOutboxStore(private val file: File) : OutboxStore {
                 records[id] = DeliveryRecord(peer, delivery, DeliveryState.valueOf(o.getValue("state").jsonPrimitive.content))
             }
         }.onFailure {
-            Log.e("MikaOutbox", "outbox could not be read; preserving damaged file", it)
+            Log.e("MaxOutbox", "outbox could not be read; preserving damaged file", it)
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt)
             records.clear()
         }

@@ -1,45 +1,45 @@
-# 插件示例
+# Plug-in example
 
-这两个示例都以飞书为例，分别对应插件系统的两类形态：
+Both of these examples take Feishu as an example, and correspond to two types of plug-in systems:
 
-| 目录 | 形态 | 现在能做什么 | 依赖 |
+| Catalog | Form | What can be done now | Dependencies |
 |---|---|---|---|
-| [`com.example.feishu/`](com.example.feishu/) | capability pack（能力包） | `manifest.json` 是纯技能插件，P1a 就能装；`manifest.full.json` 加了一个 webhook 工具，等 P1b | P1a（技能）；P1b（工具）、P3（secret） |
-| [`com.example.feishu-connector/`](com.example.feishu-connector/) | connector（外部连接器） | 只是 P4 的 manifest 样例，展示安装指引/命令/状态字段；不运行 App 内代码 | P4，以及官方飞书连接器 PR #160 合入 |
+| [`com.example.feishu/`](com.example.feishu/) | capability pack (ability package) | `manifest.json` is a pure skill plug-in, P1a can install it; `manifest.full.json` adds a webhook tool, etc. P1b | P1a (skills); P1b (tools), P3 (secret) |
+| [`com.example.feishu-connector/`](com.example.feishu-connector/) | connector (external connector) | Just a manifest example of P4, showing installation instructions/commands/status fields; does not run App internal code | P4, and the official Feishu connector PR #160 merged |
 
-## 和官方飞书连接器的关系
+## Relationship with the official Feishu connector
 
-官方飞书连接器跑在电脑上（`mika-feishu` / `/api/v1`），负责把飞书私聊转成 Mika 任务、再把结果发回飞书。按规格，它属于 `kind: "connector"`，**不把代码搬进 App**（对应插件计划的 P4 阶段）。
+The official Feishu connector runs on the computer (`mika-feishu` / `/api/v1`) and is responsible for converting Feishu private chats into MAX tasks and then sending the results back to Feishu. According to specifications, it belongs to `kind: "connector"`, and ** does not move the code into App** (corresponding to the P4 stage of the plug-in plan).
 
-`com.example.feishu/` 是另一条路：一个装在 App 里的能力包，提供飞书操作技能，并可选用自定义机器人 webhook 直接发消息。两者可以并存：
+`com.example.feishu/` is another way: a capability package installed in App, which provides Feishu operation skills and the option of using a custom robot webhook to send messages directly. Both can coexist:
 
-- 私聊消息由电脑端连接器接进来；
-- 定时提醒、群通知这类「主动发一条」用能力包里的 webhook 工具；
-- 读消息、回消息仍走手机上的飞书 App 或连接器。
+- Private chat messages are received through the computer connector;
+- For "proactively sending a message" such as scheduled reminders and group notifications, use the webhook tool in the capability package;
+- To read and reply to messages, use Feishu App or Connector on your phone.
 
-## 安装技能版（当前 P1a）
+## Install skill version (currently P1a)
 
-1. 生成 zip：
+1. Generate zip:
 
    ```bash
    python plugins/examples/com.example.feishu/build.py
    ```
 
-   产物在 `plugins/examples/com.example.feishu/dist/com.example.feishu-skill-0.1.0.zip`。
+   The product is in `plugins/examples/com.example.feishu/dist/com.example.feishu-skill-0.1.0.zip`.
 
-2. 在 App 里打开 设置 › 高级 › 插件 › 安装插件，选这个 zip。
-3. 启用后，下一次任务里 `skill_search` 能搜到 `com.example.feishu/feishu`，`skill_read` 能读，正文前会带「第三方插件技能」标记。
+2. Open Settings › Advanced › Plugins › Install plugins in App and select this zip.
+3. After enabling it, in the next mission `skill_search` can search for `com.example.feishu/feishu`, `skill_read` can read, and the text will be marked with "Third-party plug-in skills".
 
-## 工具版（等 P1b）
+## Tool version (etc P1b)
 
-`build.py` 同时生成 `com.example.feishu-full-0.2.0.zip`，它的 manifest 带 `tools`/`permissions`。**当前 P1a 会以 `only_skills_supported` 拒绝安装，这是预期的**；P1b 合入后才会出现 `mcp_com_example_feishu__send` 工具。
+`build.py` also generates `com.example.feishu-full-0.2.0.zip`, whose manifest has `tools`/`permissions`. **Currently P1a will refuse installation with `only_skills_supported`, which is expected**; the `mcp_com_example_feishu__send` tool will not appear until P1b is merged.
 
-## connector 样例（等 P4）
+## connector Example (etc. P4)
 
-`com.example.feishu-connector/manifest.json` 里的 `installDocs`/`command`/`statusApi` 来自计划中的 P4 形状；等 PR #160 合入后要按它实际的 `docs/feishu.md` 和 `/api/v1` 修正。P1a/P1b 的校验器目前只接受 `kind: "capability"`，所以它也不能安装。
+The `installDocs`/`command`/`statusApi` in `com.example.feishu-connector/manifest.json` comes from the planned P4 shape; wait until PR #160 is merged to be corrected according to its actual `docs/feishu.md` and `/api/v1`. The validator for P1a/P1b currently only accepts `kind: "capability"`, so it cannot be installed either.
 
-## 安全约定
+## safety agreement
 
-- 技能和工具都不能改 App 全局设置、模型/Key、个人技能或其他插件的数据。
-- webhook、secret 不应写进日志或对话；示例工具从参数读取，P3 会改成插件 secret。
-- 示例只调用飞书官方自定义机器人域名；脚本不重试、不跟随任意跳转。
+- Neither skills nor tools can change App global settings, models/Key, personal skills, or data from other plugins.
+- webhook, secret should not be written to logs or conversations; example tools read from parameters, P3 will be changed to plugin secret.
+- The example only calls Feishu's official custom robot domain name; the script does not retry or follow arbitrary jumps.

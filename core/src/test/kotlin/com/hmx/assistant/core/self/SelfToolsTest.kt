@@ -16,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自身工具:开关/来源的暴露矩阵、只读状态、文件路径、通知限流、剪贴板。 */
+/** Own tools: switch/source exposure matrix, read-only status, file path, notification throttling, clipboard. */
 class SelfToolsTest {
     private class FakeSelf : SelfPort {
         var status = SelfStatus(

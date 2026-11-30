@@ -5,7 +5,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hmx.assistant.ChineseUi
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.core.model.ChatModel
 import com.hmx.assistant.core.model.Message
 import com.hmx.assistant.core.model.ToolSpec
@@ -39,7 +39,7 @@ class RunTraceDeviceTest {
 
     @Test fun releaseIgnoresAPreviouslyEnabledRecordingPreference() {
         org.junit.Assume.assumeFalse(com.hmx.assistant.record.DetailedTraces.supportedBuild)
-        val app = compose.activity.application as MikaApp
+        val app = compose.activity.application as MaxApp
         val prefs = app.getSharedPreferences("trace_settings", android.content.Context.MODE_PRIVATE)
         val previous = prefs.getBoolean("enabled", false)
         try {
@@ -53,7 +53,7 @@ class RunTraceDeviceTest {
 
     @Test fun recordsAndViewsARequestFromTheSettingsSwitch() {
         org.junit.Assume.assumeTrue(com.hmx.assistant.record.DetailedTraces.supportedBuild)
-        val app = compose.activity.application as MikaApp
+        val app = compose.activity.application as MaxApp
         val previous = app.detailedTraces.enabled
         val previousLimit = app.detailedTraces.limitMiB
         MockWebServer().use { server ->
@@ -100,7 +100,7 @@ class RunTraceDeviceTest {
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.awaitOne("设置").assertExists()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-                // 设置是从侧栏进的:退出设置回到打开着的侧栏,再返回一次收起它,露出对话页
+                // Settings are entered from the sidebar: exit settings and return to the open sidebar, then return again to close it and reveal the conversation page.
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("drawer").fetchSemanticsNodes().isNotEmpty() }
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("drawer").assertIsNotDisplayed() }.isSuccess }
@@ -111,16 +111,16 @@ class RunTraceDeviceTest {
                 compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("查看过程").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("查看过程").performSemanticsAction(SemanticsActions.OnClick)
                 compose.waitUntil(15_000) { compose.onAllNodesWithText("运行过程").fetchSemanticsNodes().isNotEmpty() }
-                // 运行过程页先出标题、再读出这次运行的头部:等头部里「更多详情」那一行出来
+                // On the running process page, the title will appear first, and then the header of this run will be read: wait for the line "More Details" in the header to appear.
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("更多详情").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("详细 Trace"))
                 compose.onNodeWithText("详细 Trace").performScrollTo().performClick()
-                // 页面在任务刚开始时就打开了:请求那一行要等这次请求录完、页面重读之后才出来
+                // The page was opened at the beginning of the task: the requested line will not appear until the request is recorded and the page is reread.
                 val usage = "输入 1200 · 缓存读取 512 · 未命中 688"
                 compose.waitUntil(30_000) { compose.onAllNodesWithText(usage, substring = true).fetchSemanticsNodes().isNotEmpty() }
                 val run = com.hmx.assistant.record.RunStore(app).list().first { "TRACE_FIXTURE" in it.goal }
                 compose.waitUntil(30_000) { !app.detailedTraces.store.recording(run.id) }
-                // 请求正文被截过,录完的整次 Trace 仍标「部分记录」
+                // The request body has been truncated, and the entire recorded Trace is still marked as "partially recorded"
                 compose.waitUntil(5_000) { compose.onAllNodesWithText("部分记录").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(usage, substring = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
                 compose.onNodeWithText("保存本次 Trace").assertExists()

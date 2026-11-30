@@ -18,7 +18,7 @@ import kotlinx.serialization.json.put
 import com.hmx.assistant.core.screen.uistate.screen
 import com.hmx.assistant.core.screen.uistate.session
 
-/** 诊断空白、加载中、锁屏或受保护的屏幕;要过锁屏关卡(锁着屏诊断不出东西)。 */
+/** Diagnose blank, loading, locked or protected screens; you need to pass the lock screen level (nothing can be diagnosed on a locked screen). */
 internal class Diagnose(f: ScreenFamily) : ScreenTool(f, "diagnose") {
     override val verb = Verb.Diagnose
     override val label = "检查屏幕"
@@ -39,14 +39,14 @@ internal class Diagnose(f: ScreenFamily) : ScreenTool(f, "diagnose") {
                     ScreenState.NORMAL -> if (c.takeoverReason == ScreenDiagnosis.UNSUPPORTED_BROWSER) put("hint", HINT_UNSUPPORTED_BROWSER)
                     ScreenState.BLANK -> put("hint", when {
                         c.currentApp == null && c.cause == ScreenDiagnosis.NO_WINDOW -> Feedback[family.emptyHint]
-                        // 前台 App 在,只是窗口读不到:不是没打开,不要再启动
+                        // The foreground App is there, but the window cannot be read: it’s not that it’s not open, don’t start it again
                         c.currentApp != null && c.cause == ScreenDiagnosis.UNREADABLE_WINDOW -> Feedback.format("unreadable_window", "app" to c.currentApp)
                         else -> Feedback["screen.blank"]
                     })
                     ScreenState.LOADING -> put("hint", Feedback["screen.loading"])
                     ScreenState.PROTECTED -> put("hint", HINT_PROTECTED)
                     ScreenState.CAPTURE_UNAVAILABLE -> put("hint", HINT_DISPLAY_CAPTURE)
-                    // 被限制访问:除了交给用户,还要别马上重试
+                    // Restricted access: In addition to handing it over to the user, do not try again immediately
                     ScreenState.NEEDS_HUMAN -> put("hint", if (c.takeoverReason == "access_blocked") Feedback["barrier.access_blocked"]
                         else Feedback.format("screen.needs_human", "reason" to c.takeoverReason))
                 }

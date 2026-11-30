@@ -23,7 +23,7 @@ class NoticeAllowStoreTest {
         assertEquals(false, File(f.parentFile, f.name + ".tmp").exists())
     }
 
-    // 读不出来的名单按空的算(宁可少读),但要说得出「这是没读出来,不是用户一个都没选」:别处不能凭它去删东西
+    // Lists that cannot be read will be counted as empty (prefer to read less), but it can be said that "it is not read, it is not that the user did not select anything": it cannot be used to delete things elsewhere.
     @Test fun unreadableFileReadsAsEmptyAndSaysSo() {
         val f = tempFile()
         f.parentFile.mkdirs()
@@ -34,10 +34,10 @@ class NoticeAllowStoreTest {
             assertEquals(bad, emptySet<String>(), store.current())
             assertEquals(bad, false, store.readable)
         }
-        // 真的是空的:读得出来
+        // Really empty: read
         f.writeText("""{"version":1,"allowed":[]}""")
         assertEquals(true, NoticeAllowStore(f).readable)
-        // 用户改了名单:照常写,之后读得出来
+        // The user changed the list: write it as usual and it will be read later
         f.writeText("{not json")
         val store = NoticeAllowStore(f)
         store.setAllowed("com.example", true)
@@ -46,11 +46,11 @@ class NoticeAllowStoreTest {
         assertEquals(true, NoticeAllowStore(f).readable)
     }
 
-    // ---- 名单写不下去(存储满了之类):往少读的一边靠,并如实说没存下来 ----
+    // ---- The list can't be written anymore (the storage is full, etc.): lean on the side that reads less and tell the truth that it is not saved ----
 
     private class Revokes(override var allowRevoked: Set<String> = emptySet()) : AllowRevokes
 
-    /** 让写入必定出错:临时文件的位置上放一个目录(不用改权限,也不用真把盘写满)。 */
+    /** Make sure that there is an error when writing: put a directory in the location of the temporary file (no need to change permissions, and no need to actually fill up the disk). */
     private fun breakWrites(f: File) = File(f.parentFile, f.name + ".tmp").mkdir()
     private fun mendWrites(f: File) = File(f.parentFile, f.name + ".tmp").delete()
 
@@ -60,12 +60,12 @@ class NoticeAllowStoreTest {
         assertTrue(store.setAllowed("com.chat", true))
         assertTrue(store.setAllowed("com.other", true))
         breakWrites(f)
-        // 不抛出去;说没存下来;这次运行里已经不读它了,别的 App 不受影响
+        // Not thrown; said not saved; it will no longer be read in this run, and other App will not be affected
         assertFalse(store.setAllowed("com.chat", false))
         assertEquals(setOf("com.other"), store.current())
-        // 文件里还是旧的:只靠内存的话,重启后又读它了
+        // The file is still old: if you only rely on memory, you will read it again after restarting.
         assertEquals(setOf("com.chat", "com.other"), NoticeAllowStore(f).current())
-        // 再选一次(名单看上去没变)也会重写;写得下去了就存下来
+        // If you choose again (the list looks unchanged), it will be rewritten; if you can continue writing, save it.
         mendWrites(f)
         assertTrue(store.setAllowed("com.chat", false))
         assertEquals(setOf("com.other"), NoticeAllowStore(f).current())
@@ -81,7 +81,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.other"), NoticeAllowStore(f).current())
     }
 
-    // 已经在名单里的 App 再设一次(只是改档位):名单没变,不写文件,写不下去也不碍事
+    // App already in the list, set it again (just change the gear): the list has not changed, no file is written, it does not matter if it cannot be written.
     @Test fun unchangedListNeedsNoWrite() {
         val f = tempFile()
         val store = NoticeAllowStore(f)
@@ -90,13 +90,13 @@ class NoticeAllowStoreTest {
         breakWrites(f)
         assertTrue(store.setAllowed("com.chat", true))
         assertTrue(store.setAllowed("com.none", false))
-        // 有一个「去掉」没存下来之后,别的 App 改档位仍然算成(它本来就在名单里,文件里也在)
+        // After one "remove" is not saved, other App changes will still be counted (it is already in the list and in the file)
         assertFalse(store.dirty)
         assertFalse(store.setAllowed("com.other", false))
         assertTrue(store.dirty)
         assertTrue(store.setAllowed("com.chat", true))
         assertEquals(setOf("com.chat"), store.current())
-        // 那一个「去掉」还是没写成:仍然说得出来(页面据此一直提示),写成了才不说
+        // The word "remove" is still not written: it can still be said (the page keeps prompting accordingly), but it will not be said after it is written.
         assertTrue(store.dirty)
         mendWrites(f)
         assertTrue(store.setAllowed("com.chat", true))
@@ -104,7 +104,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.chat"), NoticeAllowStore(f).current())
     }
 
-    // 没存下来的「不读」记在偏好里:重启后先照办(文件里还留着它),写成了就不再记
+    // The "do not read" that is not saved is recorded in the preference: you will do it after restarting (it will still be in the file), and you will not remember it again after you write it.
     @Test fun unsavedRemovalSurvivesARestart() {
         val f = tempFile()
         val revokes = Revokes()
@@ -116,7 +116,7 @@ class NoticeAllowStoreTest {
         assertFalse(AllowEdits.set(store, revokes, "com.chat", false))
         assertEquals(setOf("com.chat"), revokes.allowRevoked)
 
-        // 重启,还是写不下去:文件里有它,但内存里的名单没有;仍然记着
+        // Restart, still can't write: it is in the file, but not in the list in the memory; it is still remembered
         val second = NoticeAllowStore(f)
         assertEquals(setOf("com.chat", "com.other"), second.current())
         AllowEdits.replay(second, revokes)
@@ -124,7 +124,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.chat"), revokes.allowRevoked)
         assertTrue(second.dirty)
 
-        // 再重启,写得下去了:补写进文件,不再记
+        // Restart again, and I can continue writing: write it into the file and no longer remember it.
         mendWrites(f)
         val third = NoticeAllowStore(f)
         AllowEdits.replay(third, revokes)
@@ -133,7 +133,7 @@ class NoticeAllowStoreTest {
         assertTrue(revokes.allowRevoked.isEmpty())
     }
 
-    // 「不读」没存下来之后用户又把它选回来:存成了才读,也不再记着要去掉它
+    // After "Not Reading" was not saved, the user chose it back: read it only after it was saved, and no longer remembered to delete it.
     @Test fun grantingAgainClearsTheUnsavedRemoval() {
         val f = tempFile()
         val revokes = Revokes()
@@ -141,7 +141,7 @@ class NoticeAllowStoreTest {
         AllowEdits.set(store, revokes, "com.chat", true)
         breakWrites(f)
         assertFalse(AllowEdits.set(store, revokes, "com.chat", false))
-        // 还写不下去:加不回来,仍然不读、仍然记着
+        // Still can’t write: can’t add it back, still don’t read, still remember
         assertFalse(AllowEdits.set(store, revokes, "com.chat", true))
         assertEquals(emptySet<String>(), store.current())
         assertEquals(setOf("com.chat"), revokes.allowRevoked)

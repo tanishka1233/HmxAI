@@ -62,7 +62,7 @@ No feature is marked "functional" based only on source presence.
 
 | Feature | Status | Primary files | Notes |
 | --- | --- | --- | --- |
-| Accessibility tree reading | Implemented | `a11y/MikaAccessibilityService.kt`, `cap/phone/a11y/AndroidScreen.kt` | Broad `typeAllMask` |
+| Accessibility tree reading | Implemented | `a11y/MaxAccessibilityService.kt`, `cap/phone/a11y/AndroidScreen.kt` | Broad `typeAllMask` |
 | Gestures/taps/swipes | Implemented | `cap/phone/a11y/*` | |
 | Virtual display background work | Implemented | `cap/phone/display/*` | Main-screen actions require handover |
 | Screenshots/OCR | Implemented | `cap/phone/*`, ML Kit | On-device OCR |
@@ -97,7 +97,7 @@ No feature is marked "functional" based only on source presence.
 
 | Feature | Status | Primary files | Notes |
 | --- | --- | --- | --- |
-| AI incoming call answering | Unverified | `calls/*`, `MikaInCallService` | Telecom/device dependent |
+| AI incoming call answering | Unverified | `calls/*`, `MaxInCallService` | Telecom/device dependent |
 | AI outgoing calls | Unverified | `calls/CallWorkRun.kt`, `CallStandbyService` | Lock-screen constraints |
 | Call summaries/transcripts | Implemented | `calls/CallSummaryGenerator.kt` | Cloud consent required |
 | In-app real-time voice call | Implemented | `voicecall/*` | Microphone FGS |

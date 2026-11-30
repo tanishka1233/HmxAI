@@ -3,7 +3,7 @@ package com.hmx.assistant.settings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 每任务沙箱命令累计时长:默认 30 分钟,只认那几档,别的值按默认算。 */
+/** The cumulative duration of each task's sandbox command: the default is 30 minutes, only those files are recognized, and other values ​​are calculated by default. */
 class FeatureFlagsSandboxBudgetTest {
     @Test fun defaultsToThirtyMinutesAndKeepsOnlyKnownTiers() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
@@ -13,7 +13,7 @@ class FeatureFlagsSandboxBudgetTest {
         assertEquals(120, flags.sandboxBudgetMinutes())
         flags.setSandboxBudgetMinutes(30)
         assertEquals(30, flags.sandboxBudgetMinutes())
-        // 不在几档里的(手改的、以后去掉的一档)按默认算
+        // Those that are not in a certain range (one that is manually modified, or one that will be removed later) will be counted by default.
         flags.setSandboxBudgetMinutes(45)
         assertEquals(30, flags.sandboxBudgetMinutes())
         prefs.edit().putInt("sandbox_budget_limit_minutes", 7).commit()

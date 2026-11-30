@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检认页面文字:读屏给的大小写、空白和页面上写的不一样时照样认得出,别的文字不认错。 */
+/** Self-test to identify text on the page: Even if the uppercase and lowercase letters and blank spaces provided by the screen reader are different from those written on the page, it will still be recognized, and other text will not be recognized. */
 class SelfCheckTextTest {
     @Test
     fun buttonTextReadBackInCapitalsStillMatches() {
@@ -56,7 +56,7 @@ class SelfCheckTextTest {
 
     @Test
     fun numberedTextMatchesArabicIndicDigits() {
-        // 阿拉伯语等语言里 %d 会被渲染成阿拉伯-印度数字,读屏报回的也是它。
+        // In languages ​​such as Arabic, %d will be rendered as Arabic-Hindu numerals, and it will be reported by screen readers.
         val taps = SelfCheckText.Numbered("النقرات: ٩٨٧٦٥٤٣٢١", "987654321")
         assertTrue(taps.matches("النقرات: ٠"))
         assertTrue(taps.matches("النقرات: ١٢"))

@@ -3,8 +3,8 @@ package com.hmx.assistant.core.export
 import com.hmx.assistant.core.run.record.Redactor
 
 /**
- * 导出前脱敏。密钥样式永远按运行记录那套规则处理([Redactor.text]);
- * 手机号、邮箱、私有路径只在用户选 [RedactionLevel.SecretsAndPii] 时处理,避免默认误伤正文。
+ * Desensitize before export. The key style is always processed according to the set of rules for running records ([Redactor.text]);
+ * Mobile phone number, email address, and private path are only processed when the user selects [RedactionLevel.SecretsAndPii] to avoid accidentally damaging the text by default.
  */
 object ExportRedactor {
     private const val MASK = "***"

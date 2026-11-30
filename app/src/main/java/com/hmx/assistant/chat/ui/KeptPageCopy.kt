@@ -4,9 +4,9 @@ import com.hmx.assistant.R
 import com.hmx.assistant.core.cap.web.KeptPageClose
 import com.hmx.assistant.i18n.tr
 
-/** 留在后台运行的那一页在界面上的说法:剩多久、为什么关了。 */
+/** The page left running in the background says on the interface: how long it is left and why it was closed. */
 object KeptPageCopy {
-    /** 「1 小时 52 分」「2 小时」「8 分钟」;不到一分钟按一分钟说。 */
+    /** "1 hour and 52 minutes", "2 hours", "8 minutes"; if it is less than a minute, say it as a minute. */
     fun duration(ms: Long): String {
         val minutes = ((ms.coerceAtLeast(0) + 59_999) / 60_000).coerceAtLeast(1)
         val h = (minutes / 60).toInt()
@@ -18,10 +18,10 @@ object KeptPageCopy {
         }
     }
 
-    /** 还剩 [ms] 自动关时的说法(拼在「…后自动关」里)。 */
+    /** There is still the saying of [ms] when it automatically turns off (spelled in "automatically turns off after..."). */
     fun closesIn(ms: Long): String = duration(ms)
 
-    /** 关掉的原因;认不出(旧记录、没记下)时按「Mika 退出了」说。 */
+    /** The reason for shutting down: when it cannot recognize (old records, did not write down), press "MAX to exit". */
     fun reason(wire: String?): String = when (KeptPageClose.of(wire)) {
         KeptPageClose.Expired -> tr(R.string.kept_reason_expired)
         KeptPageClose.Memory -> tr(R.string.kept_reason_memory)
@@ -31,6 +31,6 @@ object KeptPageCopy {
         KeptPageClose.AppExit, null -> tr(R.string.kept_reason_app_exit)
     }
 
-    /** 那一轮下面那句:「后台网页已关闭(原因)」;原因还没记下(刚关、或 Mika 中途退出过)时不说原因。 */
+    /** The following sentence in that round: "The background web page has been closed (reason)"; the reason is not mentioned when the reason has not been recorded (it has just been closed, or MAX exited midway). */
     fun closedNote(wire: String?): String = if (KeptPageClose.of(wire) == null) tr(R.string.kept_closed_plain) else tr(R.string.kept_closed_note, reason(wire))
 }

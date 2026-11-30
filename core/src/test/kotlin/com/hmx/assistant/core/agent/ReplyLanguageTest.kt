@@ -11,13 +11,13 @@ class ReplyLanguageTest {
     private val latin = ReplyLanguage.Family("Latin script")
     private val english = "What Android version is this phone on, and how much storage is used?"
 
-    // 开头一句英文,后面整段漂成中文(读到的中文标签没译)
+    // The first sentence is in English, and the entire following paragraph is changed into Chinese (the Chinese label I read is not translated)
     private val drifted = """
         Done — I opened Settings and looked at both pages.
 
-        **Android 版本：14**
+        **Android Version: 14**
         - 设备：Phone X（型号 AB-1234），系统为 OEM OS 8.0，安全补丁是 2024 年 9 月 1 日
-        **存储使用情况**
+        **Storage usage**
         - 已使用 **250.53 GB / 512 GB**，可用 261.47 GB
         - 应用占 167.7 GB，图片和视频占 40.2 GB
         两个数字对照得上，存储页和关于手机页显示的一致。
@@ -32,7 +32,7 @@ class ReplyLanguageTest {
         assertEquals(Mismatch(CHINESE, latin), ReplyLanguage.mismatch(english, answer))
     }
 
-    // 英文正文、标签写成「译文(原文)」
+    // The English text and label should be written as "Translation (original text)"
     @Test fun englishAnswerWithOriginalLabelsInParenthesesPasses() {
         val answer = """
             **Android version: 14**
@@ -82,11 +82,11 @@ class ReplyLanguageTest {
     @Test fun japaneseIsTellFromChineseByKana() {
         val japanese = "設定を開いて確認しました。アンドロイドのバージョンは14で、ストレージは250ギガバイト使われています。"
         assertEquals(JAPANESE, ReplyLanguage.units(japanese, skipNames = false).keys.single())
-        // 日文问、中文答:不同语族
+        // Japanese question, Chinese answer: different language families
         assertEquals(Mismatch(CHINESE, JAPANESE), ReplyLanguage.mismatch("アンドロイドのバージョンを教えてください", drifted.substringAfter("\n")))
-        // 日文问、日文答
+        // Japanese questions, Japanese answers
         assertNull(ReplyLanguage.mismatch("アンドロイドのバージョンを教えてください", japanese))
-        // 英文问、日文答
+        // English questions, Japanese answers
         assertEquals(Mismatch(JAPANESE, latin), ReplyLanguage.mismatch(english, japanese))
     }
 
@@ -95,7 +95,7 @@ class ReplyLanguageTest {
         assertEquals(setOf("看", "和", "还有"), stripped.split(Regex("\\s+")).filter(String::isNotBlank).toSet())
     }
 
-    // 汉字按字、拉丁按词;没有小写字母的缩写和单位不算
+    // Chinese characters are classified according to characters and Latin characters are classified into words; abbreviations and units without lowercase letters are not counted.
     @Test fun unitsAreFairAcrossScripts() {
         assertEquals(mapOf(CHINESE to 4), ReplyLanguage.units("打开设置", skipNames = false))
         assertEquals(mapOf(latin to 2), ReplyLanguage.units("Open Settings 512 GB OS", skipNames = false))

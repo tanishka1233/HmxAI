@@ -14,9 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * sherpa-onnx 离线识别器(`OfflineRecognizer`,随 APK 的 AAR,只带 arm64-v8a)。
- * 清单里的 `family` 决定配哪种模型配置,文件按 `role` 填进配置;再接一种 sherpa-onnx 已支持的模型,
- * 在 [FAMILIES] 和 [modelConfig] 里各加一个分支。
+ * sherpa-onnx Offline recognizer (`OfflineRecognizer`, AAR with APK, only with arm64-v8a).
+ * `family` in the list determines which model configuration to match, and the file fills in the configuration according to `role`; then add a sherpa-onnx supported model,
+ * Add a branch each to [FAMILIES] and [modelConfig].
  */
 class SherpaOnnxBackend : OnDeviceSttBackend {
     override val id = ID
@@ -32,11 +32,11 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
             throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "voice pack ${pack.entry.id} is missing ${it.name}")
         }
         val config = OfflineRecognizerConfig(featConfig = FeatureConfig(sampleRate = Wav.RATE, featureDim = 80), modelConfig = model)
-        // 原生侧拿不到模型时只返回空指针(require 抛 IllegalArgumentException),交给 OnDeviceEngines 记成文件损坏
+        // When the native side cannot get the model, it only returns a null pointer (require throws IllegalArgumentException) and gives it to OnDeviceEngines to record it as file corruption.
         return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family)
     }
 
-    /** 一个加载好的识别器。解码和释放互斥:不会在解码途中释放原生对象。 */
+    /** A loaded recognizer. Decoding and releasing are mutually exclusive: native objects will not be released during decoding. */
     private class Engine(
         private val recognizer: OfflineRecognizer,
         private val config: OfflineRecognizerConfig,
@@ -51,7 +51,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
 
         private fun decode(pcm: ShortArray, language: String): String {
             if (closed) throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
-            // SenseVoice 的语言只在识别器配置里(解码时读),换语言要改配置;空串是自动
+            // The language of SenseVoice is only in the recognizer configuration (read when decoding). If you change the language, you need to change the configuration; an empty string is automatic
             if (family == SENSE_VOICE && language != senseVoiceLanguage) {
                 recognizer.setConfig(
                     config.copy(modelConfig = config.modelConfig.copy(senseVoice = config.modelConfig.senseVoice.copy(language = language))),
@@ -61,7 +61,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
             val stream = recognizer.createStream()
             try {
                 if (family == WHISPER) {
-                    // Whisper 每段单独指定语言,空串是自动;默认上限每秒音频 6 个 token,语速快时会截断,放宽到 25
+                    // Whisper Specify the language separately for each paragraph. An empty string is automatic; the default upper limit is 6 audios per second token. When the speaking speed is fast, it will be truncated and relaxed to 25
                     stream.setOption("language", language)
                     stream.setOption("max_tokens_per_second", "25")
                 }
@@ -89,7 +89,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         private const val DOLPHIN = "dolphin"
         private val FAMILIES = setOf(SENSE_VOICE, WHISPER, DOLPHIN)
 
-        /** 按 family 把包里的文件(按 role)填进模型配置;语言先留空(自动),每次识别再指定。 */
+        /** Press family to fill the files in the package (press role) into the model configuration; leave the language blank first (automatic), and then specify it each time it is recognized. */
         internal fun modelConfig(pack: InstalledVoicePack, options: EngineOptions): OfflineModelConfig {
             fun path(role: String) = pack.file(role).path
             val m = OfflineModelConfig(tokens = path("tokens"), numThreads = options.threads)

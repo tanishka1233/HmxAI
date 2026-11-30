@@ -27,7 +27,7 @@ class BuiltinShellEngineTest {
         var wifi = true
         var pairingPort: Int? = 37000
         var pairError: AdbPairingException.Reason? = null
-        /** 每次起助手的结果:null = 成功并交接,其余抛对应异常;用完后一直成功。 */
+        /** The result of each start of the assistant: null = success and handover, the rest will throw corresponding exceptions; it will always succeed after use. */
         val launchResults = ArrayDeque<AdbConnectionException.Reason?>()
         var deliverOnLaunch = true
         var keyUnreadable = false
@@ -37,7 +37,7 @@ class BuiltinShellEngineTest {
         override fun setPaired(paired: Boolean) { pairedFlag = paired; calls += "paired=$paired" }
         override fun wirelessDebugging() = wireless
         override fun wifiConnected() = wifi
-        /** 配对窗口没开([pairingPort] 为 null)时找满时限才说没找到。 */
+        /** When the pairing window is not open ([pairingPort] is null), it will say that it is not found until the time limit is reached. */
         override suspend fun findPairingPort(timeoutMs: Long) = pairingPort ?: run { delay(timeoutMs); null }
         override fun pair(port: Int, code: String) {
             calls += "pair $port $code"
@@ -55,7 +55,7 @@ class BuiltinShellEngineTest {
         override fun usbStarted() = usb
         override fun setUsbStarted(on: Boolean) { usb = on }
 
-        /** 「用 root 启动」:是否请求过、有没有 su、su 记下的明确答复;[suAnswers] 是每次经 su 起助手时 su 的答复,用完后一直答应。 */
+        /** "Start with root": whether it has been requested, whether there is a clear reply written down by su, su; [suAnswers] is the reply su every time the assistant is started by su, and it is always agreed after use. */
         var rootOn = false
         var suPresent = true
         var answered: SuAnswer? = null
@@ -106,13 +106,13 @@ class BuiltinShellEngineTest {
         autoOn: WirelessDebuggingAutoOn? = null,
     ) =
         BuiltinShellEngine(
-            // 不用 backgroundScope:advanceUntilIdle 不等后台任务,看门狗的重试会被跳过
+            // Do not wait for background tasks without backgroundScope:advanceUntilIdle, watchdog retries will be skipped
             platform, helper, CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
             StandardTestDispatcher(testScheduler), backoff,
             graceMs = 3_000, handoffTimeoutMs = 10_000, autoOn = autoOn,
         )
 
-    /** 替用户打开无线调试:写的是假平台的开关;[revert] 为 true 时像不允许的 Wi-Fi 那样,写完马上被系统拨回。 */
+    /** Turn on wireless debugging for the user: What is written is the switch of the fake platform; when [revert] is true, it is like Wi-Fi which is not allowed, and will be called back by the system immediately after writing. */
     private var wants = true
     private var revert = false
     private var switchWrites = 0
@@ -179,7 +179,7 @@ class BuiltinShellEngineTest {
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed), e.status.value)
     }
 
-    /** 诊断信息用的最近一次出错:异常类别、原因和说明;连上后清空。 */
+    /** The latest error used for diagnostic information: exception category, reason and description; cleared after connection. */
     @Test
     fun lastErrorRecordedAndClearedOnSuccess() = runTest {
         val e = engine()
@@ -203,7 +203,7 @@ class BuiltinShellEngineTest {
         runCurrent()
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
         advanceTimeBy(2_000)
-        // 还活着的助手在宽限期内交接了:不用再经 adbd 起
+        // The still-living assistant handed over within the grace period: no more adbd
         helper.value = "old"
         advanceUntilIdle()
         assertEquals(BuiltinShellStatus.Running, e.status.value)
@@ -237,7 +237,7 @@ class BuiltinShellEngineTest {
         advanceTimeBy(1_001)
         assertEquals(1, launches())
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed), e.status.value)
-        // 第 1 次失败后等 1 s,第 2 次失败后等 2 s
+        // Wait 1 s after the first failure, wait 2 s after the second failure
         advanceTimeBy(1_001)
         assertEquals(2, launches())
         advanceTimeBy(1_000)
@@ -372,14 +372,14 @@ class BuiltinShellEngineTest {
         assertEquals(1, switchWrites)
         assertEquals(0, launches())
 
-        // 要用助手、开关又变了:不再写(每写一次系统就弹一次框)
+        // To use the assistant, the switch has changed again: no longer write (the system will pop up a box every time you write)
         e.need()
         e.wirelessDebuggingChanged()
         advanceUntilIdle()
         assertEquals(1, switchWrites)
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.WifiNotAllowed), e.status.value)
 
-        // 换到了允许过的 Wi-Fi:再写一次,这次开着
+        // Change to the allowed Wi-Fi: and write again, this time open
         revert = false
         e.wifiAvailable()
         advanceUntilIdle()
@@ -395,7 +395,7 @@ class BuiltinShellEngineTest {
         val e = engine(autoOn = autoOn())
         e.retry()
         assertEquals(1, switchWrites)
-        // 用户在系统弹框里允许了、再点重试
+        // The user allows it in the system pop-up box and clicks Retry.
         revert = false
         e.retry()
         assertEquals(2, switchWrites)
@@ -468,7 +468,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, launches())
     }
 
-    /** 电脑经 USB 起的助手没配对也收下:状态是运行中,并记下「是电脑起的」;手机操作和配对过的一样可用。 */
+    /** Accept the assistant that has been installed on the computer USB even if it is not paired: the status is running, and note "it was started on the computer"; the mobile phone operation is the same as the paired one. */
     @Test
     fun usbStartedHelperRunsWithoutPairing() = runTest {
         val e = engine()
@@ -483,7 +483,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, launches())
     }
 
-    /** 没配对时电脑起的助手停了:不当作从没设置过,说它停了;Mika 自己不去起(起不来)。 */
+    /** The assistant on the computer stopped when it was not paired: it was not considered to have been set up before, and it was said to be stopped; MAX did not start it on its own (it could not get up). */
     @Test
     fun usbHelperStoppingSaysSoAndDoesNotLaunch() = runTest {
         val e = engine()
@@ -498,12 +498,12 @@ class BuiltinShellEngineTest {
         advanceUntilIdle()
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped), e.status.value)
         assertEquals(0, launches())
-        // 再运行一次命令,不是去配对无线调试
+        // Run the command again, not for pairing wireless debugging
         assertEquals(BuiltinShellFix.RunUsbCommand, (e.status.value as BuiltinShellStatus.Failed).fix)
         assertEquals(HelperRestart.UsbCommand, e.restart)
     }
 
-    /** 用着用着断了(比如助手正在换一个新的来交接):先显示正在连接,等一会儿还没回来才说停了。 */
+    /** It was disconnected after being used (for example, the assistant was replacing a new one to hand over): it first showed that it was connecting, and after a while it didn't come back before it said it was stopped. */
     @Test
     fun usbHelperDropMidRunGetsAGraceBeforeStopped() = runTest {
         val e = engine()
@@ -515,7 +515,7 @@ class BuiltinShellEngineTest {
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
         advanceTimeBy(2_000)
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
-        // 换手完成:新的助手来交接,一直没有闪成「已停止」
+        // The change of hands is completed: the new assistant comes to take over, but it never flashes "stopped"
         helper.value = "usb2"
         runCurrent()
         assertEquals(BuiltinShellStatus.Running, e.status.value)
@@ -524,7 +524,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, launches())
     }
 
-    /** 助手停了以后靠什么再起来:没设置、只用 USB 命令起过、配对过无线调试(配对过优先,哪怕上次是用命令起的)。 */
+    /** How to get the assistant up again after it is stopped: no setting, only using the USB command to start it, and pairing for wireless debugging (pairing takes priority, even if it was started with a command last time). */
     @Test
     fun restartRouteFollowsHowTheHelperCameUp() = runTest {
         val e = engine()
@@ -538,7 +538,7 @@ class BuiltinShellEngineTest {
         assertEquals(HelperRestart.Wireless, e.restart)
     }
 
-    /** 重启后(新进程)助手没来交接:先等一会儿(还活着的会自己来),等不到才说它停了。 */
+    /** After restarting (new process), the assistant did not come to hand over: wait for a while (the one that is still alive will come by itself), and then it will say that it has stopped when it cannot wait. */
     @Test
     fun afterRestartUsbHelperGetsAGraceThenStopped() = runTest {
         platform.usb = true
@@ -563,7 +563,7 @@ class BuiltinShellEngineTest {
         assertEquals(BuiltinShellStatus.Running, e.status.value)
     }
 
-    /** 配对过就照旧由看门狗经无线调试重起,不提示跑命令。 */
+    /** After pairing, it will still be restarted by the watchdog through wireless debugging, without prompting to run commands. */
     @Test
     fun pairedUsbHelperIsRestartedWireless() = runTest {
         platform.usb = true
@@ -575,7 +575,7 @@ class BuiltinShellEngineTest {
         assertEquals(1, launches())
     }
 
-    /** 解除配对把「电脑起过」也忘掉:之后是没设置,不是「停了」。 */
+    /** Unpair and forget about "starting the computer": there is no setting after that, it is not "stopped". */
     @Test
     fun unpairForgetsUsbStart() = runTest {
         val e = engine()
@@ -599,7 +599,7 @@ class BuiltinShellEngineTest {
         assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
     }
 
-    /** 还在找时再开始一次(用户又回到配对这件事上),找的时限从这时重新算,不按第一次开始的时候收工。 */
+    /** If you start again while still searching (the user returns to the matter of pairing), the search time will be recalculated from this point on and the work will not end at the first start. */
     @Test
     fun startingDiscoveryAgainRestartsTheSearchTime() = runTest {
         val e = engine()
@@ -613,7 +613,7 @@ class BuiltinShellEngineTest {
         assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
     }
 
-    /** 打开了「用 root 启动」:没配对也由看门狗经 su 起助手,不碰无线调试;不记成「电脑起的」。 */
+    /** "Start with root" is turned on: even if there is no pairing, the watchdog will start the assistant through su, and wireless debugging will not be touched; it will not be recorded as "started by the computer". */
     @Test
     fun rootStartLaunchesWithoutPairing() = runTest {
         platform.enableRoot()
@@ -629,7 +629,7 @@ class BuiltinShellEngineTest {
         assertEquals(false, platform.usb)
     }
 
-    /** 助手死了(或重启后)由看门狗经 su 自己再起,不用配对、不用电脑。 */
+    /** If the assistant dies (or after restarting), the watchdog will restart by itself via su without pairing or computer. */
     @Test
     fun rootRestartsTheHelperAfterItDies() = runTest {
         platform.enableRoot()
@@ -644,7 +644,7 @@ class BuiltinShellEngineTest {
         assertEquals(2, suCalls())
     }
 
-    /** 几条路都有时先走 root;root 起不来(这里是交接超时)且配过对,接着走无线调试。 */
+    /** There are several ways to go first. root; root can't get up (here is a handover timeout) and have been paired, and then go to wireless debugging. */
     @Test
     fun rootIsPreferredAndWirelessIsTheFallback() = runTest {
         platform.enableRoot()
@@ -659,12 +659,12 @@ class BuiltinShellEngineTest {
         runCurrent()
         platform.deliverOnLaunch = true
         advanceUntilIdle()
-        // 第二次:su 答应了却没等到交接,换无线调试起来
+        // The second time: su I agreed but didn’t wait for the handover and switched to wireless debugging.
         assertEquals(listOf("su", "su", "launch"), platform.calls)
         assertEquals(BuiltinShellStatus.Running, e.status.value)
     }
 
-    /** su 拒绝了:记下来,报「root 被拒绝」,之后不再自己去问 su(助手需要时也不问),直到用户点重试。 */
+    /** su Rejected: Write it down and report "root Rejected". Then you will not ask su yourself (the assistant will not ask when needed) until the user clicks Retry. */
     @Test
     fun rootDenialIsRecordedAndNotRetriedUntilTheUserAsks() = runTest {
         platform.enableRoot()
@@ -680,19 +680,19 @@ class BuiltinShellEngineTest {
         advanceUntilIdle()
         assertEquals(1, suCalls())
         assertEquals(BuiltinShellFix.Retry, (e.status.value as BuiltinShellStatus.Failed).fix)
-        // 用户点了重试:平台异步再请求授权,此时尚未直接起助手
+        // The user clicks Retry: the platform asynchronously requests authorization again, and the assistant has not been started directly at this time.
         e.retry()
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
         assertEquals(1, suCalls())
         assertEquals("ask", platform.calls.last())
-        // 授权完成后平台通知引擎,才按新答复启动
+        // After the authorization is completed, the platform will notify the engine and then start according to the new reply.
         e.rootChanged()
         advanceUntilIdle()
         assertEquals(2, suCalls())
         assertEquals(BuiltinShellStatus.Running, e.status.value)
     }
 
-    /** su 不回话、切不到 shell 身份也一样不反复去问,各自报自己的原因。 */
+    /** su No reply, no connection shell I don’t ask repeatedly about my identity, and each of them gives their own reasons. */
     @Test
     fun rootNoAnswerAndWrongUidStopAndSaySo() = runTest {
         platform.enableRoot()
@@ -711,7 +711,7 @@ class BuiltinShellEngineTest {
         assertEquals(2, suCalls())
     }
 
-    /** 配过对时 su 拒绝了就走无线调试,状态是运行中(root 的问题在设置里那一项说)。 */
+    /** After pairing, su refused and went to wireless debugging, the status is running (root problem is mentioned in the settings). */
     @Test
     fun rootDeniedButPairedRunsOverWireless() = runTest {
         platform.enableRoot()
@@ -724,11 +724,11 @@ class BuiltinShellEngineTest {
         assertEquals(listOf("su", "launch"), platform.calls)
         helper.value = null
         advanceUntilIdle()
-        // 拒绝之后不再问 su
+        // Don’t ask again after rejecting su
         assertEquals(listOf("su", "launch", "launch"), platform.calls)
     }
 
-    /** 打开了「用 root 启动」,su 却没了:没配对时说 root 用不了了。 */
+    /** I turned on "Start with root", but su is gone: When there is no pairing, it says root cannot be used. */
     @Test
     fun rootGoneSaysSo() = runTest {
         platform.enableRoot()
@@ -741,7 +741,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, suCalls())
     }
 
-    /** 只记录过用户想用时仍不能自动问 su;必须已有明确的授权答复。 */
+    /** It is only recorded that users cannot automatically ask su when they want to use it; there must be a clear authorization reply. */
     @Test
     fun rootStartNeverAsksWithoutStoredAuthorization() = runTest {
         platform.rootOn = true
@@ -753,7 +753,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, suCalls())
     }
 
-    /** 用户在设置里授权或停止自动启动:助手不在时按新的情况马上处理。 */
+    /** The user authorizes or stops automatic startup in the settings: when the assistant is not available, it will be processed immediately according to the new situation. */
     @Test
     fun rootSwitchChangesTakeEffectRightAway() = runTest {
         val e = engine()
@@ -772,7 +772,7 @@ class BuiltinShellEngineTest {
         assertEquals(1, suCalls())
     }
 
-    // ---- Shizuku 通道与切换 ----
+    // ---- Shizuku Channel and switching ----
 
     @Test
     fun shellTransportParseDefaultsToAuto() {
@@ -895,14 +895,14 @@ class BuiltinShellEngineTest {
         assertEquals(0, shizukuCalls())
         assertEquals(0, launches())
 
-        // Shizuku 启动后点 retry 直接连上
+        // Shizuku After starting, click retry to connect directly
         platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
         e.retry()
         advanceUntilIdle()
         assertEquals(1, shizukuCalls())
         assertEquals(BuiltinShellStatus.Running, e.status.value)
 
-        // 之后 Shizuku 停了且助手断开:报 ShizukuNotRunning,等 Shizuku 再起来通知引擎后自动连上
+        // After that Shizuku stops and the assistant is disconnected: report ShizukuNotRunning, wait for Shizuku to wake up again and notify the engine to connect automatically.
         platform.shizuku = ShizukuPlatformState(installed = true, running = false, permissionGranted = true)
         helper.value = null
         advanceUntilIdle()
@@ -954,7 +954,7 @@ class BuiltinShellEngineTest {
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuBindFailed), bindFailed.status.value)
         assertEquals("shizuku: ShizukuBindFailed", bindFailed.lastError)
 
-        // 调起返回 null 却一直没交接过来时,超时报 ShizukuBindFailed
+        // When calling up and returning null but not handed over, a timeout will occur ShizukuBindFailed
         platform.calls.clear()
         platform.shizukuResults.clear()
         platform.deliverOnShizukuLaunch = false
@@ -1005,26 +1005,26 @@ class BuiltinShellEngineTest {
         assertEquals("shizuku", helper.value)
         assertEquals(1, shizukuCalls())
 
-        // 切到同一通道不重启助手
+        // Switching to the same channel does not restart the assistant
         e.selectTransport(ShellTransport.Auto)
         advanceUntilIdle()
         assertEquals(0, platform.calls.count { it == "stop" })
 
-        // 切到仅无线调试:停掉 Shizuku 起的助手,立即经无线调试重起
+        // Switch to wireless debugging only: stop the assistant started by Shizuku and immediately restart via wireless debugging
         e.selectTransport(ShellTransport.WirelessDebugging)
         runCurrent()
         assertEquals(1, launches())
         assertEquals("binder", helper.value)
         assertEquals(BuiltinShellStatus.Running, e.status.value)
 
-        // 切到仅 Shizuku:停掉无线调试助手,立即经 Shizuku 重起
+        // Switch to only Shizuku: to stop the wireless debugging assistant and restart immediately via Shizuku
         e.selectTransport(ShellTransport.Shizuku)
         runCurrent()
         assertEquals(2, shizukuCalls())
         assertEquals("shizuku", helper.value)
         assertEquals(BuiltinShellStatus.Running, e.status.value)
 
-        // 没配对时切到仅无线调试:停掉助手,回到 NotPaired
+        // Switch to wireless debugging only when not paired: stop the assistant and return to NotPaired
         platform.pairedFlag = false
         e.selectTransport(ShellTransport.WirelessDebugging)
         advanceUntilIdle()

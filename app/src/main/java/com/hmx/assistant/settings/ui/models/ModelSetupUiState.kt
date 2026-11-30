@@ -26,19 +26,19 @@ import com.hmx.assistant.voice.SpeechChoice
 import com.hmx.assistant.voice.SystemCapability
 import com.hmx.assistant.voice.model.VoiceCatalogSnapshot
 
-/** 列模型(「测试并保存」或刷新一个服务商)的进度。 */
+/** List the progress of a model ("Test and Save" or refresh a provider). */
 sealed interface ListState {
     data object Idle : ListState
     data object Running : ListState
     data class Failed(val message: String) : ListState
 }
 
-/** 用 ChatGPT 登录的账号:[email] 来自核对过的 ID 令牌(可能为空);退出登录后 [signedIn] 为假。 */
+/** Account logged in with ChatGPT: [email] comes from the verified ID token (may be empty); [signedIn] is false after logging out. */
 data class ChatGptAccount(val email: String, val signedIn: Boolean)
 
 /**
- * 除 ChatGPT 以外用账号登录的几家:xAI / Grok 走设备码(浏览器里核对短码),OpenRouter 走官方的 PKCE 授权(本机回调换 Key)。
- * ChatGPT 的登录另有一套(见 [ModelSetupViewModel.signInWithChatGpt]),界面上和它们并排。
+ * In addition to ChatGPT, those who log in with accounts other than ChatGPT: xAI / Grok use the device code (check the short code in the browser), OpenRouter use the official PKCE authorization (local callback for Key).
+ * There is another set of logins for ChatGPT (see [ModelSetupViewModel.signInWithChatGpt]), which is side by side with them on the interface.
  */
 enum class AccountProvider(val target: SignInTarget) {
     Xai(SignInTarget.Xai), OpenRouter(SignInTarget.OpenRouter);
@@ -48,12 +48,12 @@ enum class AccountProvider(val target: SignInTarget) {
     }
 }
 
-/** 一家账号登录的账号。[label] 是给人看的账号名(邮箱等,可能为空);退出登录后 [signedIn] 为假。没有这家服务商时为 null。 */
+/** An account to log in to with one account. [label] is the account name shown to others (email, etc., which may be empty); after logging out, [signedIn] is false. Without this service provider, it is null. */
 data class SubscriptionAccount(val label: String, val signedIn: Boolean)
 
 /**
- * 正在进行或刚失败的账号登录。没在登录、也没有失败时 [provider] 为 null。
- * 设备码登录时 [userCode] 是给用户看的短码,[openUrl] 是核对过主机的验证页,[expiresAtMs] 是短码失效的时间。
+ * An account login is in progress or has just failed. When not logging in or failing, [provider] is null.
+ * When logging in with a device code, [userCode] is the short code shown to the user, [openUrl] is the verification page that has been checked against the host, and [expiresAtMs] is the time when the short code expires.
  */
 data class AccountSignInUi(
     val provider: AccountProvider? = null,
@@ -65,19 +65,19 @@ data class AccountSignInUi(
 )
 
 /**
- * 用账号登录要用到的系统能力:在浏览器里打开授权页、登录完回到 Mika、本机回调收到后浏览器里显示的网页。
- * 界面给出(要 Context);测试里不给,就不能登录。
+ * System capabilities required to log in with an account: open the authorization page in the browser, return to MAX after logging in, and the web page displayed in the browser after the local callback is received.
+ * The interface provides (requires Context); if it is not provided in the test, you will not be able to log in.
  */
 interface SignInBrowser {
     fun open(url: String)
     fun returnToApp()
-    /** 回调处理完之后回给浏览器的网页:[failure] 为 null 是登录成功,否则是失败的原因(和界面上同一句)。 */
+    /** The webpage returned to the browser after the callback is processed: [failure] If null is null, it means the login is successful, otherwise it is the reason for failure (the same sentence as on the interface). */
     fun page(failure: String?): String
 }
 
 /**
- * 「添加服务商」表单。[noList] 为真时上次测试没列出模型，可填 [model] 继续配置。
- * [manual] 为真时也显示手填模型名。[name] 是自定义服务商的名字(只有自定义才填,可不填,见 [providerName])。
+ * "Add Service Provider" form. When [noList] is true, the model was not listed in the last test. You can fill in [model] to continue configuration.
+ * [manual] When true, hand-filled model names are also displayed. [name] is the name of the custom service provider (only required for customization, optional, see [providerName]).
  */
 data class AddForm(
     val preset: String,
@@ -85,8 +85,8 @@ data class AddForm(
     val baseUrl: String,
     val apiKey: String,
     /**
-     * 最近一次改 Key 的提示:零宽被去掉,或还留着放不进请求头的字符(含换行)。
-     * [ApiKeyText.Notice.IllegalCharacters] 时不能测试、也不能保存。
+     * Tips for the latest change to Key: the zero width has been removed, or there are still characters that cannot fit into the request header (including newlines).
+     * [ApiKeyText.Notice.IllegalCharacters] cannot be tested or saved.
      */
     val keyNotice: ApiKeyText.Notice = ApiKeyText.Notice.None,
     val test: ListState = ListState.Idle,
@@ -96,10 +96,10 @@ data class AddForm(
     val manual: Boolean = false,
     val nickname: String = "",
 ) {
-    /** 显示「模型名」一栏:没列出模型,或用户要手填。 */
+    /** Display the "Model Name" column: No model is listed, or the user needs to fill it in manually. */
     val showModel: Boolean get() = noList || manual
 
-    /** 填了的模型名;没显示那一栏时不算。 */
+    /** The model name is filled in; it does not count when that column is not displayed. */
     val typedModel: String get() = if (showModel) model.trim() else ""
 
     val isCloudflare: Boolean get() = preset == "Cloudflare Workers AI"
@@ -111,10 +111,10 @@ data class AddForm(
 
     val isCustom: Boolean get() = preset == ProviderPresets.custom.label
 
-    /** 跑在用户自己机器上的服务(见 [ProviderPreset.selfHosted]):地址预填了本机的默认端口,要能改成那台机器的。 */
+    /** Services running on the user's own machine (see [ProviderPreset.selfHosted]): The address is pre-filled with the default port of the machine and must be able to be changed to that machine. */
     val isSelfHosted: Boolean get() = presetFor(preset).selfHosted
 
-    /** 地址要用户填或改:自定义,自己跑的服务,或地址含参数的预设。Cloudflare 单独展示 Account ID 输入项。 */
+    /** The address needs to be filled in or changed by the user: customized, a service run by oneself, or a preset address with parameters. Cloudflare Displays Account ID inputs individually. */
     val urlEditable: Boolean get() = (isCustom || isSelfHosted || presetFor(preset).urlEditable) && !isCloudflare
 
     val urlProblem: String?
@@ -125,31 +125,31 @@ data class AddForm(
             else -> null
         }
 
-    /** 明文 http 又不在本机、局域网的地址:提醒一句,不拦着(见 [LocalHosts])。 */
+    /** The plain text http is not the address of this machine or the LAN: a reminder, don’t block it (see [LocalHosts]). */
     val unencryptedWarning: String?
         get() = if (urlProblem == null && LocalHosts.unencryptedRemote(baseUrl)) tr(R.string.model_url_unencrypted) else null
 
-    /** 自己跑的服务和自定义的 OpenAI 兼容接口(多半是本地服务)可以不填 Key,其余都要。 */
+    /** For services you run and customized OpenAI compatible interfaces (mostly local services), you don’t need to fill in Key, and the rest are required. */
     val keyRequired: Boolean get() = !isSelfHosted && !(isCustom && kind == ProviderConfig.Kind.OpenAiCompat)
 
-    /** Key 里还有放不进请求头的字符:两个保存动作都不能发请求、也不能把 Key 存下来。 */
+    /** There are characters in Key that cannot be placed in the request header: neither the two save actions can send a request, nor can Key be saved. */
     val keyRejected: Boolean get() = keyNotice == ApiKeyText.Notice.IllegalCharacters
 
     val canTest: Boolean get() =
         urlProblem == null && !keyRejected && (!keyRequired || apiKey.isNotBlank()) && test != ListState.Running && (!noList || model.isNotBlank())
 
-    /** 不测试也能存:地址格式对、该有 Key 的有 Key、Key 放得进请求头。和 [canTest] 不同,不看测试进度,也不要求填模型名。 */
+    /** It can be saved without testing: the address format pair, Key should be Key, and Key should be put into the request header. Different from [canTest], the test progress is not checked and the model name is not required. */
     val canSaveUntested: Boolean get() =
         urlProblem == null && !keyRejected && (!keyRequired || apiKey.isNotBlank()) && test != ListState.Running
 
-    /** 自定义填的是某家服务商的官方地址(主机名对得上,见 [ProviderPresets.forHost]):建议改用那个预设。 */
+    /** The custom address is the official address of a certain service provider (the host name matches, see [ProviderPresets.forHost]): It is recommended to use that default instead. */
     val suggestedPreset: ProviderPreset? get() = if (isCustom && urlProblem == null) ProviderPresets.forHost(baseUrl) else null
 
-    /** 地址就是 [suggestedPreset] 的那个地址,选的接口类型却和它的不一样:照这样一定调不通。 */
+    /** The address is the address of [suggestedPreset], but the selected interface type is different from it: it will definitely not work like this. */
     val presetKindMismatch: Boolean
         get() = suggestedPreset?.let { s -> ProviderPresets.forBaseUrl(baseUrl.trim()) == s && kind != s.kind } == true
 
-    /** 举模型名的例子按哪一类接口:地址对得上某个预设的按那个预设,否则按选的接口类型。 */
+    /** Take the example of model name, which type of interface to press: if the address matches a certain preset, press that preset, otherwise press the selected interface type. */
     val exampleKind: ProviderConfig.Kind get() = suggestedPreset?.kind ?: kind
 
     val defaultName: String
@@ -162,8 +162,8 @@ data class AddForm(
         }
 
     /**
-     * 存成服务商时用的名字:预设用预设名,自定义用填的名字、没填用 [defaultName]。
-     * 服务商按接口类型、地址和名字归组,同一个地址起不同的名字就是两家(例如同一个中转站的两个 Key)。
+     * The name used when saving as a service provider: Use the default name for default, use the filled-in name for customization, and use [defaultName] if not filled in.
+     * Service providers are grouped according to interface type, address and name. If the same address has different names, there are two service providers (for example, two Key for the same transfer station).
      */
     val providerName: String
         get() = when {
@@ -172,10 +172,10 @@ data class AddForm(
             else -> preset
         }
 
-    /** 这家要放会话号的请求头名:选的预设声明了的用它;自定义的地址对得上某个预设也用那个预设的。 */
+    /** This company needs to put the session number in the request header: use it if the selected default is declared; if the customized address matches a certain default, use that default. */
     val sessionHeader: String? get() = presetFor(preset).sessionHeader ?: ProviderPresets.forBaseUrl(baseUrl.trim())?.sessionHeader
 
-    /** 这家自己的模型名里的词(见 [ProviderPreset.familyTokens]):选的预设给了的用它,否则按地址对得上的预设。 */
+    /** The word in this company's own model name (see [ProviderPreset.familyTokens]): Use it if the selected preset is given, otherwise the preset with the matching address will be used. */
     val familyTokens: List<String> get() = presetFor(preset).familyTokens.ifEmpty { ModelOptions.familyOf(baseUrl) }
 
     companion object {
@@ -185,9 +185,9 @@ data class AddForm(
 }
 
 /**
- * 配置模型(上手时)和设置 › 模型共用的全部状态:已连接的服务商、添加服务商表单、三个用途。
- * [providers]、[configs]、[roles] 是 [ProviderStore] 的快照,[keyed] 是存了 Key 的服务商 id;
- * [listing] 是各服务商刷新列表的进度(按服务商 id)。
+ * Configuring the model (when getting started) and setting › All states shared by the model: connected providers, add provider form, three uses.
+ * [providers], [configs], [roles] are snapshots of [ProviderStore], [keyed] is the service provider id that has stored Key;
+ * [listing] is the progress of each service provider refreshing the list (by service provider id).
  */
 data class ModelSetupUi(
     val form: AddForm,
@@ -199,94 +199,94 @@ data class ModelSetupUi(
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
     val listing: Map<String, ListState> = emptyMap(),
-    /** ChatGPT 服务商的账号;没有这家时为 null。 */
+    /** ChatGPT The account number of the service provider; if there is no such service provider, it is null. */
     val chatGptAccount: ChatGptAccount? = null,
-    /** 用 ChatGPT 登录的进度。 */
+    /** Progress of logging in with ChatGPT. */
     val chatGptSignIn: ListState = ListState.Idle,
-    /** 第一次登录成功后说明一次「在用你的 ChatGPT 套餐」,点「知道了」收起。 */
+    /** After successfully logging in for the first time, state once "I am using your ChatGPT package" and click "Got it" to close it. */
     val chatGptWelcome: Boolean = false,
-    /** 退出登录时 ChatGPT 那边没确认注销(本机令牌已清)。 */
+    /** When logging out, ChatGPT did not confirm the logout (the local token has been cleared). */
     val chatGptRevokeUnconfirmed: Boolean = false,
-    /** 已连接的 Grok 订阅;没有这家时为 null。 */
+    /** Grok subscription connected; null if not available. */
     val xaiAccount: SubscriptionAccount? = null,
-    /** 用 OpenRouter 账号授权连上的那一家;没有时为 null。 */
+    /** Use the OpenRouter account to authorize the company to connect to; if not, it will be null. */
     val openRouterAccount: SubscriptionAccount? = null,
-    /** xAI、OpenRouter 的登录进度。 */
+    /** Login progress of xAI, OpenRouter. */
     val accountSignIn: AccountSignInUi = AccountSignInUi(),
-    /** 刚用账号登录成功的服务商 id:界面打开它的详情页(看账号和模型、设主模型),打开后清掉。 */
+    /** Open the details page of the service provider that you just successfully logged in with your account id: (see account and model, set master model), open it and clear it. */
     val signedInProvider: String? = null,
     /**
-     * 存下服务商时的说明:还没有主模型、推荐的那个没试调用通过(见 [ModelSetupViewModel.testAndSave]),
-     * 或这家是跳过测试存下的(见 [ModelSetupViewModel.saveWithoutTest])。选了主模型时清掉。
+     * Instructions when saving the service provider: There is no main model yet, and the recommended one has not been tried and passed (see [ModelSetupViewModel.testAndSave]),
+     * Or this company skipped the test and saved it (see [ModelSetupViewModel.saveWithoutTest]). Cleared when the main model is selected.
      */
     val probeNote: String? = null,
-    /** 刚存下、推荐的模型没试通过的服务商 id:界面给「选主模型」的入口;选好了清掉。 */
+    /** The id: interface of the service provider that just saved and recommended the model that failed to pass gives the entrance to "select the main model"; after selecting, clear it. */
     val pickToProbe: String? = null,
     /**
-     * 选择页、「用作」面板保存模型的进度,按服务商 id。设主模型要先试调用(见 [ModelSetupViewModel.pick]),
-     * 这时是 [ListState.Running];没通过是 [ListState.Failed]。
+     * Select the page, "Use" panel to save the progress of the model, and click the service provider id. When setting up the main model, try calling it first (see [ModelSetupViewModel.pick]),
+     * At this time, it is [ListState.Running]; if it fails, it is [ListState.Failed].
      */
     val manualPick: Map<String, ListState> = emptyMap(),
-    /** 服务商页的测试进度，按服务商 id 和模型名。 */
+    /** Test progress of the service provider page, by service provider id and model name. */
     val retest: Map<Pair<String, String>, ListState> = emptyMap(),
-    /** 语音转文字现在的选择,和这台手机自带识别的能力(给用途卡片和选择页用)。 */
+    /** Speech-to-text is now an option, and this phone has built-in recognition capabilities (for usage cards and selection pages). */
     val speech: SpeechChoice = SpeechChoice.Auto,
     val systemSpeech: SystemCapability = SystemCapability(available = false, onDevice = false),
-    /** 迁移后的语音目录;null 表示仍走旧设置。 */
+    /** Migrated voice directory; null means the old settings are still used. */
     val sttCatalog: VoiceCatalogSnapshot? = null,
-    /** 正在拿一小段录音试转的服务商 id;没有时为 null。 */
+    /** The service provider that is taking a short recording for trial transfer is id; if not available, it is null. */
     val speechTesting: String? = null,
 ) {
-    /** 还没有服务商时表单总是展开。 */
+    /** The form is always expanded when there is no service provider yet. */
     val showForm: Boolean get() = formOpen || providers.isEmpty()
 
-    /** 选好了主模型就能「下一步」。 */
+    /** Once you have selected the main model, you can "next step". */
     val canNext: Boolean get() = roles.hasMain
 
-    /** 这个用途实际用的配置(「用主模型」时是主模型的;组时是排在最前的启用成员)。 */
+    /** The configuration actually used for this purpose (when "using the main model", it is the main model; when it is a group, it is the first activated member). */
     fun configFor(role: ModelRole): ProviderConfig? =
         (roles.resolveConfig(role) ?: groups.firstOrNull { it.id == roles.resolveGroup(role) }?.enabledMembers?.firstOrNull()?.configId)
             ?.let { id -> configs.firstOrNull { it.id == id } }
 
-    /** 配置 id 对应的配置;组里的成员、选择页都用它。 */
+    /** Configuration id corresponds to the configuration; members in the group and selection pages use it. */
     fun configOf(id: String): ProviderConfig? = configs.firstOrNull { it.id == id }
 
-    /** 组能不能用于这个用途(主模型要求全员支持工具,看图要求至少一个能看图)。 */
+    /** Can the group be used for this purpose (the main model requires all members to support the tool, and to view pictures requires at least one person to be able to read pictures). */
     fun usable(group: ModelGroup, role: ModelRole): Boolean =
         group.usableFor(role) { id -> configOf(id)?.capabilities }
 
     fun providerOf(cfg: ProviderConfig): Provider? = providers.firstOrNull { it.id == cfg.providerId }
 
-    /** 对话用途可选的模型。服务商详情同时显示 TTS 模型。 */
+    /** Optional model for conversational purposes. The service provider details also display the TTS model. */
     fun options(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs)
 
-    /** 一个服务商的全部模型,在用的排前面,其余保持原来的顺序。 */
+    /** All models of a service provider are arranged first, and the others remain in their original order. */
     fun sortedOptions(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs, includeTts = true)
         .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty()) 0 else 1 }
 
-    /** 实际在用这个模型的用途(含「用主模型」跟过来的),按主模型、看图、轻量的顺序。 */
+    /** The actual purpose of using this model (including "using the main model") is in the order of main model, viewing pictures, and lightweight. */
     fun rolesOf(providerId: String, model: String): List<ModelRole> =
         ModelRole.entries.filter { role -> configFor(role)?.let { it.providerId == providerId && it.model == model } == true }
 
-    /** 实际在用这个服务商的用途。 */
+    /** What are the actual uses of this service provider? */
     fun rolesOf(p: Provider): List<ModelRole> = ModelRole.entries.filter { configFor(it)?.providerId == p.id }
 
-    /** 这家正在使用的对话模型，包括各用途的备援。 */
+    /** This is using a conversational model that includes fallback for each purpose. */
     fun usedChatModels(p: Provider): List<String> =
         roles.referenced.mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
             .distinct().filter { it.isNotBlank() }
 
-    /** 在用、没有模型列表且未验证的手填模型。 */
+    /** A hand-filled model that is in use, has no model list, and has not been validated. */
     fun unverified(p: Provider): List<String> = usedChatModels(p).filter(p::untested)
 
     /**
-     * 这家是跳过测试直接存下的(见 [ModelSetupViewModel.saveWithoutTest]):既没列过模型、也没有一个模型试通过过。
-     * 服务商页据此说「还没测过」,而不是笼统的「不提供模型列表」——后者对它是错的。
-     * 之后列过一次模型、或试通过一次就不算(见 [ProviderStore.rememberModels]、[ProviderStore.markVerified])。
+     * This company skipped the test and saved it directly (see [ModelSetupViewModel.saveWithoutTest]): no models were listed, and none of the models passed the test.
+     * The service provider's page accordingly says "it hasn't been tested yet", rather than the general "no model list is provided" - the latter is wrong about it.
+     * After that, it will not be counted if the model is listed once or passed once (see [ProviderStore.rememberModels], [ProviderStore.markVerified]).
      */
     fun untested(p: Provider): Boolean = p.savedUntested
 
-    /** 用账号登录的这一家已经退出了登录(ChatGPT、xAI 的令牌清了,OpenRouter 的 Key 删了)。 */
+    /** The company that logged in with the account has logged out (the tokens of ChatGPT and xAI have been cleared, and the Key of OpenRouter have been deleted). */
     fun signedOut(p: Provider): Boolean = when {
         p.kind == ProviderConfig.Kind.ChatGpt -> chatGptAccount?.signedIn != true
         p.kind == ProviderConfig.Kind.Xai -> xaiAccount?.signedIn != true
@@ -294,7 +294,7 @@ data class ModelSetupUi(
         else -> false
     }
 
-    /** 这个用途明确选的是不是这个模型(「用主模型」不算)。 */
+    /** This purpose clearly selects whether this model is used ("use the main model" does not count). */
     fun picked(role: ModelRole, providerId: String, model: String): Boolean {
         val id = (roles[role] as? RoleChoice.Model)?.configId ?: return false
         return configs.firstOrNull { it.id == id }?.let { it.providerId == providerId && it.model == model } == true

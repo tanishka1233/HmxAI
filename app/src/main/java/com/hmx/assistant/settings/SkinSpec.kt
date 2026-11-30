@@ -1,6 +1,6 @@
 package com.hmx.assistant.settings
 
-/** 背景图片的模糊程度。 */
+/** The blur level of the background image. */
 enum class SkinBlur {
     Off, Light, Strong;
 
@@ -10,12 +10,12 @@ enum class SkinBlur {
 }
 
 /**
- * 背景图片(皮肤)的设置。图片本身在 `files/skin/`(见 `ui/theme/SkinImage.kt`),这里只是怎么显示它。
+ * Background image (skin) settings. The image itself is in `files/skin/` (see `ui/theme/SkinImage.kt`), here is just how to display it.
  *
- * - [version]:0 是没有图(纯色底),每换一张图换一个新值,界面据此重新读图。
- * - [scrim]:盖在图上的页面底色遮罩,百分比,限定在 [MIN_SCRIM]–[MAX_SCRIM],文字靠它看得清。
- * - [focus]:图片裁剪时露出的位置,-1 最上、0 居中、1 最下。
- * - [accentFromImage] 打开且导入时取到了颜色([hue],色相 0–360)时,强调色跟着图片走,不用设置里选的。
+ * - [version]:0 means there is no picture (solid color background). Every time a picture is changed, a new value is changed, and the interface re-reads the picture accordingly.
+ * - [scrim]: The page background mask covering the image, the percentage, limited to [MIN_SCRIM]–[MAX_SCRIM], the text can be seen clearly through it.
+ * - [focus]: The position exposed when the picture is cropped, -1 is the top, 0 is the middle, and 1 is the bottom.
+ * - When [accentFromImage] is opened and the color ([hue], hue 0–360) is selected when importing, the accent color will follow the image and does not need to be selected in the settings.
  */
 data class SkinSpec(
     val version: Long = 0L,
@@ -27,7 +27,7 @@ data class SkinSpec(
 ) {
     val active: Boolean get() = version != 0L
 
-    /** 此刻要用图片的颜色做强调色时是它的色相,否则为 null。 */
+    /** At this moment, when you want to use the color of the picture as the accent color, it is its hue, otherwise it is null. */
     val accentHue: Float? get() = hue.takeIf { active && accentFromImage }
 
     companion object {

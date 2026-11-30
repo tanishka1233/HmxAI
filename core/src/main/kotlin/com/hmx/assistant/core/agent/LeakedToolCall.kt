@@ -1,14 +1,14 @@
 package com.hmx.assistant.core.agent
 
 /**
- * 回复正文里漏出来的工具调用:有的推理服务偶尔没把模型的工具调用解析出来,调用原样当文字回来了。
- * 这样的回复不是回答,不能交给用户。
+ * Tool calls leaked in the reply text: Some inference services occasionally fail to parse the tool calls of the model, and the calls are returned as text.
+ * Such a reply is not an answer and cannot be given to the user.
  *
- * 只认常见的工具调用标记,而且标记后面要出现 Mika 的某个工具名(整词):回答里讲这些格式本身不算。
- * 只判断,不解析也不执行文字里的调用。
+ * Only common tool call tags are recognized, and a certain tool name (whole word) of MAX must appear after the tag: these formats are not counted in the answer.
+ * It only judges, does not parse or execute the calls in the text.
  */
 internal object LeakedToolCall {
-    /** 模型写工具调用时常用的标记。 */
+    /** Tags commonly used when calling model writing tools. */
     private val MARKERS = listOf(
         "<tool_call>", "<function=",
         "<|python_tag|>",
@@ -18,8 +18,8 @@ internal object LeakedToolCall {
     )
 
     /**
-     * [text] 里漏出了对 [toolNames] 中某个工具的调用时返回那个工具名;没有为 null。
-     * 只看第一个调用标记之后出现的工具名,取最靠前的那个:标记前面的话里出现 wait、find 这类和工具同名的词不算。
+     * [text] omits the tool name returned when calling a tool in [toolNames]; there is no null.
+     * Only look at the tool name that appears after the first call mark, and take the first one: words that appear before the mark wait, find and other words with the same name as the tool are not counted.
      */
     fun find(text: String, toolNames: Collection<String>): String? {
         val start = MARKERS.mapNotNull { m -> text.indexOf(m).takeIf { it >= 0 } }.minOrNull() ?: return null

@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.core.proactive.NoticeHints
 import com.hmx.assistant.settings.FeatureFlags
@@ -23,22 +23,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * 「值得提醒」的入口:胶囊上的条数从这里取;点胶囊上的数字、或主动能力页那一行,就把那几条写成对话里 Mika 的一条消息([openTalk])。
- * 不调模型、不触发通知自带的点击或回复;写进对话之后的事(用户回一句、任务开始)和别的对话一样。
+ * Entrance to "Reminder Worthy": Take the number of items on the capsule from here; click on the number on the capsule, or the line on the active ability page, and write those items as a message for MAX in the conversation ([openTalk]).
+ * Do not adjust the model, do not trigger the click or reply that comes with the notification; what happens after writing the conversation (the user replies, the task starts) is the same as other conversations.
  */
 object NoticeHintList {
-    /** 还没看的条数;主动能力开关关着时是 0,也不去建主动能力(见 [FeatureFlags.proactiveChanges])。不计时,只跟着变化。 */
+    /** The number of items that have not been read yet; when the active ability switch is turned off, it is 0, and the active ability will not be built (see [FeatureFlags.proactiveChanges]). Don't time it, just follow the changes. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun unseenCount(context: Context): Flow<Int> = FeatureFlags.get(context).proactiveChanges().flatMapLatest { on ->
-        if (on) (context.applicationContext as MikaApp).proactive.hints.map { it.unseen } else flowOf(0)
+        if (on) (context.applicationContext as MaxApp).proactive.hints.map { it.unseen } else flowOf(0)
     }.distinctUntilChanged()
 
     /**
-     * 用户点开了提醒:见 [ProactiveRuntime.openHintTalk]。返回提醒对话的 id(已设为当前对话);没有可开的、出了错为 null。
-     * 只在看得到提醒的地方调(那时主动能力开着)。
+     * The user clicked on the reminder: see [ProactiveRuntime.openHintTalk]. Returns id to remind the conversation (set as the current conversation); if there is no one to open, the error is null.
+     * Only adjust it where you can see the reminder (when the active ability is on).
      */
     suspend fun openTalk(context: Context): String? = try {
-        (context.applicationContext as MikaApp).proactive.openHintTalk()
+        (context.applicationContext as MaxApp).proactive.openHintTalk()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -46,12 +46,12 @@ object NoticeHintList {
         null
     }
 
-    private const val TAG = "MikaNoticeHint"
+    private const val TAG = "MaxNoticeHint"
 }
 
 /**
- * 主动能力页上的那一行(胶囊显示不了提醒时的入口:开关不是「一直显示」、或人在 Mika 里):「值得提醒 (N)」,
- * 下面两个数是看过的和没看就处理了的条数;点开是同一个提醒对话,在 Mika 里打开。
+ * The line on the active ability page (the entrance when the capsule cannot display reminders: the switch is not "Always display", or the person is in MAX): "Worth reminding (N)",
+ * The following two numbers are the number of items that have been viewed and those that have been processed without viewing; the click to open is the same reminder dialogue, which is opened in MAX.
  */
 @Composable
 internal fun NoticeHintEntry(state: NoticeHints.State) {

@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import com.hmx.assistant.ui.components.MikaDialog
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxDialog
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +42,7 @@ import com.hmx.assistant.settings.ProviderStore
 import com.hmx.assistant.ui.components.BarIconButton
 import com.hmx.assistant.ui.components.ButtonKind
 import com.hmx.assistant.ui.components.ButtonSize
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.FieldClearButton
 import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
@@ -52,10 +52,10 @@ import com.hmx.assistant.ui.components.RowChevron
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import com.hmx.assistant.voice.model.VoiceModelRef
 import com.hmx.assistant.settings.ui.TokenBudgetDialog
 import com.hmx.assistant.settings.ui.tokenBudgetNumber
@@ -67,42 +67,42 @@ class ProviderDetailActions(
     val removeKey: (String) -> Unit = {},
     val remove: () -> Unit = {},
     /**
-     * 把这家的一个模型用作某个用途(「用作」面板里点的),存好后调最后一个参数。主模型先试调用,
-     * 进度和原因在 [ModelSetupUi.manualPick]。
+     * Use a model of this company for a certain purpose (click on the "Use" panel), save it and adjust the last parameter. The main model is called first,
+     * Progress and reasons are at [ModelSetupUi.manualPick].
      */
     val use: (ModelRole, String, () -> Unit) -> Unit = { _, _, _ -> },
-    /** 清掉上次保存或试调用的结果(「用作」面板打开时)。 */
+    /** Clear the last saved or trial recall results (when the "Use" panel is open). */
     val clearPick: () -> Unit = {},
-    /** 用户说这家的一个模型能不能看图(「用作」面板里的开关)。 */
+    /** The user asked whether a model of this company can be used to view pictures ("used as" a switch in the panel). */
     val setVision: (String, Boolean) -> Unit = { _, _ -> },
     val setServiceTier: (String, OpenAiServiceTier?) -> Boolean = { _, _ -> false },
     val showAll: () -> Unit = {},
-    /** 测试用户确认的模型。 */
+    /** Test user-confirmed models. */
     val retestModel: (String) -> Unit = {},
-    /** 这家服务商名下的语音模型能力引用;删除前预览哪些语音模型会一并删掉。 */
+    /** The voice model capabilities under the name of this service provider are quoted; preview which voice models will be deleted before deletion. */
     val voiceUsage: (String) -> List<VoiceModelRef> = { emptyList() },
-    /** 用账号登录的服务商(ChatGPT、xAI、OpenRouter):再登录、退出登录、打开对方的用量或账号页。 */
+    /** Service providers who log in with an account (ChatGPT, xAI, OpenRouter): Log in again, log out, and open the other party's usage or account page. */
     val signIn: () -> Unit = {},
     val signOut: () -> Unit = {},
     val manageUsage: () -> Unit = {},
-    /** 这家所有模型、用途合计的本地每日 Token 预算。 */
+    /** The local daily Token budget for all models and uses combined. */
     val setDailyBudget: (Long?) -> Boolean = { false },
-    /** 把这家默认的模型设为主模型(账号登录的详情里那一行)。 */
+    /** Set this default model as the main model (the line in the account login details). */
     val useAsMain: () -> Unit = {},
-    /** 改这家的备注;null 是去掉备注。 */
+    /** Change the remark of this company; null is to remove the remark. */
     val rename: (String?) -> Unit = {},
 )
 
 /**
- * 服务商详情里的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
- * [keys] 是这家服务商池里的 Key 原文,[showKeys] 为真时才明文显示。
+ * Key area in the service provider details: The title is based on the number of Key in the pool, each Key is on one line (can be removed individually if there are multiple), and "Add" is always at the end.
+ * [keys] is the original text of Key in this service provider's pool. The clear text is displayed only when [showKeys] is true.
  */
 @Composable
 internal fun KeyPoolSection(
     keys: List<String>, showKeys: Boolean,
     onToggleShow: () -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         GroupLabel(KeyPoolCopy.sectionTitle(keys.size), Modifier.weight(1f))
         if (keys.isNotEmpty()) {
@@ -137,7 +137,7 @@ internal fun KeyPoolSection(
                         Text(
                             stringResource(R.string.model_key_remove),
                             color = c.bad,
-                            style = MikaType.Caption,
+                            style = MaxType.Caption,
                             modifier = Modifier
                                 .clickable { onRemove(k) }
                                 .padding(start = 12.dp, top = 2.dp, bottom = 2.dp)
@@ -148,7 +148,7 @@ internal fun KeyPoolSection(
             }
         }
         ListRow(
-            icon = MikaIcons.Plus,
+            icon = MaxIcons.Plus,
             title = stringResource(R.string.model_key_add),
             subtitle = stringResource(if (keys.isEmpty()) R.string.model_key_add_first_hint else R.string.model_key_add_another_hint),
             first = keys.isEmpty(),
@@ -159,12 +159,12 @@ internal fun KeyPoolSection(
 }
 
 /**
- * 一个服务商:连接(状态、接口、地址、Key 可更换)、几个模型(在用的在前,最多 [MODEL_PREVIEW] 个,其余点「查看全部」)、删除。
- * 点一个模型从底部弹出「用作」。页面长度基本固定,模型再多也不会把删除挤到很远。
+ * A service provider: connection (status, interface, address, Key can be replaced), several models (the one in use first, up to [MODEL_PREVIEW], click "View All" for the rest), delete.
+ * Click a model to pop up "Use" from the bottom. The page length is basically fixed, and no matter how many models there are, the deletion will not be pushed very far.
  */
 @Composable
 fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var changingKey by remember { mutableStateOf(false) }
     var addingKey by remember { mutableStateOf(false) }
     var showKeys by remember { mutableStateOf(false) }
@@ -224,7 +224,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
 
         GroupCard {
             ListRow(
-                MikaIcons.Clock, stringResource(R.string.models_daily_token_budget),
+                MaxIcons.Clock, stringResource(R.string.models_daily_token_budget),
                 p.dailyTokenBudget?.let(::tokenBudgetNumber) ?: stringResource(R.string.settings_token_budget_unlimited),
                 first = true,
                 onClick = {
@@ -237,7 +237,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GroupLabel(ModelsCopy.MODELS, Modifier.weight(1f))
-            BarIconButton(MikaIcons.Refresh, ModelsCopy.REFRESH, actions.refresh, enabled = state != ListState.Running)
+            BarIconButton(MaxIcons.Refresh, ModelsCopy.REFRESH, actions.refresh, enabled = state != ListState.Running)
         }
         GroupCard {
             list.take(MODEL_PREVIEW).forEachIndexed { i, o ->
@@ -249,7 +249,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
         if (list.isNotEmpty()) FooterNote(ModelsCopy.MODELS_NOTE)
-        // 跳过测试直接存下的:说清它还没测过,别说成「这家不提供模型列表」——那个说法对它不成立
+        // Skip the test and save it directly: state clearly that it has not been tested yet, don't say "this company does not provide a model list" - that statement is not true for it
         val untested = ui.untested(p)
         val unverified = ui.unverified(p)
         if (untested) {
@@ -259,7 +259,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         }
         ui.usedChatModels(p).forEach { model ->
             val retest = ui.retest[p.id to model]
-            MikaButton(
+            MaxButton(
                 if (retest == ListState.Running) ModelSetupCopy.TESTING else tr(R.string.models_retest_model, model),
                 { confirmRetest = model },
                 Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("provider-retest-${model}"),
@@ -268,18 +268,18 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             (retest as? ListState.Failed)?.let { FooterNote(it.message, Modifier.testTag("provider-retest-failed"), color = c.bad) }
         }
         when {
-            // 跳过测试存下的那次没列过模型,不能拿它当「这家不提供列表」的证据
+            // The model I saved after skipping the test cannot be used as evidence that "this company does not provide listings"
             p.models?.isEmpty() == true && !untested -> FooterNote(ModelsCopy.NO_LIST_NOTE)
             p.models == null && list.isEmpty() && state != ListState.Running -> FooterNote(ModelsCopy.NOT_LISTED)
         }
 
         GroupCard(Modifier.padding(top = 8.dp)) {
-            ListRow(MikaIcons.Trash, ModelsCopy.DELETE, titleColor = c.bad, tone = TileTone.Bad, first = true, onClick = { confirmDelete = true })
+            ListRow(MaxIcons.Trash, ModelsCopy.DELETE, titleColor = c.bad, tone = TileTone.Bad, first = true, onClick = { confirmDelete = true })
         }
     }
 
     confirmRetest?.let { model ->
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmRetest = null },
             title = { Text(tr(R.string.models_retest_confirm_title)) },
             text = { Text(tr(R.string.models_retest_confirm_body, model, ModelsCopy.providerName(p))) },
@@ -311,19 +311,19 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         var notice by remember { mutableStateOf(ApiKeyText.Notice.None) }
         val blocked = notice == ApiKeyText.Notice.IllegalCharacters
         val parsedKeys = remember(key) { com.hmx.assistant.core.model.KeyPoolManager.shared.parseKeys(key) }
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { changingKey = false },
             title = { Text(ModelsCopy.CHANGE_KEY) },
             text = {
                 KeyboardDismissArea {
                     Column(Modifier.fillMaxWidth()) {
                         Row(
-                            Modifier.fillMaxWidth().keepsKeyboard().background(c.fill, MikaShapes.Button)
+                            Modifier.fillMaxWidth().keepsKeyboard().background(c.fill, MaxShapes.Button)
                                 .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.weight(1f)) {
-                                if (key.isEmpty()) Text(ModelSetupCopy.KEY_POOL_HINT, style = MikaType.Body, color = c.ink3)
+                                if (key.isEmpty()) Text(ModelSetupCopy.KEY_POOL_HINT, style = MaxType.Body, color = c.ink3)
                                 BasicTextField(
                                     key,
                                     { raw ->
@@ -332,7 +332,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                                         notice = accepted.notice
                                     },
                                     Modifier.fillMaxWidth().testTag("new-key"), singleLine = false, maxLines = 4,
-                                    textStyle = MikaType.Body.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
+                                    textStyle = MaxType.Body.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                                     visualTransformation = PasswordVisualTransformation(),
                                 )
                             }
@@ -351,7 +351,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                         if (parsedKeys.size > 1) {
                             Text(
                                 KeyPoolCopy.detectedChange(parsedKeys.size),
-                                style = MikaType.Caption,
+                                style = MaxType.Caption,
                                 color = c.ok,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
@@ -381,7 +381,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         var notice by remember { mutableStateOf(ApiKeyText.Notice.None) }
         val blocked = notice == ApiKeyText.Notice.IllegalCharacters
         val parsedAdding = remember(newKeyText) { com.hmx.assistant.core.model.KeyPoolManager.shared.parseKeys(newKeyText) }
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { addingKey = false },
             title = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -403,18 +403,18 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                     Column(Modifier.fillMaxWidth()) {
                         Text(
                             stringResource(R.string.model_key_add_note),
-                            style = MikaType.Caption, color = c.ink2,
+                            style = MaxType.Caption, color = c.ink2,
                             modifier = Modifier.padding(bottom = 10.dp),
                         )
                         Box(
                             Modifier.fillMaxWidth().keepsKeyboard()
-                                .background(c.fill, MikaShapes.Button)
+                                .background(c.fill, MaxShapes.Button)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             if (newKeyText.isEmpty()) {
                                 Text(
                                     stringResource(R.string.model_key_hint),
-                                    style = MikaType.Body, color = c.ink3,
+                                    style = MaxType.Body, color = c.ink3,
                                 )
                             }
                             BasicTextField(
@@ -427,7 +427,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                                 Modifier.fillMaxWidth().testTag("add-key-input"),
                                 singleLine = false,
                                 maxLines = 5,
-                                textStyle = MikaType.Body.copy(
+                                textStyle = MaxType.Body.copy(
                                     color = c.ink,
                                     fontFamily = if (showAddKey) FontFamily.Monospace else null,
                                 ),
@@ -439,12 +439,12 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
                         when {
                             parsedAdding.size > 1 -> Text(
                                 KeyPoolCopy.detectedAdd(parsedAdding.size),
-                                style = MikaType.Caption, color = c.ok,
+                                style = MaxType.Caption, color = c.ok,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                             newKeyText.isNotBlank() && !blocked -> Text(
                                 stringResource(R.string.model_key_one_ready),
-                                style = MikaType.Caption, color = c.ok,
+                                style = MaxType.Caption, color = c.ok,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                             else -> ApiKeyNoticeNote(notice, tag = "add-key-notice")
@@ -467,7 +467,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         )
     }
     if (confirmDelete) {
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(ModelsCopy.deleteTitle(ModelsCopy.providerName(p))) },
             text = { Text(ModelsCopy.deleteBody(ui.rolesOf(p), actions.voiceUsage(p.id))) },
@@ -482,15 +482,15 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     }
 }
 
-/** 改账号备注:空着保存就是去掉备注。字数在输入时按 [Provider.MAX_NICKNAME] 截。 */
+/** Change account notes: Save it blank to remove the notes. When inputting, press [Provider.MAX_NICKNAME] to truncate the number of characters. */
 @Composable
 internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
     var text by remember { mutableStateOf(current.orEmpty()) }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.provider_rename_title)) },
         text = {
-            MikaTextField(
+            MaxTextField(
                 value = text,
                 onValueChange = { text = nicknameInput(it) },
                 modifier = Modifier.fillMaxWidth().testTag("provider-rename-input"),

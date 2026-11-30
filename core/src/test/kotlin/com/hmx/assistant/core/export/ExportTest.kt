@@ -384,7 +384,7 @@ class ExportTest {
         private fun userText(): String {
             var text = "请看看 sk-1234567890abcdef"
             text = UserScreenMessage.compose("s1", text)
-            text = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, "old"), text)
+            text = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, "old"), text)
             text = AttachedPage.compose(AttachedPage.Page("https://example.com/p", "T", "sel"), text)
             return AttachmentLines.compose(text, listOf("/workspace/inbox/a.txt" to "2 KB"))
         }

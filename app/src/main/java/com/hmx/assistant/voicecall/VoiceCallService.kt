@@ -25,16 +25,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 
 /**
- * 语音通话的麦克风型前台服务:通话期间撑住进程,退后台麦克风不被掐断;ongoing 通知(CATEGORY_CALL)
- * 带挂断动作。锁屏时不打开通话页——通知点击只把 App 带到前台。
+ * Microphone-type foreground service for voice calls: support the process during the call, and the microphone will not be cut off when going to the background; ongoing notification (CATEGORY_CALL)
+ * With hang up action. Do not open the call page when the screen is locked - clicking on the notification only brings App to the foreground.
  *
- * 单会话互斥:同一时刻只托管一通 [VoiceCallSession]。[attach] 在已有活动会话(未 Ended)时**拒**第二通
- * (返回 false,调用方须自行销毁新会话)——「拒」语义保证任一时刻只有一个会话持有通话音频
- * (VoiceCallAudio.requestCallAudio/abandonCallAudio 的多会话互斥靠这层兜底)。
+ * Single session mutual exclusion: only one session [VoiceCallSession] is hosted at the same time. [attach] **Reject** the second call when there is already an active session (not Ended)
+ * (Return false, the caller must destroy the new session by itself) - "Reject" semantics ensure that only one session holds call audio at any time
+ * (VoiceCallAudio.requestCallAudio/abandonCallAudio's multi-session mutual exclusion relies on this layer).
  *
- * 装配(通话页,Task 7):建会话 → `attach(context, session)` 返回 true 才算占上;false 立即销毁新会话。
- * Android 14+ 麦克风型前台服务只能在 App 前台起,且 startForeground 时 RECORD_AUDIO 已授予——
- * 通话页在请求权限通过后才建会话,顺序天然满足。
+ * Assembly (call page, Task 7): Create session → `attach(context, session)` Return true to be considered as occupied; false immediately destroy the new session.
+ * Android 14+ Microphone type foreground service can only be started in App foreground, and startForeground when RECORD_AUDIO has been granted——
+ * The call page only creates a session after requesting permission, and the procedure is naturally satisfied.
  */
 class VoiceCallService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -56,7 +56,7 @@ class VoiceCallService : Service() {
             pending
         }
         if (call == null || session != null) {
-            // 重复 start / 无待托管会话:没事可干;已有会话在跑则保持现状
+            // Repeat start / No sessions to be hosted: nothing to do; if there are already sessions running, keep the status quo
             if (session == null) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -66,19 +66,19 @@ class VoiceCallService : Service() {
             typeSince = Build.VERSION_CODES.R,
         ) { notification() }
         if (!promoted) {
-            // 提不前台就没资格保活:把会话还给调用方的生命周期(前台时通话照常,退后台由系统静音路径兜出 MicSilent)
+            // If you don't bring it to the foreground, you won't be eligible to keep it alive: return the session to the life cycle of the caller (the call will be as normal when in the foreground, and will be taken out by the system silent path when you exit the background MicSilent)
             synchronized(companionLock) { if (activeSession === call) activeSession = null }
             stopSelf(startId)
             return START_NOT_STICKY
         }
         session = call
-        // 清掉上一通电话残留的挂断点击,别让旧信号挂断新会话
+        // Clear the remaining hang-up clicks from the previous call and don’t let old signals hang up new conversations.
         while (hangupRequests.tryReceive().isSuccess) Unit
         raceSessionEnd(call)
         return START_NOT_STICKY
     }
 
-    /** select 竞速:通话协程自己走到终态,与通知挂断,谁先到听谁的。 */
+    /** select Racing: The call coroutine reaches the final state by itself and hangs up with the notification. Whoever arrives first will listen. */
     private fun raceSessionEnd(call: VoiceCallSession) {
         raceJob = scope.launch {
             val endedNaturally = async { call.state.first { it is VoiceCallState.Ended } }
@@ -96,7 +96,7 @@ class VoiceCallService : Service() {
 
     private fun detach(call: VoiceCallSession) {
         synchronized(companionLock) { if (activeSession === call) activeSession = null }
-        // 旧会话的收尾晚于新会话接班:前台状态与通知已属于新会话,旧会话只还坑位,不动服务
+        // The end of the old session is later than the takeover of the new session: the foreground status and notifications already belong to the new session, and the old session only returns the slot and does not provide services.
         if (session !== call) return
         session = null
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -108,7 +108,7 @@ class VoiceCallService : Service() {
         val call = session
         session = null
         synchronized(companionLock) { if (activeSession === call) activeSession = null }
-        // 服务被系统收掉而通话还活着:落终态释放音频,不留没人管的孤儿通话
+        // The service is closed by the system but the call is still alive: the final state releases the audio, leaving no orphan calls unattended.
         if (call != null && call.state.value !is VoiceCallState.Ended) call.end(EndReason.Hangup)
         scope.cancel()
         super.onDestroy()
@@ -121,7 +121,7 @@ class VoiceCallService : Service() {
             enableVibration(false)
             setShowBadge(false)
         })
-        // 锁屏不开通话页:点击只把 App 带到前台,通话页由 App 内的状态自己决定显隐
+        // Lock the screen and do not open the call page: Click to only bring App to the foreground. The call page is displayed or hidden based on the status in App.
         val open = PendingIntent.getActivity(
             this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -154,16 +154,16 @@ class VoiceCallService : Service() {
 
         private val companionLock = Any()
 
-        /** 已占位的活动会话(可能还没被服务领走)。 */
+        /** Active sessions that have been occupied (may not have been claimed by the service). */
         @Volatile private var activeSession: VoiceCallSession? = null
 
-        /** 等服务 onStartCommand 领走的会话;attach 与服务启动之间的交接箱。 */
+        /** The session waiting for service onStartCommand to take away; the handover box between attach and service startup. */
         @Volatile private var pendingSession: VoiceCallSession? = null
 
         /**
-         * 占会话坑位并拉起前台服务。已有活动会话(未 Ended)时拒第二通,返回 false,
-         * 调用方须立即销毁自己新建的会话(end(EndReason.Hangup) 或任其收尾)。
-         * startForegroundService 抛异常(如后台启动被拒)时坑位回滚,异常原样上抛。
+         * Occupy the conversation pit and launch the front desk service. If there is an active session (not Ended), reject the second call and return false,
+         * The caller must immediately destroy its newly created session (end(EndReason.Hangup) or let it end).
+         * startForegroundService When an exception is thrown (such as background startup being rejected), the pit is rolled back and the exception is thrown up unchanged.
          */
         fun attach(context: Context, session: VoiceCallSession): Boolean {
             synchronized(companionLock) {

@@ -52,11 +52,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hmx.assistant.R
 import com.hmx.assistant.about.ReleaseInfo
 import com.hmx.assistant.ui.components.GlassBackdrop
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import kotlinx.coroutines.delay
 
 @Composable
@@ -68,7 +68,7 @@ internal fun BoxScope.UpdateReadyCapsule(
     backdrop: GlassBackdrop?,
     modifier: Modifier = Modifier,
 ) {
-    val reduceMotion = MikaTheme.reduceMotion
+    val reduceMotion = MaxTheme.reduceMotion
     val reveal = remember(release.apkUrl) { Animatable(if (reduceMotion) 1f else 0f) }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
@@ -95,7 +95,7 @@ internal fun BoxScope.UpdateReadyCapsule(
     }
 
     val material = UpdateGlassMaterial.Capsule
-    val success = if (MikaTheme.colors.isDark) Color(0xFF80E5A1) else Color(0xFF237B42)
+    val success = if (MaxTheme.colors.isDark) Color(0xFF80E5A1) else Color(0xFF237B42)
     UpdateGlassSurface(
         material, backdrop,
         modifier.size(material.width.dp, material.height.dp)
@@ -115,13 +115,13 @@ internal fun BoxScope.UpdateReadyCapsule(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(31.dp).background(success.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(MikaIcons.Check, null, Modifier.size(14.dp), tint = success)
+                    Icon(MaxIcons.Check, null, Modifier.size(14.dp), tint = success)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.about_auto_update_ready, release.version), color = UpdateGlassInk,
-                        style = MikaType.Hint.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        style = MaxType.Hint.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.about_update_install), color = UpdateGlassSecondaryInk,
-                        style = MikaType.Micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        style = MaxType.Micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             UpdateGlassClose(
@@ -145,10 +145,10 @@ internal fun BoxScope.UpdateReadyCapsule(
                 Modifier.size(dialog.width.dp, dialog.height.dp).semantics { paneTitle = title },
             ) {
                 Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 12.dp)) {
-                    Text(title, Modifier.padding(end = 21.dp), color = UpdateGlassInk, style = MikaType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, Modifier.padding(end = 21.dp), color = UpdateGlassInk, style = MaxType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.about_auto_update_confirm_detail, release.version),
                         Modifier.weight(1f).padding(top = 7.dp), color = UpdateGlassSecondaryInk,
-                        style = MikaType.Micro, overflow = TextOverflow.Ellipsis)
+                        style = MaxType.Micro, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         UpdateGlassAction(stringResource(R.string.about_auto_update_now), primary = true,
                             onClick = { close(); onInstall() }, modifier = Modifier.weight(1f))
@@ -168,25 +168,25 @@ private fun UpdateGlassClose(label: String, onClick: () -> Unit, modifier: Modif
         .clickable(role = Role.Button, onClick = onClick).padding(top = 8.dp, end = 3.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Icon(MikaIcons.Close, label, Modifier.size(13.dp), tint = UpdateGlassSecondaryInk)
+        Icon(MaxIcons.Close, label, Modifier.size(13.dp), tint = UpdateGlassSecondaryInk)
     }
 }
 
 @Composable
 private fun UpdateGlassAction(label: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val dark = MikaTheme.colors.isDark
+    val dark = MaxTheme.colors.isDark
     val fill = when {
         primary && dark -> Color(0xFFB4DBB3)
         primary -> Color(0xFF294332)
         dark -> Color.White.copy(alpha = 0.13f)
         else -> Color.White.copy(alpha = 0.48f)
     }
-    Box(modifier.height(36.dp).clip(MikaShapes.Chip)
+    Box(modifier.height(36.dp).clip(MaxShapes.Chip)
         .background(fill)
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = if (primary) (if (dark) Color(0xFF172E21) else Color.White) else UpdateGlassInk,
-            style = MikaType.Micro.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            style = MaxType.Micro.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -8,11 +8,11 @@ import com.hmx.assistant.core.model.Part
 import com.hmx.assistant.core.model.Role
 
 /**
- * 让视觉模型看图回答一个问题。只在设置里有能看图的模型时才建;
- * 调用方负责不把受保护页面、付款页的画面传进来。
+ * Let the visual model look at the picture and answer a question. Only build it if there is a model that can be viewed in the settings;
+ * The caller is responsible not to pass in the protected page or payment page.
  *
- * 现已支持通用多级瀑布流备援 (Waterfall Chain):
- * 主视觉模型遇 429、503、超时或配额耗尽时，自动平滑切换到备援视觉模型，保障任务不中断、不致盲。
+ * Universal multi-level waterfall backup is now supported (Waterfall Chain):
+ * When the main visual model encounters 429, 503, timeout or quota exhaustion, it will automatically and smoothly switch to the backup visual model to ensure that tasks are not interrupted and blinding is not caused.
  */
 class VisionService(
     private val model: ChatModel,
@@ -20,32 +20,32 @@ class VisionService(
     private val fallbacks: List<ChatModel> = emptyList(),
     private val onModelSwitch: ((from: ChatModel, to: ChatModel, error: ModelError) -> Unit)? = null,
 ) {
-    /** 构造完整视觉瀑布流链表 */
+    /** Construct a complete visual waterfall flow linked list */
     constructor(
         models: List<ChatModel>,
         ops: ImageOps,
         onModelSwitch: ((from: ChatModel, to: ChatModel, error: ModelError) -> Unit)? = null,
     ) : this(models.first(), ops, models.drop(1), onModelSwitch)
 
-    /** 视觉模型链：主模型 + 所有备援模型 */
+    /** Visual model chain: main model + all backup models */
     val chain: List<ChatModel> = listOf(model) + fallbacks
 
-    /** 不区分实际应答模型时,只有整条链均已验证才可承诺定位可信。 */
+    /** When the actual response model is not distinguished, the positioning can be trusted only if the entire chain has been verified. */
     val groundingVerified: Boolean get() = chain.all { it.capabilities.groundingVerified }
 
     data class Answer(val text: String, val groundingVerified: Boolean)
 
     /**
-     * 不带工具的一次调用。
-     * 当主视觉模型抛出 [ModelError] 时，若链路上有备援模型，自动切换并继续执行。
+     * One call without tools.
+     * When the main visual model throws [ModelError], if there is a backup model on the link, it will automatically switch and continue execution.
      */
     suspend fun ask(system: String, text: String, images: List<ByteArray>): String =
         askWithGrounding(system, text, images).text
 
-    /** 可信度随本次回答返回,并发或后续复看不能改变坐标所属模型的属性。 */
+    /** The credibility is returned with this answer, and concurrent or subsequent re-viewing cannot change the attributes of the model to which the coordinates belong. */
     suspend fun askWithGrounding(system: String, text: String, images: List<ByteArray>): Answer {
         val parts = listOf(Part.Text(text)) + images.map { ModelImage.part(it, ops) }
-        val messages = listOf(Message(Role.User, parts, Author.Mika))
+        val messages = listOf(Message(Role.User, parts, Author.MAX))
         var lastError: ModelError? = null
 
         for (i in chain.indices) {

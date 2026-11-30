@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hmx.assistant.ChineseUi
-import com.hmx.assistant.ui.theme.MikaTheme
+import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.voice.SpeechEngineSpec
 import com.hmx.assistant.voice.SpeechEvent
 import com.hmx.assistant.voice.SpeechSession
@@ -38,14 +38,14 @@ import org.junit.runner.RunWith
 import com.hmx.assistant.chat.ui.Composer
 import com.hmx.assistant.chat.ui.ComposerMode
 
-/** 对话输入栏按住说话:长按输入框浮起「在听」卡片,松开后字接在输入框里;上滑取消时什么都不填。用假的语音来源,不用麦克风。 */
+/** Press and hold in the dialogue input field to speak: long press the input box to pop up the "Listening" card, release it and the words will be connected to the input box; slide up to cancel and fill in nothing. Use a fake voice source, no microphone. */
 @RunWith(AndroidJUnit4::class)
 class VoiceHoldTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 假会话:事件由测试喂;记下松开、取消的次数。 */
+    /** Fake session: Events are fed by the test; record the number of releases and cancellations. */
     private class FakeSession : SpeechSession {
         val out = Channel<SpeechEvent>(Channel.UNLIMITED)
         override val events: Flow<SpeechEvent> = out.receiveAsFlow()
@@ -62,7 +62,7 @@ class VoiceHoldTest {
         override fun start(language: String?): SpeechSession = FakeSession().also { sessions += it }
     }
 
-    /** 引擎不可用的假来源(系统识别没响应);不该有人来起会话。 */
+    /** Fake source of engine unavailability (system identification not responding); no one should have started the session. */
     private class UnavailableVoice : VoiceSource {
         override fun spec(): SpeechEngineSpec = SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.SystemNoResponse)
         override fun start(language: String?): SpeechSession = error("不可用的引擎不该起会话")
@@ -75,11 +75,11 @@ class VoiceHoldTest {
         inst.uiAutomation.grantRuntimePermission(inst.targetContext.packageName, Manifest.permission.RECORD_AUDIO)
     }
 
-    /** 「松开 发送」发出的字;[composer] 带上 sendVoice = true 时才有这条路。 */
+    /** The word "Release Send"; [composer] is only available when sendVoice = true. */
     private val voiceSent = mutableListOf<String>()
 
     private fun composer(text: String = "", sendVoice: Boolean = false, source: VoiceSource = voice) = compose.setContent {
-        MikaTheme {
+        MaxTheme {
             var t by remember { mutableStateOf(text) }
             Box(Modifier.fillMaxSize()) {
                 Composer(
@@ -95,7 +95,7 @@ class VoiceHoldTest {
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitNoTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
-    /** 按在输入框中间的手指要往上移多少,才到「在听」卡片里 y = 卡片上沿 + [intoCard](负数是卡片上沿以上)。 */
+    /** How far up does the finger in the middle of the input box have to move to reach the "Listening" card y = top edge of the card + [intoCard](负数是卡片上沿以上). */
     private fun liftTo(intoCard: Float): Float {
         val card = compose.onNodeWithTag("voice-listen").fetchSemanticsNode().boundsInRoot
         val field = compose.onNodeWithTag("composer-field").fetchSemanticsNode().boundsInRoot
@@ -108,7 +108,7 @@ class VoiceHoldTest {
         waitTag("voice-listen")
         val session = voice.sessions.single()
         session.out.trySend(SpeechEvent.Partial("订明天", "的票"))
-        // 按满半秒以上才不算误触
+        // Pressing for more than half a second is not considered an accidental touch.
         Thread.sleep(700)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.released == 1 }
@@ -120,10 +120,10 @@ class VoiceHoldTest {
 
     @Test fun focusedFieldKeepsLongPressForTheSystem() {
         composer("帮我订票")
-        // 点一下:聚焦打字
+        // Click: Focus on typing
         compose.onNodeWithTag("composer-field").performClick()
         compose.onNodeWithTag("composer-field").assertIsFocused()
-        // 聚焦后长按是系统的选字、粘贴,不开始听
+        // After focusing, long pressing is the system's word selection and pasting, and does not start listening.
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         Thread.sleep(800)
         compose.waitForIdle()
@@ -151,7 +151,7 @@ class VoiceHoldTest {
         compose.onNodeWithTag("composer-field").assertTextEquals("帮我订明天的票")
     }
 
-    /** 已允许录音,识别服务仍报录音出错:弹说明(麦克风总开关、权限管理);别的麦克风起不来照旧只提示一句。 */
+    /** Recording has been allowed, but the recognition service still reports a recording error: pops up a description (microphone master switch, permission management); if other microphones cannot be turned on, it still only prompts one sentence. */
     @Test fun audioErrorExplainsWhereToCheckButClientErrorKeepsTheOldHint() {
         composer()
         fun failWith(why: SpeechFailure) {
@@ -175,10 +175,10 @@ class VoiceHoldTest {
         waitTag("voice-listen")
         val session = voice.sessions.single()
         Thread.sleep(700)
-        // 滑过卡片上沿才是取消(滑进卡片里是直接发送)
+        // Swipe over the top edge of the card to cancel (slide into the card to send directly)
         val dy = liftTo(-40f)
         compose.onNodeWithTag("composer-field").performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, dy)) }
-        // 输入栏和上面的小胶囊都写「松开 取消」
+        // Both the input field and the capsule above say "Release Cancel"
         compose.waitUntil(5_000) { compose.onAllNodesWithText("松开 取消", useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.cancelled == 1 }
@@ -225,31 +225,31 @@ class VoiceHoldTest {
         compose.onNodeWithTag("composer-field").assertTextEquals("订明天的票")
     }
 
-    /** 引擎不可用功能也不消失:按住照常弹「还不能语音输入」说明页(原因 + 去选引擎的路),按住了说明页留着。 */
+    /** Even if the engine is unavailable, the function will not disappear: press and hold to open the "Voice input not yet available" instruction page as usual (reason + how to select the engine), and keep the instruction page after pressing and holding. */
     @Test fun unavailableEngineHoldShowsTheExplanationSheet() {
         composer(source = UnavailableVoice())
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         waitTag("voice-sheet")
         compose.onNodeWithText("还不能语音输入").assertExists()
-        // 按满半秒以上是故意按住:说明页留着,不收
+        // Pressing for more than half a second is intentional: the instruction page will be retained and will not be collected.
         Thread.sleep(700)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitForIdle()
         compose.onNodeWithTag("voice-sheet").assertExists()
     }
 
-    /** 引擎不可用时短按仍是点按:说明页弹过也要收掉、输入框聚焦打字(方案A 对说明页同样成立)。 */
+    /** When the engine is unavailable, short press or click: close the help page even if it pops up, and focus on typing in the input box (Option A is also valid for the help page). */
     @Test fun unavailableEngineShortHoldFallsBackToTap() {
         composer(source = UnavailableVoice())
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
-        // 350ms:过了起听的 300ms(说明页已弹)、不足半秒,松手必须回退点按
+        // 350ms: After 300ms of starting to listen (the description page has been played), less than half a second, you must click back when you let go
         Thread.sleep(350)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         waitNoTag("voice-sheet")
         compose.onNodeWithTag("composer-field").assertIsFocused()
     }
 
-    /** 引擎不可用时点话筒:直接弹说明页,不弹「按住说话」那句误导提示。 */
+    /** Click the microphone when the engine is unavailable: Directly pop up the description page without popping up the misleading prompt "Press and hold to speak". */
     @Test fun unavailableEngineMicTapOpensTheSheet() {
         composer(source = UnavailableVoice())
         waitTag("composer-mic")

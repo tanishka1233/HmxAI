@@ -7,11 +7,11 @@ import androidx.core.app.NotificationCompat
 import com.hmx.assistant.core.proactive.NoticeMessage
 import com.hmx.assistant.core.proactive.NoticeRecord
 
-/** 从系统通知里原样取出的几项(都还没清洗);[RawNotice.toRecord] 是纯函数,可以在电脑上测。 */
+/** Several items taken out from the system notification as they are (have not been cleaned yet); [RawNotice.toRecord] are pure functions and can be tested on the computer. */
 data class RawNotice(
     val key: String,
     val packageName: String,
-    /** 系统记下的发出时间(StatusBarNotification.postTime),不用 App 自己填的 `when`。 */
+    /** The issue time recorded by the system (StatusBarNotification.postTime), do not fill in `when` yourself App. */
     val postTime: Long,
     val title: String?,
     val bigText: String?,
@@ -22,14 +22,14 @@ data class RawNotice(
     val ongoing: Boolean,
     val clearable: Boolean,
     val category: String?,
-    /** 会话样式里系统另给的会话名(群名);没有为 null。 */
+    /** The session name (group name) given by the system in the session style; if not null. */
     val conversationTitle: String? = null,
-    /** 会话样式里系统说的「这是不是群聊」;没说为 null。 */
+    /** In the conversation style, the system says "Is this a group chat?"; if not, it says null. */
     val groupConversation: Boolean? = null,
-    /** 系统给这条通知排的重要程度(NotificationManager.IMPORTANCE_*);拿不到为 null。 */
+    /** The system ranks the importance of this notification (NotificationManager.IMPORTANCE_*); if it cannot be obtained, it is null. */
     val importance: Int? = null,
 ) {
-    /** 正文优先取展开后的长文本,没有再取一行的正文;有会话样式或带消息列表的算会话。 */
+    /** The expanded long text will be taken first, and the text of another line will be taken first; those with conversation style or message list will be counted as conversation. */
     fun toRecord(): NoticeRecord = NoticeRecord(
         key = key,
         packageName = packageName,
@@ -43,10 +43,10 @@ data class RawNotice(
         foregroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
         clearable = clearable,
         category = category,
-        // 只有带会话样式的才信这两项:别的通知里这两个键没有约定的意思
+        // Only those with conversational style believe these two items: in other notifications, these two keys have no agreed meaning.
         group = groupConversation.takeIf { messagingStyle || messages.isNotEmpty() },
         conversationTitle = conversationTitle?.takeIf { messagingStyle || messages.isNotEmpty() },
-        // 「默认」以下(低、最低)是不出声的;拿不到重要程度时当会出声
+        // "Default" below (low, minimum) will make no sound; when the importance level is not reached, the sound will be made.
         silent = importance != null && importance < IMPORTANCE_DEFAULT,
     )
 
@@ -57,8 +57,8 @@ data class RawNotice(
 }
 
 /**
- * StatusBarNotification → [RawNotice]。通知的 extras 是别的 App 塞进来的,读的时候可能抛任何异常:
- * 调用方([read])整个兜住,读不了就当没有这条。
+ * StatusBarNotification → [RawNotice]. The extras of the notification is inserted by other App, and any exception may be thrown when reading:
+ * The caller ([read]) wraps it up entirely. If it cannot read it, it is assumed that there is no such thing.
  */
 object NoticeMapper {
     fun read(sbn: StatusBarNotification): RawNotice? = runCatching { readUnsafe(sbn) }.getOrNull()
@@ -89,7 +89,7 @@ object NoticeMapper {
         )
     }
 
-    /** 没能取出会话样式时,直接读 EXTRA_MESSAGES 里的每条消息(键名与系统 Notification.MessagingStyle.Message 一致)。 */
+    /** When the session style cannot be retrieved, directly read each message in EXTRA_MESSAGES (the key name is consistent with the system Notification.MessagingStyle.Message). */
     @Suppress("DEPRECATION")
     private fun legacyMessages(extras: Bundle): List<NoticeMessage> =
         runCatching { extras.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull().orEmpty().mapNotNull { p ->

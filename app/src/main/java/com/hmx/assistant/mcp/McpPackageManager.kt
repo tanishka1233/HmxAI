@@ -6,17 +6,17 @@ import com.hmx.assistant.core.workspace.SandboxError
 import com.hmx.assistant.core.workspace.SandboxPaths
 
 /**
- * stdio 包的安装与缓存:安装到工作区受控缓存,返回安装后可执行文件所在目录的 argv 前缀,
- * 不执行 MCP 服务本身。调用方把前缀与预设声明的 argv 拼成最终命令。
+ * stdio Package installation and caching: install to the workspace controlled cache, return the argv prefix of the directory where the executable file is located after installation,
+ * The MCP service itself is not executed. The caller combines the prefix with the preset declaration argv to form the final command.
  *
- * 安全:未确认或未缓存时不下载;安装只在 [confirmed] 时进行;成功后原子写入成功标记,中断/失败不留标记、
- * 可重试;秘密只经 Task 5 的环境变量进进程,绝不进入这里生成的 argv。
+ * Security: Do not download when it is not confirmed or cached; installation is only performed at [confirmed]; after success, the success mark is written atomically, and no mark is left for interruption/failure.
+ * Can be retried; the secret only enters the process through the environment variable of Task 5, and never enters the argv generated here.
  */
 interface McpPackageProvisioner {
     /**
-     * 确保 [spec] 已装进共享包缓存的 [workspace] 视图,返回 argv 前缀(单元素:可执行文件目录,如
-     * `/opt/mika/mcp-cache/npm-<名>-<版本>/node_modules/.bin`)。未缓存且 [confirmed] 为 false 时抛
-     * `mcp_package_consent`;下载/安装失败抛可重试的 `mcp_package_install_failed`。
+     * Ensure that [spec] is loaded into the shared package cache's [workspace] view, returning the argv prefix (single element: executable directory, e.g.
+     * `/opt/mika/mcp-cache/npm-<名>-<版本>/node_modules/.bin`). Thrown when not cached and [confirmed] is false
+     * `mcp_package_consent`; Download/installation failure throws `mcp_package_install_failed` which can be retried.
      */
     suspend fun prepare(workspace: String, spec: McpPackageSpec, confirmed: Boolean): List<String>
 }

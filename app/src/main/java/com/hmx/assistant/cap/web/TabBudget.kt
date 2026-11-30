@@ -1,15 +1,15 @@
 package com.hmx.assistant.cap.web
 
 /**
- * 进程里所有任务的网页标签共用的上限(全局至多 [max] 个):每个任务一个标签池,各池作为 [Member] 加入。
- * 「最近用过」用这里的同一个钟,跨任务也比得出谁最久没用。成员的方法都在主线程上调。
+ * The upper limit of web tags shared by all tasks in the process (at most [max] globally): each task has a tag pool, and each pool is added as [Member].
+ * "Recently used" Using the same clock here, you can also compare across tasks to see who has not used it for the longest time. All member methods are called on the main thread.
  */
 class TabBudget(val max: Int = DEFAULT_MAX) {
     interface Member {
         fun tabCount(): Int
-        /** 最久没用、可以关掉的标签(编号, 最近用过的时刻);锁住的(接管中)和 [except] 不算。没有为 null。 */
+        /** The tag that has not been used for the longest time and can be closed (number, last used time); locked (under takeover) and [except] are not counted. None for null. */
         fun oldestSpare(except: String?): Pair<String, Long>?
-        /** 因为全局上限关掉它(发「limit」事件)。 */
+        /** Turn it off because of the global upper limit (send "limit" event). */
         fun evictForBudget(tabId: String)
     }
 
@@ -30,7 +30,7 @@ class TabBudget(val max: Int = DEFAULT_MAX) {
 
     fun full(): Boolean = total() >= max
 
-    /** 关掉所有任务里最久没用、可以关的那个标签;没有可关的返回 false。 */
+    /** Close the tab that has been unused for the longest time among all tasks and can be closed; if there is no one that can be closed, false will be returned. */
     fun evictOldest(except: String?): Boolean {
         val victim = snapshot().mapNotNull { m -> m.oldestSpare(except)?.let { m to it } }.minByOrNull { it.second.second } ?: return false
         victim.first.evictForBudget(victim.second.first)

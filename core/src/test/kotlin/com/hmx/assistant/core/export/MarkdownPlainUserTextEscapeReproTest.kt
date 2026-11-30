@@ -9,9 +9,9 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * 用户正文的字面文字整段经 [MarkdownExportBackend] 写进导出的 .md 时,
- * 行首的 -、+、N.、N) 与成对 ~~、整行 === 曾被原样放行,
- * 被渲染器解释成无序/有序列表、删除线和 setext 标题,导出文件与对话原文不符。
+ * When the entire literal text of the user body [MarkdownExportBackend] is written into the exported .md,
+ * The -, +, N., N) at the beginning of the line, the paired ~~, and the entire line === were allowed as is,
+ * Interpreted by the renderer as an unordered/ordered list, strikethrough, and setext title, the exported file does not match the original text of the conversation.
  */
 class MarkdownPlainUserTextEscapeReproTest {
     @Test fun userLiteralListMarkersStrikethroughAndSetextSurviveEscaped() = kotlinx.coroutines.runBlocking {

@@ -16,33 +16,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 
 /**
- * 任务从 App 拿的:模型从哪来、评测钩子、显示中的任务此刻有没有屏幕画面。整个进程一份,由 App 给出;
- * 测试换掉里面的模型来源与钩子。
+ * The task is taken from App: where the model comes from, the evaluation hook, and whether the task being displayed has a screen at the moment. One copy of the entire process is given by App;
+ * Test to replace the model sources and hooks inside.
  */
 class TaskEnvironment {
-    /** 显示中的任务的虚拟屏编号;没有任务、或还没建过屏(用到系统命令、事件工具或第一次打开 App 时才建)时为 -1。 */
+    /** The virtual screen number of the task being displayed; it is -1 when there is no task, or the screen has not been built yet (it was built when using system commands, event tools, or opening App for the first time). */
     val agentDisplayId = MutableStateFlow(-1)
-    /** 显示中的任务已经在虚拟屏上打开过 App(屏建好了不算:只跑系统命令时屏是空的)。 */
+    /** The task being displayed has already been opened on the virtual screen App (it does not count after the screen is built: the screen is empty when only system commands are run). */
     val agentAppShown = MutableStateFlow(false)
-    /** 显示中的任务正在用内置浏览器(画中画要显示网页画面)。 */
+    /** The task being displayed is using the built-in browser (picture-in-picture displays web pages). */
     val webScreenOpen = MutableStateFlow(false)
-    /** 画中画有画面可看:虚拟屏上打开过 App,或在用内置浏览器。只建了空屏的任务不算。 */
+    /** There is a picture to view in picture-in-picture: App has been opened on the virtual screen, or the built-in browser is in use. Tasks that only create a blank screen are not counted. */
     val previewOpen: Flow<Boolean> = combine(agentAppShown, webScreenOpen) { app, web -> app || web }
 
-    // 三个工厂的 ModelSession 是这次调用属于的对话(ModelSession.of(对话 id)):同一段对话里建的模型都给同一个,
-    // 服务商要会话号的就照它路由、复用缓存
+    // The ModelSession of the three factories is the conversation to which this call belongs (ModelSession.of(Dialogue id)): the models built in the same conversation are all given to the same one,
+    // If the service provider wants a session number, just route it and reuse the cache.
 
-    /** 主模型来自设置里的模型配置;测试可换成脚本模型。 */
+    /** The main model comes from the model configuration in the settings; the test can be replaced by a script model. */
     @Volatile var modelFactory: (Context, ModelSession) -> ChatModel? = defaultModelFactory
-    /** 轻量模型(列成功标准等);为空时由主模型兼任。测试换主模型时一并换掉,免得调到设置里的真模型。 */
+    /** Lightweight model (lists success criteria, etc.); when empty, the main model takes over. When testing the main model, replace it together to avoid adjusting to the real model in the settings. */
     @Volatile var lightModelFactory: (Context, ModelSession) -> ChatModel? = defaultLightModelFactory
-    /** 视觉模型(核查时看截图);设置里没有能看图的模型时为空。 */
+    /** Visual model (see screenshot when checking); it is empty when there is no model that can be viewed in the settings. */
     @Volatile var visionModelFactory: (Context, ModelSession) -> ChatModel? = defaultVisionModelFactory
-    /** 视觉模型备援链 */
+    /** Visual model backup chain */
     @Volatile var visionFallbackFactory: (Context, ModelSession) -> List<ChatModel> = defaultVisionFallbackFactory
-    /** 轻量模型备援链 */
+    /** Lightweight model backup chain */
     @Volatile var lightFallbackFactory: (Context, ModelSession) -> List<ChatModel> = defaultLightFallbackFactory
-    /** 独立的决策接口,不占主/视觉/轻量用途。测试可注入;替换主模型时不隐式调用真实决策服务。 */
+    /** An independent decision-making interface that does not occupy main/visual/lightweight purposes. Tests are injectable; real decision services are not implicitly called when replacing the main model. */
     @Volatile var decisionModelFactory: (Context) -> DecisionModel? = defaultDecisionModelFactory
 
     fun decisionModel(context: Context): DecisionModel? =
@@ -50,8 +50,8 @@ class TaskEnvironment {
         else decisionModelFactory(context)
 
     /**
-     * 任务开始唯一的模型快照。默认来源按对话覆盖解析；替换主模型的测试/评测完全不触真实 ProviderStore，
-     * 只使用显式注入的其余工厂，避免默认工厂偷偷回调设置里的服务商。
+     * The task starts with a snapshot of the model only. The default source is parsed by conversation coverage; the test/evaluation of the replacement main model is completely unrealistic ProviderStore,
+     * Only use other explicitly injected factories to avoid the default factory secretly calling back the service provider in the settings.
      */
     fun modelSnapshot(context: Context, session: ModelSession, mainOverride: ModelChoice? = null): TaskModelSnapshot {
         if (modelFactory !== defaultModelFactory) {
@@ -74,10 +74,10 @@ class TaskEnvironment {
         )
     }
 
-    /** 评测跑器用的钩子;产品里全是默认值。 */
+    /** Hook used to evaluate running machines; all products have default values. */
     val evalHooks = EvalHooks()
 
-    /** 给出进程里那一份的 Application。 */
+    /** Gives the process's share of Application. */
     interface Owner {
         val tasks: TaskEnvironment
     }

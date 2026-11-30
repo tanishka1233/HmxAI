@@ -8,52 +8,52 @@ import com.hmx.assistant.core.device.shell.ShizukuPlatformState
 
 enum class AccessibilityState {
     Off,
-    /** 系统设置里是开着的,服务却没在运行(App 被强行停止后常见),需要关掉再打开。 */
+    /** It is enabled in the system settings, but the service is not running (App is common after it is forcibly stopped) and needs to be turned off and on again. */
     EnabledNotRunning,
     On,
 }
 
 data class SystemStatus(
     val sdkInt: Int,
-    /** 内置助手的状态。 */
+    /** The status of the built-in assistant. */
     val builtinShell: BuiltinShellStatus,
     val accessibility: AccessibilityState,
     val notificationsAllowed: Boolean,
-    /** 「需要你处理」通知频道被用户或系统调到了高优先级以下(不弹出、可能不响)。 */
+    /** The "Need You to Handle" notification channel has been adjusted below high priority by the user or the system (does not pop up and may not sound). */
     val attentionLowered: Boolean = false,
-    /** 「任务结果」通知频道同理。 */
+    /** The same applies to the "Task Result" notification channel. */
     val resultLowered: Boolean = false,
-    /** 「配对」通知频道:配对码填在这里,被关掉或调成不弹出时引导页要说。 */
+    /** "Pairing" notification channel: Fill in the pairing code here, and the guide page will say it when it is turned off or adjusted not to pop up. */
     val pairingChannel: PairingChannelHealth = PairingChannelHealth.Ready,
-    /** 三个任务通知频道现在的重要程度;为空表示频道还没建。通知页据此显示。 */
+    /** The three tasks notify the current importance of the channel; if it is empty, it means that the channel has not been established yet. The notification page is displayed accordingly. */
     val attentionImportance: Int? = null,
     val resultImportance: Int? = null,
     val progressImportance: Int? = null,
-    /** 系统「开发者选项」开着。 */
+    /** The system "Developer Options" is turned on. */
     val developerOptions: Boolean = false,
-    /** 系统「无线调试」开着。 */
+    /** The system "wireless debugging" is turned on. */
     val wirelessDebugging: Boolean = false,
-    /** 系统里根本没有「无线调试」这一项(没带这个功能):引导页据此给「改用电脑启动」。 */
+    /** There is no "wireless debugging" item in the system (it does not have this function): the boot page accordingly says "Start with computer instead". */
     val wirelessDebuggingMissing: Boolean = false,
-    /** 系统里打不开「开发者选项」页:和 [wirelessDebuggingMissing] 一起成立时,这个环境设置不了手机操作。 */
+    /** The "Developer Options" page cannot be opened in the system: When established together with [wirelessDebuggingMissing], this environment cannot be set up for mobile operation. */
     val developerSettingsMissing: Boolean = false,
-    /** 系统「USB 调试」开着:开着时 Wi-Fi 断开助手也不停。 */
+    /** System "USB Debugging" is turned on: When it is turned on Wi-Fi, it will not stop even if the assistant is disconnected. */
     val usbDebugging: Boolean = true,
-    /** 用户打开了「用 root 启动手机助手」且此刻能用:看门狗经 su 起助手(不靠 Wi-Fi 和无线调试)。 */
+    /** The user has turned on "Start mobile assistant with root" and now can use: watchdog to start the assistant via su (without relying on Wi-Fi and wireless debugging). */
     val rootStart: Boolean = false,
-    /** 系统可能拦着不让打开无障碍(安卓 13 起,没从应用商店装的 App 要先允许受限制的设置)。 */
+    /** The system may prevent accessibility from being opened (since Android 13, App that has not been installed from the App Store must first allow restricted settings). */
     val restrictedSettings: Boolean = false,
-    /** 助手停了以后靠什么再起来:只用 USB 启动命令起过时,各处都不往无线调试引,说清要再运行命令。 */
+    /** How to get the assistant up again after it is stopped: just use USB to start the command. When the start command expires, wireless debugging will not be initiated anywhere. Please tell me clearly that you want to run the command again. */
     val helperRestart: HelperRestart = HelperRestart.None,
-    /** 开机后用户还没解锁过一次([android.os.UserManager.isUserUnlocked] 为假):无障碍服务这时本来就绑不上。 */
+    /** The user has not unlocked it once after booting ([android.os.UserManager.isUserUnlocked] is false): Accessibility services cannot be bound at this time. */
     val userLocked: Boolean = false,
-    /** 当前选择的助手启动通道。 */
+    /** The currently selected assistant starts the channel. */
     val shellTransport: ShellTransport = ShellTransport.Auto,
-    /** Shizuku 的安装、运行和授权状态。 */
+    /** The installation, operational and licensing status of Shizuku. */
     val shizuku: ShizukuPlatformState = ShizukuPlatformState.Unavailable,
-    /** 无线调试是否已配对;为空表示沿用 [builtinShell]。 */
+    /** Whether wireless debugging has been paired; if empty, it means [builtinShell] will be used. */
     val wirelessPaired: Boolean? = null,
-    /** 此刻是否优先经 Shizuku 启动助手。 */
+    /** Whether to give priority to starting the assistant via Shizuku at this moment. */
     val shizukuStart: Boolean = false,
 )
 
@@ -62,34 +62,34 @@ fun SystemStatus.notificationOverview() = NotificationOverview.of(
 )
 
 sealed interface Problem {
-    /** 安卓 12 以下未启用 Mika 的手机操作能力。 */
+    /** MAX phone operation capabilities are not enabled below Android 12. */
     data object SystemTooOld : Problem
-    /** 内置助手没在运行(没设置、无线调试关着、正在连、出错)。 */
+    /** The built-in assistant is not running (no settings, wireless debugging is off, connecting, error). */
     data class PhoneHelper(val status: BuiltinShellStatus) : Problem
-    /** [userLocked] 为真时没在运行是因为开机后还没解锁过;[restrictedSettings] 为真时系统可能阻止绑定。 */
+    /** When [userLocked] is true, it is not running because it has not been unlocked after booting; when [restrictedSettings] is true, the system may prevent binding. */
     data class Accessibility(val state: AccessibilityState, val userLocked: Boolean = false, val restrictedSettings: Boolean = false) : Problem
     data object NoModel : Problem
-    /** 不挡任务,只是看不到进度和「需要你」提醒。 */
+    /** The task is not blocked, but the progress and "need you" reminder are not visible. */
     data object NotificationsOff : Problem
-    /** 「需要你处理」(接管、提问、确认)或「任务结果」的通知被调低了,不弹出,可能看不到;[attention]、[result] 说明是哪个。 */
+    /** The notification "needing your processing" (taking over, asking questions, confirming) or "task result" has been turned down, does not pop up, and may not be visible; [attention], [result] Please explain which one it is. */
     data class AttentionLowered(val attention: Boolean, val result: Boolean) : Problem
-    /** 不挡任务:安卓 12、13 的虚拟屏没有独立焦点,后台操作可能让主屏的输入焦点短暂丢失。 */
+    /** Don’t block tasks: The virtual screen of Android 12 and 13 does not have independent focus, and background operations may cause the input focus of the main screen to be temporarily lost. */
     data object FocusMayLeak : Problem
 }
 
-/** 开始任务前的检查;界面据此提示,任务入口据此拦住。 */
+/** Check before starting the task; the interface prompts accordingly and the task entrance is blocked accordingly. */
 object Prerequisites {
-    /** 手机 App 操作的最低版本;聊天、网页和沙箱不需要这项能力。 */
+    /** Minimum version for mobile App operation; chat, web, and sandbox do not require this capability. */
     const val MIN_SDK = 31
-    /** 安卓 14 起虚拟屏能有自己的焦点,不再影响主屏。 */
+    /** Starting from Android 14, the virtual screen can have its own focus and no longer affects the main screen. */
     const val OWN_FOCUS_SDK = 34
     private fun isWarning(p: Problem) = p == Problem.NotificationsOff || p == Problem.FocusMayLeak || p is Problem.AttentionLowered
 
     data class Check(val problems: List<Problem>) {
-        /** 挡住任务的问题。手机操作的系统版本、内置助手、无障碍只在操作手机 App 时需要。 */
+        /** Problems blocking tasks. The system version operated by the mobile phone, the built-in assistant, and accessibility are only required when operating the mobile phone App. */
         val blockers: List<Problem> get() = problems.filter { !isWarning(it) && !phoneOnly(it) }
         val canStartTask: Boolean get() = blockers.isEmpty()
-        /** 能操作手机 App。 */
+        /** Ability to operate mobile phone App. */
         val phoneReady: Boolean get() = problems.none(::phoneOnly)
     }
 
@@ -98,7 +98,7 @@ object Prerequisites {
     fun check(status: SystemStatus, hasMainModel: Boolean): Check = Check(
         buildList {
             if (status.sdkInt < MIN_SDK) add(Problem.SystemTooOld)
-            // 安卓 12 以下手机功能不可用,已由 SystemTooOld 说明
+            // Functions on phones below Android 12 are unavailable, as explained by SystemTooOld
             if (status.sdkInt >= MIN_SDK && status.builtinShell != BuiltinShellStatus.Running) {
                 add(Problem.PhoneHelper(status.builtinShell))
             }

@@ -38,7 +38,7 @@ class ReplayerScreenMapTest {
 
     @Test fun divergesWhenLandingOnWrongScreenAfterRetry() = runTest {
         val s = Notes.screen()
-        // 点了「新建」却去了设置页（changed=true，但落错屏）
+        // I clicked "New" but went to the settings page (changed=true, but landed on the wrong screen)
         s.pages["settings"] = listOf(ui("@e1", "text", "设置", listOf(0, 0, 999, 60), clickable = false))
         s.links["home" to "新建"] = "settings"
         val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x")))

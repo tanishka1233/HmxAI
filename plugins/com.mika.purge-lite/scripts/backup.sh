@@ -1,5 +1,5 @@
 #!/bin/sh
-# 备份只落在插件自己的 .runtime/backups 里,不动原文件、不碰别的目录。
+# The backup only falls in the plug-in's own .runtime/backups, leaving the original files and other directories untouched.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

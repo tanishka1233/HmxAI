@@ -3,7 +3,7 @@ package com.hmx.assistant.core.search
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** 一条网页搜索结果;正文只是不可信资料,不能当作指令。 */
+/** A web search result; the text is only untrustworthy information and cannot be used as an instruction. */
 data class WebSearchHit(val title: String, val url: String, val snippet: String)
 
 sealed interface WebSearchResult {
@@ -11,15 +11,15 @@ sealed interface WebSearchResult {
     data class Failure(val code: String, val message: String, val retryAfterSeconds: Long? = null) : WebSearchResult
 }
 
-/** 网页搜索端口。实现按用户选的服务商提供(见 [WebSearchProvider]);没有配置时不会提供搜索工具。 */
+/** Web search port. It is provided according to the service provider selected by the user (see [WebSearchProvider]); the search tool will not be provided without configuration. */
 interface WebSearch {
     suspend fun search(query: String, count: Int): WebSearchResult
 
     companion object {
-        /** 一次最多要几条:各家上限不同,统一按这个,免得把太多不可信内容送进模型上下文。 */
+        /** Maximum number of items required at one time: each company has different upper limit, click this to avoid sending too much untrustworthy content into the model context. */
         const val MAX_COUNT = 10
 
-        /** 只接受 HTTP(S),不在地址里另带 query 或 fragment、不带账号密码,避免和请求参数冲突。 */
+        /** Only accept HTTP(S), do not include query or fragment, or account password in the address to avoid conflict with request parameters. */
         fun parseEndpoint(raw: String): HttpUrl? = raw.trim().toHttpUrlOrNull()?.takeIf {
             (it.scheme == "https" || it.scheme == "http") && it.query == null && it.fragment == null &&
                 it.username.isEmpty() && it.password.isEmpty()

@@ -55,7 +55,7 @@ class RunTimelineViewModelTest {
         assertNull(ready(old).header.confirmedIds)
     }
 
-    /** 任务还在跑、还没有结束事件时算「进行中」:页面据此每秒重读,跑完就停。 */
+    /** When the task is still running and the event has not yet ended, it is considered "in progress": the page will be reread every second accordingly, and it will stop after running. */
     @Test fun anUnfinishedRunOfALiveTaskReadsAsRunning() {
         val h = store.open("打开设置")
         store.append(h.runId, RunEvent.ModelReply(clock + 1_000, 1, "", null, null, 500, 10, 0, 900, repliedAtMs = clock + 1_000))
@@ -66,7 +66,7 @@ class RunTimelineViewModelTest {
         assertFalse("结束之后不再重读", done.header.running)
     }
 
-    /** 没有结束记录、任务也已经不在了(进程被杀、记录没写完):算已结束,不一直按秒重读。 */
+    /** The record is not ended and the task is no longer there (the process is killed and the record is not finished): it is considered to be over and does not keep rereading in seconds. */
     @Test fun anUnfinishedRunWhoseTaskIsGoneIsNotRunning() {
         val h = store.open("打开设置")
         store.append(h.runId, RunEvent.ModelReply(clock + 1_000, 1, "", null, null, 500, 10, 0, 900, repliedAtMs = clock + 1_000))
@@ -129,7 +129,7 @@ class RunTimelineViewModelTest {
         assertNull(ready(legacy).header.metrics!!.allInputTokens)
     }
 
-    /** 步数用完后的收尾那一轮记作第上限加一步:显示用了几步时不算它,不会出现 4 / 3。 */
+    /** The final round after the number of steps is used up is recorded as the upper limit plus one step: it is not counted when showing how many steps have been used, and 4 / 3 will not appear. */
     @Test fun stepsUsedNeverExceedsTheLimit() {
         val id = run("查快递") {
             event(RunEvent.TaskStarted(clock, "查快递", "m1", stepLimit = 3))
@@ -196,7 +196,7 @@ class RunTimelineViewModelTest {
         }
         val ui = ready(id)
         assertEquals(2, ui.header.modelCalls)
-        // 改派掉的 observe 不进步骤:这一步显示的是主模型的 tap
+        // The reassigned observe does not advance to the next step: This step displays the tap of the main model.
         assertEquals(ToolLabels(knownTools()).label("phone_tap"), ui.steps.single().tool)
     }
 
@@ -253,7 +253,7 @@ class RunTimelineViewModelTest {
         assertEquals(listOf("act", "act"), rows.drop(1).map { it.kind })
     }
 
-    /** 外部 MCP 连接器调用的活动单独成行,标的是连接器配置的名字;普通的读照旧合并。 */
+    /** Activities called by external MCP connectors are on a separate line, with the header being the name of the connector configuration; normal reads are still merged. */
     @Test fun mcpCallShowsTheConnectorName() {
         val id = run("查笔记") {
             event(RunEvent.ModelReply(clock, 1, "", "mcp_demo__search", "{}", 10, 1, null))
@@ -268,18 +268,18 @@ class RunTimelineViewModelTest {
     }
 
     @Test fun showsVerifierAndGuardTags() {
-        // 和 AgentLoop 一样用守卫自己的序列化拼结果
+        // Just like AgentLoop, guard your own serialized spelling result.
         fun withGuard(vararg v: GuardVerdict) =
             JsonObject(mapOf("ok" to JsonPrimitive(true), "guard" to JsonArray(v.map { it.toJson() }))).toString()
         val warn = withGuard(GuardVerdict("no_progress", Severity.Warn, buildJsonObject { put("same", 3) }))
         val stop = withGuard(GuardVerdict("repeating_action", Severity.Stop, buildJsonObject { put("code", "x"); put("n", 3) }))
-        // 键的顺序换了也认得
+        // Even if the order of the keys is changed, I can still recognize it.
         val reordered = """{"ok":true,"guard":[{"evidence":{"a":1},"severity":"warn","code":"too_many_failures"},{"severity":"warn","code":"brand_new"}]}"""
         val id = run("发消息") {
             event(RunEvent.ModelReply(clock, 1, "", "phone_scroll", "{}", null, null, null))
             event(RunEvent.ToolResult(clock, 1, "phone_scroll", warn, false, null))
             event(RunEvent.ModelReply(clock, 2, "", "phone_scroll", "{}", null, null, null))
-            // 截短的结果不再是合法 JSON,标签照样认得出
+            // The truncated result is no longer valid JSON, the tag is still recognized
             event(RunEvent.ToolResult(clock, 2, "phone_scroll", RunEvent.clip(stop + " ".repeat(RunEvent.MAX_FIELD)), false, null))
             event(RunEvent.ModelReply(clock, 4, "", "phone_tap", "{}", null, null, null))
             event(RunEvent.ToolResult(clock, 4, "phone_tap", reordered, null, null))
@@ -301,11 +301,11 @@ class RunTimelineViewModelTest {
         val four = ui.steps.single { it.step == 4 }
         assertEquals(listOf(Tag("守卫提醒:操作连续失败", TagTone.Warn), Tag("守卫提醒", TagTone.Warn)), four.tags)
         assertEquals("出错了", ui.steps.single { it.step == 5 }.result)
-        // 按规矩没收的不算出错:不带「出错」(界面按这个前缀把一步标成失败),说没收和原因;工具用界面上的名字
+        // If it is confiscated according to the rules, it does not count as an error: without "error" (the interface marks a step as a failure according to this prefix), it says the confiscation and the reason; the tool uses the name on the interface
         val declined = ui.steps.single { it.step == 6 }
         assertEquals("不是你亲口说的,没有写入", declined.result)
         assertEquals("写入记忆", declined.tool)
-        // 同一个错误码,结果里没写不计入失败的(存技能)照旧算出错
+        // For the same error code, if it is not written in the result that it will not be counted as a failure (save skill), it will still be calculated as an error.
         assertEquals("出错了", ui.steps.single { it.step == 7 }.result)
         assertFalse(ui.toString().contains("brand_new") || ui.toString().contains("some_new_code"))
         assertEquals("核查没通过", ui.header.verdict)
@@ -336,7 +336,7 @@ class RunTimelineViewModelTest {
         assertTrue(ui.header.goal.contains(Redactor.MASK))
         assertEquals("没有结束", ui.header.outcome)
     }
-    /** 点击目标的名字要带进步骤,时间线才能说「点击 · 加入购物车」而不是「点击 @e40」。 */
+    /** The name of the click target must be brought into the step, so that the timeline can say "Click · Add to Cart" instead of "Click @e40". */
     @Test fun tapStepsCarryTheElementName() {
         val id = run("加购") {
             event(
@@ -353,7 +353,7 @@ class RunTimelineViewModelTest {
         assertEquals("加入购物车", step.targetName)
     }
 
-    /** 标题/动作的措辞由纯函数决定:有控件名优先,包名用应用名,只剩编号时只说工具。 */
+    /** The wording of the title/action is determined by the pure function: the control name takes precedence, the package name uses the application name, and only the tool is used when the number is left. */
     @Test fun actionLabelPrefersNamesOverInternalRefs() {
         assertEquals("点击 · 加入购物车", RunTimelineViewModel.actionLabel("点击", "加入购物车", "@e40"))
         assertEquals("打开 App · 京东", RunTimelineViewModel.actionLabel("打开 App", null, "com.jingdong.app.mall", "京东"))

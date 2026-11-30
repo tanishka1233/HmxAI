@@ -1,14 +1,14 @@
-# 几种整理结果的写法
+# Several ways to write results
 
-时间一律写成「分:秒」,超过一小时写「时:分:秒」。估出来的时间前面加「约」。
+Time is always written as "minutes:seconds", and if it exceeds one hour, "hours:minutes:seconds" is written. Add "about" in front of the estimated time.
 
-## 摘要
+## Summary
 
-五到十句,第三人称、现在时,讲清这期内容的主题、主要论点和结论。不加评价。
+Five to ten sentences, third person, present tense, clearly explain the theme, main arguments and conclusions of this issue. No judgment.
 
-## 章节目录
+## Chapter table of contents
 
-每行一个时间加一个短标题,标题不超过十五个字:
+Add a short title to each line, and the title should not exceed fifteen words:
 
 ```
 00:00 开场与话题
@@ -18,9 +18,9 @@
 35:05 听众提问
 ```
 
-## 分章节摘要
+## Summary by chapter
 
-章节标题后面括号写这一章大约多长,下面两三句写这一章实际讲了什么:
+After the chapter title, write the approximate length of the chapter in parentheses, and the following two or three sentences write what the chapter actually says:
 
 ```
 ### 03:40 为什么会有这个问题(约 5 分钟)
@@ -30,18 +30,18 @@
 比较了做法甲和做法乙的成本和效果,结论是……
 ```
 
-## 引文
+## citation
 
-原话照录,后面写出现的时间;是字幕原文还是翻译,要注明:
+Transcribe the original words, and write the time of appearance at the end; whether the subtitles are original or translated, please indicate:
 
 ```
 「先把数据弄干净,比换模型更重要。」—— 12:18
 ```
 
-## 改写成文章
+## Rewrite into an article
 
-- 一个标题
-- 一段开头,说这是根据哪一期内容整理的
-- 每个主要话题一个小标题,下面成段叙述
-- 关键原话用引文格式,带时间
-- 结尾一段:要点或可以照着做的建议
+- a title
+- At the beginning of a paragraph, state which issue this is based on.
+- Each main topic has a subtitle and is described in paragraphs below.
+- Use quotation format for key original words, with time
+- Closing paragraph: key points or suggestions that can be followed

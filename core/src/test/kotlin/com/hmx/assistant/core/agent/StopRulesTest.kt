@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 自绘/反自动化界面（微信、GitHub 客户端等）注入无效时的结局文案：要告诉用户「该应用不响应自动化」，
- * 而不是只说「读不到控件」这种症状。
+ * The ending copy when the injection into the self-drawing/anti-automation interface (WeChat, GitHub client, etc.) is invalid: tell the user "This application does not respond to automation",
+ * Instead of just saying "cannot read control" this symptom.
  */
 class StopRulesTest {
     @Test fun treeBlindNoProgressSaysAppUnresponsive() {

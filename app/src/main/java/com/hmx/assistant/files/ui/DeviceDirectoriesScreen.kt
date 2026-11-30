@@ -2,7 +2,7 @@ package com.hmx.assistant.files.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -81,13 +81,13 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
                     onClick = { editing = directory }) { RowChevron() }
                 ListRow(null, stringResource(R.string.device_dirs_authorize),
                     stringResource(if (synced) R.string.device_dirs_synced else R.string.device_dirs_not_synced)) {
-                    MikaSwitch(directory.allowed, { allowed ->
+                    MaxSwitch(directory.allowed, { allowed ->
                         updateAuthorization(directory, allowed, directory.includeSubdirectories)
                     })
                 }
                 if (directory.allowed) {
                     ListRow(null, stringResource(R.string.device_dirs_recursive)) {
-                        MikaSwitch(directory.includeSubdirectories, { include ->
+                        MaxSwitch(directory.includeSubdirectories, { include ->
                             updateAuthorization(directory, true, include)
                         })
                     }
@@ -103,11 +103,11 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
         var description by remember(original, adding) { mutableStateOf(original?.description.orEmpty()) }
         var error by remember(original, adding) { mutableStateOf(false) }
         fun close() { adding = false; editing = null }
-        MikaDialog(onDismissRequest = ::close, title = { Text(stringResource(R.string.device_dirs_edit)) }, text = {
+        MaxDialog(onDismissRequest = ::close, title = { Text(stringResource(R.string.device_dirs_edit)) }, text = {
             Column {
-                MikaTextField(name, { name = it.take(100) }, label = { Text(stringResource(R.string.device_dirs_name)) }, modifier = Modifier.fillMaxWidth())
-                MikaTextField(path, { path = it.take(1024) }, label = { Text(stringResource(R.string.device_dirs_path)) }, modifier = Modifier.fillMaxWidth())
-                MikaTextField(description, { description = it.take(1000) }, label = { Text(stringResource(R.string.device_dirs_description)) }, modifier = Modifier.fillMaxWidth())
+                MaxTextField(name, { name = it.take(100) }, label = { Text(stringResource(R.string.device_dirs_name)) }, modifier = Modifier.fillMaxWidth())
+                MaxTextField(path, { path = it.take(1024) }, label = { Text(stringResource(R.string.device_dirs_path)) }, modifier = Modifier.fillMaxWidth())
+                MaxTextField(description, { description = it.take(1000) }, label = { Text(stringResource(R.string.device_dirs_description)) }, modifier = Modifier.fillMaxWidth())
                 if (error) Text(stringResource(R.string.device_dirs_invalid))
                 if (writeError) Text(stringResource(R.string.device_dirs_write_failed))
                 if (original != null) TextButton(onClick = {

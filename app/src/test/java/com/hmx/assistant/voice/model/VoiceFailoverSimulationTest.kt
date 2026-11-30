@@ -51,8 +51,8 @@ import java.util.Collections
 import javax.crypto.KeyGenerator
 
 /**
- * 语音备援链和密钥池对着本地假服务真跑一遍:借用对话账号的语音模型和对话模型用同一个 [KeyPoolManager.shared] 池,
- * 429 记冷却换下一把;整个模型过载(5xx)才换链上的下一个模型。
+ * Run the voice backup chain and key pool against the local fake service: borrow the voice model of the dialogue account and use the same [KeyPoolManager.shared] pool for the dialogue model.
+ * 429 is recorded to cool down and change to the next one; when the entire model is overloaded (5xx), change to the next model on the chain.
  */
 class VoiceFailoverSimulationTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -108,7 +108,7 @@ class VoiceFailoverSimulationTest {
         val primaryKeys = trace.filter { it.startsWith("primary:") }.map { it.substringAfter(':') }
         assertEquals("先 k1 被限流,换 k2;k2 过载不是密钥的事,不再换密钥", listOf("k1", "k2"), primaryKeys.distinct())
         assertEquals("b1", trace.last().substringAfter(':'))
-        // 对话那边看到的是同一个池:k1 在冷却,只剩 k2 可用
+        // What I see on the other side of the dialogue is the same pool: k1 is cooling down, and only k2 is available.
         val id = providerId(primary)
         assertEquals(1, KeyPoolManager.shared.activeKeyCount(id))
         assertEquals("k2", store.activeApiKey(id))
@@ -232,7 +232,7 @@ class VoiceFailoverSimulationTest {
         assertFalse(env.tts.createTts(context, refs[0], TtsCapabilities()) is FallbackTtsModel)
     }
 
-    // ---- 本机语音包进备援链 ----
+    // ---- The local voice packet enters the backup chain ----
 
     private val packs by lazy { tmp.newFolder("voice-models") }
 
@@ -291,7 +291,7 @@ class VoiceFailoverSimulationTest {
 
         assertEquals("cloud", env.stt.transcribeChain(context, listOf(pack, backup), "zh-CN")(wav))
 
-        // 只有它时,交出去的是本机错误,不是网络错误
+        // When it is the only one, what is handed over is a local error, not a network error.
         val error = assertThrows(VoiceModelError.OnDeviceFailed::class.java) {
             runBlocking { env.stt.transcribeChain(context, listOf(pack), "zh-CN")(wav) }
         }
@@ -322,7 +322,7 @@ class VoiceFailoverSimulationTest {
     @Test fun unreachableCloudHeadFailsOverToOnDeviceTail() = runBlocking {
         val entry = testPackEntry("sense")
         installTestPack(packs, entry)
-        // 连不上的地址(本机 9 号端口没人听),模拟没网时的云端链头
+        // Address that cannot be connected (no one listens to port 9 of this machine), simulates the cloud link when there is no network
         val p = store.connect("dead", ProviderConfig.Kind.OpenAiCompat, "http://127.0.0.1:9/v1", "k1", emptyList())
         KeyPoolManager.shared.reset(p.id)
         val service = VoiceService("provider:${p.id}", "dead", VoiceAccount.ExistingProvider(p.id))

@@ -43,24 +43,24 @@ import com.hmx.assistant.R
 import androidx.compose.ui.semantics.Role
 import com.hmx.assistant.ui.components.SegmentedControl
 import com.hmx.assistant.ui.components.keepsKeyboard
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 搜索时按归档状态筛选:[All] 全部(归档的带上标记)、[Active] 只看未归档、[Archived] 只看已归档。 */
+/** When searching, filter by archive status: [All] all (archived ones are marked), [Active] only see unarchived, [Archived] only see archived. */
 enum class SearchArchiveFilter { All, Active, Archived }
 
-/** 侧栏搜索结果:标题和命中片段已经换成行要显示的样子;没搜完时 [searching] 为真。 */
+/** Sidebar search results: The title and hit fragment have been changed to the way the row is to be displayed; [searching] is true when the search is not completed. */
 data class DrawerSearch(
     val hits: List<DrawerConversation>,
     val searching: Boolean,
     val truncated: Boolean = false,
 )
 
-/** 侧栏顶部的搜索框:38 高的浅底圆角条,聚焦时一圈强调色;键盘上是「搜索」。 */
+/** The search box at the top of the sidebar: a 38-meter-high shallow rounded bar with a circle of accent color when focused; on the keyboard is "Search". */
 @Composable
 internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val clear = stringResource(R.string.drawer_search_clear)
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
@@ -69,13 +69,13 @@ internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, m
             .height(38.dp)
             .keepsKeyboard()
             .clip(NavShape)
-            // 只描边不填色,和上面的浅灰入口卡区分开
+            // Only outline without coloring to distinguish it from the light gray entrance card above
             .border(1.dp, if (focused) c.accent else c.hair, NavShape)
             .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(MikaIcons.Search, null, Modifier.size(16.dp), tint = c.ink3)
+        Icon(MaxIcons.Search, null, Modifier.size(16.dp), tint = c.ink3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
                 Text(stringResource(R.string.drawer_search_hint), style = SearchText, color = c.ink3, maxLines = 1)
@@ -97,12 +97,12 @@ internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, m
                     .clickable(role = Role.Button, onClickLabel = clear) { onQueryChange("") }
                     .testTag("drawer-search-clear"),
                 contentAlignment = Alignment.Center,
-            ) { Icon(MikaIcons.Close, clear, Modifier.size(14.dp), tint = c.ink3) }
+            ) { Icon(MaxIcons.Close, clear, Modifier.size(14.dp), tint = c.ink3) }
         }
     }
 }
 
-/** 搜索框下面按归档状态筛选的三段;只在有搜索词时显示。 */
+/** The three paragraphs below the search box are filtered by archive status; they are only displayed when there are search terms. */
 @Composable
 internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (SearchArchiveFilter) -> Unit) {
     SegmentedControl(
@@ -118,37 +118,37 @@ internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (Se
     )
 }
 
-/** 搜索结果里的一行提示:搜索中、结果太多只显示前若干条。 */
+/** A line of prompts in the search results: Searching, there are too many results, only the first few are displayed. */
 @Composable
 internal fun SearchHint(text: String) {
     Text(
         text, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 4.dp),
-        style = MikaType.Hint, color = MikaTheme.colors.ink3,
+        style = MaxType.Hint, color = MaxTheme.colors.ink3,
     )
 }
 
-/** 一个对话都没搜到:说清楚搜了哪儿,别让人以为是功能坏了。 */
+/** Not a single conversation was found: explain clearly where you searched so that no one thinks the function is broken. */
 @Composable
 internal fun SearchEmpty(query: String) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(MikaIcons.Search, null, Modifier.size(22.dp), tint = c.ink3)
+        Icon(MaxIcons.Search, null, Modifier.size(22.dp), tint = c.ink3)
         Text(
-            stringResource(R.string.drawer_search_empty, query), style = MikaType.Body, color = c.ink2,
+            stringResource(R.string.drawer_search_empty, query), style = MaxType.Body, color = c.ink2,
             textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(R.string.drawer_search_empty_hint), style = MikaType.Hint, color = c.ink3,
+            stringResource(R.string.drawer_search_empty_hint), style = MaxType.Hint, color = c.ink3,
             textAlign = TextAlign.Center,
         )
     }
 }
 
-/** 把 [text] 里出现在 [terms] 中的部分标成强调色;没有命中时原样返回。 */
+/** Mark the part of [text] that appears in [terms] as an accent color; if there is no hit, return it as is. */
 internal fun highlighted(text: String, terms: List<String>, color: Color): AnnotatedString {
     val ranges = matchRanges(text, terms)
     if (ranges.isEmpty()) return AnnotatedString(text)
@@ -158,7 +158,7 @@ internal fun highlighted(text: String, terms: List<String>, color: Color): Annot
     }
 }
 
-/** [terms] 在 [text] 里所有出现的位置(不区分大小写),重叠或相接的合并。 */
+/** [terms] All occurrences of [text] in [text] (case-insensitive), overlapping or contiguous merges. */
 internal fun matchRanges(text: String, terms: List<String>): List<IntRange> {
     if (text.isEmpty() || terms.isEmpty()) return emptyList()
     val found = ArrayList<IntRange>()
@@ -186,4 +186,4 @@ internal fun matchRanges(text: String, terms: List<String>): List<IntRange> {
     return merged
 }
 
-private val SearchText = MikaType.Body
+private val SearchText = MaxType.Body

@@ -10,9 +10,9 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * 用系统 mDNS(NsdManager)找本机 adbd 公布的端口。只认地址属于本机网卡的结果,
- * 同一局域网里别的手机也会公布同名服务。拿到端口后由调用方连 127.0.0.1。
- * 查到第一个后再多等 [SETTLE_MS] 收齐同时公布的几条(旧的失效记录和新的可能一起回来),逐个解析(旧版系统一次只解析一个)。
+ * Use the system mDNS(NsdManager) to find the port published by this machine adbd. Only the result of recognizing that the address belongs to the local network card,
+ * Other mobile phones in the same LAN will also announce services with the same name. After getting the port, the caller connects to 127.0.0.1.
+ * After finding the first one, wait a little longer. [SETTLE_MS] Collect several records published at the same time (old invalid records and new ones may be returned together), and analyze them one by one (the old system only parses one at a time).
  */
 class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
@@ -48,7 +48,7 @@ class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
         return ports.toList()
     }
 
-    /** 解析一条服务,是本机的就给出端口;解析失败或不是本机为 null。 */
+    /** When parsing a service, if it is local to the machine, the port will be given; if the parsing fails or it is not the local machine, the port will be null. */
     private suspend fun resolve(info: NsdServiceInfo): Int? {
         val done = Channel<Int?>(1)
         @Suppress("DEPRECATION")

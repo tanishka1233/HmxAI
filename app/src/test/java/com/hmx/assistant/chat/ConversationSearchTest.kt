@@ -41,7 +41,7 @@ class ConversationSearchTest {
         assertEquals(listOf("杭州", "西湖"), ConversationSearch.termsOf("  杭州\t 西湖  "))
         assertEquals(emptyList<String>(), ConversationSearch.termsOf("   "))
         assertEquals(8, ConversationSearch.termsOf((1..12).joinToString(" ")).size)
-        // 全角空格和 NBSP 也算分隔;重复的词只留一个
+        // Full-width spaces and NBSP are also counted as separation; only one repeated word is left
         assertEquals(listOf("杭州", "西湖"), ConversationSearch.termsOf("杭州\u3000西湖"))
         assertEquals(listOf("a", "b"), ConversationSearch.termsOf("a\u00A0b"))
         assertEquals(listOf("foo", "bar"), ConversationSearch.termsOf("foo foo bar"))
@@ -54,25 +54,25 @@ class ConversationSearchTest {
         assertEquals(listOf("a"), ids(store, "杭州\u00A0西湖"))
     }
 
-    /** 用户的话只搜气泡上显示的部分,和侧栏标题一样:附件行、网页说明、引用的头、屏幕那一行不显示;判出的结局代码也不搜。 */
+    /** The user only searches the part displayed on the bubble, which is the same as the side column title: the attachment line, web page description, quoted header, and screen line are not displayed; the determined ending code is not searched either. */
     @Test fun searchesOnlyWhatTheChatPageShows() {
         val store = ConversationStore(tmp.newFolder())
         val withFile = AttachmentLines.compose("看看这份合同", listOf("/workspace/inbox/合同.pdf" to "2 KB"))
         val onPage = AttachedPage.compose(AttachedPage.Page("https://example.com/a", "某页", "选中的那段"), "这页说的是什么")
-        val quoting = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, "明天下午有雨"), "那后天呢")
+        val quoting = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, "明天下午有雨"), "那后天呢")
         store.append("a", Turn(withFile, "好的", "succeeded", result = "done"))
         store.append("b", Turn(onPage, "讲的是天气", "succeeded"))
         store.append("c", Turn("查天气", "晴", "succeeded", steers = listOf(quoting)))
         store.append("d", Turn(UserScreenMessage.compose("s1", "屏幕上这个按钮是干嘛的"), "是设置", "succeeded"))
         store.append("e", Turn(AttachmentLines.compose("", listOf("/workspace/inbox/IMG_0001.jpg" to "2 MB")), "收到", "succeeded"))
         store.setTitle("e", "照片")
-        // 候选的标题和侧栏一样先去掉附件行、网页说明(ChatDrawer)
+        // The candidate title is the same as the sidebar, first remove the attachment line and web page description (ChatDrawer)
         val shown = store.list().map { it.copy(title = ChatCopy.plainTitle(it.title)) }
         fun found(q: String) = hits(store, q, shown).hits.map { it.id }
         for (q in listOf("workspace", "inbox", "KB", "附件", "done", "browser", "Title", "End of page", "Quoting", "https", "screen", "IMG", "jpg")) {
             assertEquals(q, emptyList<String>(), found(q))
         }
-        // 显示出来的照样搜得到:话、文件名、网站、选中的字、引的那段
+        // What is displayed can still be searched: words, file names, websites, selected words, quoted paragraphs
         assertEquals(listOf("a"), found("合同.pdf"))
         assertEquals(listOf("b"), found("example.com"))
         assertEquals(listOf("b"), found("选中的那段"))
@@ -80,7 +80,7 @@ class ConversationSearchTest {
         assertEquals(listOf("c"), found("后天"))
     }
 
-    /** 第一句只发了附件时,标题是起的或附件的称呼,后面一轮的话命中时照样给片段。 */
+    /** When only the attachment is sent in the first sentence, the title is the title or the name of the attachment. When the subsequent words hit, the fragment will still be given. */
     @Test fun aFirstMessageWithoutWordsDoesNotHideLaterSnippets() {
         val store = ConversationStore(tmp.newFolder())
         store.append("a", Turn(AttachmentLines.compose("", listOf("/workspace/inbox/a.jpg" to "2 MB")), "收到", "succeeded"))
@@ -90,7 +90,7 @@ class ConversationSearchTest {
         assertTrue(hit.inTitle)
         assertEquals("照片里这是什么花", hit.snippet)
 
-        // 只发了一个文件、标题就是文件名时,不再把文件名当片段重复一遍
+        // When only one file is sent and the title is the file name, the file name will no longer be repeated as a fragment.
         store.append("b", Turn(AttachmentLines.compose("", listOf("/workspace/inbox/合同.pdf" to "20 KB")), "收到", "succeeded"))
         store.setTitle("b", "合同.pdf")
         assertEquals(null, hits(store, "合同").hits.single().snippet)
@@ -205,7 +205,7 @@ class ConversationSearchTest {
         assertEquals(emptyList<String>(), hits(store, "新内容", listOf(stale)).hits.map { it.id })
 
         store.append("a", Turn("新内容", "新回答", "succeeded"))
-        // 时间没变就还用缓存(缓存键是列表里的 updatedAt,不是文件本身)
+        // If the time has not changed, the cache will still be used (the cache key is updatedAt in the list, not the file itself)
         assertEquals(emptyList<String>(), hits(store, "新内容", listOf(stale)).hits.map { it.id })
         val fresh = summary("a", "旧问题", updatedAt = 2L)
         assertEquals(listOf("a"), hits(store, "新内容", listOf(fresh)).hits.map { it.id })

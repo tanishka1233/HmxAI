@@ -1,28 +1,28 @@
 package com.hmx.assistant.core.screen.uistate
 
 /**
- * 经安卓标准接口(intent)做的系统动作:设闹钟、计时器,打开闹钟列表,打开预填好的新日程。
- * 由手机上装着的时钟、日历 App 接手;没有 App 接时端口报 [SystemActionResult.NOT_SUPPORTED],模型退回去操作界面。
+ * System actions performed through the Android standard interface (intent): set alarm clocks and timers, open alarm clock lists, and open prefilled new schedules.
+ * The clock and calendar App installed on the mobile phone take over; if there is no App, the time port reports [SystemActionResult.NOT_SUPPORTED], and the model returns to the operation interface.
  */
 sealed interface SystemAction {
-    /** [days] 每周重复的日子,按 java.util.Calendar 的写法(1 = 周日 … 7 = 周六),空 = 只响一次。 */
+    /** [days] Days that repeat every week are written as java.util.Calendar (1 = Sunday... 7 = Saturday), empty = only rings once. */
     data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null, val days: List<Int> = emptyList(), val vibrate: Boolean? = null) : SystemAction
     data class SetTimer(val seconds: Int, val label: String? = null) : SystemAction
     data object ShowAlarms : SystemAction
-    /** 起止为毫秒时间戳;[allDay] 时只看日期。 */
+    /** The starting and ending time stamps are milliseconds; only the date is displayed when [allDay]. */
     data class AddCalendarEvent(
         val title: String, val beginMs: Long, val endMs: Long? = null, val allDay: Boolean = false,
         val location: String? = null, val description: String? = null,
     ) : SystemAction
 
-    /** 交给 App 后不留界面(闹钟、计时器);其余在 Mika 的屏上打开那个 App 的页面。 */
+    /** After handing it over to App, no interface (alarm clock, timer) is left; the rest opens the App page on the screen of MAX. */
     val silent: Boolean get() = this is SetAlarm || this is SetTimer
 }
 
 /**
- * 系统动作的结果。[result] 失败时原因为 [NOT_SUPPORTED](没有 App 接这个动作)、app_in_use_by_user、launch_failed 等;
- * [handledBy] 接手的 App 的包名;[nextAlarmBefore] / [nextAlarmAfter] 是动作前后系统报的下一个闹钟(毫秒时间戳,没有为 null),
- * [alarmReadable] 为 false 时读不到;[showing]:动作之后 Mika 的屏上开着 [handledBy] 的页面(本该悄悄设好的,App 却开了界面)。
+ * The result of a system action. [result] fails due to [NOT_SUPPORTED](没有 App 接这个动作), app_in_use_by_user, launch_failed, etc.;
+ * [handledBy] takes over the package name of App; [nextAlarmBefore] / [nextAlarmAfter] is the next alarm clock reported by the system before and after the action (millisecond timestamp, not null),
+ * Cannot be read when [alarmReadable] is false; [showing]: After the action, the [handledBy] page opens on the screen of [handledBy] (it should have been set quietly, but App opened the interface).
  */
 data class SystemActionResult(
     val result: ActionResult,
@@ -31,7 +31,7 @@ data class SystemActionResult(
     val nextAlarmAfter: Long? = null,
     val alarmReadable: Boolean = false,
     val showing: Boolean = false,
-    /** 批量直写日程成功后，日历提供方逐条返回的事件地址。 */
+    /** After the batch direct writing of schedules is successful, the calendar provider returns event addresses one by one. */
     val eventUris: List<String> = emptyList(),
 ) {
     companion object {

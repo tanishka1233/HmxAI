@@ -36,20 +36,20 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowActions
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.SegmentedControl
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToLong
 import com.hmx.assistant.settings.ui.UsageCopy
 
-/** 运行小结和运行统计的说法。token 数用 Token 用量页同一种写法([UsageCopy.tokens])。 */
+/** Operation summary and operation statistics. token numbers are written in the same way as [Token ([UsageCopy.tokens]). */
 object RunMetricsCopy {
     val MODEL: String get() = tr(R.string.metrics_model)
     val OBSERVE: String get() = tr(R.string.metrics_observe)
@@ -62,11 +62,11 @@ object RunMetricsCopy {
     val COPY: String get() = tr(R.string.metrics_copy)
     val SHARE: String get() = tr(R.string.metrics_share)
 
-    /** 统计范围:最近 10 / 30 / 100 次,或存下的全部(null)。 */
+    /** Statistics range: the last 10 / 30 / 100 times, or all saved (null). */
     val RANGES: List<Int?> = listOf(10, 30, 100, null)
     val RANGE_LABELS get() = listOf(tr(R.string.metrics_last_10), trPlural(R.plurals.metrics_runs, 30), trPlural(R.plurals.metrics_runs, 100), tr(R.string.usage_all))
 
-    /** 时长:一分钟以内到 0.1 秒(「3.2 秒」「45 秒」),往上「2 分 13 秒」,一小时以上「1 小时 5 分」。 */
+    /** Duration: within one minute to 0.1 seconds ("3.2 seconds" and "45 seconds"), upwards "2 minutes 13 seconds", and more than one hour "1 hour 5 minutes". */
     fun duration(ms: Long): String {
         val t = ms.coerceAtLeast(0)
         if (t < 59_950) {
@@ -78,7 +78,7 @@ object RunMetricsCopy {
         return tr(R.string.duration_h_m, s / 3600, s % 3600 / 60)
     }
 
-    /** 时间线顶上那一行:「共 2 分 13 秒 · 和模型来回 14 次 · 8.6 万 Token · 第一次反馈 3.2 秒」。 */
+    /** The line at the top of the timeline: "Total 2 minutes and 13 seconds · 14 back and forth with the model · 86,000 Token · First feedback 3.2 seconds". */
     fun summaryLine(m: RunMetrics): String = listOfNotNull(
         tr(R.string.metrics_total, duration(m.totalMs)),
         trPlural(R.plurals.metrics_round_trips, m.modelCalls),
@@ -86,11 +86,11 @@ object RunMetricsCopy {
         m.firstFeedbackMs?.let { tr(R.string.metrics_first_feedback_at, duration(it)) },
     ).joinToString(" · ")
 
-    /** 用时和占总时长的比例。 */
+    /** time and proportion of total time. */
     fun share(ms: Long, totalMs: Long): String =
         if (totalMs <= 0) duration(ms) else "${duration(ms)} · ${UsageCopy.percent(ms.toDouble() / totalMs)}"
 
-    /** 点开后的细目:时间去向、token、步数与次数。 */
+    /** Details after clicking: time direction, token, number of steps and times. */
     fun breakdown(m: RunMetrics): List<Pair<String, String>> = buildList {
         add(MODEL to share(m.modelMs, m.totalMs))
         add(OBSERVE to share(m.observeMs, m.totalMs))
@@ -107,7 +107,7 @@ object RunMetricsCopy {
         add(tr(R.string.metrics_observe_act) to tr(R.string.metrics_observe_act_value, m.observeCalls, m.actCalls))
     }
 
-    /** 运行统计的各行。 */
+    /** Run statistics on each row. */
     fun statsRows(s: RunStats): List<Pair<String, String>> = listOf(
         tr(R.string.metrics_counted) to trPlural(R.plurals.metrics_n_runs, s.runs),
         tr(R.string.metrics_success_rate) to tr(R.string.metrics_success_value, UsageCopy.percent(s.successRate), s.succeeded, s.runs),
@@ -117,7 +117,7 @@ object RunMetricsCopy {
         tr(R.string.metrics_avg_tokens) to UsageCopy.tokens(s.avgTokens.roundToLong()),
     )
 
-    /** 时间去向:各项之和占总时长之和。 */
+    /** Where time goes: The sum of each item accounts for the total duration. */
     fun splitRows(s: RunStats): List<Pair<String, String>> = listOf(
         MODEL to UsageCopy.percent(ratio(s.modelMs, s.totalMs)),
         OBSERVE to UsageCopy.percent(ratio(s.observeMs, s.totalMs)),
@@ -131,22 +131,22 @@ object RunMetricsCopy {
     private fun ratio(a: Long, b: Long) = if (b <= 0) 0.0 else a.toDouble() / b
 }
 
-/** 「查看过程」顶上的一行小结;点一下展开时间去向、token 和步数。 */
+/** A summary line at the top of "View Process"; click to expand the time direction, token and the number of steps. */
 @Composable
 fun RunMetricsSummary(m: RunMetrics) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     var open by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.testTag("run-metrics-summary")
             .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
     ) {
-        Text(RunMetricsCopy.summaryLine(m), style = MikaType.Caption, color = c.ink2)
-        Text(if (open) tr(R.string.collapse) else tr(R.string.metrics_where_time), Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.accent)
+        Text(RunMetricsCopy.summaryLine(m), style = MaxType.Caption, color = c.ink2)
+        Text(if (open) tr(R.string.collapse) else tr(R.string.metrics_where_time), Modifier.padding(top = 2.dp), style = MaxType.Hint, color = c.accent)
     }
     if (open) RunMetricsCopy.breakdown(m).forEach { (k, v) -> ListRow(null, k) { RowValue(v) } }
 }
 
-/** 开发者选项 › 运行统计:从小结存储里读最近几次,算平均和中位数;能把这几次的小结复制或分享成 JSON。 */
+/** Developer options › Run statistics: Read the last few times from the summary storage and calculate the average and median; you can copy or share the summaries of these times as JSON. */
 @Composable
 fun RunStatsScreen(store: RunMetricsStore, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -188,8 +188,8 @@ fun RunStatsContent(
         GroupCard {
             ListRow(null, trPlural(R.plurals.metrics_summary_of, stats.runs), note = tr(R.string.metrics_summary_sub), first = true)
             RowActions {
-                MikaButton(RunMetricsCopy.COPY, onCopy, Modifier.testTag("run-stats-copy"), size = ButtonSize.Small)
-                MikaButton(RunMetricsCopy.SHARE, onShare, Modifier.testTag("run-stats-share"), kind = ButtonKind.Tonal, size = ButtonSize.Small)
+                MaxButton(RunMetricsCopy.COPY, onCopy, Modifier.testTag("run-stats-copy"), size = ButtonSize.Small)
+                MaxButton(RunMetricsCopy.SHARE, onShare, Modifier.testTag("run-stats-share"), kind = ButtonKind.Tonal, size = ButtonSize.Small)
             }
         }
         FooterNote(RunMetricsCopy.STATS_NOTE)

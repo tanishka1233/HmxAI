@@ -43,8 +43,8 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     }
 
     /**
-     * 通话听写用哪个模型。手机自带识别听不到通话的声音;本机语音包第一版也不用(出字太慢,
-     * 比如 Whisper 5 秒语音要 4 秒左右),只有它们时得到 [StandardBlocker.NoListenModel]。
+     * Which model to use for call dictation. The phone's built-in recognition cannot hear the voice of the call; the first version of the native voice package is not used (the text output is too slow,
+     * For example, Whisper 5 seconds of speech takes about 4 seconds), and when there are only them, you get [StandardBlocker.NoListenModel].
      */
     fun listenRef(use: CallUse): VoiceModelRef? {
         val shared = (selections.stt as? SttSelection.Model)?.ref
@@ -53,7 +53,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
             CallUse.InApp -> shared
             CallUse.Phone -> when (val own = selections.callStt) {
                 null -> shared
-                // AI 电话自己选的是语音包:照实说没有可用的,不悄悄改用语音输入那一个
+                // AI The phone selected the voice package: To be honest, there is no one available, so why not quietly switch to the voice input one?
                 else -> own.takeUnless(OnDeviceCatalog::isOnDevice)
             }
         }
@@ -69,7 +69,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         selections.callTtsVoice.takeIf { use == CallUse.Phone && selections.callTts != null && it.isNotBlank() }
             ?: VoiceSettings.get(context).state.value.voice.takeIf { it.isNotBlank() && !(use == CallUse.Phone && selections.callTts != null) }
 
-    /** 和前台用同一个思考模型(见 [deskModel])。 */
+    /** Use the same thinking model as the front desk (see [deskModel]). */
     private fun thinkModel(): ChatModel? = deskModel(context)
 
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */
@@ -108,13 +108,13 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         val listen = listenRef(use)!!
         val speakRef = speakRef(use)!!
         val think = thinkModel() ?: throw VoiceModelError.IncompleteConfig("No chat model")
-        // 选的就是朗读/语音输入那一个时带上它的备援链(见 backupsFor),AI 电话自己另选的不带
+        // The one you choose is to bring its backup chain when reading/voice input (see backupsFor), AI The phone itself chooses not to bring it
         val tts = environment.tts.createSpeaker(context, speakRef, TtsCapabilities())
-        // 备援链里的本机语音包通话也不用
+        // Local voice package calls in the backup chain are not used either.
         val listenBackups = environment.stt.backupsFor(listen).filterNot(OnDeviceCatalog::isOnDevice)
         val voice = voice(use)
         val speed = VoiceSettings.get(context).state.value.speed.takeIf { it > 0f && it != 1f }
-        // 口语说明只放一次:前台的口语提示词自己已经带着。
+        // The spoken instructions are only given once: the spoken prompts at the front desk are already with you.
         val system = if (instructions.startsWith(LlmBrain.SPOKEN_STYLE)) instructions else LlmBrain.SPOKEN_STYLE + "\n\n" + instructions
         val brain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) }, recordRequest = use == CallUse.InApp)
         brain.seed(prior)
@@ -135,6 +135,6 @@ class CascadeEngine(private val context: Context, private val environment: Voice
     }
 
     private companion object {
-        const val TAG = "MikaCascade"
+        const val TAG = "MaxCascade"
     }
 }

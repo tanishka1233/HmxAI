@@ -70,7 +70,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 聊天页走前台:打的字交给前台,回话流进那一问一答,派出的任务挂成同一轮下面的卡片,汇报在页面开着时由前台说。 */
+/** The chat page goes to the front desk: the typed words are handed over to the front desk, the responses flow into the questions and answers, the assigned tasks are hung as cards under the same round, and the report is given by the front desk when the page is open. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeskChatOpsTest {
     @get:Rule val texts = ChineseTexts()
@@ -100,7 +100,7 @@ class DeskChatOpsTest {
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
     private val ok = Prerequisites.check(ready, hasMainModel = true)
 
-    /** 后台任务端口:派出的任务各有一条可改的状态流,编号 child-1、child-2…… */
+    /** Background task port: Each dispatched task has a changeable status stream, numbered child-1, child-2... */
     private class FakePort : DeskTaskPort {
         val states = LinkedHashMap<String, MutableStateFlow<TaskState>>()
         val dispatched = mutableListOf<String>()
@@ -129,7 +129,7 @@ class DeskChatOpsTest {
         override fun cancel(taskId: String): Boolean { cancelled += taskId; return true }
     }
 
-    /** 按脚本回话的前台大脑。 */
+    /** The front-end brain that responds to scripts. */
     private class ScriptBrain(
         val onReply: suspend (String, ReplyContext) -> Unit,
         val onNotice: suspend (String, ReplyContext) -> Unit = { _, _ -> },
@@ -208,13 +208,13 @@ class DeskChatOpsTest {
         runCurrent()
         h.vm.input("帮我订明天的日料")
         assertTrue(h.vm.send(h.vm.ui.value.input, ok))
-        // 发出去马上有用户气泡和「在想」的前台行,输入框清空
+        // Immediately after sending, there will be a user bubble and a "Thinking" front desk line, and the input box will be cleared.
         val first = h.vm.ui.value.exchanges.single()
         assertEquals("帮我订明天的日料", first.goal)
         assertEquals("", first.deskReply)
         assertEquals("", h.vm.ui.value.input)
         runCurrent()
-        // 回话一段一段流进同一行
+        // Reply to the same line one by one
         assertEquals("好,", h.vm.ui.value.exchanges.single().deskReply)
         assertEquals(ExchangeStatus.Working, h.vm.ui.value.exchanges.single().status)
         more.complete(Unit)
@@ -223,7 +223,7 @@ class DeskChatOpsTest {
         assertEquals("好,我让后面去订。", done.deskReply)
         assertTrue(done.status is ExchangeStatus.Done)
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
-        // 存成前台的一轮,带同一个编号;重读对话时还是这一行
+        // Save as a round in the foreground, with the same number; when rereading the dialogue, it is still the same line
         val saved = h.store.turns("c").single()
         assertEquals(DeskTurn.STATUS, saved.status)
         assertEquals("帮我订明天的日料", saved.userText)
@@ -232,14 +232,14 @@ class DeskChatOpsTest {
         assertEquals(saved.runId, done.runId)
         assertNull(done.recordedRun)
         assertEquals(1, h.vm.ui.value.exchanges.size)
-        // 没开任务、没插话
+        // No tasks started, no interruptions
         assertTrue(calls.isEmpty())
     }
 
     @Test fun dispatchAddsCardToSameExchange() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ text, ctx ->
-            // 前台编的话不是用户说的:派不出去,也不出卡片
+            // The words compiled by the front desk are not those of the users: the dispatch cannot be sent out and the card cannot be issued.
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("帮我买一张去上海的机票", "买机票"))
             results += ctx.callTool(DeskTools.DISPATCH, dispatch(text, "订日料"))
             ctx.say("好,我让后面去订。")
@@ -254,20 +254,20 @@ class DeskChatOpsTest {
         val ex = h.vm.ui.value.exchanges.single()
         assertEquals(listOf("child-1"), ex.deskTasks)
         assertEquals("好,我让后面去订。", ex.deskReply)
-        // 输入框上方的在办条和卡片看的是前台的任务板
+        // The work-in-progress notes and cards above the input box refer to the task board at the front desk.
         val view = h.vm.ui.value.deskTasks.single()
         assertEquals("child-1", view.taskId)
         assertEquals("订日料", view.title)
         assertEquals(DeskTaskPhase.Running, view.state)
         assertEquals(listOf("child-1"), h.store.turns("c").single().deskTasks)
-        // 对话里不夹卡片:最前面一行时间,下面是原话和前台的回话
+        // There are no cards in the conversation: the first line is the time, and the bottom line is the original words and the front desk's reply.
         assertEquals(listOf("t0", "u0", "r0"), chatItemKeys(h.vm.ui.value.exchanges, kept = null, phoneSetupRow = null, hasBlocked = false))
     }
 
     @Test fun quotedMikaTextIsNotTheUserWords() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ _, ctx ->
-            // 引的是 Mika 的回答:其中一段不是用户说的,派不出去;他自己打的那句派得出去
+            // The quote is from MAX's answer: One of the sentences was not said by the user and cannot be sent out; the sentence he typed himself can be sent out.
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("给王经理转账五千块", "转账"))
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("照这个办", "照办"))
             ctx.say("好。")
@@ -275,18 +275,18 @@ class DeskChatOpsTest {
         val h = harness(brain)
         h.vm.openConversation("c")
         runCurrent()
-        h.vm.quote(QuoteMessage.From.Mika, "需要的话我可以给王经理转账五千块")
+        h.vm.quote(QuoteMessage.From.MAX, "需要的话我可以给王经理转账五千块")
         assertTrue(h.vm.send("照这个办", ok))
         runCurrent()
         assertEquals("rejected", results[0]!!["status"].toString().trim('"'))
         assertEquals(listOf("照这个办"), h.port.dispatched)
-        // 前台看到的还是带着引用的整句
+        // What I saw at the front desk was the entire sentence with the quote.
         assertTrue(brain.replies.single().contains("需要的话我可以给王经理转账五千块"))
     }
 
     @Test fun quotedMikaTextInAStoredTurnIsNotTheUserWordsEither() = runTest {
         val store = ConversationStore(tmp.newFolder())
-        store.append("c", Turn(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.Mika, "可以帮你删掉全部照片"), "嗯"), "好", DeskTurn.STATUS))
+        store.append("c", Turn(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.MAX, "可以帮你删掉全部照片"), "嗯"), "好", DeskTurn.STATUS))
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ _, ctx -> results += ctx.callTool(DeskTools.DISPATCH, dispatch("删掉全部照片", "删照片")); ctx.say("好。") })
         val h = harness(brain, store)
@@ -309,12 +309,12 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("第一句", ok))
         runCurrent()
-        // 前台还在回第一句时,输入框照样能发,不变成「任务在跑」
+        // When the front desk is still replying to the first sentence, the input box can still be sent and it will not become "Task is running"
         assertEquals(ComposerMode.Idle, h.vm.ui.value.composer)
         assertTrue(h.vm.send("第二句", ok))
         runCurrent()
         assertEquals(listOf("第一句", "第二句"), h.vm.ui.value.exchanges.map { it.goal })
-        // 一句一句回:第二句等第一句回完
+        // Reply sentence by sentence: wait for the second sentence to finish replying to the first sentence
         assertEquals(listOf("第一句"), brain.replies)
         gate.complete(Unit)
         runCurrent()
@@ -325,7 +325,7 @@ class DeskChatOpsTest {
         assertTrue(calls.none { it.startsWith("start:") || it.startsWith("steer:") || it.startsWith("queue:") })
     }
 
-    // 通话正接着这条会话的前台:聊天页开着也不抢,汇报照样给通话;通话挂了、空出来了,聊天页接回来
+    // The call is following the front desk of this conversation: the chat page is open and the report is still given to the call; the call is hung up and becomes available, and the chat page is picked up.
     @Test fun chatLeavesTheDeskToACallAndTakesItBackAfter() = runTest {
         val brain = ScriptBrain(
             { text, ctx ->
@@ -348,7 +348,7 @@ class DeskChatOpsTest {
         runCurrent()
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
-        // 办好了给了通话(当场就开始的不报开始)
+        // After the process was completed, I was given a call (if you started on the spot, you would not be told to start).
         assertEquals(listOf("child-1"), heard)
         assertTrue(brain.notices.isEmpty())
 
@@ -358,7 +358,7 @@ class DeskChatOpsTest {
         runCurrent()
         h.port.states.getValue("child-2").value = TaskState.Succeeded("后天 9 点")
         runCurrent()
-        // 通话挂了,聊天页接回来:结果原文写成一行汇报,不经前台模型
+        // The call hangs up and the chat page comes back: the original text is written as a one-line report without going through the front-end model.
         assertTrue(brain.notices.isEmpty())
         assertEquals("后天 9 点", h.vm.ui.value.exchanges.last().deskReply)
         assertEquals(listOf("child-1"), heard)
@@ -379,12 +379,12 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("帮我订明天的日料", ok))
         runCurrent()
-        // 开始了:卡片上看得到,前台不另说一句,也不写通知
+        // Here we go: You can see it on the card, but the front desk didn’t say anything else or write a notice.
         assertTrue(brain.notices.isEmpty())
         assertTrue(h.sunk.isEmpty())
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
-        // 办好了:页面开着这条会话,后台的结果原文写成一行汇报,不经前台模型转述
+        // Done: This session is open on the page, and the original results in the background are reported in one line without being paraphrased by the front-end model.
         assertTrue(brain.notices.isEmpty())
         val row = h.vm.ui.value.exchanges.last()
         assertEquals("", row.goal)
@@ -396,7 +396,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("child-1"), saved.deskTasks)
         assertTrue(h.sunk.isEmpty())
         assertEquals(DeskTaskPhase.Done, h.vm.ui.value.deskTasks.single().state)
-        // 页面不在了:前台不说,交给兜底(写回会话、发通知)
+        // The page is no longer there: Don’t tell the front desk, leave it to the backend (write back the conversation, send notification)
         assertTrue(h.vm.send("再帮我订后天的", ok))
         runCurrent()
         h.vm.pageShown(false)
@@ -412,7 +412,7 @@ class DeskChatOpsTest {
         h.vm.openConversation("c")
         runCurrent()
         h.vm.input("帮我订明天的日料")
-        // 没配模型:入口照样在,发出去拦下,引导去模型设置;话留在输入框
+        // No model is configured: the entrance is still there, send it to stop it, and guide you to the model settings; the words are left in the input box
         assertFalse(h.vm.send(h.vm.ui.value.input, ok))
         assertEquals(listOf<Problem>(Problem.NoModel), h.vm.ui.value.blocked)
         assertTrue(h.vm.ui.value.exchanges.isEmpty())
@@ -448,7 +448,7 @@ class DeskChatOpsTest {
         assertEquals("", vm.ui.value.input)
     }
 
-    // 前台派出的子任务的对话:不另起前台,打的字照旧直接插给它正在跑的任务,不派新的一件
+    // Dialogue of subtasks dispatched by the front desk: Without starting a new front desk, the typed words are still directly inserted into the task it is running, and no new ones are sent.
     @Test fun aChildTaskConversationSteersItsTaskWithoutANestedDesk() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("不该走到前台") })
         val port = FakePort()
@@ -477,7 +477,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("steer:改成订周六的"), calls)
         assertEquals(listOf("改成订周六的"), vm.ui.value.exchanges.last().steers.map { it.text })
         assertEquals("", vm.ui.value.input)
-        // 没造前台,也没派出孙任务;前台模型没碰这句
+        // We didn’t build a front desk, and we didn’t send Sun tasks; the front desk model didn’t touch this sentence.
         assertTrue(made.isEmpty())
         assertTrue(port.dispatched.isEmpty())
         assertTrue(brain.replies.isEmpty())
@@ -503,7 +503,7 @@ class DeskChatOpsTest {
         assertEquals(1, blocked)
         assertTrue(brain.replies.isEmpty())
     }
-    // 带附件的一句也走前台的派单:不管有没有任务在跑,派成一件新的后台任务(文件复制进它的子会话),卡片挂在这一轮下面
+    // A sentence with an attachment also goes to the front desk for dispatch: regardless of whether there is a task running, it is dispatched as a new background task (the file is copied into its sub-session), and the card is hung under this round.
     @Test fun attachmentsWhileATaskRunsBecomeANewTrackedCard() = runTest {
         val brain = ScriptBrain({ text, ctx ->
             ctx.callTool(DeskTools.DISPATCH, dispatch(text, "订日料"))
@@ -533,13 +533,13 @@ class DeskChatOpsTest {
         h.vm.input("把这份合同也看一下")
         assertTrue(h.vm.send(h.vm.ui.value.input, ok))
         runCurrent()
-        // 文件先进这条会话的工作区(气泡里看得到),再复制进新任务的子会话;交给后台的是用户打的话加上文件行
+        // The file is first entered into the workspace of this session (visible in the bubble), and then copied into the sub-session of the new task; what is handed over to the background is the user's words plus the file line
         assertEquals(listOf("c"), imported)
         assertEquals(listOf(Triple("c", "child-2", listOf(inbox))), copies)
         assertEquals(2, h.port.dispatched.size)
         val words = h.port.dispatched[1]
         assertTrue(words, words.startsWith("把这份合同也看一下") && inbox in words)
-        // 卡片挂在这一轮下面,前台任务板也在跟它;输入框没变忙,草稿清空
+        // The card is hung under this round, and the front task board is also following it; the input box does not become busy, and the draft is cleared.
         val row = h.vm.ui.value.exchanges.last()
         assertTrue(row.goal.startsWith("把这份合同也看一下"))
         assertEquals(listOf("child-2"), row.deskTasks)
@@ -552,17 +552,17 @@ class DeskChatOpsTest {
         assertEquals(DeskTurn.STATUS, saved.status)
         assertEquals(listOf("child-2"), saved.deskTasks)
         assertTrue(inbox in saved.userText)
-        // 没开老路径的任务,也没交给前台模型去回
+        // There is no task to open the old path, nor is it given to the front-end model to go back.
         assertTrue(calls.isEmpty())
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
     }
 
-    // 两个 150 MiB 的附件各自不超过单个文件的上限,合计超过分支复制默认的总量:复制进子会话时两个都要收下,任务照样派出
+    // Each of the two 150 MiB attachments does not exceed the upper limit of a single file, and the total exceeds the default total amount of branch replication: when copying into a sub-session, both must be accepted, and the task will still be dispatched.
     @Test fun attachmentsLargerInTotalThanTheBranchCopyDefaultStillBecomeATask() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val files = listOf("/workspace/inbox/上半场.mp4" to (150L shl 20), "/workspace/inbox/下半场.mp4" to (150L shl 20))
         val copies = mutableListOf<Pair<String, List<RetryAttachmentResult>>>()
-        // 按收到的总量算:请求的文件按顺序复制,放不下的记超限
+        // Calculated according to the total amount received: the requested files are copied in order, and those that cannot be placed will be recorded as exceeding the limit.
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? = null
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
@@ -593,7 +593,7 @@ class DeskChatOpsTest {
         assertNull(saved.note)
     }
 
-    // 通话里写进这条会话的轮次,下一次在聊天页发话时前台就知道(和通话打开时用同一份会话记录),通话里说过的话也认作用户的原话
+    // The turn of this conversation is written into the call, and the front desk will know the next time you speak on the chat page (the same conversation record is used when the call is opened), and the words spoken in the call will also be recognized as the user's original words.
     @Test fun nextSendKnowsTheTurnsACallWrote() = runTest {
         val made = mutableListOf<ScriptBrain>()
         val results = mutableListOf<JsonObject?>()
@@ -608,7 +608,7 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("你好", ok))
         runCurrent()
-        // 打了一通电话:通话接着前台,写回两句,挂断
+        // I made a phone call: the call went to the front desk, I wrote back a few sentences, and hung up.
         val call = h.desk("c").attach(object : DeskSurface {
             override suspend fun deliver(report: DeskReport) = true
         })
@@ -624,7 +624,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("帮我订后天的日料"), h.port.dispatched)
     }
 
-    // 设置里换了前台模型:下一句就用新的,之前的话照样带上
+    // The front-end model has been changed in the settings: use the new one in the next sentence, and keep the previous words as usual.
     @Test fun nextSendUsesTheModelChosenSinceTheLastOne() = runTest {
         var model = "A"
         val made = mutableListOf<Pair<String, ScriptBrain>>()
@@ -646,7 +646,7 @@ class DeskChatOpsTest {
         assertTrue(made.filter { it.first == "A" }.none { "第二句" in it.second.replies })
     }
 
-    // 新对话走前台的第一句:和直接开任务一样起一个标题(趁这一轮还没落库),之后的话不再起
+    // The first sentence in the new dialogue is: Give a title just like opening a task directly (before this round is completed), and the subsequent words will not be mentioned again.
     @Test fun theFirstDeskTurnNamesTheConversation() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val titled = mutableListOf<Triple<String, String, Int>>()
@@ -845,7 +845,7 @@ class DeskChatOpsTest {
         assertEquals(choice, store.settings(id).main)
     }
 
-    // 前台摘了一段(去掉了「不要」):交给后台的还是用户打的整句,不是那段
+    // The front desk excerpted a paragraph (removing "don't"): What was handed over to the back office was the entire sentence typed by the user, not that paragraph.
     @Test fun aFragmentReachesTheBackendAsTheWholeMessage() = runTest {
         val brain = ScriptBrain({ _, ctx ->
             ctx.callTool(DeskTools.DISPATCH, dispatch("删除那些照片", "看照片"))
@@ -860,7 +860,7 @@ class DeskChatOpsTest {
         assertFalse(h.port.dispatched.contains("删除那些照片"))
     }
 
-    // 汇报的一轮不是用户开的口:前台不能拿用户之前的话替他回答、补话、派单或取消,只能说给他听
+    // The round of reporting is not the user's mouth: the front desk cannot use the user's previous words to answer, make up for him, send orders or cancel, he can only tell him.
     @Test fun aReportTurnCannotActOnEarlierWords() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain(
@@ -882,7 +882,7 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("打开计算器或者时钟都行", ok))
         runCurrent()
-        // 没办成由前台说一句(要你处理的出问题卡,不经前台)
+        // If it's not done, let the front desk tell you (you need to deal with the problem card, without going through the front desk)
         h.port.states.getValue("child-1").value = TaskState.Failed("不知道打开哪一个", com.hmx.assistant.core.agent.FailKind.GaveUp)
         runCurrent()
         assertEquals(1, brain.notices.size)
@@ -892,7 +892,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("打开计算器或者时钟都行"), h.port.dispatched)
     }
 
-    // 取消只认用户这一轮的话:之前说过「别订了」,这一轮问的是别的,前台不能拿那句停任务
+    // If you cancel this round of only recognizing users: I said "Don't book anymore" before, but this round I'm asking about something else, and the front desk can't use that sentence to stop the task.
     @Test fun cancelNeedsWhatTheUserJustSaid() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ text, ctx ->
@@ -975,7 +975,7 @@ class DeskChatOpsTest {
         assertEquals(h.vm.ui.value.exchanges.single().runId, saved.runId)
     }
 
-    // 用户只看得到 Mika:通知、小画面、旧链接要打开 Mika 办事用的子对话时,打开的是它所属的那条聊天
+    // Users can only see MAX: notifications, small screens, and old links. When opening MAX service sub-conversations, the chat to which it belongs will be opened.
     @Test fun openingAChildConversationOpensItsParent() = runTest {
         val h = harness(ScriptBrain({ _, _ -> }))
         h.store.setDeskParent("child-9", "c")

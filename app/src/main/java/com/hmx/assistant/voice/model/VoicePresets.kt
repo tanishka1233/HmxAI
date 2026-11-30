@@ -90,7 +90,7 @@ object VoicePresets {
     fun apply(manager: VoiceAccountManager, catalog: VoiceCatalogStore, plan: VoicePresetPlan): List<VoiceModelRef> {
         manager.saveVoiceAccount(plan.service, plan.credentials)
         val keep = plan.models.map { it.id }.toSet()
-        // 拉取到的、手填的模型不属于预设,换 key 时留着(下一次刷新会按新账号重拉)
+        // The pulled and hand-filled models do not belong to the default and will be retained when changing key (the next refresh will re-draw according to the new account)
         catalog.state.value.models.filter {
             it.serviceId == plan.service.id && it.id !in keep && it.origin == VoiceModelOrigin.Builtin
         }.forEach { stale ->
@@ -146,16 +146,16 @@ object VoicePresets {
 
     private fun openAiCompatible(p: VoicePreset.OpenAiCompatible): VoicePresetPlan {
         val base = p.baseUrl.trim().trimEnd('/')
-        // 自己在本机、局域网跑的服务多半只有 http,和添加聊天服务商时一样收下;Key 照旧必填、照旧加密保存
+        // Most of the services you run on your local machine or LAN are only http, accept them the same as when adding a chat service provider; Key is still required and is saved encrypted as usual
         val uri = runCatching { URI(base) }.getOrNull()
             ?.takeIf { it.scheme?.lowercase() in HTTP_SCHEMES && !it.host.isNullOrBlank() }
             ?: throw VoiceModelError.IncompleteConfig("Address must start with http:// or https://")
-        // query、fragment、账号密码不知道服务想拿它们做什么,不猜,一律不收
+        // query, fragment, account and password, I don’t know what the service wants to do with them, I won’t accept them if I don’t guess.
         if (uri.rawQuery != null || uri.rawFragment != null || uri.rawUserInfo != null) {
             throw VoiceModelError.IncompleteConfig("Address must not contain a query, fragment or user info")
         }
         val key = p.apiKey.trim().ifEmpty { throw VoiceModelError.IncompleteConfig("Enter the API key") }
-        // 同一台机器上不同端口是不同的服务(各存各的,后存的不顶掉先存的);没写端口、或写的就是默认端口的,编号和以前一样
+        // Different ports on the same machine are different services (each has its own, and the one saved later does not override the one saved earlier); if the port is not written, or the default port is written, the number is the same as before.
         val defaultPort = if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
         val host = uri.host + if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
         val id = "compat:$host${uri.path.orEmpty().trimEnd('/')}"
@@ -165,7 +165,7 @@ object VoicePresets {
         val tts = p.ttsModel.trim()
         val realtime = p.realtimeModel.trim()
         if (stt.isEmpty() && tts.isEmpty() && realtime.isEmpty()) throw VoiceModelError.IncompleteConfig("Enter at least one model")
-        // 同名模型合并成一条,多种能力挂在同一个模型上
+        // Models with the same name are merged into one, and multiple abilities are hung on the same model.
         val byId = linkedMapOf<String, VoiceModel>()
         fun put(modelId: String, change: (VoiceModel) -> VoiceModel) {
             byId[modelId] = change(byId[modelId] ?: VoiceModel(id, modelId, modelId))
@@ -181,9 +181,9 @@ object VoicePresets {
     }
 
     /**
-     * 存这个服务的 Key 用的编号。凭据编号只收字母、数字和 `._:-`,而带路径的地址(…/v1)做成的服务编号里有 `/`:
-     * 能直接用的照旧(以前存下的 Key 还找得到);不能的把别的字符换成 `_`、截短,再接一段服务编号的摘要,
-     * 两个地址不会换出同一个编号。
+     * The number used to store Key for this service. The voucher number only accepts letters, numbers and `._:-`, while the service number made of the address with a path (.../v1) contains `/`:
+     * Those that can be used directly are still the same (the Key saved before can still be found); those that cannot be replaced with `_`, truncated, and then followed by a summary of the service number.
+     * Two addresses will not swap out the same number.
      */
     internal fun secretId(serviceId: String): String {
         val plain = "preset:$serviceId"

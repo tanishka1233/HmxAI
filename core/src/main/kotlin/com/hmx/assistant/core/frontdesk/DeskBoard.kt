@@ -1,8 +1,8 @@
 package com.hmx.assistant.core.frontdesk
 
-/** 前台的任务板:把这次对话派过的任务列成几行字,每轮放进前台的上下文,前台看着说,不用自己去查。 */
+/** The task board at the front desk: List the tasks assigned in this conversation into a few lines, and put them into the context of the front desk for each round. The front desk will look at them and tell them, so there is no need to check them yourself. */
 object DeskBoard {
-    /** 每件任务一行:编号、标题、状态(排队时带排第几)、进展;没有任务时为 null。 */
+    /** One line for each task: number, title, status (number in queue), progress; when there is no task, it is null. */
     fun render(views: List<DeskTaskView>): String? = views.takeIf { it.isNotEmpty() }?.joinToString("\n") { view ->
         val state = when (view.state) {
             DeskTaskPhase.Queued -> view.position?.let { "queued (position $it)" } ?: "queued"
@@ -11,7 +11,7 @@ object DeskBoard {
         listOfNotNull("- task_id ${view.taskId}", view.title, state, progress(view)).joinToString(" · ")
     }
 
-    /** 在做、要你处理的列出最近几条进展(旧的在前);其余状态只列当前一句。 */
+    /** List the most recent progress that you are working on and want you to handle (oldest ones first); for other statuses, only the current one is listed. */
     private fun progress(view: DeskTaskView): String? = when (view.state) {
         DeskTaskPhase.Running, DeskTaskPhase.NeedsYou -> view.recent.takeIf { it.isNotEmpty() }?.joinToString(" → ") ?: view.line
         else -> view.line

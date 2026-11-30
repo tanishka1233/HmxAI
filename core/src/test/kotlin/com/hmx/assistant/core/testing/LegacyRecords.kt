@@ -7,7 +7,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 测试用:旧运行记录里的一条 screen_text(读屏交给模型的元素文字),按读旧记录的同一条路读进来(读出来是编号为 0 的 observed)。
+ * For testing: a piece of screen_text in the old running record (the element text given to the model by reading the screen), read it in the same way as reading the old record (it reads observed numbered 0).
  */
 fun legacyScreenText(
     atMs: Long, step: Int, app: String?, names: List<String>, site: String? = null, inputs: List<String>? = null, focused: String? = null,

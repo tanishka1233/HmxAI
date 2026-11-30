@@ -52,15 +52,15 @@ import com.hmx.assistant.task.TaskService.Companion.send
 import com.hmx.assistant.task.TaskService.Companion.resultDelivery
 import com.hmx.assistant.task.TaskService.Companion.describe
 
-// 任务服务:进度、需要处理与结果通知
-/** 已交还、循环还没往下走的那一小段:不再显示接管按钮。 */
+// Task service: progress, required processing and result notification
+/** The short section that has been handed back and the loop has not yet gone down: the takeover button is no longer displayed. */
 internal fun TaskService.awaitingUser(run: TaskRun, state: TaskState) =
     state !is TaskState.WaitingTakeover || run.takeoverStage.value != Takeover.Stage.None
 
-/** 主屏一次只交一个 App:接管排在别的任务后面时先不给接管按钮。 */
+/** The main screen only delivers one App: takeover at a time and does not give a takeover button when it is queued behind other tasks. */
 internal fun TaskService.takeoverFirst(run: TaskRun) = run.takeover?.let(takeoverQueue::isFirst) ?: true
 
-/** 用 [run] 的进度通知编号进前台;还没有任务对象时用第一个槽位的。 */
+/** Use the progress notification number of [run] to enter the front desk; when there is no task object, use the first slot. */
 internal fun TaskService.startInForeground(run: TaskRun?, n: Notification) {
     val nid = run?.let { id(ID_PROGRESS, it) } ?: ID_PROGRESS
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -84,7 +84,7 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
         .setStyle(Notification.BigTextStyle().bigText(text + warning))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        // 等手机座位时点通知去占着手机的那个对话;状态一变通知重建,拿到座位后回到自己的对话。按钮仍作用于这件任务
+        // When waiting for the phone to be seated, click the notification to go to the conversation occupying the phone; when the status changes, the notification will be rebuilt, and you can return to your own conversation after getting the seat. The button is still active for this task
         .setContentIntent(openApp(state.jumpTarget(run.conversationId)))
     if (Build.VERSION.SDK_INT >= 36 && chip != null) {
         b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -110,7 +110,7 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
     return b.build()
 }
 
-/** 忙着却还没有任务对象时(收尾被打断等)也得马上进前台。 */
+/** When you are busy but there is no task target yet (the finishing is interrupted, etc.), you have to go to the front desk immediately. */
 internal fun TaskService.preparingNotification(): Notification = Notification.Builder(this, CHANNEL_PROGRESS)
     .setSmallIcon(R.drawable.ic_notification)
     .setContentTitle("MAX")
@@ -125,12 +125,12 @@ internal fun TaskService.answerTooLate() = Handler(Looper.getMainLooper()).post 
 }
 
 /**
- * 等待接管或回答时另发的醒目通知;其余状态没有。
- * 悬浮胶囊正显示在亮着的屏幕上时照发,但安静地进通知栏(胶囊已经变橙,见 [alertQuietly]);锁屏、胶囊关着或画不出来时照旧弹出。
+ * Another eye-catching notification is sent when waiting for takeover or answer; there is no other status.
+ * The floating capsule still pops up when it is displayed on the bright screen, but enters the notification bar quietly (the capsule has turned orange, see [alertQuietly]); it still pops up when the screen is locked, the capsule is closed, or the drawing cannot be drawn.
  */
 internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): Notification? {
     if (!awaitingUser(run, state)) return null
-    val quiet = (application as com.hmx.assistant.MikaApp).capsule.showing.value
+    val quiet = (application as com.hmx.assistant.MaxApp).capsule.showing.value
     if (state is TaskState.WaitingConfirmation) {
         return ConfirmationNotifier.build(
             this, CHANNEL_ATTENTION, state, TaskService::class.java, ACTION_APPROVE, ACTION_DECLINE, openApp(run.conversationId),
@@ -168,8 +168,8 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         is TaskState.WaitingTakeover -> takeoverActions(run).forEach(b::addAction)
         is TaskState.WaitingInput -> {
             b.addAction(replyAction(run, state.options))
-            // 安卓通知最多显示 3 个按钮,所以是「回复」+ 前两个选项;
-            // 全部选项都放进回复的快捷选项(RemoteInput choices),多出的选项在那里能选到
+            // Android notifications can display up to 3 buttons, so it’s “Reply” + the first two options;
+            // All options are put into the shortcut options of reply (RemoteInput choices), and the extra options can be selected there.
             state.options.orEmpty().take(2).forEachIndexed { i, o -> b.addAction(answerAction(run, o, i)) }
         }
         else -> Unit
@@ -202,7 +202,7 @@ internal fun TaskService.takeoverActions(run: TaskRun): List<Notification.Action
     )
 }
 
-/** 经由不显示界面的 Activity:从通知启动 Activity 才会收起通知栏。 */
+/** The notification bar will be closed only when Activity is launched from the notification without displaying the interface Activity:. */
 internal fun TaskService.takeoverAction(run: TaskRun, title: String, action: String, code: Int): Notification.Action {
     val pi = PendingIntent.getActivity(
         this, code + SLOT_STRIDE * run.slot, Intent(this, TakeoverActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -217,7 +217,7 @@ internal fun TaskService.replyAction(run: TaskRun, options: List<String>?): Noti
     val input = RemoteInput.Builder(KEY_REPLY).setLabel(getString(R.string.reply_hint))
         .apply { if (!options.isNullOrEmpty()) setChoices(options.toTypedArray()) }
         .build()
-    // 回复内容要由系统填进 Intent,只能用可变的 PendingIntent(Intent 是显式的)
+    // The reply content must be filled in by the system Intent, and only variable PendingIntent can be used (Intent is explicit)
     val pi = PendingIntent.getService(
         this, 6 + SLOT_STRIDE * run.slot, Intent(this, TaskService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_RUN, run.key),
         PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -252,8 +252,8 @@ internal suspend fun TaskService.notifyResult(run: TaskRun, result: Delivery.Res
 }
 
 /**
- * 定时任务这次又没成,连上之前接连失败的到了 [FAILURE_STREAK_NOTICE] 次及以上时是总次数(含这次):
- * 通知标题写明连着失败了几次、提醒去暂停或修改,免得每次只看到一条普通的失败。查不到记录时按没有连续失败算。
+ * The scheduled task failed again this time. The number of consecutive failed connections reached [FAILURE_STREAK_NOTICE] times or more. This is the total number of times (including this time):
+ * The notification title indicates the number of consecutive failures and reminds you to pause or modify, so as not to only see an ordinary failure every time. When no records can be found, it will be counted as if there are no consecutive failures.
  */
 internal fun TaskService.failureStreak(run: TaskRun, end: TaskState): Int? {
     val key = run.triggerWindowKey ?: return null

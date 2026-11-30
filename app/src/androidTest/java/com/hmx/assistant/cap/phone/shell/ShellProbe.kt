@@ -8,7 +8,7 @@ import androidx.core.content.ContextCompat
 import java.util.concurrent.CopyOnWriteArrayList
 import com.hmx.assistant.shell.ShellProbeActivity
 
-/** 探针页发来的一条记录。 */
+/** A record sent from the probe page. */
 data class ProbeEvent(
     val kind: String,
     val display: Int,
@@ -20,7 +20,7 @@ data class ProbeEvent(
     val keyCode: Int,
 )
 
-/** 在 Mika 进程里收 [ShellProbeActivity] 的广播。用完 close。 */
+/** Receive the broadcast of [ShellProbeActivity] in the MAX process. Run out of close. */
 class ShellProbe(private val context: Context) : AutoCloseable {
     private val events = CopyOnWriteArrayList<ProbeEvent>()
     private val receiver = object : BroadcastReceiver() {
@@ -40,13 +40,13 @@ class ShellProbe(private val context: Context) : AutoCloseable {
 
     init {
         val filter = IntentFilter(BROADCAST)
-        // shell 进程发来的广播,要对外可收
+        // shell The broadcast sent by the process must be receivable to the outside world.
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     fun all(): List<ProbeEvent> = events.toList()
 
-    /** 等到最近一条满足条件的记录;超时返回 null。 */
+    /** Wait until the latest record that meets the conditions; return null after timeout. */
     fun await(timeoutMs: Long = 10_000, match: (ProbeEvent) -> Boolean): ProbeEvent? {
         val end = System.currentTimeMillis() + timeoutMs
         while (true) {

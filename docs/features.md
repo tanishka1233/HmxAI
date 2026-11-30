@@ -1,181 +1,181 @@
-# Mika 能做什么：详细说明
+# What MAX can do: detailed instructions
 
-简体中文 | [English](features.en.md)
+Simplified Chinese | [English](features.en.md)
 
-你用一句话交代一件事，Mika 在手机上替你办。这里是 [README](readme/README.zh-CN.md) 里「能做什么」每一项的细节。
+You tell me something in one sentence, and MAX will do it for you on your mobile phone. Here are the details of each "what it can do" in [README](readme/README.zh-CN.md).
 
-## 常用任务
+## Common tasks
 
-- 长按自己发过的文字消息，选择「存为常用任务」，编辑标题和任务内容后保存；也可以从输入框旁的星标入口或设置中的「常用任务」手动添加、编辑和删除。
-- 在新对话首页或星标入口选择任务，只把内容填入当前输入框，改好后再发送；已有文字草稿时会先询问是否替换。
-- 编辑时，把光标放到每次要变化的位置，点「添加填写项」，输入「联系人」「时间范围」等名称；也可以先选中要替换的文字再添加。调用时先填写这些内容，再填入当前输入框。同名项只填一次，最多 12 个不同项。
-- 填写后仍可修改再发送；取消填写或取消替换草稿，都不会覆盖原输入。具体填写值不写回常用任务，下次使用重新填写。
-- 列表保存在本机，沿用原来的推荐任务数据。旧任务保持原样，使用「添加填写项」后才启用填写功能。保存、填写和调用不请求模型，也不会自动执行任务。
+- Long press the text message you have sent, select "Save as a frequently used task", edit the title and task content and save it; you can also manually add, edit and delete from the star entry next to the input box or "Frequently Asked Tasks" in the settings.
+- Select the task on the new conversation homepage or star entrance, only fill in the content in the current input box, and then send it after modification; if there is a draft text, you will be asked whether to replace it.
+- When editing, place the cursor at the position you want to change each time, click "Add Fill-in Item", and enter names such as "Contact Person" and "Time Range"; you can also select the text to be replaced first and then add it. When calling, fill in these contents first, and then fill in the current input box. The same name only needs to be filled in once, with a maximum of 12 different items.
+- After filling in, you can still modify it before sending; canceling filling in or canceling replacement of draft will not overwrite the original input. The specific filled-in values ​​are not written back to common tasks and will be filled in again next time.
+- The list is saved locally and the original recommended task data is used. The old task remains as it is, and the filling function is enabled only after using "Add Filling Item". Saving, filling, and recalling do not request a model and do not automate tasks.
 
-## 清单更新与结果复用
+## List update and result reuse
 
-- 长按 Mika 的文字回复，选择「存为清单」，可以新建清单，也可以选择已有清单，把这份完整回复编辑后存为新版本。原来的版本保留。输入框旁的星标入口中可打开「已存清单」。
-- 在清单里点「补充更新」，填写新信息，会把原清单和更新要求放入当前输入框。发送后由现有聊天流程生成完整更新稿；长按更新后的回复，再选择原清单保存。清单不会在后台自动改写，也不会额外调用一个模型。
-- 「变化与历史」显示最近 10 个版本，可以查看新增或改写、移除或替换的非空文字行，以及保存时的来源回复。它记录文字变化，不推断哪项业务事实正确。手动修改也会保留版本。
-- 「用于下一步」填写接下来要做的事，将最新清单一起放入输入框；有草稿时可以取消或替换。也可以复制最新内容。存储失败会保留编辑，过期编辑不能覆盖较新的版本。
-- 最多保存 30 份清单，每份标题最多 100 字符、内容最多 12000 字符；清单和历史加密保存在本机，独立于对话。删除对话不删除清单；在清单中删除会一并删除其历史。
+- Long press the text reply of MAX and select "Save as list" to create a new list or select an existing list to edit the complete reply and save it as a new version. The original version remains. The "Saved List" can be opened in the star entry next to the input box.
+- Click "Supplementary Update" in the list, fill in the new information, and the original list and update requirements will be put into the current input box. After sending, a complete update will be generated from the existing chat process; long press the updated reply, and then select the original list to save. The list will not be automatically rewritten in the background, nor will an additional model be called.
+- "Changes and History" displays the last 10 versions. You can view non-blank text lines that have been added or rewritten, removed or replaced, as well as the source reply when saving. It records textual changes and does not infer which business fact is correct. Manual modifications will also preserve the version.
+- "For next step" fill in the things to be done next, and put the latest list into the input box; you can cancel or replace if you have a draft. You can also copy the latest content. Edits will be retained if storage fails, and expired edits cannot overwrite newer versions.
+- Save up to 30 lists, each with a title of up to 100 characters and a content of up to 12,000 characters; lists and history are encrypted and saved locally, independent of conversations. Deleting a conversation does not delete the list; deleting it from the list will also delete its history.
 
-## 可复用的多步骤任务
+## Reusable multi-step tasks
 
-- 输入框旁的星标 →「多步骤任务」，创建包含 2–8 个步骤的任务。每步有名称和要求，可以调整顺序、编辑、复制或删除模板。开始执行时可填写这一次的具体要求；修改模板不影响已经开始的执行。
-- 步骤按顺序交给现有手机任务服务执行，每步使用独立对话。本次要求和上一步的文字结果一起交给下一步，提示模型先检查当前页面；不会重放之前的点击。前一步结果应包含后续所需信息，首版不自动传递附件或工作区文件。
-- 进度页保存每步结果和执行对话，可进入对话回答问题、接管或停止。任务运行时仍可从星标回到进度页。「此步完成后暂停」让当前步骤正常结束，再暂停；继续时保留已完成结果。
-- 只有现有完成判定认为步骤已完成，才自动开始下一步。失败、取消、判定不明或进程中断会停在「待处理」：查看执行对话后，可以填写已经取得的结果继续，也可以明确重试该步。重试使用新的执行编号并保留旧尝试；不会自动重发可能已经发送的消息。完成判定仍依赖模型，不能保证外部 App 的操作绝对只发生一次。
-- 最终文字结果自动保存在执行记录中，可复制或填入当前输入框；已有草稿可以取消或替换。再执行一次可使用新的本次要求。模板与运行记录加密保存在本机，删除模板不删除运行历史。
-- 最多 30 个模板、50 条执行记录；历史满时只淘汰最早的已完成记录。每步最多 10 次尝试，标题最多 100 字符、步骤要求 2000 字符、本次要求 4000 字符、结果 12000 字符。过长结果需要人工整理后继续。同一时间运行一项多步骤任务；各步骤沿用已有排队、手机权限与模型设置。
+- Star next to the input box → "Multi-step task" to create a task with 2–8 steps. Each step has a name and requirements, and you can adjust the order, edit, copy or delete the template. You can fill in the specific requirements this time when starting execution; modifying the template will not affect the execution that has already started.
+- The steps are handed over to the existing mobile task service in order, using independent conversations for each step. This request is handed over to the next step together with the text result of the previous step, prompting the model to check the current page first; previous clicks will not be replayed. The results of the previous step should contain the information required for subsequent steps, and the first version does not automatically deliver attachments or workspace files.
+- The progress page saves the results of each step and the execution dialogue. You can enter the dialogue to answer questions, take over or stop. While the task is running, you can still return to the progress page from the star. "Pause after this step is completed" allows the current step to end normally and then pause; when continuing, the completed results are retained.
+- Only when the existing completion judgment considers that the step has been completed will the next step be automatically started. Failure, cancellation, unknown judgment or process interruption will stop in "Pending": after viewing the execution dialog, you can fill in the results obtained to continue, or you can explicitly retry the step. Retry using a new execution number and retaining old attempts; messages that may have been sent will not be automatically resent. Completion judgment still depends on the model, and there is no guarantee that the operation of external App will occur only once.
+- The final text result is automatically saved in the execution record and can be copied or filled in the current input box; existing drafts can be canceled or replaced. Execute it again to use new current requirements. Templates and running records are encrypted and stored locally. Deleting the template does not delete the running history.
+- There are a maximum of 30 templates and 50 execution records; when the history is full, only the oldest completed record will be eliminated. Each step has a maximum of 10 attempts, a title of up to 100 characters, a step requirement of 2000 characters, a current requirement of 4000 characters, and a result of 12000 characters. Results that are too long need to be sorted manually before continuing. Run a multi-step task at the same time; each step inherits existing queue, phone permissions and model settings.
 
-## 操作任何 App，不占你的屏幕
+## Operate any App without occupying your screen
 
-手机上装的 App 都能操作，不用事先适配：Mika 像人一样看屏幕、找按钮、点击输入，看得到就能操作。
+App installed on the mobile phone can be operated without prior adaptation: MAX looks at the screen like a human, looks for buttons, and clicks to input. You can operate it just by seeing it.
 
-- 在一块单独的后台屏上打开 App、读界面、点击、输入、滚动，你照常用手机；对话页上的小画面实时显示它在做什么；不想看可以把这个任务的小画面关掉，只留右下角一个小按钮，要你处理时它会变橙色。
-- 几个任务同时在跑时，侧栏「进行中」旁边的「后台屏」页列出每个任务正在用哪个 App、做到哪了，点开能看它的实时画面，再点放大到整屏、双指缩放。
-- 两个任务要用同一个 App 时，后来的那个可以等前一个用完再接着做（最多等几分钟，界面上写「等另一个任务用完某 App」），两个任务互相等的情况会当场认出来，不会一直卡着。
-- 能逐屏读长列表和聊天记录，比如「帮我总结一下某个群今天都聊了些啥」。
-- 界面读不出来的 App（自己画界面、控件没有名字）也能用：Mika 用随 APK 自带的文字识别读屏上的字；配了能看图的模型时，还能看图找按钮和输入框。
-- 能把一段文字直接分享进某个 App（发消息、记笔记），收件人和发送仍由 Mika 在那一页上点。
-- 系统问「用哪个 App 打开」、装了两份的 App 问「打开哪一个」、一个 App 打开另一个 App（比如跳到付款页）时，Mika 认得出来：能处理的接着做，要你选或要你亲手处理的，会停下来请你在屏幕上操作。
-- 需要你亲手处理的事（登录、验证码、付款）会发通知请你接管：App 挪到主屏，你处理完交还，Mika 重新核实再继续。
-- 做完以后，Mika 打开的 App 默认留在后台、停在它做完的那一页：在最近任务里能找到，下次 Mika 再打开它也接着这一页，不会跳到你眼前。做完时正在放声音或视频的 App 会关掉；你说「让音乐接着放」或「做完就关掉」，Mika 照你说的办。
+- Open App on a separate background screen, read the interface, click, enter, scroll, and you can use your phone as usual; the small screen on the conversation page shows what it is doing in real time; if you don't want to see it, you can turn off the small screen of this task, leaving only a small button in the lower right corner, which will turn orange when you want to handle it.
+- When several tasks are running at the same time, the "Background Screen" page next to "In Progress" in the sidebar lists which App is being used for each task and where it has been accomplished. Click to see its real-time screen, and then click to zoom in to the full screen and zoom with two fingers.
+- When two tasks need to use the same App, the later one can wait until the previous one is used up before continuing (wait a few minutes at most, the interface says "Wait for the other task to use up a certain App"). If the two tasks are waiting for each other, they will recognize it on the spot and won't be stuck all the time.
+- You can read long lists and chat records screen by screen, such as "Help me summarize what a certain group chatted about today."
+- App that cannot read the interface (draw the interface yourself, and the controls have no names) can also be used: MAX Use the text recognition that comes with APK to read the words on the screen; when equipped with a model that can see pictures, you can also look at the pictures to find buttons and input boxes.
+- You can share a piece of text directly into a App (send a message, take notes), and the recipient and sending are still clicked on that page by MAX.
+- The system asks "Which App to use to open", App with two copies asked "Which one to open", and when one App opens another App (for example, jumping to the payment page), MAX recognizes it: continue to do what can be handled, and if it requires you to choose or handle it yourself, it will stop and ask you to operate on the screen.
+- Things that need to be handled by you personally (login, verification code, payment) will be notified to ask you to take over: App Move to the home screen, return it after you finish processing, MAX re-verify before continuing.
+- After finishing, the App opened by MAX will stay in the background by default and stay on the page where it was finished: it can be found in recent tasks. The next time MAX opens it, it will also continue to this page and will not jump to you. When you finish, the App that is playing sound or video will be turned off; if you say "Let the music continue to play" or "Turn it off when you are done," MAX will do as you say.
 
-## 内置浏览器
+## Built-in browser
 
-- 任何网站都能打开：在后台打开网页，用真实的点击和键盘输入操作页面，默认按电脑版网页打开。
-- 能读页面正文，也能读页面自己收到的数据；支持下载、上传。
-- 登录过的网站保持登录；侧栏「浏览器」里可以自己浏览，在这里登录的网站 Mika 办事时也能直接用。
-- 翻页有节奏：同一个网站连着换页会停一停，对限制浏览快慢的网站停得更久；认得出风控拦截页，交给你处理而不是硬闯。
+- Any website can be opened: open the web page in the background, use real clicks and keyboard input to operate the page, and open it as the computer version of the web page by default.
+- It can read the text of the page and the data received by the page itself; supports downloading and uploading.
+- The websites you have logged in to remain logged in; you can browse them in the "Browser" on the sidebar, and the website MAX logged in here can also be used directly when doing work.
+- The page turning is rhythmic: the same website will pause for a while when changing pages, and it will pause longer for websites that restrict browsing speed; it can recognize the risk control interception page and leave it to you to deal with instead of forcing it.
 
-## Mika 自己的页面
+## MAX own page
 
-- 设置 › 干活时 ›「允许 Mika 操作自己的界面」打开后（默认关），Mika 可以把设置、浏览器、记忆、定时任务等页面打开给你看；也可以把工作区里的报告、图片、PDF 用 App 内查看器打开，发一条通知，或把一段文字放进剪贴板。
-- 它也可以在你点头后，把链接或搜索结果放到你眼前的浏览器里；需要登录的网站，它能先打开「给 Mika 登录」页让你自己登录，再继续办事。
-- Mika 不会点自己的界面，也不会给自己改权限、模型或预算；它只能打开页面，操作仍由你来做。
+- Settings › While working › "Allow MAX to operate own interface" is turned on (off by default), MAX can open settings, browser, memory, scheduled tasks and other pages for you to see; you can also open reports, pictures, PDF in the workspace using the App internal viewer, send a notification, or put a piece of text into the clipboard.
+- It can also put links or search results in the browser in front of you after you nod; for websites that require login, it can first open the "Login for MAX" page for you to log in yourself, and then continue to work.
+- MAX will not click on its own interface, nor will it change permissions, models or budgets for itself; it can only open pages, and the operation is still done by you.
 
-## 此刻的屏幕
+## screen at the moment
 
-- 你在别的 App 里时，屏幕边上有一颗 Mika 悬浮胶囊，显示后台任务的进展、要你处理的事和结果，点开可以插话、回答、同意或停止。不想要它时，点开后在最底下点「关闭悬浮胶囊」，之后可在「设置 › 悬浮胶囊」重新打开。
+- When you are in another App, there is a MAX floating capsule on the edge of the screen, which displays the progress of background tasks, things you need to deal with, and the results. Click on it to interrupt, answer, agree, or stop. When you don't want it, click "Turn Off Suspension Capsule" at the bottom after clicking it. Then you can turn it back on in "Settings › Suspension Capsule".
 - 拖动胶囊贴边后，静置会缩成半圆并变淡，点按恢复；可添加安卓快捷设置「悬浮胶囊」磁贴快速开关。在「设置 › 悬浮胶囊」可选全屏时自动隐藏，退出全屏后恢复。展开的对话页小画面支持双指缩放，也有大小和恢复按钮。详见[胶囊控制](dev/capsule-controls.md)。
-- **双击胶囊**，把你正在看的这一屏发给 Mika，比如「这个怎么回」「帮我记下来」；也可以在卡片里截屏、补一句话再发。
+- **Double-click the capsule** and send the screen you are looking at to MAX, such as "How do you respond to this" and "Write it down for me"; you can also take a screenshot and add a sentence in the card before sending it.
 
-## 用 OpenAI Realtime 接打电话
+## Use OpenAI Realtime to answer a call
 
-在「设置 › AI 接打电话 › 设置 › 实时语音服务」添加配置，选择 OpenAI Realtime，填写有 Realtime 权限的 OpenAI API Key。默认模型是 `gpt-realtime`，音色是 `marin`。保存后点「测试连接」并设为默认，接听和拨打就会使用这套配置。通话音频会发送给 OpenAI，可能产生 API 用量费用。
+Add configuration in "Settings › AI Calls › Settings › Real-time Voice Service", select OpenAI Realtime, fill in OpenAI API Key with Realtime permissions. The default model is `gpt-realtime` and the timbre is `marin`. After saving, click "Test Connection" and set it as default. This configuration will be used for answering and making calls. Call audio is sent to OpenAI and may incur API usage charges.
 
-开启自动接听前，先手动接听一通测试电话，确认对方能听到 Mika、Mika 也能听到对方。
+Before turning on automatic answering, manually answer a test call to confirm that the other party can hear MAX, MAX and also hear the other party.
 
-## 电话结束后的跟进
+## Follow up after the call
 
-- 在「AI 接打电话 › 设置」开启「生成通话摘要、待办和消息草稿」后，AI 电话结束时会用当前主模型整理已有转写，并在同一次请求里起草一条微信跟进消息。没有转写时不生成；只有寒暄、拒绝联系或没有可跟进内容时可以没有草稿。
-- 打开这通电话的记录，可查看摘要和「微信跟进草稿」，编辑保存后再复制到微信。草稿和通话记录一起加密保存在本机；不会查找联系人、打开微信或自动发送。
-- 生成失败时可以在原通话记录里重试摘要。已有摘要但没有草稿时，可点「写跟进消息」手动补写；无需再次调用模型，也不会批量发送历史转写。草稿需要你核对，特别是日期、价格和双方的承诺。
+- After turning on "Generate call summary, to-do and message draft" in "AI Make and receive calls › Settings", AI will use the current main model to organize the existing transcriptions when the call ends, and draft a WeChat follow-up message in the same request. No draft is generated when there is no transcription; there is no draft when there is only greeting, rejection of contact, or no follow-up content.
+- Open the record of this phone call to view the summary and "WeChat follow-up draft", edit and save, and then copy to WeChat. Drafts and call records are encrypted and saved locally; contacts will not be searched, WeChat will be opened or sent automatically.
+- If the generation fails, you can retry the summary in the original call record. If you already have an abstract but no draft, you can click "Write follow-up message" to manually rewrite it; there is no need to call the model again, and historical transcriptions will not be sent in batches. The draft needs to be checked by you, especially the date, price and commitments of both parties.
 
-## 定时与条件任务
+## Timed and conditional tasks
 
-- 「明早 9 点提醒我」「每天早上看看天气，下雨才告诉我」「每周五做某件事」。
-- 条件可以和上次比：「降价超过 50 块告诉我」比的是上次条件触发任务时的价格；「每次下雨都告诉我」连着几天下雨每天都说；也可以说「一天最多提醒一次」。
-- 到点在原对话里执行，结果送回来；定时任务页可以新建、编辑、暂停、立即执行、删除，保存前预览接下来三次执行时间。每天或每周的同一条计划可以有多个时刻（如 `08:00, 12:30, 20:00`），点时刻旁边的按钮用选择器增删，也可以直接输入；首次执行从日历选日期、再用时间滚轮选时刻。统一暂停与管理。在创建它的对话里也可直接要求修改内容、条件、提醒或重复规则。
-- 点开一条定时任务，选择「执行记录」，可查看最近 10 次的触发时间和状态。
-- 在计划菜单选择「复制为新计划」，可以沿用任务内容、条件和重复规则。副本默认暂停，结果会回到同一个对话。
-- 在「设置 › 通知」可开启定时任务免打扰并设置起止时间。它按设备当地时间每天生效，支持跨午夜。期间计划照常执行，结果回到原对话，结果和定时提醒会静默显示在通知栏。
+- "Remind me at 9 o'clock tomorrow morning" "Check the weather every morning and tell me if it rains" "Do something every Friday".
+- The conditions can be compared with the last time: "Tell me if the price drops by more than 50 yuan" compares to the price when the condition triggered the task last time; "Tell me every time it rains" is said every day if it rains for several days in a row; it can also be said "remind me at most once a day."
+- When the point is reached, it is executed in the original conversation and the results are sent back; the scheduled task page can be created, edited, paused, executed immediately, deleted, and the next three execution times can be previewed before saving. The same plan every day or every week can have multiple times (such as `08:00, 12:30, 20:00`). Click the button next to the time and use the selector to add or delete it. You can also enter it directly. For the first time, select the date from the calendar and then use the time wheel to select the time. Unified suspension and management. You can also directly request modification of content, conditions, reminders or repeat rules in the dialog where it was created.
+- Click on a scheduled task and select "Execution Record" to view the last 10 trigger times and statuses.
+- Select "Copy as new plan" in the plan menu to inherit the task content, conditions and recurrence rules. The copy is paused by default, resulting in a return to the same conversation.
+- In "Settings › Notifications" you can turn on Do Not Disturb scheduled tasks and set the start and end time. It takes effect every day based on the device's local time, supporting midnight. During the period, the plan will be executed as usual, and the result will return to the original conversation. The result and scheduled reminder will be silently displayed in the notification bar.
 
-## 边聊边办：随时插话、随时停
+## Chat and do things at the same time: interrupt at any time, stop at any time
 
-- 在对话页和语音通话里，直接跟 Mika 说就行。能马上答的，Mika 马上答；要动手的事（开 App、上网查、操作手机、发消息），Mika 说一声就去办，办着的时候可以接着聊别的。
-- 在办的事看输入框上方的进度条：收起时一行，展开看每件事的每一步和用时，可以停止，也可以查看详细过程。
-- 办着的时候直接说：补充或更正要求、问「办到哪了」、回答 Mika 问你的问题、说不办了，Mika 都照着做；问进度时照实情说，不编。Mika 办的是你说的那一整句原话，不改写；你没开口，它不会自己替你开始、回答或停掉一件事。
-- 要你处理时，对话里出一张卡片，就在卡片上办：要你选的，点选项；要你同意一次的，点「允许这一次」或「拒绝」；要你接管的，点「我来处理」，在手机上办完点「处理好了」。
-- 办好了，结果完整写在对话里；没办成，Mika 说清原因和下一步能怎么做。
-- 一句话可以同时办几件；超过并行上限的排队，前面的办完自动开始。
-- 离开对话页时，办好的结果和没办成的原因照样写回这条对话；办完、没办成、要你处理都会发通知。
-- Mika 回话用哪个模型，在「设置 › 模型 › 语音 › 通话方式」的「想」里选轻模型或主模型，聊天和通话都按这里来；没配轻模型时用主模型。
-- 在一件事的详细过程里打字，是直接补给这件事：Mika 在下一步之前读到。
-- 详细过程里的每一步都能点开，看这一步具体点了什么、输入了什么、结果怎样。
-- 还在办也能进「运行过程」，每一步按时间往下长。
-- 长按办事过程中已发送、模型还没处理的消息，可以撤回或取回编辑；编辑会保留原来的引用，输入框已有草稿时不提供编辑；带着屏幕或网页上选中文字的消息不提供编辑。
-- 按停止后，Mika 会补几行交代：做了什么、看到了什么、发出了几次、哪些没做完。下次说「继续」它知道从哪接着做。
+- In conversations and voice calls, just speak to MAX. If you can answer immediately, MAX answer immediately; if you need to do something (open App, check online, operate the mobile phone, send messages), MAX just say it and do it, and you can continue talking about other things while you are doing it.
+- Look at the progress bar above the input box for what you are doing: collapse it to one line, expand it to see each step and time of each task, you can stop it, and you can also view the detailed process.
+- When you are working on it, just say it: supplement or correct the request, ask "Where have you done it?", answer the questions MAX asked you, say it can't be done, MAX do it; when asking about the progress, tell the truth, don't make it up. MAX What it does is that the entire sentence you said is not rewritten; it will not start, answer or stop a thing for you before you speak.
+- When you are asked to handle it, a card will appear in the conversation, and you can do it on the card: if you want to choose, click Options; if you want to agree once, click "Allow this time" or "Deny"; if you want you to accept it, click "I will handle it", and after finishing the process on your mobile phone, click "Processed".
+- If it's done, the result will be written down in the conversation; if it's not done, MAX will explain the reason and what to do next.
+- Several items can be processed at the same time in one sentence; if the queue exceeds the parallel limit, the previous process will automatically start after completion.
+- When you leave the conversation page, the results of the completed tasks and the reasons why they were not completed will still be written back to this conversation; notifications will be sent when the tasks are completed, failed, and require you to handle them.
+- MAX To determine which model to use for the call, select the light model or the main model in "Settings › Model › Voice › Call Method". Click here for both chat and calls. If there is no light model, use the main model.
+- Typing the detailed process of an event is to directly supply the event: MAX Read before the next step.
+- You can click on each step in the detailed process to see what was clicked, what was entered, and what the result was.
+- You can also enter the "running process" while you are still working on it, and each step will be longer according to time.
+- If you press and hold a message that has been sent during the service process and has not been processed by the model, you can withdraw or retrieve the edit; the edit will retain the original reference, and no editing will be provided when the input box has a draft; no editing will be provided for messages with selected text on the screen or web page.
+- After pressing stop, MAX will add a few lines to explain: what was done, what was seen, how many times it was sent, and what was left unfinished. Next time you say "continue" it will know where to continue.
 
-## 按住说话
+## Hold to speak
 
-- 对话页输入框没在打字时，按住说话，松开后字填进输入框，改了再发，不会自动发出；任务在跑时发出去就是插话。想说完直接发，按着往上滑进「在听」卡片，变绿写「松开 发送」时松开，字接在输入框已有的字后面一起发出。再往上滑过卡片到「松开 取消」再松开，这段就不要了。
-- 在别的 App 里，长按悬浮胶囊说话，松开直接发给 Mika（任务在跑时是插话，它在问你时是回答）；松在「改一改」上会打开卡片，字放在输入框里给你改。
+- When the input box of the dialog page is not typing, press and hold to speak, then release the word to fill in the input box, and then send it again, it will not be automatically sent; when the task is sent while running, it will be interrupted. If you want to send it directly after you say it, press and slide up to slide into the "Listening" card. When it turns green and write "Release to send", release it. The words will be sent after the existing words in the input box. Swipe the card upwards to "Release Cancel" and then release it. This section will no longer be needed.
+- In other App, press and hold the floating capsule to speak, and release it to directly send it to MAX (when the task is running, it will interrupt, and when it asks you, it will answer); releasing it on "Change" will open the card, and the words will be placed in the input box for you to change.
 - 默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，在「设置 › 模型 › 语音转文字」选一个服务商的语音模型，见[模型与登录](models.md#语音转文字)。
 
-## 询问 / 自主
+## Inquiry / Autonomy
 
 - 默认是**询问**：只有花钱（下单、付款）先问你，发消息、提交、删除这些都直接做完。也可以换成**自主**，连付款也不先问。详见[询问与自主](modes.md)。
 
-## 记忆
+## memory
 
-- 记住你明确说过的事实、偏好和做事方式（做事方式要你批准），可以查看、修改、删除；只从你自己说的话里记，密码、验证码、卡号这类不记。记忆加密保存在手机上。
+- Remember the facts, preferences, and ways of doing things that you have clearly stated (the ways of doing things require your approval). You can view, modify, and delete them; only remember what you said, and do not remember passwords, verification codes, card numbers, etc. Memories are encrypted and saved on the phone.
 
-## 熟悉的 App 和网站，做得更快更稳
+## Familiar App and websites, faster and more stable
 
-没有任何说明，Mika 也能看着屏幕把事办成。有些 App 和网站另外写了使用知识（入口在哪、常见做法、要注意什么），Mika 用到时自动查阅，少走弯路。比如进了聊天 App 直接知道怎么找联系人、翻聊天记录；打开招聘网站知道怎么筛岗位、打招呼。另有几类事情的通用做法。
+Without any instructions, MAX can get things done just by looking at the screen. Some App and websites have also written usage knowledge (where is the entrance, common practices, what to pay attention to), MAX will automatically check it when used, so as to avoid detours. For example, after entering the chat App, you will directly know how to find contacts and browse chat history; when you open a recruitment website, you will know how to screen for positions and say hello. There are also common practices for several types of things.
 
 已经写了使用知识的 App 和网站，清单见 [README](readme/README.zh-CN.md) 里「能做什么」下面的折叠段（没写到的照样能用）。知识持续增加，人人可以补充：它们是放在 [`core/src/main/resources/knowledge/`](../core/src/main/resources/knowledge/) 和 [`core/src/main/resources/skills/`](../core/src/main/resources/skills/) 下的纯文本文件，[欢迎补充](../.github/CONTRIBUTING.zh-CN.md)。
 
-## 成批的事
+## batches of things
 
-- 成批做事（比如逐个打招呼、投递）直接开始，不用先跟你确认名单；每两次之间隔开一段随机时间，做到网站自己说「到上限了」就停下告诉你。
+- Do things in batches (such as greeting and delivering items one by one) and start directly without confirming the list with you first; leave a random period of time between each two times so that the website will stop and tell you when it says "the limit has been reached".
 
-## 过程可查
+## The process can be checked
 
-- 回答下面列出来源（读过的页面、截图）；每次任务都有可回看的过程记录。
-- 每次任务一行小结：总用时、和模型来回几次、用了多少 Token、多久看到第一次反馈；设置里的「Token 用量」按天、按服务商、按模型统计。
+- The sources (pages read, screenshots) are listed below the answer; each task has a process record that can be reviewed.
+- A one-line summary of each task: total time spent, how many times you have gone back and forth with the model, how much Token was used, and how long it took to see the first feedback; the "Token Usage" in the settings is counted by day, by service provider, and by model.
 
-## Linux 沙箱
+## Linux Sandbox
 
-- 每个对话一个工作区，可以跑 Python、Node 和 shell 命令，处理你发来的文件，把结果存到手机的「下载/Mika」。
-- 在其他 App 里分享单个或多个文件时，选择 Mika 就能把 PDF、文档、音频或图片等附件放进对话草稿。你可以补充说明后发送。一次最多 9 个文件，每个文件最大 200 MiB。
-- 长按对话选「终端」，或在设置 › 文件与计算环境里点工作区那一行的「打开终端」，就能在这个对话的工作区里自己运行命令。它和 Mika 跑脚本用的是同一个工作区、同一套联网设置；Mika 看不到终端里的内容，终端里的命令也不进对话和运行记录。
-- 侧栏「文件」集中查看各会话消息里的附件和导出文件，可按名称、会话、来源和类型筛选，打开、分享或加入会话草稿。类型按文件扩展名分为图片、PDF、音频、视频和其他文件。多选后可以一次把多个文件加入同一个会话的待发栏，也可以一次分享给其他 App。对话页的文件入口默认筛选当前会话。文件库不备份文件，原文件被删除或失去访问权限时会显示不可用。
-- 默认联网，不需要时在设置里的「文件与计算环境」关闭「允许脚本联网」。只支持 arm64 设备；其他设备照常安装，沙箱显示「此设备不支持」。
-- 联网时这些命令也走「设置 › 网络代理」（和 Mika 自己调模型、下更新、内置浏览器用的是同一个，见[模型与登录](models.md#网络代理)）。
-- 同一页能看到沙箱占了多少空间，按对话清理工作区里的文件；有任务在跑的对话不清。
+- Each conversation has a workspace. You can run Python, Node and shell commands to process the files you send and save the results to "Download/MAX" on your phone.
+- When sharing single or multiple files in other App, select MAX to put PDF, documents, audio or image attachments into the conversation draft. You can add instructions before sending. Maximum of 9 files at a time, maximum 200 per file MiB.
+- Long press the conversation to select "Terminal", or click "Open Terminal" in the workspace row in Settings > File and Computing Environment to run commands in the workspace of this conversation. It uses the same workspace and the same set of network settings as MAX to run scripts; MAX cannot see the content in the terminal, and the commands in the terminal are not entered into the dialogue and run records.
+- The "Files" sidebar allows you to view attachments and exported files in each conversation message in a centralized manner. You can filter by name, conversation, source and type, and open, share or join conversation drafts. Types are divided into image, PDF, audio, video and other files by file extension. After multi-selecting, you can add multiple files to the to-do list of the same session at one time, or share them with others at one time App. The file entry in the conversation page filters the current session by default. The file library does not back up files and will appear unavailable when the original files are deleted or access rights are lost.
+- It is connected to the Internet by default. If it is not needed, turn off "Allow scripts to connect to the Internet" in "File and Computing Environment" in the settings. Only arm64 devices are supported; other devices are installed as usual, and the sandbox displays "This device is not supported."
+- 联网时这些命令也走「设置 › 网络代理」（和 MAX 自己调模型、下更新、内置浏览器用的是同一个，见[模型与登录](models.md#网络代理)）。
+- On the same page, you can see how much space the sandbox takes up, and clean up the files in the workspace according to the conversation; the conversation with tasks running is unclear.
 
-## 电脑上的 AI 工具也能用（CLI / MCP）
+## The AI tool on your computer can also be used (CLI / MCP)
 
-电脑上的 AI 工具可以通过 **CLI + Skill 或 MCP** 把任务交给 Mika、查进度并拿回结果，通常选一种即可，无需两套都配置；需要同时接入不同客户端时，也可以并用。手机 APK 是两者的共同前提，两种入口共用手机任务服务。怎么选、怎么连见[从电脑使用 Mika](computer.md)。
+电脑上的 AI 工具可以通过 **CLI + Skill 或 MCP** 把任务交给 MAX、查进度并拿回结果，通常选一种即可，无需两套都配置；需要同时接入不同客户端时，也可以并用。手机 APK 是两者的共同前提，两种入口共用手机任务服务。怎么选、怎么连见[从电脑使用 MAX](computer.md)。
 
 - **CLI + Skill**：适合支持 Skill、能执行命令的电脑 Agent。Skill 自带 CLI 脚本，无需另装全局 CLI 或配置 MCP；只在终端或脚本里使用时，单独装 CLI 即可。安装、升级和卸载见[电脑端 CLI / Skill 指南](computer-install.md)。
 - **MCP**：有 USB 快速连接（经 ADB 转发并使用令牌验证），以及需要在手机上另行开启的 Wi-Fi／私有网络连接，见[电脑连接说明](mcp.md)。付款这类确认仍只能在手机上处理。
 
-### 让电脑上的 AI 助手帮你安装
+### Let the AI assistant on your computer help you install it
 
-手机用数据线连上电脑，在手机上打开 USB 调试（开发者选项里别的开关不要动，除非 AI 助手请你打开；有的会清除手机数据），然后把下面这句话发给电脑上能执行命令的 AI 助手：
+Connect the phone to the computer with a data cable, turn on USB debugging on the phone (do not touch other switches in the developer options unless the AI assistant asks you to turn it on; some will clear the phone data), and then send the following sentence to the AI assistant on the computer that can execute commands:
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/install-with-agent.md 的步骤，帮我把 Mika 安装到通过 USB 连着的安卓手机上。
+请按 https://github.com/tanishka1233/HmxAI/blob/main/docs/install-with-agent.md 的步骤，帮我把 MAX 安装到通过 USB 连着的安卓手机上。
 ```
 
-它会检查手机、下载安装、打开需要的权限，需要你在手机上点的时候会停下来告诉你。API Key 由你自己在 Mika 里填，不经过它。如果你也要求电脑访问，AI 助手会按你选择的接入方式继续配置。步骤见[用电脑上的 AI 助手安装](install-with-agent.md)。
+它会检查手机、下载安装、打开需要的权限，需要你在手机上点的时候会停下来告诉你。API Key 由你自己在 MAX 里填，不经过它。如果你也要求电脑访问，AI 助手会按你选择的接入方式继续配置。步骤见[用电脑上的 AI 助手安装](install-with-agent.md)。
 
-## 系统要求
+## System requirements
 
-| 项目 | 要求 |
+| Project | Requirements |
 |---|---|
-| 安装、聊天、网页与沙箱任务 | 安卓 11 及以上（沙箱仅支持 arm64） |
-| 操作手机 App | 安卓 12 及以上；安卓 12、13 上后台操作可能影响主屏焦点 |
-| 推荐 | 安卓 14 及以上：后台屏有自己的焦点，不影响你在主屏打字；不同对话的任务同时进行也需要它 |
-| Linux 沙箱 | 仅 arm64 设备；其他设备照常安装，沙箱显示「此设备不支持」 |
+| Installation, Chat, Web and Sandbox Tasks | Android 11 and above (Sandbox only supports arm64) |
+| Operating the phone App | Android 12 and above; background operations on Android 12 and 13 may affect the main screen focus |
+| Recommended | Android 14 and above: The background screen has its own focus, which does not affect your typing on the main screen; it is also needed to perform tasks in different conversations at the same time |
+| Linux Sandbox | Only arm64 devices; other devices are installed as usual, and the sandbox displays "This device is not supported" |
 | 模型 | 支持工具调用的模型，可通过服务商 API、本地服务或账号登录配置，见[模型与登录](models.md) |
 
-操作手机 App 要先在「设置手机操作」向导里配对一次无线调试（也可以用电脑经 USB 启动手机助手），每一步见[手机操作设置指南](setup-guide.md)。无障碍不用手动去开：配对成功后 Mika 会自己把它打开；从 GitHub 下载安装的 App，手动打开无障碍时常被系统拦下（提示「受限制的设置」），让 Mika 自己开能省掉这个麻烦。
+操作手机 App 要先在「设置手机操作」向导里配对一次无线调试（也可以用电脑经 USB 启动手机助手），每一步见[手机操作设置指南](setup-guide.md)。无障碍不用手动去开：配对成功后 MAX 会自己把它打开；从 GitHub 下载安装的 App，手动打开无障碍时常被系统拦下（提示「受限制的设置」），让 MAX 自己开能省掉这个麻烦。
 
-## 试一试
+## give it a try
 
-空对话里有几条示例，点一下就能改了再发。也可以这样说：
+There are several examples in the empty dialogue, and you can change them and send them again with just one click. It can also be said like this:
 
-- 「帮我总结一下微信群今天都聊了些啥」
-- 「打开小红书，帮我总结一下某个博主最近发的内容」
-- 「帮我订明天早上 9:40、9:50、10:00 的闹钟」
-- 「每天早上 8 点看看天气，下雨才告诉我」
+- "Help me summarize what the WeChat group chatted about today."
+- "Open Xiaohongshu and help me summarize what a blogger recently posted."
+- "Set me an alarm for 9:40, 9:50, and 10:00 tomorrow morning."
+- "Check the weather at 8 o'clock every morning and tell me if it rains."
 
-## 常见问题
+## FAQ
 
 常见问题单独放在了[常见问题](faq.md)里。手机操作方面的问题，见[手机操作设置指南的「遇到问题」](setup-guide.md#遇到问题)。

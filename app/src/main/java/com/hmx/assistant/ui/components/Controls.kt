@@ -48,35 +48,35 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hmx.assistant.ui.theme.MikaMotion
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
+import com.hmx.assistant.ui.theme.MaxMotion
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
 import androidx.compose.runtime.getValue
 
-// ---------- 开关 ----------
+// ---------- Switch ----------
 
 /**
- * 开关:44×26,打开时强调蓝。动画 200ms 减速,系统关了动画时直接到位。
- * [onCheckedChange] 为空时只显示(整行可点时用)。
+ * Switch: 44×26, emphasizes blue when turned on. The animation is decelerated by 200ms, and it will go directly to the position when the system turns off the animation.
+ * [onCheckedChange] is only displayed when it is empty (used when the entire line is clickable).
  */
 @Composable
-fun MikaSwitch(
+fun MaxSwitch(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val c = MikaTheme.colors
-    val reduce = MikaTheme.reduceMotion
-    val position by animateFloatAsState(if (checked) 1f else 0f, MikaMotion.switch(reduce), label = "switch")
-    // 简约列表里打开是黑色(深色下反过来:浅色底、深色圆钮),不用强调色
+    val c = MaxTheme.colors
+    val reduce = MaxTheme.reduceMotion
+    val position by animateFloatAsState(if (checked) 1f else 0f, MaxMotion.switch(reduce), label = "switch")
+    // In the simple list, it opens in black (the reverse is true in dark colors: light base, dark round buttons), no accent color required
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
-    val track by animateColorAsState(if (checked) on else c.greySoft, MikaMotion.switch(reduce), label = "switch-track")
+    val track by animateColorAsState(if (checked) on else c.greySoft, MaxMotion.switch(reduce), label = "switch-track")
     val thumb = if (plain && c.isDark && checked) c.surface else c.thumb
     val ring = c.floatShadow.copy(alpha = 0.12f)
     Box(
@@ -100,17 +100,17 @@ fun MikaSwitch(
     )
 }
 
-// ---------- 胶囊 ----------
+// ---------- Capsules ----------
 
 enum class PillTone { Ok, Warn, Neutral, Accent }
 
-/** 状态胶囊:可用、需要你、已停用;强调色的标明「在用」(例如模型在给哪个用途干活)。 */
+/** Status capsule: available, needed, deactivated; the accent color indicates "in use" (for example, which purpose the model is working for). */
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
-    // 简约列表:状态写成灰字,只有要你处理的用橙色
+    val c = MaxTheme.colors
+    // Simple list: Status is written in gray, only those you need to deal with are in orange
     if (LocalPlainList.current) {
-        Text(text, modifier, style = MikaType.Value, color = if (tone == PillTone.Warn) c.warn else c.ink3, maxLines = 1)
+        Text(text, modifier, style = MaxType.Value, color = if (tone == PillTone.Warn) c.warn else c.ink3, maxLines = 1)
         return
     }
     val (bg, fg) = when (tone) {
@@ -120,28 +120,28 @@ fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifi
         PillTone.Neutral -> c.greySoft to c.ink2
     }
     Text(
-        text, modifier.background(bg, MikaShapes.Pill).padding(horizontal = 9.dp, vertical = 3.dp),
+        text, modifier.background(bg, MaxShapes.Pill).padding(horizontal = 9.dp, vertical = 3.dp),
         style = PillText, color = fg, maxLines = 1,
     )
 }
 
-private val PillText = MikaType.Hint.copy(fontWeight = FontWeight.SemiBold)
+private val PillText = MaxType.Hint.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 按钮 ----------
+// ---------- Button ----------
 
-/** 主按钮(强调蓝实底)、浅色次按钮(白底蓝字)、浅填充按钮、文字按钮。 */
+/** Primary button (emphasis on solid blue background), light secondary button (blue text on white background), light fill button, and text button. */
 enum class ButtonKind { Primary, Secondary, Tonal, Text }
 
-/** 大:页面底部 52;中:卡片里并排 42;小:行内 32 的胶囊。 */
+/** Large: 52 at the bottom of the page; Medium: 42 side by side in the card; Small: 32 capsules in the row. */
 enum class ButtonSize(val height: Dp, val shape: RoundedCornerShape, val text: TextStyle, val padding: Dp) {
-    Large(MikaSize.Button, MikaShapes.Button, MikaType.BodyStrong, 20.dp),
-    Medium(42.dp, MikaShapes.Chip, MikaType.Body.copy(fontWeight = FontWeight.SemiBold), 14.dp),
-    Small(32.dp, MikaShapes.Card, MikaType.Caption.copy(fontWeight = FontWeight.SemiBold), 14.dp),
+    Large(MaxSize.Button, MaxShapes.Button, MaxType.BodyStrong, 20.dp),
+    Medium(42.dp, MaxShapes.Chip, MaxType.Body.copy(fontWeight = FontWeight.SemiBold), 14.dp),
+    Small(32.dp, MaxShapes.Card, MaxType.Caption.copy(fontWeight = FontWeight.SemiBold), 14.dp),
 }
 
-/** 按钮。宽度由 [modifier] 定(铺满、按权重分或包住文字)。 */
+/** button. The width is determined by [modifier] (fill, divide by weight, or wrap text). */
 @Composable
-fun MikaButton(
+fun MaxButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -150,7 +150,7 @@ fun MikaButton(
     enabled: Boolean = true,
     maxLines: Int = 1,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val shape = size.shape
     val (bg, fg) = when (kind) {
         ButtonKind.Primary -> c.accent to c.onAccent
@@ -174,9 +174,9 @@ fun MikaButton(
     }
 }
 
-// ---------- 分段控件 ----------
+// ---------- Segmented Control ----------
 
-/** 分段控件:浅填充底,选中的一段是白色浮起。[tags] 是各段的测试标签。 */
+/** Segmented control: shallow filled bottom, selected section is white floated. [tags] is the test label for each segment. */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -185,7 +185,7 @@ fun SegmentedControl(
     modifier: Modifier = Modifier,
     tags: List<String>? = null,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(modifier.fillMaxWidth().background(c.fill, SegmentOuter).padding(2.dp)) {
         options.forEachIndexed { i, label ->
             val on = i == selected
@@ -208,23 +208,23 @@ fun SegmentedControl(
     }
 }
 
-private val SegmentOuter = MikaShapes.Tile
-private val SegmentInner = MikaShapes.Tile
-private val SegmentText = MikaType.Caption.copy(fontWeight = FontWeight.Medium)
+private val SegmentOuter = MaxShapes.Tile
+private val SegmentInner = MaxShapes.Tile
+private val SegmentText = MaxType.Caption.copy(fontWeight = FontWeight.Medium)
 
 /** Mirrors horizontal navigation symbols in RTL while leaving non-directional artwork unchanged. */
 @Composable
 fun DirectionalIcon(icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, tint: Color) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val mirror = rtl && (icon == MikaIcons.Back || icon == MikaIcons.Forward || icon == MikaIcons.Chevron)
+    val mirror = rtl && (icon == MaxIcons.Back || icon == MaxIcons.Forward || icon == MaxIcons.Chevron)
     Icon(icon, contentDescription, modifier.graphicsLayer { if (mirror) scaleX = -1f }, tint = tint)
 }
 
-// ---------- 顶栏 ----------
+// ---------- Top bar ----------
 
 /**
- * 顶栏上的圆形图标按钮,40dp。[glass] 为真时是浮在内容上的白色玻璃圆。
- * [badge] 为真时右上角一个强调色小圆点(有别的事在进行);[enabled] 为假时变淡、不可点。
+ * Round icon button on top bar, 40dp. [glass] When true, is a white glass circle floating on the content.
+ * When [badge] is true, there is an accent color dot in the upper right corner (something else is going on); when [enabled] is false, it becomes faded and cannot be clicked.
  */
 @Composable
 fun BarIconButton(
@@ -235,15 +235,15 @@ fun BarIconButton(
     enabled: Boolean = true,
     badge: Boolean = false,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
-        Modifier.size(MikaSize.IconButton)
+        Modifier.size(MaxSize.IconButton)
             .then(if (glass) Modifier.floatShadow(c, CircleShape).background(c.surface, CircleShape) else Modifier)
             .clip(CircleShape)
             .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        DirectionalIcon(icon, label, Modifier.size(MikaSize.Icon).alpha(if (enabled) 1f else 0.35f), tint = c.ink)
+        DirectionalIcon(icon, label, Modifier.size(MaxSize.Icon).alpha(if (enabled) 1f else 0.35f), tint = c.ink)
         if (badge) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 7.dp).size(8.dp)
@@ -254,8 +254,8 @@ fun BarIconButton(
 }
 
 /**
- * 顶栏:56 高,左右各一个图标按钮位,标题居中,可带一行副标题。
- * 底色默认是页面底色,内容在它下面滚动时不透字。
+ * Top column: 56 meters high, with an icon button on the left and right, the title in the center, and a line of subtitles.
+ * The background color defaults to the page background color, and the text will not show through when the content is scrolled under it.
  */
 @Composable
 fun TopBar(
@@ -263,41 +263,41 @@ fun TopBar(
     left: ImageVector? = null,
     onLeft: () -> Unit = {},
     leftLabel: String = "",
-    /** 左边按钮上的小圆点,见 [BarIconButton]。 */
+    /** The small dot on the left button, see [BarIconButton]. */
     leftBadge: Boolean = false,
     right: (@Composable RowScope.() -> Unit)? = null,
     subtitle: String? = null,
     subtitleColor: Color = Color.Unspecified,
-    background: Color = MikaTheme.colors.bg,
+    background: Color = MaxTheme.colors.bg,
     titleModifier: Modifier = Modifier,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(Modifier.fillMaxWidth().pageBackground(background).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(
-            Modifier.fillMaxWidth().height(MikaSize.TopBar).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(MaxSize.TopBar).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (left != null) BarIconButton(left, leftLabel, onLeft, badge = leftBadge) else Spacer(Modifier.size(MikaSize.IconButton))
+            if (left != null) BarIconButton(left, leftLabel, onLeft, badge = leftBadge) else Spacer(Modifier.size(MaxSize.IconButton))
             Column(Modifier.weight(1f).padding(horizontal = 4.dp).then(titleModifier), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                Text(title, style = MikaType.Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaxType.Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrEmpty()) {
                     Text(
-                        subtitle, style = MikaType.Hint, fontWeight = FontWeight.Medium,
+                        subtitle, style = MaxType.Hint, fontWeight = FontWeight.Medium,
                         color = if (subtitleColor == Color.Unspecified) c.ink3 else subtitleColor, maxLines = 1,
                     )
                 }
             }
             if (right != null) Row(verticalAlignment = Alignment.CenterVertically, content = right)
-            else Spacer(Modifier.size(MikaSize.IconButton))
+            else Spacer(Modifier.size(MaxSize.IconButton))
         }
     }
 }
 
-// ---------- 选择胶囊 ----------
+// ---------- Select Capsule ----------
 
-/** 可选的胶囊(服务商、接口类型):34 高,白卡底;选中时深色实底、反色字。[small] 是行内的小号。 */
+/** Optional capsules (service provider, interface type): 34 height, white card base; dark solid base, inverted text when selected. [small] is the inline trumpet. */
 @Composable
 fun SelectChip(
     text: String,
@@ -307,8 +307,8 @@ fun SelectChip(
     small: Boolean = false,
     enabled: Boolean = true,
 ) {
-    val c = MikaTheme.colors
-    val shape = if (small) SmallChipShape else MikaShapes.Pill
+    val c = MaxTheme.colors
+    val shape = if (small) SmallChipShape else MaxShapes.Pill
     Box(
         modifier
             .then(
@@ -336,31 +336,31 @@ fun SelectChip(
     }
 }
 
-private val SmallChipShape = MikaShapes.Tile
-private val ChipText = MikaType.Body.copy(fontWeight = FontWeight.Medium)
-private val SmallChipText = MikaType.Hint.copy(fontWeight = FontWeight.Medium)
+private val SmallChipShape = MaxShapes.Tile
+private val ChipText = MaxType.Body.copy(fontWeight = FontWeight.Medium)
+private val SmallChipText = MaxType.Hint.copy(fontWeight = FontWeight.Medium)
 
-// ---------- 小标签 ----------
+// ---------- Small label ----------
 
 enum class TagTone { Neutral, Accent }
 
-/** 能力小标签(工具调用、看图、64K):11 / 600,圆角 7。 */
+/** Capability small labels (tool calling, picture viewing, 64K): 11 / 600, rounded corners 7. */
 @Composable
 fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val (bg, fg) = if (tone == TagTone.Accent) c.accentSoft to c.accent else c.greySoft to c.ink2
     Text(text, Modifier.background(bg, TagShape).padding(horizontal = 7.dp, vertical = 2.dp), style = TagText, color = fg, maxLines = 1)
 }
 
-private val TagShape = MikaShapes.Tile
-private val TagText = MikaType.Micro.copy(fontWeight = FontWeight.SemiBold)
+private val TagShape = MaxShapes.Tile
+private val TagText = MaxType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 分页点 ----------
+// ----------Page break ----------
 
-/** 上手流程底部的分页点:当前一步是 18 宽的强调色短条,其余是 6 的灰点。 */
+/** Pagination points at the bottom of the onboarding process: The current step is an 18-wide short strip of accent color, and the rest are 6 gray dots. */
 @Composable
 fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
         repeat(count) { i ->
             Box(Modifier.size(if (i == current) 18.dp else 6.dp, 6.dp).background(if (i == current) c.accent else c.hair, CircleShape))

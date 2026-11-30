@@ -16,12 +16,12 @@ import com.hmx.assistant.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * 路线存成 `<dir>/<首个包名>/<id>.json`;超过 [max] 条时删最久没用的。
- * 读不了的文件直接删掉(开发期格式变了不做兼容)。产品路径用 [shared],全进程一个实例、一把锁。
+ * Routes are saved as `<dir>/<首个包名>/<id>.json`; if there are more than [max] routes, the most useless ones will be deleted.
+ * Files that cannot be read are deleted directly (the format changes during the development period and will not be compatible). The product path uses [shared], one instance and one lock for the whole process.
  */
 class FileRouteStore(
     private val dir: File, private val max: Int = 200,
-    /** 改名前记下的路线读出时把旧工具名换成现在的。 */
+    /** Replace the old tool name with the current one when reading out the route you noted before changing the name. */
     private val legacy: LegacyNames = legacyNames(), private val tools: ToolIndex = knownTools(),
 ) : RouteStore {
     init { require(max > 0) { "max must be positive" } }
@@ -60,9 +60,9 @@ class FileRouteStore(
         require(r.steps.size <= MAX_ROUTE_STEPS && bytes.size <= MAX_ROUTE_BYTES) { "route ${r.id} too large" }
         val f = fileOf(r)
         f.parentFile?.mkdirs()
-        // 原子替换:旧文件在新文件就位前一直完好
+        // Atomic replacement: the old file remains intact until the new file is in place
         AtomicFiles.write(f, bytes, durable = true)
-        // 同 id 换了首个包名:旧位置的那份删掉
+        // Same as id. Changed the first package name: delete the copy at the old location.
         existing.filter { it.second.id == r.id && it.first.absoluteFile != f.absoluteFile }.forEach { it.first.delete() }
         val kept = existing.filter { it.second.id != r.id } + (f to r)
         kept.sortedBy { it.second.lastUsedMs }.take((kept.size - max).coerceAtLeast(0)).forEach { it.first.delete() }
@@ -87,7 +87,7 @@ class FileRouteStore(
         dir.listFiles()?.filter { it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
     }
 
-    /** 给出进程里那一份的 Application。 */
+    /** Gives the process's share of Application. */
     interface Owner {
         val routes: FileRouteStore
     }
@@ -98,10 +98,10 @@ class FileRouteStore(
         private val UNSAFE = Regex("[^A-Za-z0-9._-]")
         private fun safe(s: String) = UNSAFE.replace(s, "_").ifEmpty { "_" }.let { if (it == "." || it == "..") "_" else it }
 
-        /** 产品里的那份(App 建):files/routes 下。 */
+        /** The portion of the product (App built): files/routes below. */
         fun create(context: Context): FileRouteStore = FileRouteStore(File(context.applicationContext.filesDir, DIR))
 
-        /** App 内共用的那份(经 [Owner] 给出;任务结束记录、设置页清除都用它):全进程一个实例、一把锁。 */
+        /** The share shared within App (given by [Owner]; it is used for task end records and setting page clearing): one instance and one lock for the whole process. */
         fun shared(context: Context): FileRouteStore = (context.applicationContext as? Owner)?.routes
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement FileRouteStore.Owner to give the route store")
     }

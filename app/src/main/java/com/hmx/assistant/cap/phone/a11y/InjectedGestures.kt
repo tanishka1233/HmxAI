@@ -4,7 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** 自有注入手势期间隔离浮层触摸;计数和 [isolate] 回调只在主线程使用。 */
+/** Isolate overlay touches during self-injected gestures; count and [isolate] callbacks are only used on the main thread. */
 internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
     private var depth = 0
     val isolated: Boolean get() = depth > 0
@@ -15,7 +15,7 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
         try {
             withContext(Dispatchers.Main.immediate) {
                 depth++
-                // 返回调用线程时可能立即因取消抛错;从修改计数起就必须由 finally 成对恢复。
+                // A cancellation error may be thrown immediately upon return to the calling thread; must be restored by finally pairwise from the modification count.
                 entered = true
                 if (depth == 1) isolate(true)
             }
@@ -24,14 +24,14 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
             failure = t
             throw t
         } finally {
-            // 排队等主线程时就被取消的没有进入隔离,不能减掉其他手势的计数。
+            // Those that were canceled while waiting in line for the main thread did not enter isolation and could not be deducted from the count of other gestures.
             if (entered) try {
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
                     depth = (depth - 1).coerceAtLeast(0)
                     if (depth == 0) isolate(false)
                 }
             } catch (restoration: Throwable) {
-                // 清理失败不能盖住取消或手势、窗口隔离原本的错误。
+                // Cleanup failure cannot cover the original error of cancellation or gesture or window isolation.
                 val original = failure
                 if (original == null) throw restoration
                 if (original !== restoration) original.addSuppressed(restoration)
@@ -40,7 +40,7 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
     }
 }
 
-/** 每个窗口都尝试更新;全部做完再抛首个错误,其余错误附加进去,避免一个坏窗口阻断后续恢复。 */
+/** Each window is tried to be updated; the first error is thrown after all is completed, and the remaining errors are appended to prevent a bad window from blocking subsequent recovery. */
 internal fun <T> forEachGestureWindow(windows: List<T>, update: (T) -> Unit) {
     var failure: Throwable? = null
     for (window in windows) {

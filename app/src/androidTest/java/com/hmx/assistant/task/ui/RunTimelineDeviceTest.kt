@@ -14,7 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport.SETTINGS
 import com.hmx.assistant.cap.phone.a11y.DeviceSupport.pollUntil
@@ -34,8 +34,8 @@ import com.hmx.assistant.task.TaskEnvironment
 import com.hmx.assistant.ui.MainActivity
 
 /**
- * 真机:脚本模型跑一个 3 步任务(打开设置、看屏幕、交结果),在结果卡片上点「查看过程」,
- * 时间线上应有 3 行,点有画面的那行能看到当时的缩略图。需要内置助手在运行、Mika 无障碍服务已开启。
+ * Real machine: The script model runs a 3-step task (open settings, view the screen, and submit the results), click "View Process" on the result card,
+ * There should be 3 lines on the timeline. Click on the line with the image to see the thumbnail at that time. Requires the built-in assistant to be running and MAX accessibility services to be turned on.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -46,7 +46,7 @@ class RunTimelineDeviceTest {
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val model = ScriptedModel()
-    private val vm get() = (context.applicationContext as MikaApp).chat
+    private val vm get() = (context.applicationContext as MaxApp).chat
 
     @Before
     fun setUp() {
@@ -88,7 +88,7 @@ class RunTimelineDeviceTest {
         compose.onNodeWithText("第 4 步").assertDoesNotExist()
         compose.onNodeWithText("办成了").assertExists()
 
-        // 当时的画面跟在步骤里:点开「看看设置首页」那一步就显示,再点收起
+        // The screen at that time follows the steps: Click on the "Look at the Settings Home Page" step to display it, then click to close it.
         val shots = hasContentDescription("的画面", substring = true)
         compose.onAllNodes(shots).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         compose.onNodeWithText("第 2 步").performClick()

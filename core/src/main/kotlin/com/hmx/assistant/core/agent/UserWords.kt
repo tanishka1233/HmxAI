@@ -4,26 +4,26 @@ import com.hmx.assistant.core.screen.user.UserScreenMessage
 import com.hmx.assistant.core.tool.ToolDispatcher
 
 /**
- * 用户一句话里他自己的话(开局、插话、回答追问、前台核对派单的话一个口径)。语言提示和回答的语言检查只看他这次打的字([typed]);
- * 记忆、技能的引文、前台派单时核对的原话还认他引的自己说过的话([said]),引的 Mika 的回答不算。
+ * The user's own words in one sentence (the same caliber for opening, interjecting, answering follow-up questions, and checking orders at the front desk). The language check of language prompts and answers only looks at the words he typed this time ([typed]);
+ * Quotations of memory, skills, and the original words checked when the front desk dispatches orders will also recognize the words he quoted himself ([said]), and the answers quoted by MAX will not be counted.
  */
 object UserWords {
     /**
-     * [text] 是去掉屏幕说明后的那句(见 [UserScreenTurns]);再先后去掉浏览器页的页面说明([ToolDispatcher.userWords])、
-     * 最前面引的那一段([QuoteMessage])和末尾的附件行([AttachmentLines])。都没有时是原话;只引了一段、只选了字、只带了附件时为空。
+     * [text] is the sentence after removing the screen description (see [UserScreenTurns]); then remove the page description of the browser page ([ToolDispatcher.userWords]),
+     * The first quoted paragraph ([QuoteMessage]) and the last attachment line ([AttachmentLines]). If there are none, it means the original words; if only a paragraph is quoted, only words are selected, and only attachments are included, it is empty.
      */
     fun typed(text: String, tools: ToolDispatcher): String = typed(tools.userWords(text))
 
-    /** [typed] 之外,引的是用户自己说过的话时连引的那段一起算(对话页引的是他当时打的字),放在前面;引的是 Mika 的回答时只有 [typed]。 */
+    /** In addition to [typed], when quoting what the user said himself, the quoted paragraph is included (the dialogue page quotes are the words he typed at the time) and placed in front; when quoting the answer of MAX, only [typed] is quoted. */
     fun said(text: String, tools: ToolDispatcher): String = said(tools.userWords(text))
 
     /**
-     * 前台用的口径:前台手里没有工具分发器,屏幕的说明([UserScreenMessage])和浏览器页的页面说明([AttachedPage])都先去掉,再同 [said]。
-     * 引的 Mika 的回答、附件行都不算用户说的话,前台派单时核对不过。
+     * The caliber used by the front desk: The front desk does not have a tool distributor. The screen description ([UserScreenMessage]) and the page description of the browser page ([AttachedPage]) are removed first, and then the same as [said].
+     * The answers and attachment lines cited by MAX are not counted as words spoken by the user and cannot be verified by the front desk when dispatching orders.
      */
     fun saidToDesk(text: String): String = said(AttachedPage.words(UserScreenMessage.parse(text).words))
 
-    /** [text] 已去掉各能力的说明。 */
+    /** [text] Descriptions of each ability have been removed. */
     private fun typed(text: String): String = AttachmentLines.words(QuoteMessage.words(text))
 
     private fun said(text: String): String {

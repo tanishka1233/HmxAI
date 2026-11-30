@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work only in `/Users/bolyn/coding-projects/Mika/.claude/worktrees/voice-model-integration` on branch `worktree-voice-model-integration`; never edit `main`, another branch or another worktree. Do not push.
+- Work only in `/Users/bolyn/coding-projects/MAX/.claude/worktrees/voice-model-integration` on branch `worktree-voice-model-integration`; never edit `main`, another branch or another worktree. Do not push.
 - Standard Android APIs are the main path. No manufacturer/model gates, private API reflection or new native dependency.
 - Keep existing media, realtime task execution, approval and audio-route behavior unchanged. Do not fix unrelated playback or call bugs in this branch.
 - No new cloud provider and no new library dependency. Reuse the existing protocol implementations and request semantics.
@@ -290,7 +290,7 @@ git commit -m "feat(voice): use catalog-backed speech recognition"
 **Files:**
 - Create: `app/src/main/java/com/wangzan101/mika/voice/model/TtsSelectionController.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/settings/VoiceSettings.kt`
-- Modify: `app/src/main/java/com/wangzan101/mika/MikaApp.kt`
+- Modify: `app/src/main/java/com/wangzan101/mika/MaxApp.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/task/TaskRun.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/voice/ui/VoiceModelScreen.kt`
 - Test: `app/src/test/java/com/wangzan101/mika/voice/model/TtsSelectionControllerTest.kt`
@@ -320,7 +320,7 @@ Expected: FAIL because TTS still requires the legacy marker.
 
 - [ ] **Step 3: Implement the migrated TTS path**
 
-Keep `enabled`, `autoRead`, `speakTool`, save policy, voice, speed, streaming and max characters in `VoiceSettings`. Replace only its migrated model resolution. `MikaApp.speak`, `TaskRun.audioPort` and the settings preview all call the same controller; the legacy branch remains until migration is activated.
+Keep `enabled`, `autoRead`, `speakTool`, save policy, voice, speed, streaming and max characters in `VoiceSettings`. Replace only its migrated model resolution. `MaxApp.speak`, `TaskRun.audioPort` and the settings preview all call the same controller; the legacy branch remains until migration is activated.
 
 - [ ] **Step 4: Run TTS and audio-tool regressions**
 
@@ -330,7 +330,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/src/main/java/com/wangzan101/mika/voice/model app/src/main/java/com/wangzan101/mika/settings/VoiceSettings.kt app/src/main/java/com/wangzan101/mika/MikaApp.kt app/src/main/java/com/wangzan101/mika/task/TaskRun.kt app/src/main/java/com/wangzan101/mika/voice/ui/VoiceModelScreen.kt app/src/test/java/com/wangzan101/mika/voice/model app/src/test/java/com/wangzan101/mika/settings/VoiceSettingsTest.kt app/src/test/java/com/wangzan101/mika/media
+git add app/src/main/java/com/wangzan101/mika/voice/model app/src/main/java/com/wangzan101/mika/settings/VoiceSettings.kt app/src/main/java/com/wangzan101/mika/MaxApp.kt app/src/main/java/com/wangzan101/mika/task/TaskRun.kt app/src/main/java/com/wangzan101/mika/voice/ui/VoiceModelScreen.kt app/src/test/java/com/wangzan101/mika/voice/model app/src/test/java/com/wangzan101/mika/settings/VoiceSettingsTest.kt app/src/test/java/com/wangzan101/mika/media
 git commit -m "feat(voice): use catalog-backed speech synthesis"
 ```
 
@@ -386,7 +386,7 @@ git commit -m "feat(voice): use catalog-backed realtime models"
 - Create: `docs/design/prototypes/2026-11-22-voice-catalog.html` (local approval prototype, not shipped)
 - Create: `app/src/main/java/com/wangzan101/mika/voice/ui/VoiceCatalogViewModel.kt`
 - Create: `app/src/main/java/com/wangzan101/mika/voice/ui/VoiceCatalogScreen.kt`
-- Modify: `app/src/main/java/com/wangzan101/mika/MikaApp.kt`
+- Modify: `app/src/main/java/com/wangzan101/mika/MaxApp.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/ui/Navigation.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/ui/MainActivity.kt`
 - Modify: `app/src/main/java/com/wangzan101/mika/settings/ui/models/ModelsScreen.kt`
@@ -441,7 +441,7 @@ Probe success carries the starting `configurationFingerprint`; the store accepts
 
 Add `Route.VoiceCatalog` and one settings entry, following the approved prototype. The page groups models by service, displays capability badges, supports existing/new voice accounts, explicit per-capability protocols, edit/delete, save-unverified and type-specific test actions. Model-list responses may supply display metadata, but manual model entry remains available and no model-name capability inference is allowed. Existing STT/TTS/Realtime pages remain the places for usage preferences.
 
-Initialize the catalog and run `migrateIfNeeded()` in `MikaApp.onCreate` before lazy consumers. If migration fails, retain legacy behavior and show the migration error when opening the catalog; if a migrated catalog is corrupt, show `ReadFailed` rather than resetting choices.
+Initialize the catalog and run `migrateIfNeeded()` in `MaxApp.onCreate` before lazy consumers. If migration fails, retain legacy behavior and show the migration error when opening the catalog; if a migrated catalog is corrupt, show `ReadFailed` rather than resetting choices.
 
 - [ ] **Step 6: Run management, UI-copy and full voice regressions**
 
@@ -456,7 +456,7 @@ Expected: add/edit/delete and all capability badges work; if no device is connec
 - [ ] **Step 8: Commit**
 
 ```bash
-git add docs/design/prototypes/2026-11-22-voice-catalog.html app/src/main/java/com/wangzan101/mika/voice/model app/src/main/java/com/wangzan101/mika/ui app/src/main/java/com/wangzan101/mika/MikaApp.kt app/src/main/res app/src/test/java/com/wangzan101/mika/voice/model app/src/test/java/com/wangzan101/mika/ui app/src/androidTest/java/com/wangzan101/mika/voice/ui/VoiceCatalogScreenTest.kt
+git add docs/design/prototypes/2026-11-22-voice-catalog.html app/src/main/java/com/wangzan101/mika/voice/model app/src/main/java/com/wangzan101/mika/ui app/src/main/java/com/wangzan101/mika/MaxApp.kt app/src/main/res app/src/test/java/com/wangzan101/mika/voice/model app/src/test/java/com/wangzan101/mika/ui app/src/androidTest/java/com/wangzan101/mika/voice/ui/VoiceCatalogScreenTest.kt
 git commit -m "feat(voice): manage all speech models in one catalog"
 ```
 

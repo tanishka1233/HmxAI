@@ -4,8 +4,8 @@ import com.hmx.assistant.core.tool.ScriptRunner
 import java.io.File
 
 /**
- * 提示词钩子:把拼好的系统提示词依次过每个启用了 `promptTransform` 的插件脚本(stdin 进原提示词、stdout 出改写后)。
- * 单个脚本 3 秒超时或非零退出就用原提示词继续;`MIKA_MODEL` 进脚本环境,按模型作用域。结果按(内容 + 模型)缓存。
+ * Prompt word hook: Pass the spelled system prompt words through each plug-in script that has `promptTransform` enabled (stdin enters the original prompt word, and stdout exits after rewriting).
+ * If a single script times out in 3 seconds or exits non-zero, use the original prompt word to continue; `MIKA_MODEL` Enter the script environment and press the model scope. Results are cached by (content + model).
  */
 class PluginPromptHook(
     private val registry: PluginRegistry,

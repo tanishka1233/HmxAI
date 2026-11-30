@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.hmx.assistant.ui.components.MikaTextField
+import com.hmx.assistant.ui.components.MaxTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,8 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 干活时 › 操作节奏 › 按应用设置:列表里每个 App 单独一档(快/标准/像人),可增可改可删;
- * 没列入的跟随全局档位。第一次打开时内置 careful App 已预置为「像人」(见 [FeatureFlags.appPaceOverrides])。
+ * Settings › While working › Operation rhythm › Settings by application: Each App in the list has a separate level (fast/standard/human), which can be added, modified or deleted;
+ * Those not included follow the global gear. The built-in careful App is preset to "like a person" when first opened (see [FeatureFlags.appPaceOverrides]).
  */
 @Composable
 fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit) {
@@ -41,7 +41,7 @@ fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit
     var apps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
-    // 打开页面就读一次(没初始化过会把内置 careful App 预置进去);本机应用清单另读,不用发给任何模型
+    // Open the page and read it once (if it has not been initialized, the built-in careful App will be preset); the local application list is read separately and does not need to be sent to any model.
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             runCatching { flags.appPaceOverrides() }.getOrElse { emptyMap() }.let { overrides = it }
@@ -83,7 +83,7 @@ fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit
     )
     editing?.let { pkg ->
         val current = overrides.orEmpty()[pkg]
-        MikaDialog(
+        MaxDialog(
             onDismissRequest = { editing = null },
             title = { Text(apps.firstOrNull { it.first == pkg }?.second ?: pkg) },
             text = {
@@ -106,7 +106,7 @@ fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit
     }
 }
 
-/** 添加 App:本机装了的 App 里搜一个(包名或名字),已设置过的不再出现。 */
+/** Add App:Search for a (package name or name) in App installed on this machine, and the ones that have been set will no longer appear. */
 @Composable
 private fun AppPacePickerDialog(
     installed: List<Pair<String, String>>,
@@ -118,12 +118,12 @@ private fun AppPacePickerDialog(
     val candidates = remember(installed, already, search) {
         installed.filter { (pkg, label) -> pkg !in already && (pkg.contains(search, true) || label.contains(search, true)) }
     }
-    MikaDialog(
+    MaxDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_pace_per_app_add)) },
         text = {
             Column {
-                MikaTextField(
+                MaxTextField(
                     search, { search = it }, singleLine = true,
                     label = { Text(stringResource(R.string.settings_pace_per_app_search)) },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),

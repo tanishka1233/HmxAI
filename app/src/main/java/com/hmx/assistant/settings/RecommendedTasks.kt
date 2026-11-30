@@ -16,16 +16,16 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** 首页上的一条推荐任务。点它只把 [prompt] 填进输入框,不自动发送。 */
+/** A recommended task on the home page. Clicking it only fills [prompt] into the input box and does not send it automatically. */
 data class RecommendedTask(val id: String, val title: String, val prompt: String, val fillIn: Boolean = false)
 
-/** 保存没通过时的原因。界面只在写入成功后改列表。 */
+/** The reason why the save failed. The interface only changes the list after the writing is successful. */
 enum class RecommendedTaskError { BlankTitle, BlankPrompt, TooLong, TooMany, TooManyFields, SaveFailed, Unreadable }
 
 /**
- * 首页推荐任务。和内置示例是同一份列表:文件还不存在时用 [ensureLoaded] 传入的内容初始化一次,
- * 之后用户的增删改就是这份列表本身。空列表也要写进文件,避免下次启动把删掉的默认任务加回来。
- * 文件读不出来时不覆盖原文件,要等用户明确清空。
+ * Recommended tasks on the home page. It is the same list as the built-in example: when the file does not exist yet, it is initialized with the content passed in [ensureLoaded].
+ * Subsequent additions, deletions, and modifications by users are the list itself. The empty list must also be written into the file to avoid adding back the deleted default tasks at the next startup.
+ * If the file cannot be read, the original file will not be overwritten until the user explicitly clears it.
  */
 class RecommendedTaskStore(private val file: File, private val ids: () -> String = { UUID.randomUUID().toString() }) {
     private val _tasks = MutableStateFlow<List<RecommendedTask>>(emptyList())
@@ -35,12 +35,12 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
     val tasks: StateFlow<List<RecommendedTask>> = _tasks.asStateFlow()
 
-    /** 已有文件读不出来。此时不能增删改,避免用空列表盖掉还没读到的内容。 */
+    /** The existing file cannot be read. No additions, deletions or modifications are allowed at this time to avoid using an empty list to cover up unread content. */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     /**
-     * 第一次打开时载入列表:文件还没有时用 [seed] 初始化一次。已有列表时把用户没动过的、
-     * 已经下线不再内置的示例([retired])剔掉;改过标题或提示词的、自己加的一条不动。
+     * Load the list when opening for the first time: initialize it once with [seed] when the file is not yet open. If there is already a list, add the ones that have not been touched by the user.
+     * Examples ([retired] that have been offline and no longer built-in will be deleted; if the title or prompt word has been changed, the one added by yourself will remain unchanged.
      */
     @Synchronized
     fun ensureLoaded(retired: () -> List<Pair<String, String>> = { emptyList() }, seed: () -> List<Pair<String, String>>) {
@@ -96,7 +96,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return commit(_tasks.value.filterNot { it.id == id })
     }
 
-    /** 按拖动开始时看到的完整 ID 列表排序，避免并发增删时丢失任务。 */
+    /** Sort by the complete ID list seen when dragging starts to avoid losing tasks during concurrent additions and deletions. */
     @Synchronized
     fun reorder(ids: List<String>): RecommendedTaskError? {
         guard()?.let { return it }
@@ -107,7 +107,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return if (reordered == current) null else commit(reordered)
     }
 
-    /** 用户明确不要读不出来的旧文件时,换成空列表。 */
+    /** When the user explicitly does not want to read old files that cannot be read, replace them with an empty list. */
     @Synchronized
     fun discardUnreadable(): RecommendedTaskError? {
         if (!_unreadable.value) return null
@@ -164,7 +164,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
                     if (task.fillIn) put("fillIn", true)
                 }
             }).toString()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件。目标已存在时改名会失败,这时再覆盖写。
+            // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left. If the target already exists, renaming will fail, and then it will be overwritten.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
             file.isFile
         } catch (_: IOException) {
@@ -192,7 +192,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
         private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-        /** 只去掉首尾空白来判断空;中间的空格和换行留着。 */
+        /** Only the leading and trailing blanks are removed to judge empty; the middle spaces and line breaks are left. */
         private fun normalize(title: String, prompt: String): Normalized {
             val t = title.trim()
             val p = prompt.trim()

@@ -4,11 +4,11 @@ import com.hmx.assistant.core.action.ApprovalSettings
 import com.hmx.assistant.core.safety.gate.ConfirmationGate
 
 /**
- * 一个任务自己的审批设置:自主与否是开工时取全局的,之后跟着开发者选项里的「自主模式」变([set])。
- * 询问时只有付款先问;自主时连付款也不问。
+ * A task's own approval setting: whether it is autonomous or not is determined globally when starting work, and then changes with the "autonomous mode" in the developer options ([set]).
+ * When asking, you only ask for payment first; when you are independent, you don’t even ask for payment.
  */
 class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
-    /** 开工时就是自主:这个任务没有确认关卡,也不给 request_confirmation;中途关掉自主留给下一个任务。 */
+    /** It is autonomous when starting work: there is no confirmation level for this task, and it does not give request_confirmation; it turns off autonomy midway and leaves it to the next task. */
     val startedAutonomous: Boolean = startAutonomous
     @Volatile private var auto = startAutonomous
 
@@ -18,21 +18,21 @@ class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
         auto = autonomous
     }
 
-    /** 这个任务(和它的子任务)用的付款确认关卡:开工时是询问才有,每次一份新的。 */
+    /** The payment confirmation level used by this task (and its subtasks) is only available upon request when starting work, and it is a new one each time. */
     fun gate(): ConfirmationGate? = if (startedAutonomous) null else ConfirmationGate()
 }
 
 /**
- * 询问 / 自主是一个全局开关,存在 [ApprovalStore.autonomous],默认询问。每个任务开工时拿一份自己的([start]);
- * 换开关([setAutonomous]):存下来管之后的任务,正在跑的任务也跟着换(从询问换成自主,下一步起付款也不再问)。
+ * Query / Autonomy is a global switch, exists [ApprovalStore.autonomous], default query. Get your own copy when each task starts ([start]);
+ * Change the switch ([setAutonomous]): Save it to manage future tasks, and change the task you are running (from inquiry to autonomy, and you will no longer ask for payment from the next step).
  */
 class ApprovalControl(private val store: ApprovalStore) {
     private val runs = mutableSetOf<RunApproval>()
 
     /**
-     * [alwaysAsk] 为 true 的任务不管开关,一律按询问开工、也不跟着开关变。两种:
-     * - 电脑经 MCP 交来的任务:付款这一步在这类任务里永远不做(审批判定对非手机发起的一律拒绝),远端没有办法让它放行。
-     * - 对话里有通知提醒的任务(见 [com.hmx.assistant.core.agent.NoticeTurn]):对话里带着别人写的字,付款照样先问用户。
+     * [alwaysAsk] Tasks for [true will start by asking regardless of the switch, and will not change with the switch. Two types:
+     * - Tasks handed over by the computer through MCP: the payment step is never done in this type of task (the review will reject all requests initiated by non-mobile phones), and there is no way for the remote end to let it go.
+     * - Tasks with notification reminders in the conversation (see [com.hmx.assistant.core.agent.NoticeTurn]): If the conversation contains words written by others, the user will still be asked for payment first.
      */
     @Synchronized fun start(alwaysAsk: Boolean = false): RunApproval =
         if (alwaysAsk) RunApproval(false) else RunApproval(store.autonomous.value).also { runs += it }

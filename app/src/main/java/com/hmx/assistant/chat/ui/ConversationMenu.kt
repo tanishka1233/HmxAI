@@ -47,22 +47,22 @@ import com.hmx.assistant.R
 import com.hmx.assistant.chat.Project
 import com.hmx.assistant.ui.components.GlassBlurSupported
 import com.hmx.assistant.ui.components.floatShadow
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaSize
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxSize
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** 长按菜单摆在哪:抬起的那一行的顶边(可能为了放下菜单挪过)、菜单的顶边、菜单是不是在那一行上面。 */
+/** Where to place the long-pressed menu: the top edge of the raised row (perhaps moved over to drop the menu), the top edge of the menu, and whether the menu is on that row. */
 internal data class MenuPlacement(val rowTop: Float, val menuTop: Float, val above: Boolean)
 
 /**
- * 长按菜单的位置。[top]、[bottom] 是能放东西的上下边(去掉状态栏、导航栏、键盘)。
- * 那一行先挪进这个范围;下面放得下菜单就放下面,不然上面放得下就放上面;两边都放不下(键盘占了大半屏)时把那一行往上挪,
- * 菜单接在它下面,还不够就让那一行顶到最上面。
+ * Long press the menu location. [top], [bottom] are the upper and lower sides where things can be placed (removing the status bar, navigation bar, and keyboard).
+ * Move that line into this range first; if the menu can fit at the bottom, place it below; otherwise, if it can fit on the top, place it on the top; if it cannot fit on both sides (the keyboard takes up more than half of the screen), move that line up.
+ * The menu is connected below it, but if it's not enough, let that line push to the top.
  */
 internal fun placeMenu(rowTop: Float, rowHeight: Float, menuHeight: Float, gap: Float, top: Float, bottom: Float): MenuPlacement {
     val row = rowTop.coerceIn(top, max(top, bottom - rowHeight))
@@ -73,9 +73,9 @@ internal fun placeMenu(rowTop: Float, rowHeight: Float, menuHeight: Float, gap: 
 }
 
 /**
- * 侧栏里长按一条对话后的菜单(见 [LongPressMenu]):那一行抬起成一张白卡,菜单里是置顶 / 取消置顶、
- * 归档 / 取消归档、改名、红字删除。归档了的对话不在主列表里,没有置顶可谈;还没存过的草稿和正在跑任务的不能归档。
- * [bounds] 是那一行在窗口里的位置和大小。
+ * The menu after long-pressing a conversation in the sidebar (see [LongPressMenu]): that line lifts up into a white card, and the menu includes pin/unpin,
+ * Archive/unarchive, rename, delete red letters. Archived conversations are not in the main list and are not pinned to the top to talk about; drafts that have not been saved and those that are currently running tasks cannot be archived.
+ * [bounds] is the position and size of that line in the window.
  */
 @Composable
 internal fun ConversationMenu(
@@ -92,27 +92,27 @@ internal fun ConversationMenu(
     onSelect: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     LongPressMenu(
         bounds, progress, pane = stringResource(R.string.drawer_actions), tag = "drawer-menu",
         entries = listOfNotNull(
-            MenuEntry(stringResource(R.string.drawer_select), MikaIcons.ListChecks, "drawer-menu-select", onClick = onSelect),
-            if (item.archived) null else MenuEntry(stringResource(if (item.pinned) R.string.unpin else R.string.pin), MikaIcons.Pin, "drawer-menu-pin", onClick = onPin),
+            MenuEntry(stringResource(R.string.drawer_select), MaxIcons.ListChecks, "drawer-menu-select", onClick = onSelect),
+            if (item.archived) null else MenuEntry(stringResource(if (item.pinned) R.string.unpin else R.string.pin), MaxIcons.Pin, "drawer-menu-pin", onClick = onPin),
             when {
-                item.archived -> MenuEntry(stringResource(R.string.drawer_unarchive), MikaIcons.Archive, "drawer-menu-unarchive", onClick = onUnarchive)
-                item.saved && !item.running -> MenuEntry(stringResource(R.string.drawer_archive), MikaIcons.Archive, "drawer-menu-archive", onClick = onArchive)
+                item.archived -> MenuEntry(stringResource(R.string.drawer_unarchive), MaxIcons.Archive, "drawer-menu-unarchive", onClick = onUnarchive)
+                item.saved && !item.running -> MenuEntry(stringResource(R.string.drawer_archive), MaxIcons.Archive, "drawer-menu-archive", onClick = onArchive)
                 else -> null
             },
-            MenuEntry(stringResource(R.string.drawer_rename), MikaIcons.Edit, "drawer-menu-rename", onClick = onRename),
-            MenuEntry(stringResource(R.string.terminal_open), MikaIcons.Terminal, "drawer-menu-terminal", onClick = onTerminal),
-            MenuEntry(stringResource(R.string.export_conversation), MikaIcons.Share, "drawer-menu-export", onClick = onExport),
-            MenuEntry(stringResource(R.string.confirm_delete), MikaIcons.Trash, "drawer-menu-delete", c.bad, onDelete),
+            MenuEntry(stringResource(R.string.drawer_rename), MaxIcons.Edit, "drawer-menu-rename", onClick = onRename),
+            MenuEntry(stringResource(R.string.terminal_open), MaxIcons.Terminal, "drawer-menu-terminal", onClick = onTerminal),
+            MenuEntry(stringResource(R.string.export_conversation), MaxIcons.Share, "drawer-menu-export", onClick = onExport),
+            MenuEntry(stringResource(R.string.confirm_delete), MaxIcons.Trash, "drawer-menu-delete", c.bad, onDelete),
         ),
         onDismiss = onDismiss,
     ) { LiftedRow(item) }
 }
 
-/** 长按侧栏项目分组头后的菜单:在项目里新对话、重命名、打开终端、删除项目。 */
+/** Long press the menu behind the sidebar project group header: create a new conversation in the project, rename it, open the terminal, and delete the project. */
 @Composable
 internal fun ProjectMenu(
     project: Project,
@@ -124,14 +124,14 @@ internal fun ProjectMenu(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     LongPressMenu(
         bounds, progress, pane = stringResource(R.string.drawer_project_actions), tag = "drawer-project-menu",
         entries = listOf(
-            MenuEntry(stringResource(R.string.drawer_project_new_chat), MikaIcons.New, "project-menu-new-chat", onClick = onNewChat),
-            MenuEntry(stringResource(R.string.drawer_project_rename_title), MikaIcons.Edit, "project-menu-rename", onClick = onRename),
-            MenuEntry(stringResource(R.string.terminal_open), MikaIcons.Terminal, "project-menu-terminal", onClick = onTerminal),
-            MenuEntry(stringResource(R.string.confirm_delete), MikaIcons.Trash, "project-menu-delete", c.bad, onDelete),
+            MenuEntry(stringResource(R.string.drawer_project_new_chat), MaxIcons.New, "project-menu-new-chat", onClick = onNewChat),
+            MenuEntry(stringResource(R.string.drawer_project_rename_title), MaxIcons.Edit, "project-menu-rename", onClick = onRename),
+            MenuEntry(stringResource(R.string.terminal_open), MaxIcons.Terminal, "project-menu-terminal", onClick = onTerminal),
+            MenuEntry(stringResource(R.string.confirm_delete), MaxIcons.Trash, "project-menu-delete", c.bad, onDelete),
         ),
         onDismiss = onDismiss,
     ) {
@@ -143,22 +143,22 @@ internal fun ProjectMenu(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                Icon(MikaIcons.Folder, null, Modifier.size(16.dp), tint = c.ink2)
-                Text(project.name, style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(MaxIcons.Folder, null, Modifier.size(16.dp), tint = c.ink2)
+                Text(project.name, style = MaxType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-/** 长按菜单里的一项:文字、右边的图标、测试标签、颜色(为 null 是正文色)。 */
+/** Long press an item in the menu: text, icon on the right, test label, color (null is the text color). */
 internal class MenuEntry(val text: String, val icon: ImageVector, val tag: String, val color: Color? = null, val onClick: () -> Unit)
 
 /**
- * 长按某样东西后原地弹出的菜单(侧栏里的对话、对话页里的消息共用):后面整屏变暗(安卓 12 起还模糊,由外面给后面的内容加,见 [MenuBlur]),
- * 那样东西原地「抬起」([lifted],自己画成白卡之类,略微放大),下面(放不下就上面)一张窄一点的白卡列出 [entries],文字在左、图标在右。
- * 点外面、按返回都收起。[progress] 是出现的进度(0 到 1),外面按关没关动画决定是动着过去还是直接到位;
- * 只在绘制、摆放时读,动画时不重组。[bounds] 是那样东西在窗口里的位置和大小:抬起的那张和它一样宽,高按自己的内容,
- * 最高半屏(很长的回答只抬起开头那一截,由 [lifted] 自己裁掉)。[alignEnd] 时菜单和它的右边对齐(用户自己的话靠右)。
+ * The menu that pops up after long-pressing something (shared by conversations in the sidebar and messages on the conversation page): the entire screen behind becomes dark (it is still blurry starting from Android 12, and the content behind is added from outside, see [MenuBlur]),
+ * That kind of thing is "lifted" in place ([lifted], draw it as a white card or the like, slightly enlarge it), and below (if you can't put it down, just top it) a narrower white card lists [entries], with the text on the left and the icon on the right.
+ * Click outside and press return to close. [progress] is the progress of the appearance (0 to 1). Pressing the button outside determines whether to move past or go directly to the position;
+ * It is only read during drawing and placement, and is not reorganized during animation. [bounds] is the position and size of that thing in the window: the lifted one is as wide as it, and the height is its own content,
+ * Up to half a screen (for very long answers, only raise the beginning section, which will be cropped by [lifted] yourself). [alignEnd] aligns the menu to its right (right in the user's own words).
  */
 @Composable
 internal fun LongPressMenu(
@@ -171,11 +171,11 @@ internal fun LongPressMenu(
     alignEnd: Boolean = false,
     lifted: @Composable () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val insets = WindowInsets.safeDrawing
     val view = LocalView.current
     val close = stringResource(R.string.collapse)
-    // 能模糊时后面已经糊了,暗一点就够;不能模糊时只靠变暗把后面压下去
+    // When it can be blurred, the back is already blurry, so just make it darker; when it can't be blurred, just darken the back to suppress it.
     val dim = c.floatShadow.copy(alpha = if (GlassBlurSupported) 0.16f else 0.32f)
     BackHandler(onBack = onDismiss)
     Layout(
@@ -205,7 +205,7 @@ internal fun LongPressMenu(
         val menuW = min(MenuWidth.roundToPx(), w).coerceAtLeast(0)
         val menu = measurables[1].measure(Constraints(minWidth = menuW, maxWidth = menuW, maxHeight = h))
         layout(w, h) {
-            // 那一行的位置是窗口坐标;这一层不一定从窗口左上角开始(没有铺到系统栏底下时)
+            // The position of that line is the window coordinate; this layer does not necessarily start from the upper left corner of the window (when it is not spread to the bottom of the system bar)
             val origin = coordinates?.positionInWindow() ?: Offset.Zero
             val top = max(0f, insets.getTop(this@Layout) - origin.y)
             val bottom = min(h.toFloat(), view.rootView.height - insets.getBottom(this@Layout) - origin.y)
@@ -227,10 +227,10 @@ internal fun LongPressMenu(
     }
 }
 
-/** 抬起的那一行:和侧栏里那一行一样的内容,换成白底圆角、带阴影。 */
+/** The raised row: the same content as the row in the side column, replaced with a white background, rounded corners, and shadow. */
 @Composable
 private fun LiftedRow(item: DrawerConversation) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Box(
         Modifier
             .floatShadow(c, NavShape)
@@ -244,11 +244,11 @@ private fun LiftedRow(item: DrawerConversation) {
 
 @Composable
 private fun MenuCard(content: @Composable () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     Column(
-        Modifier.floatShadow(c, MikaShapes.Card).clip(MikaShapes.Card)
+        Modifier.floatShadow(c, MaxShapes.Card).clip(MaxShapes.Card)
             .background(c.surface)
-            .border(0.5.dp, c.edge, MikaShapes.Card)
+            .border(0.5.dp, c.edge, MaxShapes.Card)
             .semantics { popup() },
     ) { content() }
 }
@@ -262,8 +262,8 @@ private fun MenuItem(text: String, icon: ImageVector, tag: String, color: Color,
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.weight(1f), style = MikaType.Body, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Icon(icon, null, Modifier.padding(start = 12.dp).size(MikaSize.Icon), tint = color)
+        Text(text, Modifier.weight(1f), style = MaxType.Body, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(icon, null, Modifier.padding(start = 12.dp).size(MaxSize.Icon), tint = color)
     }
 }
 
@@ -272,7 +272,7 @@ private fun MenuDivider(color: Color) {
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(color))
 }
 
-/** 菜单出现时后面那层内容模糊到多少(安卓 12 起)。 */
+/** How much the content behind the menu will be blurred when the menu appears (from Android 12). */
 internal val MenuBlur = 14.dp
 private val MenuWidth = 220.dp
 private val MenuGap = 8.dp

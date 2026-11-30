@@ -3,13 +3,13 @@ package com.hmx.assistant.core.screen.map
 import com.hmx.assistant.core.run.record.RunEvent
 
 /**
- * merge gate 自检（design D7）：两道必须为 0 的关卡，作为 `screen-map` 的自检/测试用，不是运行指标。
- * 拦「合错」这一向（两个不同的页被当成一个、或屏归错了 App）；「拆」的方向不设门槛（D9）。
+ * merge gate Self-test (design D7): Two levels that must be 0, used as self-test/test for `screen-map`, not running indicators.
+ * The "wrong" direction is blocked (two different pages are treated as one, or the screen is returned to the wrong page App); there is no threshold for the "split" direction (D9).
  */
 object ScreenMapMergeGate {
     /**
-     * 两个标了不同语义名、却被 [ScreenRecognizer.identify] 认成同一屏的屏 → 合错的嫌疑。
-     * 返回 (被认错的屏 id, 被认成了谁) 的对；[labeled] 缺名（空/不标）时不判（本版屏不标名，天然为空）。
+     * Two screens with different semantic names but recognized by [ScreenRecognizer.identify] as the same screen → are suspected of being wrong.
+     * Returns the correct value of (the screen that was recognized by mistake id, who it was recognized as); [labeled] will not be judged when the name is missing (empty/unlabeled) (this version of the screen does not have a name, so it is naturally empty).
      */
     fun wrongMerge(nodes: List<ScreenNode>, labeled: Map<String, String>): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
@@ -24,8 +24,8 @@ object ScreenMapMergeGate {
     }
 
     /**
-     * 事件里的屏被记到了错的 App 下：同一屏签名出现在两个不同的非空包名下（且两个包名都已有图）。
-     * 归 system / unknown（包名为 null）或没图的包名不算（D7「允许，只是不记」）。返回这些被归错 App 的屏签名。
+     * The screen in the event was recorded under the wrong App: the same screen signature appears under two different non-empty package names (and both package names have images).
+     * Package names that belong to system / unknown (package name null) or package names without images are not counted (D7 "allowed, just not remembered"). Returns screen signatures that have been misplaced as App.
      */
     fun wrongOwner(events: List<RunEvent>, graphs: Map<String, ScreenGraph>): List<String> {
         val owners = mutableMapOf<String, MutableSet<String>>()

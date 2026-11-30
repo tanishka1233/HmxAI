@@ -3,7 +3,7 @@ package com.hmx.assistant.terminal
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.cap.sandbox.AndroidSandbox
 import com.hmx.assistant.cap.sandbox.SandboxState
 import com.hmx.assistant.core.cap.sandbox.SandboxStatus
@@ -20,12 +20,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机 spike:确认 PRoot 里的 pty 能用(用户终端的 P0 门槛)。
- * 需要 arm64 设备、已装好运行环境;其他设备上自动跳过。
+ * The real machine spike: confirms that pty in PRoot can be used (the P0 threshold of the user terminal).
+ * Requires arm64 device and the running environment has been installed; it will be automatically skipped on other devices.
  */
 @RunWith(AndroidJUnit4::class)
 class TerminalDeviceTest {
-    private val app: MikaApp get() = ApplicationProvider.getApplicationContext()
+    private val app: MaxApp get() = ApplicationProvider.getApplicationContext()
     private val output = StringBuilder()
     private var shell: com.hmx.assistant.core.cap.sandbox.SandboxShell? = null
 

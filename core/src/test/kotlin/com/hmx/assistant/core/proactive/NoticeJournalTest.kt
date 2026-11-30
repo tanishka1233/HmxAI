@@ -13,31 +13,31 @@ class NoticeJournalTest {
     private fun plain(key: String, text: String, at: Long = now, title: String = "T", pkg: String = "com.chat") =
         NoticeRecord(key, pkg, at, title, text)
 
-    // 收件箱里的通知被点开、划掉之后就没了;日志里的还在,而且同一条通知先后的每一段文字都在
+    // The notifications in the inbox disappear after being clicked or crossed out; the ones in the log are still there, and every paragraph of text in the same notification is still there.
     @Test fun keepsEveryDistinctTextOfANotificationInOrder() {
         val j = journal()
         assertEquals(1, j.add(plain("k", "[1条]A: 在吗", at = now + 1)))
         assertEquals(1, j.add(plain("k", "[2条]A: 明天来吗", at = now + 2)))
-        // 原样重发的不重复记
+        // Reissue as it is without duplication
         assertEquals(0, j.add(plain("k", "[2条]A: 明天来吗", at = now + 3)))
         assertEquals(1, j.add(plain("other", "快递到了", at = now + 4, pkg = "com.mail")))
         assertEquals(listOf("[1条]A: 在吗", "[2条]A: 明天来吗", "快递到了"), j.between(0, Long.MAX_VALUE).map { it.text })
         assertEquals(listOf("com.chat", "com.chat", "com.mail"), j.between(0, Long.MAX_VALUE).map { it.packageName })
-        // 都是空的不记
+        // It's all empty and I don't remember it
         assertEquals(0, j.add(plain("e", "", title = "")))
     }
 
-    // 带会话样式的通知每次重发都带着前面的消息:每条消息只记一次,带着是谁说的和它自己的时间
-    // 指纹只有 32 位,不同的两句会撞上:撞上了要比原文,两句都得记下
+    // Notifications with conversational style are resent with the previous message: each message is remembered only once, with who said it and its own time
+    // There are only 32 digits in the fingerprint. Two different sentences will collide: if they collide, it will be better than the original text. Both sentences must be written down.
     @Test fun differentTextsWithTheSameFingerprintAreBothRecorded() {
-        // 「Aa」「BB」的 hashCode 一样,整条的指纹也就一样
+        // The hashCode of "Aa" and "BB" are the same, and the entire fingerprint is also the same.
         assertEquals(listOf("T", null, "Aa").hashCode(), listOf("T", null, "BB").hashCode())
         val j = journal()
         assertEquals(1, j.add(plain("k", "Aa", at = now + 1)))
         assertEquals(1, j.add(plain("k", "BB", at = now + 2)))
         assertEquals(0, j.add(plain("k", "BB", at = now + 3)))
         assertEquals(listOf("Aa", "BB"), j.between(0, Long.MAX_VALUE).map { it.text })
-        // 会话样式的也一样
+        // The same goes for conversational style
         val said = now
         assertEquals(listOf("a", "Aa", said).hashCode(), listOf("a", "BB", said).hashCode())
         val styled = journal()
@@ -48,7 +48,7 @@ class NoticeJournalTest {
         assertEquals(0, styled.add(chat(now + 3, "Aa", "BB")))
     }
 
-    // 原样重发的不重复记;但隔了半天以上又发来的同一句(第二天的问候)是新的一次,要记——不然那一天的归纳里没有它
+    // If it is resent as it is, do not record it repeatedly; but if the same sentence is sent again after more than half a day (the greetings for the next day), it is a new one, so you must remember it - otherwise it will not be included in the summary of that day.
     @Test fun theSameTextIsRecordedAgainAfterALongGap() {
         val j = journal()
         val t0 = now
@@ -67,7 +67,7 @@ class NoticeJournalTest {
         val all = j.between(0, Long.MAX_VALUE)
         assertEquals(listOf("Alice" to "hi", "Bob" to "hello", null to "ok"), all.map { it.sender to it.text })
         assertTrue(all.all { it.title == "Group" })
-        // 消息自己没带时间的,用通知的发出时间
+        // If the message itself does not have a time, use the time when the notification was sent.
         assertEquals(listOf(now + 1, now + 2, now + 9), all.map { it.atMs })
     }
 
@@ -91,7 +91,7 @@ class NoticeJournalTest {
         assertEquals(listOf("fresh"), j.between(0, Long.MAX_VALUE).map { it.text })
     }
 
-    // 取消勾选或禁用的 App:它的记录一并去掉;功能关掉:全清,并记下是从什么时候重新开始的
+    // Uncheck or disable App: and delete its records; turn off the function: clear all, and note when it started again
     @Test fun purgeByAppAndClear() {
         val j = journal()
         val started = j.sinceMs
@@ -104,11 +104,11 @@ class NoticeJournalTest {
         j.clear()
         assertEquals(0, j.size)
         assertEquals(now, j.sinceMs)
-        // 清掉之后同样的内容再来,照常记(去重的记录也清了)
+        // After clearing it, come back with the same content and remember it as usual (the duplicate records are also cleared)
         assertEquals(1, j.add(plain("b", "y", pkg = "com.mail")))
     }
 
-    // 存下来再读回(重启):内容、从什么时候开始记都接着上次的
+    // Save it and read it back (restart): the content and when it started will be the same as last time.
     @Test fun dataRoundTripKeepsEntriesAndSince() {
         val j = journal()
         val since = j.sinceMs
@@ -119,12 +119,12 @@ class NoticeJournalTest {
         assertEquals(since, back.sinceMs)
         assertEquals(j.between(0, Long.MAX_VALUE), back.between(0, Long.MAX_VALUE))
         assertEquals(listOf("one", "hi"), back.between(0, Long.MAX_VALUE).map { it.text })
-        // 键只存了哈希
+        // The key only stores the hash
         assertTrue(back.data().entries.none { it.keyId == "a" || it.keyId == "s" })
         assertEquals(NoticeDedup.idOf("a"), back.data().entries.first().keyId)
     }
 
-    // 重启之后同一条通知原样重发、或带着前面几条消息重发:只记新的那一段
+    // After restarting, the same notification will be resent as it is, or with the previous messages: only the new paragraph will be remembered.
     @Test fun repostsAfterRestartAreNotRecordedAgain() {
         val j = journal()
         val m1 = NoticeMessage("Alice", "hi", now + 1); val m2 = NoticeMessage("Bob", "hello", now + 2)
@@ -137,7 +137,7 @@ class NoticeJournalTest {
         assertEquals(listOf("hi", "hello", "[2条]A: 明天来吗", "new one"), back.between(0, Long.MAX_VALUE).map { it.text })
     }
 
-    // 到期的要删:没有新通知来也一样,读回来的时候也一样
+    // Delete the expired ones: it will be the same if no new notification comes, and it will be the same when it is read back.
     @Test fun expiresWithoutNewNotifications() {
         val j = journal(keepMs = 1_000)
         j.add(plain("a", "old", at = now))
@@ -152,7 +152,7 @@ class NoticeJournalTest {
         assertEquals(0, journal(keepMs = 1_000, data = saved).size)
     }
 
-    // 已经归纳完的那一天:整段去掉
+    // The day that has been summarized: delete the entire paragraph
     @Test fun removeBeforeDropsADigestedDay() {
         val j = journal()
         j.add(plain("a", "yesterday", at = now + 1))
@@ -162,14 +162,14 @@ class NoticeJournalTest {
         assertFalse(j.removeBefore(now + 50))
     }
 
-    // 分段归纳要用的:哪个 App 到期、它还没归纳过的是哪些;做过的(成没成都算)不再出现,存下来之后也一样
+    // What should be used for segmented summary: which App is due and which ones it has not summarized yet; what has been done (the success or failure is not counted) will no longer appear, and it will be the same after it is saved.
     @Test fun pendingDueAndNoted() {
         val j = journal()
         (1..3).forEach { j.add(plain("a$it", "a$it", at = now + it, pkg = "com.a")) }
         j.add(plain("b1", "b1", at = now + 10, pkg = "com.b"))
         assertNull(j.due(now + 20, { true }, dueCount = 5, dueAgeMs = 1_000))
         assertEquals("com.a", j.due(now + 20, { true }, dueCount = 3, dueAgeMs = 1_000))
-        // 到了时间的也算;几个都到期先做最旧的;不归纳的 App 不看
+        // Those whose time has come are counted; if several are due, do the oldest first; those who are not summarized App do not watch
         assertEquals("com.a", j.due(now + 2_000, { true }, dueCount = 50, dueAgeMs = 1_000))
         assertEquals("com.b", j.due(now + 2_000, { it != "com.a" }, dueCount = 50, dueAgeMs = 1_000))
         val batch = j.pending("com.a", limit = 2)
@@ -180,11 +180,11 @@ class NoticeJournalTest {
         assertEquals(2, j.pendingCount)
         val back = journal(data = j.data())
         assertEquals(listOf("a3"), back.pending("com.a", 10).map { it.text })
-        // 归纳过的还留着(当天要查原文时用)
+        // The ones that have been summarized are still retained (for use if you need to look up the original text that day)
         assertEquals(4, back.size)
     }
 
-    // 消息自己带的时间是发通知的 App 填的:填到将来的按通知的发出时间算(不然过不了期,还会算到将来的某一天)
+    // The time that the message itself carries is when the notification is sent App Fill in: If it is filled in the future, it will be calculated according to the time when the notification is sent (otherwise it will not be passed, and it will be counted to a certain day in the future)
     @Test fun aMessageTimeInTheFutureIsClampedToThePostTime() {
         val j = journal(keepMs = 1_000)
         val future = NoticeMessage("Eve", "from the future", now + 10_000_000)
@@ -196,7 +196,7 @@ class NoticeJournalTest {
         assertEquals(0, j.size)
     }
 
-    // 条数满了挤掉过旧的:「从什么时候起是全的」跟着往后挪(不然通知最多的那天反而被当成全的),存下来、读回来还在;清空后重新算
+    // When the number of entries is full, squeeze out the old ones: "Since when is it complete?" Move it back (otherwise the day with the most notifications will be regarded as complete), save it, read it back and still have it; clear it and recalculate it
     @Test fun completeSinceMovesWhenTheCapEvicts() {
         val j = journal(capacity = 3)
         val started = j.sinceMs
@@ -207,7 +207,7 @@ class NoticeJournalTest {
         assertEquals(started, j.sinceMs)
         val back = journal(capacity = 3, data = j.data())
         assertEquals(now + 2, back.completeSinceMs)
-        // 过了保留期被删掉的不算「挤掉」
+        // Deletions after the retention period are not considered "crowded"
         val k = journal(capacity = 100, keepMs = 1_000)
         k.add(plain("a", "x", at = now))
         now += 5_000
@@ -218,7 +218,7 @@ class NoticeJournalTest {
         assertEquals(now, back.completeSinceMs)
     }
 
-    // 一句分段归纳是照着哪些通知写的:按 App、会话名、起止时间(都含)找;会话名按存句子时同样的办法算(去掉未读条数)
+    // To summarize which notifications are written according to the sentence segmentation: search by App, session name, start and end time (both included); calculate the session name in the same way as when saving sentences (remove the number of unread items)
     @Test fun aroundFindsOneChatsEntriesInsideTheWindow() {
         val j = NoticeJournal(clock = { 10_000L })
         fun rec(key: String, pkg: String, at: Long, title: String, text: String) = NoticeRecord(key, pkg, at, title, text)
@@ -228,7 +228,7 @@ class NoticeJournalTest {
         j.add(rec("c", "com.mail", 2_000, "家长群", "别的 App"))
         j.add(rec("a", "com.chat", 9_000, "家长群(4条新消息)", "王老师: 改到后天"))
         assertEquals(listOf("王老师: 明天开会", "李老师: 收到"), j.around("com.chat", "家长群", 1_000, 2_000).map { it.text.substringAfter("]") })
-        // 没记会话名的那种句子(依据的几段不是同一个会话):这个 App 这段时间的都给
+        // The kind of sentence that does not remember the name of the conversation (the paragraphs it is based on are not the same conversation): This App is given during this period.
         assertEquals(3, j.around("com.chat", null, 1_000, 2_500).size)
         assertTrue(j.around("com.chat", "家长群", 3_000, 8_000).isEmpty())
         assertTrue(j.around("com.other", null, 0, 10_000).isEmpty())

@@ -16,14 +16,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxShapes
 
 internal const val MENU_IN_MS = 200
 internal const val MENU_OUT_MS = 140
 internal val DrawerWidth = 360.dp
 
-/** 卡片先纵向缩短,轮廓在屏幕上仍保持圆弧,不把上下角压成椭圆。 */
+/** The card is first shortened vertically, and the outline remains an arc on the screen, without pressing the upper and lower corners into an ellipse. */
 internal class DrawerCardShape(private val progress: Float) : Shape {
     override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val radius = with(density) { 32.dp.toPx() } * progress
@@ -33,10 +33,10 @@ internal class DrawerCardShape(private val progress: Float) : Shape {
         ))
     }
 }
-internal val NavShape = MikaShapes.Chip
-internal val SectionText = MikaType.Hint.copy(fontWeight = FontWeight.Medium)
-// 标题用常规字重,一列看下来不发黑;只有当前对话加粗
-internal val ConversationTitle = MikaType.Body.copy(fontSize = 15.sp, letterSpacing = 0.1.sp)
+internal val NavShape = MaxShapes.Chip
+internal val SectionText = MaxType.Hint.copy(fontWeight = FontWeight.Medium)
+// The title uses regular font weight, so that it does not appear black when viewed in one column; only the current dialogue is bold
+internal val ConversationTitle = MaxType.Body.copy(fontSize = 15.sp, letterSpacing = 0.1.sp)
 internal val ConversationTitleCurrent = ConversationTitle.copy(fontWeight = FontWeight.Medium)
-internal val ConversationTime = MikaType.Hint.copy(fontSize = 11.5.sp)
-internal val ConversationTag = MikaType.Micro.copy(fontWeight = FontWeight.Medium)
+internal val ConversationTime = MaxType.Hint.copy(fontSize = 11.5.sp)
+internal val ConversationTag = MaxType.Micro.copy(fontWeight = FontWeight.Medium)

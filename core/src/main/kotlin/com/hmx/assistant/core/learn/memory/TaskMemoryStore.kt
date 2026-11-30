@@ -4,16 +4,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 整份读写;加密落盘由 app 层实现。 */
+/** The entire copy is read and written; the encrypted disk is implemented by the app layer. */
 interface TaskMemoryPersistence {
     fun load(): List<TaskMemory>
     fun save(items: List<TaskMemory>)
 }
 
 /**
- * 跨会话任务摘要的唯一写入口。和 [MemoryStore] 一样:所有写方法共用一把锁,并行任务的写入串行化;
- * 写之前先读盘解密,读不出(密钥库一时不可用)时不写,免得用空表盖掉真正的文件;超出上限丢最旧的。
- * 这类摘要是机器写的经验缓存,没有敏感过滤、待批准和撤销那些记忆才有的东西。
+ * The only write entry for cross-session task summaries. Same as [MemoryStore]: all writing methods share a lock, and the writing of parallel tasks is serialized;
+ * Read the disk and decrypt it before writing, and do not write when it cannot be read (the keystore is temporarily unavailable), so as not to cover the real files with empty tables; when the upper limit is exceeded, the oldest files are discarded.
+ * This type of summary is a machine-written cache of experience, without sensitive filtering, approval and revocation that only exists in memory.
  */
 class TaskMemoryStore(
     private val persistence: TaskMemoryPersistence,
@@ -26,7 +26,7 @@ class TaskMemoryStore(
     private val _items = MutableStateFlow(tryLoad() ?: emptyList())
     val items: StateFlow<List<TaskMemory>> = _items.asStateFlow()
 
-    /** 文件这次读到了没有;false 时写入一律拒绝,下次再试。 */
+    /** Has the file been read this time? Writing to false will always be rejected. Try again next time. */
     val available: Boolean get() = loaded
 
     fun reloadIfNeeded(): Boolean = synchronized(lock) {
@@ -42,7 +42,7 @@ class TaskMemoryStore(
         null
     }
 
-    /** 写进一条摘要;读不出、编号重复、写盘失败都返回 false(调用方不依赖它成功)。 */
+    /** Write a summary; if it cannot be read, the number is repeated, or the disk writing fails, false will be returned (the caller does not rely on its success). */
     fun add(task: TaskMemory): Boolean = synchronized(lock) {
         if (!reloadIfNeeded()) return false
         if (_items.value.any { it.id == task.id }) return false
@@ -57,7 +57,7 @@ class TaskMemoryStore(
         true
     }
 
-    /** 用户要全部清除:读不出的原文件也一并用空表覆盖。 */
+    /** The user needs to clear all: the original files that cannot be read are also overwritten with empty tables. */
     fun clearAll(): Unit = synchronized(lock) {
         loaded = true
         commit(emptyList())

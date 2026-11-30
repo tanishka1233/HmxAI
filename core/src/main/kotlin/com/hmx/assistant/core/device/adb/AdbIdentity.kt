@@ -25,8 +25,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Mika 自己的 adb 身份:一把 RSA-2048 钥匙 + 自签名证书。配对时把 [adbPublicKey] 交给设备,
- * 之后每次 TLS 连接都出示 [certificate](设备只比对证书里的公钥)。
+ * MAX own adb identity: a RSA-2048 key + self-signed certificate. Give [adbPublicKey] to the device when pairing,
+ * Every subsequent TLS connection displays [certificate](设备只比对证书里的公钥).
  */
 class AdbIdentity(val keyPair: KeyPair, val name: String) {
     val publicKey: RSAPublicKey get() = keyPair.public as RSAPublicKey
@@ -34,15 +34,15 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
     val certificate: X509Certificate by lazy { SelfSignedCertificate.create(keyPair) }
 
     /**
-     * 设备 keystore 里的一行:base64(524 字节公钥结构) + 空格 + 名字。
-     * 名字里不能有空白:系统设置按空白切分这一行,名字带空格时「已配对的设备」里删不掉。
+     * A line in device keystore: base64 (524-byte public key structure) + space + name.
+     * There cannot be any spaces in the name: the system settings split this line by spaces. If the name contains spaces, it cannot be deleted from the "Paired Devices".
      */
     val adbPublicKey: String by lazy {
         Base64.getEncoder().encodeToString(AdbPublicKey.encode(publicKey)) + " " + name.replace(Regex("\\s"), "_")
     }
 
     companion object {
-        /** 新钥匙的公开指数:F4(65537)。读回钥匙时拿不到指数就按它补,并验证补得对。 */
+        /** The public index of the new key: F4(65537). If you can't get the index when reading back the key, press it to fill it in and verify that it is correct. */
         val PUBLIC_EXPONENT: BigInteger = RSAKeyGenParameterSpec.F4
 
         fun generate(name: String): AdbIdentity {
@@ -52,8 +52,8 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
         }
 
         /**
-         * 从存下的 PKCS#8 读回身份。不要求平台给的是带 CRT 参数的私钥:只要是 RSA 私钥就取模数,
-         * 公开指数按 [publicExponent] 找。读不出抛 [AdbKeyUnreadableException]。
+         * Read back the identity from the saved PKCS#8. The platform is not required to provide a private key with CRT parameters: as long as it is a RSA private key, take the modulus,
+         * Press [publicExponent] to find the public index. Unable to read throw [AdbKeyUnreadableException].
          */
         fun fromPkcs8(pkcs8: ByteArray, name: String): AdbIdentity {
             val kf = KeyFactory.getInstance("RSA")
@@ -68,8 +68,8 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
         }
 
         /**
-         * 私钥对应的公开指数:平台给了 CRT 形式就直接用;否则从 PKCS#8 里的 RSAPrivateKey 结构读;
-         * 结构里没有(写的是 0)才按 [PUBLIC_EXPONENT] 补,补之前签一次名验一次,对不上就抛,不拿错的公钥去连。
+         * The public index corresponding to the private key: If the platform provides the CRT form, use it directly; otherwise, read from the RSAPrivateKey structure in PKCS#8;
+         * If there is nothing in the structure (written as 0), press [PUBLIC_EXPONENT] to fill it. Before filling it, sign it once and verify it once. If it doesn’t match, throw it away. Don’t use the wrong public key to connect.
          */
         internal fun publicExponent(key: RSAPrivateKey, pkcs8: ByteArray): BigInteger {
             (key as? RSAPrivateCrtKey)?.publicExponent?.takeIf { it.signum() > 0 }?.let { return it }
@@ -87,25 +87,25 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
     }
 }
 
-/** 已存的钥匙在,却读不出来(解不开或解析不了)。不能悄悄换新的:设备只认配对时那一把。 */
+/** The saved key is there, but it cannot be read (cannot be unlocked or parsed). You cannot quietly replace it with a new one: the device only recognizes the one it was paired with. */
 class AdbKeyUnreadableException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** 钥匙此刻的状况(诊断信息用)。 */
+/** The current status of the key (for diagnostic information). */
 enum class AdbKeyState {
-    /** 这个进程里还没用过钥匙。 */
+    /** The key has not been used in this process. */
     NotLoaded,
-    /** 读回了已存的那把。 */
+    /** Read back the saved one. */
     Loaded,
-    /** 之前没有(或配对时换掉了读不出的那把),新建了一把并存下。 */
+    /** There was no one before (or the one that could not be read was replaced during pairing), so I created a new one and saved it. */
     Created,
-    /** 存着一把却读不出来:要重新配对。 */
+    /** Save a handful but can't read them: need to re-pair them. */
     Unreadable,
 }
 
 /**
- * 一个进程里的 adb 身份只有一份:配对和连接拿到的一定是同一把钥匙,不会因为某次读失败各用各的。
- * 只有配对([forPairing])会在存着的钥匙读不出时换一把新的(配对本来就会把新钥匙交给设备);
- * 连接([forConnect])遇到读不出就抛 [AdbKeyUnreadableException],界面据此请用户重新配对。
+ * There is only one identity of adb in a process: pairing and connection must get the same key, and they will not use different ones because of a certain read failure.
+ * Only pairing ([forPairing]) will replace the stored key with a new one when it cannot be read (pairing will originally give the new key to the device);
+ * If the connection ([forConnect] cannot be read, it will throw [AdbKeyUnreadableException], and the interface will ask the user to re-pair accordingly.
  */
 class AdbIdentitySource(
     private val store: AdbKeyStore,
@@ -117,15 +117,15 @@ class AdbIdentitySource(
     @Volatile var state: AdbKeyState = AdbKeyState.NotLoaded
         private set
 
-    /** 最近一次读不出的原因(诊断信息用);读得出时为 null。 */
+    /** The reason why the latest reading cannot be read (for diagnostic information); when it is read, it is null. */
     @Volatile var problem: String? = null
         private set
 
-    /** 连接用:已存的那把;一把都没有就新建并存下;存着却读不出就抛,不覆盖。 */
+    /** Use for connection: the existing one; if there is no one, create a new one and save it; if it is saved but cannot be read, throw it away without overwriting. */
     @Synchronized
     fun forConnect(): AdbIdentity = cached ?: load()
 
-    /** 配对用:和 [forConnect] 同一把;只有存着的读不出时,在这里换一把新的存下(随后的配对会把它交给设备)。 */
+    /** Pairing use: the same as [forConnect]; if only the saved one cannot be read, replace it with a new one and save it here (subsequent pairing will give it to the device). */
     @Synchronized
     fun forPairing(): AdbIdentity = cached ?: try {
         load()
@@ -135,7 +135,7 @@ class AdbIdentitySource(
         create()
     }
 
-    /** 解除配对:钥匙和缓存一起删掉,下次配对用新钥匙。 */
+    /** Unpairing: The key and cache are deleted together, and a new key is used for next pairing. */
     @Synchronized
     fun forget() {
         cached = null
@@ -177,8 +177,8 @@ class AdbIdentitySource(
 }
 
 /**
- * 钥匙(PKCS#8)的存取。App 里用 Android Keystore 包一层加密存放。
- * [read] 没存过返回 null;存着却读不出抛 [AdbKeyUnreadableException](两者要分开,后者不能当作没有)。
+ * Access to key(PKCS#8). App is wrapped with Android Keystore for a layer of encryption and storage.
+ * [read] Returns null if it has not been saved; throws [AdbKeyUnreadableException](两者要分开,后者不能当作没有) if it is saved but cannot be read.
  */
 interface AdbKeyStore {
     fun read(): ByteArray?
@@ -187,8 +187,8 @@ interface AdbKeyStore {
 }
 
 /**
- * 加密存放在文件里的钥匙:文件内容 = 1 字节 IV 长度 + IV + AES-GCM 密文。
- * IV 由 Cipher 自己生成(Android Keystore 的密钥不许调用方指定 IV)。
+ * Encrypt the key stored in the file: file content = 1 byte IV length + IV + AES-GCM ciphertext.
+ * IV is generated by Cipher itself (the key for Android Keystore is not allowed to be specified by the caller IV).
  */
 class WrappedKeyFile(private val file: File, private val wrappingKey: () -> SecretKey) : AdbKeyStore {
     override fun read(): ByteArray? {
@@ -221,8 +221,8 @@ class WrappedKeyFile(private val file: File, private val wrappingKey: () -> Secr
 }
 
 /**
- * 从 PKCS#8 里读 RSA 公开指数:PrivateKeyInfo ::= SEQUENCE { version, algorithm, privateKey OCTET STRING },
- * privateKey 里是 RSAPrivateKey ::= SEQUENCE { version, modulus, publicExponent, ... }。结构不对返回 null。
+ * Read RSA from PKCS#8 Public index:PrivateKeyInfo ::= SEQUENCE { version, algorithm, privateKey OCTET STRING },
+ * privateKey where RSAPrivateKey ::= SEQUENCE { version, modulus, publicExponent, ... }. Returns null if the structure is incorrect.
  */
 internal object Pkcs8Rsa {
     fun publicExponent(pkcs8: ByteArray): BigInteger? = runCatching {
@@ -234,7 +234,7 @@ internal object Pkcs8Rsa {
         BigInteger(rsa.read(0x02))
     }.getOrNull()
 
-    /** 只够读上面那几层的 DER:按顺序取指定标签的内容。 */
+    /** It is only enough to read the upper layers DER: to get the contents of the specified tags in order. */
     private class Der(private val b: ByteArray) {
         private var pos = 0
 
@@ -254,8 +254,8 @@ internal object Pkcs8Rsa {
 }
 
 /**
- * adb 的 RSA 公钥二进制格式(全部小端,共 524 字节):
- * 模数字数(64)、n0inv = −1/n mod 2^32、模数 n、rr = (2^2048)^2 mod n、公开指数。
+ * adb's RSA public key binary format (all little endian, 524 bytes in total):
+ * Modulo digit (64), n0inv = −1/n mod 2^32, modulo n, rr = (2^2048)^2 mod n, public exponent.
  */
 object AdbPublicKey {
     private const val WORDS = 64
@@ -277,14 +277,14 @@ object AdbPublicKey {
     }
 }
 
-/** 最小的自签名 X.509 v3 证书(无扩展):CN=Mika,1970-01-01 到 2099-12-31,SHA256withRSA。 */
+/** Minimal self-signed X.509 v3 certificate (no extensions): CN=MAX,1970-01-01 to 2099-12-31,SHA256withRSA. */
 internal object SelfSignedCertificate {
     private val SHA256_WITH_RSA = byteArrayOf(0x2a, 0x86.toByte(), 0x48, 0x86.toByte(), 0xf7.toByte(), 0x0d, 0x01, 0x01, 0x0b)
     private val COMMON_NAME = byteArrayOf(0x55, 0x04, 0x03)
 
     fun create(keyPair: KeyPair): X509Certificate {
         val algId = seq(tlv(0x06, SHA256_WITH_RSA), tlv(0x05, ByteArray(0)))
-        val name = seq(tlv(0x31, seq(tlv(0x06, COMMON_NAME), tlv(0x0c, "Mika".toByteArray()))))
+        val name = seq(tlv(0x31, seq(tlv(0x06, COMMON_NAME), tlv(0x0c, "MAX".toByteArray()))))
         val validity = seq(tlv(0x17, "700101000000Z".toByteArray()), tlv(0x18, "20991231235959Z".toByteArray()))
         val tbs = seq(
             tlv(0xa0, tlv(0x02, byteArrayOf(2))),

@@ -55,7 +55,7 @@ enum class SttProtocol {
     TencentSentence,
     /** iFlytek dictation WebSocket (signed URL). */
     XfyunDictation,
-    /** 本机离线识别(已安装的语音包,`endpoint` 是包 id);整段录音转写,不联网。 */
+    /** This machine recognizes offline (the installed voice package, `endpoint` is the package id); the entire recording is transcribed without being connected to the Internet. */
     OnDevice,
 }
 
@@ -189,11 +189,11 @@ data class VoiceSelections(
     val tts: VoiceModelRef? = null,
     val realtime: VoiceModelRef? = null,
     /**
-     * 语音输入的备援链:[stt] 选的模型出错且 [VoiceFailover.canTryNext] 说换时按序接手。只收整段上传识别的模型
-     * (见 [VoiceFallbacks.eligible]),最多 [VoiceFallbacks.MAX] 个,不含 [stt] 自己。旧目录没有这一项,读出来是空表。
+     * Voice input backup chain: [stt] The selected model is wrong and [VoiceFailover.canTryNext] says to take over in sequence. Only upload the entire recognized model
+     * (See [VoiceFallbacks.eligible]), at most [VoiceFallbacks.MAX], excluding [stt] itself. The old directory does not have this item, and it reads out as an empty list.
      */
     val sttFallbacks: List<VoiceModelRef> = emptyList(),
-    /** 朗读的备援链:同 [sttFallbacks],跟着 [tts];备援用自己的默认音色。 */
+    /** The backup chain for speaking: Same as [sttFallbacks], followed by [tts]; backup uses its own default timbre. */
     val ttsFallbacks: List<VoiceModelRef> = emptyList(),
     /** AI phone calls' own Realtime model; null follows [realtime]. */
     val callRealtime: VoiceModelRef? = null,

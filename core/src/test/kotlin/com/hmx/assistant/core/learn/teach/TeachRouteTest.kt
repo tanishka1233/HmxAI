@@ -117,7 +117,7 @@ class TeachRouteTest {
         assertTrue(route.apps.single().browser)
     }
 
-    /** 只有窗口、没有点按的示范(浏览器整段收不到点击)折完没有任何真实操作,也不能凭空造出 App 入口。 */
+    /** There is only a window and no click demonstration (the browser cannot receive clicks in the entire section) without any real operation, and the App entrance cannot be created out of thin air. */
     @Test fun aWindowOnlyDemoFoldsToNoRealAction() {
         val steps = listOf(
             step(0, launcher, TeachKind.Window, title = "桌面"),

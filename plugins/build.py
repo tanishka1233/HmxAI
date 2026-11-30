@@ -8,7 +8,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
 
-# 不算安装包内容的:Python 的字节码缓存,和 Finder 在目录里留的记录。
+# Not counting the contents of the installation package: Python bytecode cache, and Finder records left in the directory.
 SKIP_DIRS = ("__pycache__",)
 SKIP_FILES = (".DS_Store",)
 

@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
             req = json.loads(self.rfile.read(length) or b"{}") if length else {}
             has_tools = bool(req.get("tools"))
-            # Mika 的「测试并保存」要求模型会调用工具:请求里带 tools 时回一个 tool_call
+            # MAX's "Test and Save" requirement model will call the tool: when the request contains tools, a tool_call will be returned
             message = (
                 {"role": "assistant", "content": None, "tool_calls": [{
                     "id": "call_1", "type": "function",

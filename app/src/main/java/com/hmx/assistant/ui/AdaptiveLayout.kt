@@ -1,6 +1,6 @@
 package com.hmx.assistant.ui
 
-/** 全部使用窗口内容区域内的 dp；不依赖设备型号、屏幕方向或 Android Rect，方便验证边界。 */
+/** All use dp within the window content area; does not depend on device model, screen orientation, or Android Rect for easy boundary verification. */
 internal data class PaneBounds(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width get() = right - left
     val height get() = bottom - top
@@ -18,10 +18,10 @@ internal data class AdaptiveLayout(
 }
 
 /**
- * 640dp 起常驻 280dp 侧栏，840dp 起侧栏加宽到 304dp。竖折屏按真实铰链分栏。
- * 至少给列表 280dp、聊天 360dp，兼顾展开后仍不足 840dp 的折叠屏。
- * 横向折痕、多个铰链或任意一栏太窄时，选择最大的完整区域；同面积优先左侧/上侧。
- * 非分隔、无遮挡的平展折痕由调用方过滤，不应浪费可用空间。
+ * Starting from 640dp, the sidebar is permanently 280dp, and starting from 840dp, the sidebar is widened to 304dp. The vertical folding screen is divided into columns according to the real hinge.
+ * At least 280dp for the list and 360dp for the chat, taking into account the folding screen which is still less than 840dp after unfolding.
+ * When there are horizontal creases, multiple hinges, or any column is too narrow, select the largest complete area; the left/upper side is preferred for the same area.
+ * Non-delimited, uncensored flat creases are filtered by the caller and should not waste available space.
  */
 internal fun adaptiveLayout(width: Float, height: Float, folds: List<FoldObstacle>, navigation: Boolean): AdaptiveLayout {
     val full = PaneBounds(0f, 0f, width.coerceAtLeast(0f), height.coerceAtLeast(0f))

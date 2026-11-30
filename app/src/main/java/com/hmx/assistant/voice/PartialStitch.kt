@@ -4,39 +4,39 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * 一段话说得长、识别服务只解最近一截(解码窗口)时,把一份份中间结果接成到此刻的全文。纯逻辑。
+ * When a paragraph is long and the recognition service only decodes the most recent segment (decoding window), it connects the intermediate results to the full text up to this point. Pure logic.
  *
- * [carried] 是已经留住的字,[tail] 是还在变的那截,界面上两截直接相连。窗口往后挪了一份新结果进来时:
- * 1. 先找新结果的开头落在已显示的字里的哪个位置:只比字母和数字(标点、空格、大小写不算),
- *    拿新结果开头 [LOOK] 个字逐个位置对,对上最多的那个位置算数(允许个别字被改写),一样多时取离按时间估的位置最近的;
- *    对上的不到一半、或少于 3 个,当没找到,退回按时间比例估。
- * 2. 重叠的那截里,开头 [HOLD] 个字沿用已显示的:新结果的开头是窗口的最前面,前文被截掉了,最容易解错、解重;
- *    同一截字在上一份里前面还有上文,更可信。往后找到两份连着 [RUN] 个字一样的地方才换成新结果
- *    (两份可以错开 [SLACK] 个字;不在英文单词或数字中间换)。[REACH] 个字之内找不到一样的,就从窗口开头整份换成新结果。
+ * [carried] is the word that has been retained, and [tail] is the word that is still changing. The two words are directly connected on the interface. When the window moves back and a new result comes in:
+ * 1. First find where the beginning of the new result falls in the displayed words: only letters and numbers (punctuation, spaces, and capitalization are not counted),
+ * Pair the characters starting with [LOOK] in the new result position by position, and count the position with the most pairs (allowing individual words to be rewritten). If there are the same number of words, the position closest to the time estimate is taken;
+ * If less than half of the items matched, or less than 3, are found, they will be returned and estimated in proportion to time.
+ * 2. In the overlapping section, the first [HOLD] words are used as shown: the beginning of the new result is at the front of the window, and the previous text is cut off, making it easy to make mistakes and duplicates;
+ * The same cut-off appears earlier in the previous version, which is more credible. After finding two identical places with [RUN] characters, they will be replaced with new results.
+ * (The two copies can be staggered by [SLACK] words; do not switch between English words or numbers). If the same result cannot be found within [REACH] characters, replace the entire result from the beginning of the window with the new result.
  *
- * 只用于按着时的预览;最终文字不经过这里。
+ * Only used for preview while pressed; final text does not pass here.
  */
 internal class PartialStitch {
-    /** 已经留住的字:平时只往后加;新结果和已显示的对不上、或重叠里找不到一样的地方时,退回到窗口开头为止。 */
+    /** Words that have been retained: usually only added to the end; when the new result does not match the displayed one, or the same place cannot be found in the overlap, it will be returned to the beginning of the window. */
     var carried = ""
         private set
 
-    /** 还在变的那截。 */
+    /** Still changing. */
     var tail = ""
         private set
 
-    /** 上一份结果的窗口开头落在 [carried] + [tail] 里的位置。 */
+    /** The beginning of the window of the previous result falls at the position [carried] + [tail]. */
     private var anchor = 0
     private var lastStart = 0L
     private var lastDuration = 0L
     private var seen = false
 
-    /** 换了一段话(上一段已经整段定下):从头来,不和上一段对齐。 */
+    /** Changed a paragraph (the previous paragraph has been settled in its entirety): Start from the beginning and do not align with the previous paragraph. */
     fun reset() {
         carried = ""; tail = ""; anchor = 0; lastStart = 0; lastDuration = 0; seen = false
     }
 
-    /** 一份中间结果 [partial],它的窗口从 [startMs] 到 [durationMs](缺了就沿用上一份的);空的不算。 */
+    /** An intermediate result [partial], whose window ranges from [startMs] to [durationMs](缺了就沿用上一份的); empty ones are not counted. */
     fun feed(partial: String, startMs: Long?, durationMs: Long?) {
         if (partial.isEmpty()) return
         val start = startMs ?: lastStart
@@ -69,7 +69,7 @@ internal class PartialStitch {
             if (at < 0 || score > atScore || (score == atScore && distance < atDistance)) { at = k; atScore = score; atDistance = distance }
         }
         if (at < 0) {
-            // 对不上:按时间比例估窗口开头
+            // Not right: estimate the beginning of the window in proportion to time
             val k = floor(estimate + 0.5).toInt().coerceIn(from, old.size)
             val cut = if (k < old.size) old[k].index else shown.length
             carried = shown.substring(0, cut); tail = next; anchor = cut
@@ -94,25 +94,25 @@ internal class PartialStitch {
     private fun letters(text: String): List<Letter> =
         text.withIndex().filter { it.value.isLetterOrDigit() }.map { Letter(it.index, it.value.lowercaseChar()) }
 
-    /** [index] 处是不是英文单词或数字的中间(前一个字符也是英文字母或数字)。 */
+    /** [index] is not in the middle of an English word or number (the previous character is also an English letter or number). */
     private fun midWord(text: String, index: Int): Boolean = index > 0 && latin(text[index]) && latin(text[index - 1])
 
     private fun latin(c: Char) = c.code < 128 && c.isLetterOrDigit()
 
     companion object {
-        /** 拿新结果开头这么多个字去对位置。 */
+        /** Correct the position with so many words at the beginning of the new result. */
         const val LOOK = 12
 
-        /** 重叠那截开头这么多个字沿用已显示的。 */
+        /** If there are so many words at the beginning of the overlapping section, the ones already shown will be used. */
         const val HOLD = 8
 
-        /** 之后这么多个字之内找两份一样的地方。 */
+        /** Then find two identical places within so many words. */
         const val REACH = 12
 
-        /** 连着这么多个字一样才换。 */
+        /** Change the words after so many words are the same. */
         const val RUN = 2
 
-        /** 两份最多错开这么多个字。 */
+        /** The two copies can be staggered by at most this many words. */
         const val SLACK = 2
 
         private val SHIFTS = (-SLACK..SLACK).sortedBy { abs(it) }

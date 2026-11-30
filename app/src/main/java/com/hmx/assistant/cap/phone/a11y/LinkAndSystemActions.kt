@@ -25,18 +25,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * 打开链接 / 设置页、经安卓标准 intent 做系统动作:启动到虚拟屏,等它到前台,核实落在了谁那里。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 访问(方法体在 `with(screen)` 里)。
+ * Open the link/settings page and do the system action via the Android standard intent: boot to the virtual screen, wait for it to come to the foreground, and verify who it landed on.
+ * The fields and methods sharing [AndroidScreen] are accessed through [screen] (the method body is in `with(screen)`).
  */
 internal class LinkAndSystemActions(private val screen: AndroidScreen) {
 
     /**
-     * 打开链接或设置页。和 [openApp] 一样第一次用时才建屏;用户在主屏用着那个 App 时不打开。
-     * 设置页预期落在系统设置所在的包,指定了 App 的落在那个 App;落到别处(系统选择器、跳转页)照样成功,带提示。
+     * Open a link or settings page. Just like [openApp], the screen will be created when it is used for the first time; it will not be opened when the user uses App on the home screen.
+     * The settings page is expected to fall in the package where the system settings are located. If App is specified, it will fall in that App; if it falls elsewhere (system selector, jump page), it will still succeed with a prompt.
      */
     suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult = withContext(Dispatchers.IO) {
         with(screen) {
-            // 指定了 App 的由应用访问边界看过;没指定的,名单非空时在这里挑一个没被禁用的接手
+            // Those that specify App are viewed by the application access boundary; those that are not specified, pick a non-disabled takeover here when the list is not empty.
             val pinned = packageName ?: allowedLinkHandler(action, uri)
             val id = display.get().displayId
             val expected = pinned ?: settingsPackage.takeIf { action != null }
@@ -44,7 +44,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val before = ScreenReader.topPackage(windows())
             val beforeTree = treeHash()
             val startedAt = System.nanoTime()
-            // 事先知道由谁打开的(指定了 App、设置页、只有一个 App 接的链接):启动前先静上
+            // Know who opened it in advance (specified App, settings page, only one App link): Quit before starting
             val early = expected ?: linkHandler(action, uri)
             early?.let { beforeOpen(it, null) }
             val code = shell.startView(id, action, uri, pinned)
@@ -57,7 +57,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 ShellService.START_INVALID_LINK -> return@withContext ActionResult.Failed("invalid_link")
                 else -> return@withContext ActionResult.Failed("launch_failed")
             }
-            // 链接可能落到另一个 App、系统选择器或同 App 的新页面,同样不能把启动前的帧交出去。
+            // The link may fall to another App, the system selector, or a new page with the same App, and the frame before startup cannot be handed over either.
             frameGuardSince = startedAt
             fun landed(): Boolean {
                 val top = ScreenReader.topPackage(windows())
@@ -69,10 +69,10 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val top = ScreenReader.topPackage(windows())
             val changed = top != before || treeHash() != beforeTree
             if (changed) awaitFrameAfter(startedAt) else frameGuardSince = null
-            // 只认真正打开链接的 App:落在系统选择器或别处时不把它当成目标
+            // Only the App: of the currently opened link will not be treated as a target if it falls in the system selector or elsewhere.
             val opened = top?.takeIf { if (expected != null) it == expected else it !in systemPickers }
             if (opened != null) {
-                // 事先不知道由谁打开的链接,落地后再占;占不到也不撤回(外壳那边已查过别的屏)
+                // If you don’t know who opened the link in advance, you will occupy it after landing; if you cannot occupy it, you will not withdraw it (I have checked other screens on the shell)
                 if (checkOtherTasks) reserve(opened)
                 targetPackage = opened
                 requestedUser = null
@@ -84,9 +84,9 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 经安卓标准 intent 做系统动作(见 [SystemIntents])。先在 Mika 这边查谁接(能力检测,不用建屏):没有就 not_supported;
-     * 有几个时按 [SystemIntents.choose] 直接指定一个。再交给内置助手启动到 Mika 的屏(第一次用时建屏),动作前后照常盯着主屏。
-     * 闹钟、计时器本该悄悄设好:之后读系统的下一个闹钟核对;App 却开了界面时照实报。闹钟列表、新日程要等那个 App 到最上面。
+     * Perform system actions via Android standard intent (see [SystemIntents]). First check who will answer at MAX (capability test, no need to set up a screen): If not, just not_supported;
+     * If there are several, press [SystemIntents.choose] to directly specify one. Then let the built-in assistant boot to the MAX screen (set up the screen when you use it for the first time), and stare at the home screen as usual before and after the action.
+     * The alarm clock and timer should have been set quietly and then read the next alarm clock of the system to check; App but the actual report was reported when the interface was opened. The alarm list and new schedule should wait for App to be at the top.
      */
     suspend fun systemAction(action: SystemAction): SystemActionResult = withContext(Dispatchers.IO) {
         with(screen) {
@@ -98,7 +98,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 }
             }.getOrDefault(emptyList())
             val default = defaultOf(pm, intent)
-            // 由谁接只有这里知道:跳过被禁用的;能接的全被禁用就拒绝
+            // The only way to know who will pick up is here: skip the ones that are disabled; reject all the ones that can be picked up if they are disabled.
             val allowedHandlers = permitted(appAccess.current(), handlers) { it.packageName }
             val handler = SystemIntents.choose(allowedHandlers, default)
                 ?: return@withContext SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
@@ -112,11 +112,11 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val beforeTree = treeHash()
             val startedAt = System.nanoTime()
             val w = spill.armSpillWatch()
-            // 接手的页面要求的权限(设闹钟)shell 可能没有:备一个以 Mika 身份启动的
-            val asMika = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            // 悄悄设好的(闹钟、计时器)不开界面,不去静它:时钟到点要响
+            // The permissions required by the page to be taken over (set alarm clock) shell may not be available: prepare one started as MAX
+            val asMax = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // Quietly set (alarm clock, timer) without opening the interface or muting it: the clock will ring at the end of the hour
             if (!action.silent) beforeOpen(pkg, null)
-            val code = runCatching { shell.startSystemAction(id, intent, asMika) }.getOrDefault(ShellService.START_ERROR)
+            val code = runCatching { shell.startSystemAction(id, intent, asMax) }.getOrDefault(ShellService.START_ERROR)
             if (code != ShellService.START_OK && !action.silent) notOpened(pkg, null)
             when (code) {
                 ShellService.START_OK -> Unit
@@ -129,7 +129,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             fun top() = ScreenReader.topPackage(windows())
             var alarmAfter = alarmBefore.getOrNull()
             if (action is SystemAction.SetAlarm && alarmBefore.isSuccess) {
-                // 时钟 App 多半在后台写好再登记:等系统的下一个闹钟变了,最多等一会儿
+                // Clock App is usually written in the background and then registered: wait for the next alarm clock of the system to change, and wait for a while at most.
                 val deadline = SystemClock.uptimeMillis() + ALARM_WAIT_MS
                 while (SystemClock.uptimeMillis() < deadline) {
                     alarmAfter = runCatching { alarms?.nextAlarmClock?.triggerTime }.getOrNull()
@@ -142,7 +142,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             }
             waitStable(SETTLE_CAP_MS)
             val landed = top() == pkg
-            // 本该悄悄设好的,屏上却多了那个 App 的界面
+            // It should have been set up quietly, but there was that App interface on the screen.
             val showing = action.silent && landed && topBefore != pkg
             if (!action.silent || showing) {
                 val changed = top() != topBefore || treeHash() != beforeTree
@@ -163,8 +163,8 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 禁用名单非空、链接没指定 App 时由谁打开:系统默认的那个没被禁用就用它,不然用第一个没被禁用的;能接的全被禁用就拒绝。
-     * 名单为空、或没有 App 能接时为 null(照常交给系统,不多查一次)。
+     * When the disabled list is not empty and the link is not specified App, who should open it: use the system default one that is not disabled, otherwise use the first one that is not disabled; reject all the ones that can be connected if they are disabled.
+     * If the list is empty or there is no App, it will be null (leave it to the system as usual, no more checking will be done).
      */
     private fun allowedLinkHandler(action: String?, uri: String?): String? {
         val access = screen.appAccess.current()
@@ -181,7 +181,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
         return defaultOf(pm, intent)?.takeIf { it in allowed } ?: allowed.first()
     }
 
-    /** 能接的里面没被禁用的那些;名单为空时原样返回,能接的全被禁用就抛出第一个的拒绝。 */
+    /** Those that can be connected are those that are not disabled; if the list is empty, it will be returned as is; if all those that can be connected are disabled, the first rejection will be thrown. */
     private fun <T> permitted(access: AppAccessState, handlers: List<T>, pkg: (T) -> String): List<T> {
         if (access.blocked.isEmpty()) return handlers
         val allowed = handlers.filter { access.denial(pkg(it)) == null }
@@ -189,11 +189,11 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
         return allowed
     }
 
-    /** 系统给这个 intent 定的默认接手包;读不到为 null。 */
+    /** The system gives this intent the default takeover package; it cannot be read as null. */
     private fun defaultOf(pm: PackageManager, intent: Intent): String? =
         runCatching { pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }.getOrNull()
 
-    /** 没指定 App 的链接由谁打开:系统直接定下的那一个;要问用户选(落在系统选择器)或读不到为 null。 */
+    /** It is not specified who opens the link App: the one directly determined by the system; it needs to be asked by the user (falling in the system selector) or cannot be read as null. */
     private fun linkHandler(action: String?, uri: String?): String? = runCatching {
         if (action != null || uri == null) return null
         val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE)

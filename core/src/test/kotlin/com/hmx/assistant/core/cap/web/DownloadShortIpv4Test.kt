@@ -4,7 +4,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 短写 / 整数 / 八进制 IPv4 也是本机或内网地址,不能绕过下载前的字面 IP 检查。 */
+/** Short / integer / octal IPv4 is also the local machine or intranet address and cannot bypass the literal IP check before downloading. */
 class DownloadShortIpv4Test {
     @Test fun shortIntegerAndOctalIpv4LiteralsAreRefused() {
         for (u in listOf(

@@ -1,12 +1,12 @@
 package com.hmx.assistant.core.model
 
-/** 上游拒了这把密钥:HTTP 状态(429 限流;401/403 无效或被封)和它建议的冷却。 */
+/** The key was rejected by the upstream with: HTTP status (429 Throttling; 401/403 Invalid or Blocked) and its proposed cooldown. */
 data class KeyRejection(val status: Int, val retryAfterMs: Long?)
 
 /**
- * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,先交 [rejected]
- * (接线处按状态码记 429 冷却或 401/403 耗尽),再向 [nextKey] 要下一把重发;每把密钥最多试一次,
- * 池里没有别的可用密钥就把最后一次的结果原样交回。预算、取消与网络错误不在这里处理。
+ * A logical request is rotated according to the key pool: When the result of [send] is judged as "this key is rejected" by [rejectionOf], first submit [rejected]
+ * (The wiring area records the status code 429 Cooling or 401/403 Exhausted), then ask [nextKey] for the next resend; each key can be tried once at most.
+ * If there are no other keys available in the pool, the last result will be returned unchanged. Budgets, cancellations and network errors are not handled here.
  */
 suspend fun <T> withKeyRotation(
     nextKey: () -> String?,
@@ -27,7 +27,7 @@ suspend fun <T> withKeyRotation(
     }
 }
 
-/** 对话适配器那条路:按原始 HTTP 状态判断拒绝。拒绝回调带上状态码,接线处据此区分 429 冷却与 401/403 耗尽。 */
+/** Dialogue adapter path: reject based on original HTTP status. The rejection callback carries a status code, and the wiring distinguishes 429 cooling and 401/403 exhaustion accordingly. */
 internal suspend fun requestWithKeyRotation(
     nextKey: () -> String?,
     rejected: ((String, Long?, Int) -> Unit)?,
@@ -39,8 +39,8 @@ internal suspend fun requestWithKeyRotation(
 }, send)
 
 /**
- * 已经映射成 [ModelError] 抛出来的失败(语音转写、朗读等不经 [RawResponse] 的调用)里,是不是「这把密钥被拒」。
- * 沿 cause 链找:语音层会把 [ModelError] 包一层再抛。和 [requestWithKeyRotation] 认同样的三种状态。
+ * In the failures that have been mapped to [ModelError] (speech transcription, reading, etc. without calling [RawResponse]), is it "this key is rejected".
+ * Search along the cause chain: the speech layer will wrap [ModelError] and throw it away. Recognizes the same three states as [requestWithKeyRotation].
  */
 fun keyRejectionOf(error: Throwable): KeyRejection? = generateSequence(error) { it.cause }
     .take(MAX_CAUSE_DEPTH)

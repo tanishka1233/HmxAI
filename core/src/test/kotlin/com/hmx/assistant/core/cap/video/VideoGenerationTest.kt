@@ -34,14 +34,14 @@ class VideoGenerationTest {
     private class FakePort : VideoPort {
         override suspend fun info(path: String) = VideoInfo(path, 5_000, 1280, 720, "video/mp4", 1_000_000, true)
         override suspend fun frames(path: String, count: Int) = emptyList<VideoFrame>()
-        override suspend fun saveToMovies(path: String, name: String?) = SavedVideo("Movies/Mika/x.mp4", "content://x", 1_000_000)
+        override suspend fun saveToMovies(path: String, name: String?) = SavedVideo("Movies/MAX/x.mp4", "content://x", 1_000_000)
     }
 
     private class FakeGeneration(
         override val capabilities: VideoCapabilities = VideoCapabilities(durations = 4..30, resolutions = setOf("480p", "720p", "1080p")),
         private val fail: Throwable? = null,
         private val failOnlyFirst: Boolean = false,
-        /** 失败前先报一次「已提交」:模拟服务商已收下任务之后才出错。 */
+        /** Report "Submitted" before failure: the error occurs only after the simulated service provider has accepted the task. */
         private val failAfterSubmit: Boolean = false,
     ) : VideoGenerationPort {
         var last: VideoGenerationRequest? = null
@@ -89,7 +89,7 @@ class VideoGenerationTest {
         val gen = FakeGeneration()
         val d = dispatcher(gen)
         d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"a cat"}"""), ActionPass())
-        // VideoCapability 的默认值就是工具没给时的 5/16:9/720p
+        // The default value of VideoCapability is 5/16:9/720p when the tool is not provided.
         assertEquals(5, gen.last!!.durationSec)
         assertEquals("16:9", gen.last!!.aspect)
         assertEquals("720p", gen.last!!.resolution)
@@ -119,7 +119,7 @@ class VideoGenerationTest {
         val d = dispatcher(gen)
         val first = d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"one"}"""), ActionPass()).content
         assertEquals("video_generation_failed", first.s("error"))
-        // 失败不占额度:同一个任务还能再试一次
+        // Failure does not count towards the credit: the same task can be tried again
         assertEquals("true", d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"two"}"""), ActionPass()).content.s("ok"))
     }
 
@@ -137,7 +137,7 @@ class VideoGenerationTest {
         assertEquals("unknown_tool", d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"x"}"""), ActionPass()).content.s("error"))
     }
 
-    // ---- 火山方舟 Seedance 适配器 ----
+    // ---- Volcano Ark Seedance Adapter ----
 
     private fun ark(
         server: MockWebServer,
@@ -237,7 +237,7 @@ class VideoGenerationTest {
     }
 
     @Test fun aJobThatTimesOutAfterSubmissionKeepsItsAllowance() = runTest {
-        // 服务商已收下任务(可能在计费),之后超时:不退额度,模型不能接着再建一个
+        // The service provider has accepted the task (may be billing), and then times out: the credit will not be refunded, and the model cannot be built again.
         val gen = FakeGeneration(fail = VideoModelError.Timeout("slow"), failAfterSubmit = true)
         val d = dispatcher(gen)
         assertEquals("video_timeout", d.execute(Part.ToolCall("c", "video_generate", """{"prompt":"one"}"""), ActionPass()).content.s("error"))
@@ -271,7 +271,7 @@ class VideoGenerationTest {
     @Test fun arkRequestBodyMatchesTheDocumentedShape() = runBlocking {
         val model = ArkSeedanceModel("https://ark.cn-beijing.volces.com/api/v3", "k", MODEL, ArkSeedance.capabilities(MODEL), OkHttpClient())
         val body = model.submitBody(VideoRequest("a cat", 8, "21:9", "1080p"))
-        // 参数放在 body 顶层(文档推荐的强校验方式),不拼进提示词
+        // The parameters are placed at the top level of body (the strong verification method recommended by the document), and the prompt word is not spelled out.
         assertEquals(setOf("model", "content", "ratio", "duration", "resolution", "generate_audio", "execution_expires_after"), body.keys)
         assertEquals("21:9", body["ratio"]!!.jsonPrimitive.content)
         assertEquals("8", body["duration"]!!.jsonPrimitive.content)
@@ -292,9 +292,9 @@ class VideoGenerationTest {
         val image = body["content"]!!.jsonArray[1].jsonObject
         assertEquals("image_url", image["type"]!!.jsonPrimitive.content)
         assertEquals("first_frame", image["role"]!!.jsonPrimitive.content)
-        // 文档要求 data:image/<格式> 里的格式小写
+        // Document requirements data:image/< Format > The format in lowercase
         assertTrue(image["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content.startsWith("data:image/png;base64,"))
-        // 不带首帧时照常发选的比例
+        // The selection ratio is sent as usual without the first frame.
         assertEquals("16:9", model.submitBody(VideoRequest("go", 5, "16:9", "720p"))["ratio"]!!.jsonPrimitive.content)
     }
 

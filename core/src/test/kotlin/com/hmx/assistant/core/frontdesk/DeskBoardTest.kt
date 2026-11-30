@@ -53,7 +53,7 @@ class DeskBoardTest {
         val second = background.render("帮我订位子")!!
         assertEquals(listOf("帮我订位子"), asked)
         assertTrue(first.contains("记忆 1") && second.contains("记忆 1"))
-        // 任务板每次重画:第二次已经是 done。
+        // Each time the task board is redrawn: the second time is already done.
         assertTrue(second.contains("· done · 订好了"))
         assertTrue(background.render("几点？")!!.contains("记忆 2"))
         assertEquals(listOf("帮我订位子", "几点？"), asked)

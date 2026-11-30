@@ -32,10 +32,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hmx.assistant.MikaApp
+import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.about.Diagnostics
-import com.hmx.assistant.about.MikaLinks
+import com.hmx.assistant.about.MaxLinks
 import com.hmx.assistant.core.selfcheck.Advice
 import com.hmx.assistant.core.selfcheck.CheckOutcome
 import com.hmx.assistant.core.selfcheck.CheckResult
@@ -52,16 +52,16 @@ import com.hmx.assistant.ui.components.FooterNote
 import com.hmx.assistant.ui.components.GroupCard
 import com.hmx.assistant.ui.components.GroupLabel
 import com.hmx.assistant.ui.components.ListRow
-import com.hmx.assistant.ui.components.MikaButton
+import com.hmx.assistant.ui.components.MaxButton
 import com.hmx.assistant.ui.components.PageScaffold
 import com.hmx.assistant.ui.components.RowValue
 import com.hmx.assistant.ui.components.TileTone
 import com.hmx.assistant.ui.components.ValueTone
-import com.hmx.assistant.ui.theme.MikaIcons
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
-import com.hmx.assistant.ui.theme.MikaRadius
-import com.hmx.assistant.ui.theme.MikaShapes
+import com.hmx.assistant.ui.theme.MaxIcons
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
+import com.hmx.assistant.ui.theme.MaxRadius
+import com.hmx.assistant.ui.theme.MaxShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
 import com.hmx.assistant.chat.ui.isActive
 import com.hmx.assistant.ui.openInBrowser
 
-/** 兼容性自检页的文字(纯函数,便于测试):每项的名字、状态、下面那一句大白话。 */
+/** The text of the compatibility self-test page (pure function, easy for testing): the name of each item, the status, and the following sentence. */
 object SelfCheckCopy {
     fun name(c: SelfCheck): String = tr(
         when (c) {
@@ -101,7 +101,7 @@ object SelfCheckCopy {
         },
     )
 
-    /** 一项下面的那一句:没通过时说原因和下一步,因为前一项没过而跳过时说缺哪一项。 */
+    /** The sentence below an item: when you failed, tell the reason and the next step; when you skipped because you failed the previous item, tell which item is missing. */
     fun line(r: CheckResult): String {
         r.blockedBy?.let { return tr(R.string.selfcheck_line_needs, name(it)) }
         r.advice?.let { return advice(it) }
@@ -149,14 +149,14 @@ object SelfCheckCopy {
 }
 
 /**
- * 设置 › 恢复与修复 › 兼容性自检:接上真实的自检。离开这一页就取消,取消时虚拟屏、自检页、网页标签当场放掉。
- * 有任务在跑时不让开始(两边会抢同一块主屏的注意)。[status] 是此刻的系统状态。
- * 另有一段手动的熄屏自检:主屏熄屏且锁定后验证任务用的那一套还灵不灵;开始之前先在页面上说明步骤。
+ * Settings › Recovery & Repair › Compatibility Self-Test: Connect to the actual self-test. Cancel when you leave this page. When canceling, the virtual screen, self-test page, and web page tags will be released on the spot.
+ * Do not allow tasks to start while running (both sides will grab the attention of the same home screen). [status] is the system status at this moment.
+ * There is also a manual screen-off self-test: the one used to verify the task after the main screen is turned off and locked is still not working; the steps are explained on the page before starting.
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
     val context = LocalContext.current
-    val app = context.applicationContext as MikaApp
+    val app = context.applicationContext as MaxApp
     val current = rememberUpdatedState(status)
     val taskBusy by app.taskState.busy.collectAsState()
     val scope = rememberCoroutineScope()
@@ -174,20 +174,20 @@ fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
         onStart = {
             val r = SelfCheckRunner(AndroidSelfCheck(context) { current.value })
             runner = r
-            // 读屏、调助手都是阻塞调用:不放在主线程上跑
+            // Reading the screen and calling the assistant are all blocking calls: they are not run on the main thread.
             job = scope.launch(Dispatchers.Default) { r.run() }
         },
         onCancel = { job?.cancel() },
         onCopy = { copyReport(context, render(state), tr(R.string.selfcheck_copied)) },
         onGithub = {
             copyReport(context, render(state), tr(R.string.selfcheck_github_copied))
-            openInBrowser(context, SelfCheckReport.issueUrl(MikaLinks.NEW_ISSUE, state.facts))
+            openInBrowser(context, SelfCheckReport.issueUrl(MaxLinks.NEW_ISSUE, state.facts))
         },
         onBack = onBack,
         canStart = !screenOffRunning,
         screenOffContent = {
             if (state.phase != SelfCheckState.Phase.Running) {
-                MikaButton(
+                MaxButton(
                     stringResource(if (screenOffRunning) R.string.selfcheck_cancel else R.string.selfcheck_screen_off_start),
                     onClick = {
                         if (screenOffRunning) {
@@ -218,7 +218,7 @@ fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
                         "${tr(stage)} · ${SelfCheckCopy.status(result.status)} — ${result.detail}"
                     }
                     FooterNote(report)
-                    if (!screenOffRunning) MikaButton(
+                    if (!screenOffRunning) MaxButton(
                         stringResource(R.string.selfcheck_copy),
                         onClick = { copyReport(context, report, tr(R.string.selfcheck_copied)) },
                         kind = ButtonKind.Tonal,
@@ -236,7 +236,7 @@ private fun copyReport(context: Context, text: String, toast: String) {
     Toast.makeText(context, toast, Toast.LENGTH_LONG).show()
 }
 
-/** 不带状态的自检页,便于测试:顶上一段说明和开始 / 取消,下面每项一行;跑完后给出报告全文和复制、去 GitHub 两个按钮。 */
+/** The self-test page without status is convenient for testing: a description and start/cancel at the top, and one line for each item below; after the run is completed, the full text of the report and two buttons for copy and go to GitHub are given. */
 @Composable
 fun SelfCheckContent(
     state: SelfCheckState,
@@ -253,13 +253,13 @@ fun SelfCheckContent(
     PageScaffold(stringResource(R.string.selfcheck_title), onBack) {
         FooterNote(stringResource(R.string.selfcheck_intro))
         if (running) {
-            MikaButton(stringResource(R.string.selfcheck_cancel), onCancel, Modifier.fillMaxWidth().testTag("selfcheck-cancel"), kind = ButtonKind.Tonal)
+            MaxButton(stringResource(R.string.selfcheck_cancel), onCancel, Modifier.fillMaxWidth().testTag("selfcheck-cancel"), kind = ButtonKind.Tonal)
         } else {
-            MikaButton(
+            MaxButton(
                 stringResource(if (state.ended) R.string.selfcheck_again else R.string.selfcheck_start), onStart,
                 Modifier.fillMaxWidth().testTag("selfcheck-start"), enabled = !taskBusy && canStart,
             )
-            if (taskBusy) FooterNote(stringResource(R.string.selfcheck_task_running), Modifier.padding(top = 8.dp), color = MikaTheme.colors.warn)
+            if (taskBusy) FooterNote(stringResource(R.string.selfcheck_task_running), Modifier.padding(top = 8.dp), color = MaxTheme.colors.warn)
         }
 
         screenOffContent?.invoke()
@@ -276,17 +276,17 @@ fun SelfCheckContent(
         if (state.ended) {
             val text = remember(state) { render(state) }
             GroupLabel(stringResource(R.string.selfcheck_report))
-            val c = MikaTheme.colors
+            val c = MaxTheme.colors
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 360.dp).testTag("selfcheck-report")
-                    .background(c.fill, MikaShapes.Chip).verticalScroll(rememberScrollState())
+                    .background(c.fill, MaxShapes.Chip).verticalScroll(rememberScrollState())
                     .horizontalScroll(rememberScrollState()).padding(12.dp),
             ) {
-                Text(text, fontFamily = FontFamily.Monospace, style = MikaType.Hint, color = c.ink2)
+                Text(text, fontFamily = FontFamily.Monospace, style = MaxType.Hint, color = c.ink2)
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MikaButton(stringResource(R.string.selfcheck_copy), onCopy, Modifier.weight(1f).testTag("selfcheck-copy"))
-                MikaButton(stringResource(R.string.selfcheck_github), onGithub, Modifier.weight(1f).testTag("selfcheck-github"), kind = ButtonKind.Tonal)
+                MaxButton(stringResource(R.string.selfcheck_copy), onCopy, Modifier.weight(1f).testTag("selfcheck-copy"))
+                MaxButton(stringResource(R.string.selfcheck_github), onGithub, Modifier.weight(1f).testTag("selfcheck-github"), kind = ButtonKind.Tonal)
             }
             FooterNote(stringResource(R.string.selfcheck_report_note))
         }
@@ -294,12 +294,12 @@ fun SelfCheckContent(
 }
 
 private fun look(s: CheckStatus): Pair<ImageVector, TileTone> = when (s) {
-    CheckStatus.Pending -> MikaIcons.Clock to TileTone.Neutral
-    CheckStatus.Running -> MikaIcons.Refresh to TileTone.Accent
-    CheckStatus.Pass -> MikaIcons.Check to TileTone.Ok
-    CheckStatus.Partial -> MikaIcons.Exclaim to TileTone.Warn
-    CheckStatus.Fail -> MikaIcons.Close to TileTone.Bad
-    CheckStatus.Skipped -> MikaIcons.More to TileTone.Neutral
+    CheckStatus.Pending -> MaxIcons.Clock to TileTone.Neutral
+    CheckStatus.Running -> MaxIcons.Refresh to TileTone.Accent
+    CheckStatus.Pass -> MaxIcons.Check to TileTone.Ok
+    CheckStatus.Partial -> MaxIcons.Exclaim to TileTone.Warn
+    CheckStatus.Fail -> MaxIcons.Close to TileTone.Bad
+    CheckStatus.Skipped -> MaxIcons.More to TileTone.Neutral
 }
 
 private fun valueTone(s: CheckStatus): ValueTone = when (s) {

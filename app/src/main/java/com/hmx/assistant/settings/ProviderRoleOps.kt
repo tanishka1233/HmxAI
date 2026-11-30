@@ -8,11 +8,11 @@ import com.hmx.assistant.core.model.usage.TokenBudgetLimits
 import kotlinx.serialization.json.add
 import java.io.IOException
 
-// 服务商存储:用途选择、备用链、模型组与各模型设置
+// Service provider storage: usage selection, backup chain, model group and each model settings
 /**
- * 定一个用途:用户选什么就是什么,不看能力标记。选具体模型当主模型时把工具调用标记记为 true(运行时据此发工具定义);
- * 看图标记不改存着的,在 [configFor] 里按当下的选择推出来,换走了就跟着回去。之后没人用的配置删掉。
- * 配置不存在、模型名为空或这个用途不接受这种选择(见 [RoleChoices.with])时返回 false。
+ * Set a purpose: whatever the user chooses is what it is, regardless of the ability mark. When selecting a specific model as the main model, mark the tool call mark as true (the tool definition will be sent accordingly during runtime);
+ * If you don't change the saved image mark, press the current selection in [configFor] to push it out, and then go back after changing it. Delete configurations that are no longer used.
+ * false is returned if the configuration does not exist, the model name is empty, or the usage does not accept this option (see [RoleChoices.with]).
  */
 fun ProviderStore.choose(role: ModelRole, choice: RoleChoice): Boolean {
     return synchronized(this) {
@@ -35,8 +35,8 @@ fun ProviderStore.choose(role: ModelRole, choice: RoleChoice): Boolean {
 }
 
 /**
- * 把服务商 [providerId] 下的 [model] 备成一条配置(没有就按 [caps] 建;工具调用标记记为 true,它要能当主模型用),
- * 返回配置 id;不派给任何用途。服务商不存在返回 null。
+ * Prepare [model] under the service provider [providerId] as a configuration (if not, click [caps] to create; the tool call mark is true, which must be used as the main model),
+ * Return configuration id; not assigned to any purpose. The service provider does not exist and returns null.
  */
 fun ProviderStore.ensureConfigId(providerId: String, model: String, caps: Capabilities): String? {
     return synchronized(this) {
@@ -59,7 +59,7 @@ fun ProviderStore.ensureConfigId(providerId: String, model: String, caps: Capabi
     }
 }
 
-/** 备援链里混进的角色自身配置清掉。 */
+/** The configuration of the characters mixed into the backup chain will be cleared. */
 internal fun ProviderStore.dropRoleFromFallbacks(role: ModelRole) {
     val roleId = _roles.value.resolve(role) ?: return
     val current = _roles.value.fallbacks(role)
@@ -71,14 +71,14 @@ internal fun ProviderStore.dropMainFromFallbacks() {
     dropRoleFromFallbacks(ModelRole.Main)
 }
 
-/** [providerId] 下的 [model] 是不是当前主模型(备援手填时挡下用,MK-1 D1)。 */
+/** [providerId] Is the [model] under [providerId] the current main model (used to block when filling in the backup hand, MK-1 D1). */
 fun ProviderStore.isMainModel(providerId: String, model: String): Boolean =
     configFor(ModelRole.Main)?.let { it.providerId == providerId && it.model == model } == true
 
 /**
- * 改指定角色备援链的第 [slot] 位: [configId] 为 null 是撤掉这一位(后面的往前补);
- * 已在链里的配置是移动到目标位(不重复占位);新配置在目标位有空位时替换、链未满时接在末尾
- * (中间有空槽也照接,不留空位)。链最长 [MAX_FALLBACKS]。
+ * Change the [slot] position of the designated character backup chain: [configId] to null to remove this position (fill in the following positions);
+ * The configuration already in the chain is moved to the target position (no repeated occupancy); the new configuration is replaced when the target position is vacant, and is attached to the end when the chain is not full.
+ * (If there is an empty slot in the middle, connect it as well, leaving no empty space). The longest chain is [MAX_FALLBACKS].
  */
 fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Boolean {
     return synchronized(this) {
@@ -104,12 +104,12 @@ fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Bo
     }
 }
 
-/** 保持旧方法签名完全兼容 */
+/** Keep old method signatures fully compatible */
 fun ProviderStore.setMainFallback(slot: Int, configId: String?): Boolean = synchronized(this) { setFallback(ModelRole.Main, slot, configId) }
 
 /**
- * 备援链里第 [from] 位挪到第 [to] 位,其余按原来的先后排;越界为 null,原地不动返回原链。
- * 纯函数,[ProviderStore.moveFallback]、语音备援链(`VoiceFallbacks.moved`)和界面的上移/下移都按它算。
+ * The [from] position in the backup chain is moved to the [to] position, and the rest are arranged in the original order; the out-of-bounds position is null, and the original chain remains unchanged.
+ * Pure functions, [ProviderStore.moveFallback], voice backup chain (`VoiceFallbacks.moved`) and interface up/down are all calculated according to it.
  */
 internal fun <T> movedFallbacks(chain: List<T>, from: Int, to: Int): List<T>? {
     if (from !in chain.indices || to !in chain.indices) return null
@@ -118,8 +118,8 @@ internal fun <T> movedFallbacks(chain: List<T>, from: Int, to: Int): List<T>? {
 }
 
 /**
- * 在 [role] 的备援链里把第 [from] 位挪到第 [to] 位(上移/下移是相邻两位),只改这一个用途的链。
- * 越界返回 false、什么也不改;和 [setFallback] 一样在锁里改、写同一个配置文件。
+ * In the backup chain of [role], move the [from] position to the [to] position (the up/down movement is two adjacent places), and only change the chain for this purpose.
+ * Out-of-bounds return false, nothing is changed; like [setFallback], the same configuration file is changed and written in the lock.
  */
 fun ProviderStore.moveFallback(role: ModelRole, from: Int, to: Int): Boolean {
     return synchronized(this) {
@@ -132,34 +132,34 @@ fun ProviderStore.moveFallback(role: ModelRole, from: Int, to: Int): Boolean {
     }
 }
 
-/** 这个组;不存在为 null。 */
+/** This group; does not exist as null. */
 fun ProviderStore.group(id: String): ModelGroup? = _groups.value.firstOrNull { it.id == id }
 
-/** 这个用途绑定的组;没绑组、或组已不存在时为 null。 */
+/** The group bound by this purpose; when there is no group bound, or the group no longer exists, it is null. */
 fun ProviderStore.groupFor(role: ModelRole): ModelGroup? = _roles.value.resolveGroup(role)?.let(::group)
 
 /**
- * 组能不能被 [role] 选中:主模型要求全员支持工具,看图要求至少一个成员能看图,轻量不强制。
- * 组为空、或成员指向的配置已经不在时按不可用算。
+ * Whether the group can be selected by [role]: The main model requires all members to support the tool. Viewing pictures requires at least one member to be able to view pictures. It is lightweight and not mandatory.
+ * If the group is empty or the configuration pointed by the member no longer exists, it is considered unavailable.
  */
 fun ProviderStore.groupUsable(groupId: String, role: ModelRole): Boolean =
     group(groupId)?.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } == true
 
-/** 一个组能不能用于某个用途;UI 用它给组列表打标。 */
+/** Whether a group can be used for a certain purpose; UI Use this to mark the group list. */
 fun ProviderStore.groupUsable(group: ModelGroup, role: ModelRole): Boolean =
     group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities }
 
 /**
- * 新增或替换同 id 的组。成员指向的配置必须都在;主模型的组必须全员支持工具,看图的组至少要有一个能看图。
- * 不满足时返回 false,不改已有的组。
+ * Adds or replaces the same group as id. The configurations pointed by the members must all exist; all members of the main model group must support the tool, and at least one member of the group that views pictures must be able to view pictures.
+ * If it is not satisfied, it will return false and the existing group will not be changed.
  */
 fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
     return synchronized(this) {
         if (group.members.any { m -> _configs.value.none { it.id == m.configId } }) return false
-        // 新加进来的成员要有可用的模型配置;旧设置里已经在组里的留着,由用户在服务商详情里解决
+        // Newly added members must have available model configurations; old settings that are already in the group are retained and are left to the user to resolve in the service provider details.
         val before = group(group.id)?.members?.mapTo(hashSetOf()) { it.configId }.orEmpty()
         if (group.members.any { m -> m.configId !in before && configById(m.configId)?.canUseForChat() != true }) return false
-        // 只看显式绑定的角色;Vision/Light 的「用主模型」不算自己在用这个组,不能拿它来拦保存
+        // Only the explicitly bound characters are viewed; Vision/Light's "Use Main Model" does not count as using this group and cannot use it to block saving.
         val usedRoles = ModelRole.entries.filter { role -> (_roles.value[role] as? RoleChoice.Group)?.groupId == group.id }
         if (usedRoles.any { role -> !group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } }) return false
         val i = _groups.value.indexOfFirst { it.id == group.id }
@@ -172,7 +172,7 @@ fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
     }
 }
 
-/** 删掉一个组;用它当主模型/看图/轻量的用途退回默认。成员配置没人再用时一起删。 */
+/** Delete a group; use it as the main model/viewing/lightweight purposes and return to the default. If no one uses the member configuration anymore, delete it together. */
 fun ProviderStore.deleteGroup(groupId: String) {
     synchronized(this) {
         _groups.value = _groups.value.filterNot { it.id == groupId }
@@ -182,7 +182,7 @@ fun ProviderStore.deleteGroup(groupId: String) {
     }
 }
 
-/** 建组/加成员时用:有这个服务商的这个模型的配置就复用,没有就按 [caps] 建一条(不选用途)。 */
+/** Use when creating a group/adding members: If the configuration of this model of this service provider is available, reuse it. If not, press [caps] to create one (do not select the purpose). */
 fun ProviderStore.ensureConfig(providerId: String, model: String, caps: Capabilities): String? {
     return synchronized(this) {
         val p = provider(providerId) ?: return null
@@ -198,7 +198,7 @@ internal fun ProviderStore.usableGroupIds(): Set<String> = _groups.value.filter 
     g.enabledMembers.any { m -> _configs.value.any { it.id == m.configId } }
 }.map { it.id }.toSet()
 
-/** 组失去成员或能力变化后,把显式绑在它上面、却已经不满足角色要求的用途退回默认。 */
+/** After a group loses members or its capabilities change, uses that are explicitly bound to it but no longer meet the role requirements will be returned to default. */
 internal fun ProviderStore.repairGroupRoles() {
     var roles = _roles.value
     for (role in ModelRole.entries) {
@@ -213,7 +213,7 @@ internal fun ProviderStore.repairGroupRoles() {
     _roles.value = roles
 }
 
-/** 只改这个用途;不支持的协议、跟随主模型的用途或列表明确不支持的档位不接受。 */
+/** Only change this use; unsupported protocols, uses that follow the main model, or gears that are clearly unsupported in the list will not be accepted. */
 fun ProviderStore.setReasoningEffort(role: ModelRole, effort: String?): Boolean {
     return synchronized(this) {
         if (_roles.value[role] !is RoleChoice.Model && _roles.value[role] !is RoleChoice.Group) return false
@@ -251,7 +251,7 @@ fun ProviderStore.setModelServiceTier(providerId: String, model: String, tier: O
     }
 }
 
-/** 修改这家每日 Token 预算；写盘失败时保留内存和盘上原值。 */
+/** Modify the daily Token budget of this company; retain the original values ​​in memory and disk when disk writing fails. */
 fun ProviderStore.setDailyTokenBudget(providerId: String, limit: Long?): Boolean {
     return synchronized(this) {
         if (limit != null && !TokenBudgetLimits.valid(limit)) return false
@@ -271,7 +271,7 @@ internal fun ProviderStore.saveProviderSettings(p: Provider): Boolean {
     return true
 }
 
-/** 记下用户说的 [model] 能不能看图(见 [Provider.visionOverrides]);服务商不存在时返回 false。 */
+/** Note down what the user said about [model] whether the picture can be viewed (see [Provider.visionOverrides]); when the service provider does not exist, return false. */
 fun ProviderStore.setModelVision(providerId: String, model: String, sees: Boolean): Boolean {
     return synchronized(this) {
         val p = provider(providerId) ?: return false
@@ -296,10 +296,10 @@ internal fun ProviderStore.saveRoleSelection(
     return true
 }
 
-/** 看图模型的「看图定位已验证」(开发者选项里改);看图用主模型时改的是主模型那条配置。没有看图模型时不动。 */
+/** "Viewing positioning has been verified" for the image viewing model (changed in developer options); when using the main model for viewing images, the configuration of the main model is changed. It does not move when the model is not viewed. */
 fun ProviderStore.setVisionGroundingVerified(verified: Boolean) {
     synchronized(this) {
-        // 看图是具体模型时改那一条;是组(含「用主模型」跟到主组)时改组里所有启用成员
+        // When the picture is a specific model, change which one; when it is a group (including "use main model" followed by the main group), change all enabled members in the group
         val ids = _roles.value.resolveConfig(ModelRole.Vision)?.let { setOf(it) }
             ?: groupFor(ModelRole.Vision)?.enabledMembers?.map { it.configId }?.toSet()
             ?: return

@@ -1,25 +1,25 @@
 ## Context
 
-`StepRow.shouldHideRawReason`（app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt）是 #765（v0.1.50）引入的纯函数判别：非中文界面 + 用意含汉字 → 隐藏。调用方 `StepRow.text` 与收起态末行摘要都依赖它。已有单测 `StepRowLanguageTest`（app/src/test/.../ui/StepRowLanguageTest.kt）以注入 `isChineseLocale` 参数的方式覆盖了 en 界面隐藏中文、zh 界面不隐藏等场景。
+`StepRow.shouldHideRawReason` (app/src/main/java/com/wangzan101/mika/chat/ui/ChatViewModel.kt) is the pure function discrimination introduced by #765 (v0.1.50): non-Chinese interface + intended to contain Chinese characters → hidden. Both the caller `StepRow.text` and the closed state end-line summary rely on it. There are single tests `StepRowLanguageTest` (app/src/test/.../ui/StepRowLanguageTest.kt) that cover scenarios such as en hiding Chinese on the interface and zh not hiding the interface by injecting `isChineseLocale` parameters.
 
 ## Goals / Non-Goals
 
-- Goal：日语界面下按指令写出的日语用意不再被误判为中文而隐藏；非中文界面隐藏中文违约用意的原目的保持不变。
-- Non-Goal：不做"按界面语言逐一白名单"（如 ja 界面放行一切）；不做翻译；不改 `languageDirective` 与提示词侧。
+- Goal: The Japanese intention written according to the command in the Japanese interface will no longer be misjudged as Chinese and hidden; the original purpose of hiding the Chinese breach of contract intention in the non-Chinese interface remains unchanged.
+- Non-Goal: Do not do "whitelist one by one according to interface language" (such as ja interface to allow everything); do not translate; do not change `languageDirective` and prompt words.
 
 ## Decisions
 
-- **判别收紧为「含汉字且不含假名」**（假名即 `\u3040`–`\u30ff` 一个区间，覆盖平假名与片假名两块），而非按界面语言特判：
-  - 假名是日/中唯一可靠的字符级判别信号，语言无关；
-  - 特判 ja 界面放行会连带放行 en 界面下的日语违约用意，规则更绕且仍解决不了"这段文字是什么语言"的本问题。
-- 残余局限（纯汉字无假名的日语串仍被隐藏）接受并在 proposal/spec 里如实记录：无法字符级区分，且回退标题本身已本地化，信息损失有限。
-- 顺带修掉默认参数里的隐式全局依赖吗？**不修**。`isChineseLocale: Boolean = uiLocale().language == "zh"` 依赖 `UiText.source`（单测里已注入桩），保持现状，改动面最小。
+- **The judgment is tightened to "contains kanji and does not include kana"** (kana is an interval of `\u3040`–`\u30ff`, covering both hiragana and katakana), rather than special judgment based on the interface language:
+  - Kana is the only reliable character-level discriminant signal for Japanese/Chinese, regardless of language;
+  - Special judgment ja Interface release will be accompanied by en The Japanese breach of contract intention under the interface, the rules are more convoluted and still cannot solve the problem of "what language is this text in?"
+- Residual limitations (Japanese strings with pure Chinese characters and no kana are still hidden) are accepted and documented truthfully in proposal/spec: no character-level distinction is possible, and the fallback title itself is localized, with limited information loss.
+- By the way, should I fix the implicit global dependencies in the default parameters? **Don’t fix it**. `isChineseLocale: Boolean = uiLocale().language == "zh"` depends on `UiText.source` (the pile has been injected in the single test), maintaining the status quo with minimal changes.
 
 ## Risks / Trade-offs
 
-- en 界面下模型违约写日语（原被隐藏，修后显示）：显示外语比丢弃模型解释的信息损失小，且该场景远比 ja 界面主路径罕见。
-- 中文用意里引用单个假名字符（如中文句里夹「ナ」）会被判成日语而显示：自然中文文本不含假名，仅理论上存在。
+- en Model default written in Japanese in the interface (originally hidden, displayed after revision): Displaying foreign languages ​​causes less information loss than discarding model explanations, and this scenario is far rarer than the main path of the ja interface.
+- References to a single kana character in Chinese (such as "ナ" in a Chinese sentence) will be interpreted as Japanese and displayed: natural Chinese text does not contain kana, which only exists theoretically.
 
 ## Migration Plan
 
-无状态迁移；行为随下次发版直接生效。已显示中的历史步骤不受影响（显示是读时计算的）。
+Stateless migration; the behavior will take effect directly with the next release. Historical steps already displayed are not affected (display is calculated while reading).

@@ -12,41 +12,41 @@ import com.hmx.assistant.core.device.shell.BuiltinShellControl
 import com.hmx.assistant.settings.RecoverySettings
 
 /**
- * 手机能力在 Mika 进程里的服务,由 App 建一份、经 [Owner] 给出:内置助手(交接落点、配对与看门狗、
- * 自动恢复与授权)、任务和启动恢复共用的那条 shell 连接、配对流程、「去设置」提示。
- * 助手进程(HelperMain、ShellService)跑在 shell 身份下,没有 App 对象,不经这里。
+ * The services of mobile phone capabilities in the MAX process are created by App and given by [Owner]: built-in assistant (handover, pairing and watchdog,
+ * The shell connection, pairing process, and "Go to Settings" prompt shared by AutoRecovery and Authorization), Tasks, and Startup Recovery.
+ * The assistant processes (HelperMain, ShellService) run under the identity shell, there is no App object, and they do not pass here.
  */
 class PhoneServices(context: Context) {
     private val app = context.applicationContext
 
-    /** 助手交来 Binder 的落点:助手只认一个进程里的一个落点。 */
+    /** The assistant handed over the drop point of Binder: the assistant only recognizes one drop point in a process. */
     val hub = HelperHub(app)
 
     /** Opt-in incoming SMS login and process-wide single-attempt admission. */
     val smsLogin by lazy { com.hmx.assistant.cap.phone.sms.SmsLoginRuntime(app) }
 
-    /** 配对、经 adbd 起助手、看门狗。 */
+    /** Pairing, assistant, watchdog via adbd. */
     val shellManager = BuiltinShellManager(app, hub) { recoverySettings.consent.value }
 
-    /** 内置助手本身(状态、配对、重试、解除配对)。 */
+    /** Built-in assistant itself (status, pairing, retry, unpairing). */
     val shellControl: BuiltinShellControl get() = shellManager.engine
 
-    /** 自动恢复与授权开关的设置。 */
+    /** Automatic recovery and authorization switch settings. */
     val recoverySettings: RecoverySettings by lazy { RecoverySettings(RecoverySettings.prefs(app)) }
 
-    /** 自动恢复与那几项授权开关。 */
+    /** Automatic recovery and those authorization switches. */
     val recovery: BuiltinShellRecovery by lazy { BuiltinShellRecovery(app, shellManager.commandRunner, recoverySettings, shellControl) }
 
-    /** 任务与启动恢复共用的那条 shell 连接。 */
+    /** The shell connection that the task shares with startup recovery. */
     val sharedShell = SharedShell { BuiltinShellConnection(hub) { shellManager.need() } }
 
-    /** 一次配对的全过程。 */
+    /** The entire pairing process. */
     val pairing: PairingCoordinator by lazy { PairingCoordinator(app, shellControl) }
 
-    /** 任务要用手机、助手却没在运行时的提示。 */
+    /** The task requires the use of mobile phones and assistants but there is no prompt when running. */
     val setupPrompt = PhoneSetupPrompt(app)
 
-    /** 给出进程里那一份的 Application。 */
+    /** Gives the process's share of Application. */
     interface Owner {
         val phone: PhoneServices
     }

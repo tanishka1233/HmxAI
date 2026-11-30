@@ -4,12 +4,12 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * 把一次自检写成纯文字报告:抬头是版本和设备事实,下面每项一行「编号 名字: 结论 — 事实」,英文键,谁都看得懂。
- * 只写 [DeviceFacts] 和各项的 [CheckResult.detail],不写账号、App 列表、用户的内容、序列号;
+ * Write a self-inspection as a plain text report: the header is the version and equipment facts, and each item below has one line "Number Name: Conclusion - Facts", in English key, everyone can understand it.
+ * Only write [DeviceFacts] and [CheckResult.detail] of each item, do not write the account number, App list, user content, and serial number;
  * 最后整段交给 [sanitize](App 里是「复制诊断信息」那一套脱敏),每一项的事实先压成一行、截短。
  */
 object SelfCheckReport {
-    const val HEADER = "Mika self-check"
+    const val HEADER = "MAX self-check"
     private const val MAX_DETAIL = 200
 
     fun render(state: SelfCheckState, sanitize: (String) -> String = { it }): String = sanitize(buildString {
@@ -28,7 +28,7 @@ object SelfCheckReport {
         for (r in state.results) appendLine(line(r))
     }.trimEnd() + "\n")
 
-    /** 一项一行:`8 stays alive: FAIL — frames stopped after 6 s`。 */
+    /** One item per line: `8 stays alive: FAIL — frames stopped after 6 s`. */
     fun line(r: CheckResult): String {
         val detail = oneLine(r.detail)
         return "${r.check.number} ${r.check.key}: ${label(r.status)}" + if (detail.isEmpty()) "" else " — $detail"
@@ -64,8 +64,8 @@ object SelfCheckReport {
         if (f == null) "[兼容性]" else "[兼容性] Android ${f.androidRelease} ${f.model.trim()}".trim()
 
     /**
-     * 新建问题的地址:选好设备反馈的模板,只预填标题。报告太长,不放进地址里(地址有长度上限),由用户粘贴。
-     * [newIssue] 是仓库的新建问题地址。
+     * Create a new question address: Select the device feedback template and prefill only the title. The report is too long and will not be put into the address (the address has an upper limit on length) and will be pasted by the user.
+     * [newIssue] is the new problem address of the warehouse.
      */
     fun issueUrl(newIssue: String, f: DeviceFacts?): String =
         "$newIssue?template=$ISSUE_TEMPLATE&title=${encode(issueTitle(f))}"

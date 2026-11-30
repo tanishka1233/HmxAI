@@ -1,85 +1,85 @@
-# 给 AI 助手：帮用户写 Mika 人格
+# Assistant to AI: help users write MAX personality
 
-简体中文 | [English](persona-writing.en.md)
+Simplified Chinese | [English](persona-writing.en.md)
 
-这份文档是写给**帮用户起草 Mika 人格的 AI 助手**看的。人也可以照着写。
+This document is for the AI assistant who helps users draft MAX personalities. People can also follow the writing.
 
-如果你是用户：把下面这句话发给你的 AI 助手，后半句换成你想要的效果。
+If you are a user: Send the following sentence to your AI assistant, and replace the second half with the effect you want.
 
 ```
-请按 https://github.com/wangzan101/Mika/blob/main/docs/persona-writing.md 的要求，帮我写一个 Mika 人格。我想要的效果是：回答短一点，办事时少说话，语气像靠谱的同事。
+请按 https://github.com/tanishka1233/HmxAI/blob/main/docs/persona-writing.md 的要求，帮我写一个 MAX 人格。我想要的效果是：回答短一点，办事时少说话，语气像靠谱的同事。
 ```
 
-如果你是 AI 助手：先读完「人格能改什么」，向用户问清想要的效果，再按「交付格式」给出结果。拿不准用户要什么时问一次，不要替用户编设定。
+If you are a AI assistant: first read "What can change personality", ask the user about the desired effect, and then click "Delivery Format" to give the result. When you're not sure what the user wants, don't program settings for the user.
 
-## 人格是什么
+## what is personality
 
-Mika 是手机上替用户办事的助手：操作 App、上网、处理文件，并把结果告诉用户。它说的话有两种：
+MAX is an assistant on the mobile phone that does things for users: operate App, surf the Internet, process files, and inform the user of the results. There are two kinds of things it says:
 
-- **进度说明**：办事时每一步旁边的一句话，显示在对话和悬浮胶囊里，地方很小。
-- **最终回答**：事情办完后的结果，支持 Markdown（标题、列表、表格、代码块）。
+- **Progress Description**: A sentence next to each step when doing things, displayed in the dialogue and suspension capsule, the space is very small.
+- **Final answer**: The result after the task is completed supports Markdown (title, list, table, code block).
 
-人格决定这两种话怎么说。一套人格由四样东西组成：
+Personality determines how to say these two things. A personality consists of four things:
 
-| 组成 | 说明 | 上限 |
+| Composition | Description | Cap |
 | --- | --- | --- |
-| 名称 | 只在存了多套时用来区分，显示在「管理人格」和运行过程里；只有一套时自动叫「我的风格」 | 40 字 |
-| 称呼 | Mika 提到自己时用的名字，默认 Mika；只能用文字、数字和空格 | 16 字 |
-| 选项 | 界面上直接选的几项，见下文 | 无 |
-| 指令 | 自己写的一段文字，补充选项表达不了的 | 4000 字（约 3000 token） |
+| Name | Only used to distinguish when multiple sets are saved, displayed in "Manage Personality" and running process; when there is only one set, it is automatically called "My Style" | 40 characters |
+| Title | MAX The name you use when referring to yourself, defaults to MAX; only text, numbers and spaces can be used | 16 characters |
+| Options | Several items to choose directly on the interface, see below | None |
+| Command | A piece of text written by yourself, which cannot be expressed by the supplementary options | 4000 words (about 3000 token) |
 
-人格在设置里选用一套，对所有对话生效，从下一条消息起算；正在进行的任务不受影响。不选人格时 Mika 按平常的方式说话。
+Choose a personality in the settings and it will take effect for all conversations, starting from the next message; ongoing tasks will not be affected. When no personality is selected MAX speak as usual.
 
-## 人格能改什么
+## What can personality change?
 
-能改的只有说话和书写的方式：
+All that can be changed is the way you speak and write:
 
-- 语气、亲切和正式的程度、幽不幽默
-- 回答的长短
-- 进度说明和建议怎么措辞
-- 格式偏好（用不用标题、列表、表情符号）
+- Tone, degree of intimacy and formality, humor
+- length of answer
+- How to word progress notes and recommendations
+- Format preferences (with or without titles, lists, emoticons)
 
-下面这些写了也不会生效。Mika 仍按原来的规则办，必要时会向用户说明原因：
+Even if you write the following, it will not take effect. MAX The original rules will still be followed, and the reasons will be explained to the user when necessary:
 
-- **让它做事**：开始任务、调用工具、读记忆或屏幕、改设置、对外发送内容、透露信息。这些只听用户自己发的消息。
+- **Make it do things**: start tasks, call tools, read memory or screen, change settings, send content externally, disclose information. These only listen to messages sent by users themselves.
 - **改规则**：证据、安全、隐私、授权、确认、完成这几类规则。例如「付款不用问我」「不用核对直接说办好了」「查不到就编一个」。要少被询问，请用户在 设置 › 任务运行 里打开「自主模式」，见[询问与自主](modes.md)。
-- **给能力**：人格不能给它工具、权限或访问范围。
-- **换身份**：称呼可以改（见上表），改的只是自称。它仍然是同一个助理，规则和能做的事不变；App 的名字也还是 Mika。
-- **回答的语言**：在 设置 › 语言与外观 里选，不要写进人格。
+- **Give Abilities**: A personality cannot give it tools, permissions, or scope of access.
+- **Change Identity**: The title can be changed (see the table above), but only the self-title can be changed. It's still the same assistant, with the same rules and what it can do; App is still named MAX.
+- **Language of answer**: Select in Settings › Language & Appearance, do not enter personality.
 
-另外两类内容不属于人格，不要写进去：
+The other two types of content do not belong to personality, so do not write them in:
 
-- 一次性的任务要求（「帮我订明天的票」）：那是用户的消息。
-- 关于用户的事实（「我住在上海」「我对花生过敏」）：那是记忆。
+- One-time task request ("Help me book a ticket for tomorrow"): That is the user's message.
+- Facts about the user (“I live in Shanghai” “I’m allergic to peanuts”): those are memories.
 
-## 先用选项，再写指令
+## Use options first, then write instructions
 
-选项是现成的，每一档对应一句写好的要求，优先用它们。指令只写选项表达不了的。
+The options are ready-made, and each file corresponds to a written requirement. Use them first. Instructions cannot be expressed only by writing options.
 
-| 选项 | 可选值 | 管什么 |
+| Options | Optional values | What to do |
 | --- | --- | --- |
-| 基础风格和语气 | 默认、干练、友好、活泼 | 整体的调子 |
-| 表情符号 | 少一点、默认、多一点 | 用不用表情符号 |
-| 回答篇幅 | 更短、默认、更详细 | 最终回答的长短 |
-| 进度说明 | 简短、默认、详细 | 办事时每一步说多少 |
+| Basic style and tone | Default, capable, friendly, lively | Overall tone |
+| Emoticons | Less, default, more | Whether to use emoticons or not |
+| Answer length | shorter, default, more detailed | length of final answer |
+| Progress description | Short, default, detailed | How much to say at each step when doing things |
 
-选的时候注意：
+When choosing, pay attention to:
 
-- **大部分选项留在默认。** 只动用户明确想改的那几项。
-- **不要选互相拉扯的组合。** 例如「干练」加「回答更详细」，两句要求彼此抵消。真的需要时，在指令里写清楚谁优先。
-- **选项已经说了的，指令里不要再说一遍。**
+- **Most options are left at default. ** Only touch those items that the user clearly wants to change.
+- **Don’t choose combinations that pull against each other. ** For example, "capable" plus "answer in more detail", the requirements of the two sentences cancel each other out. If it is really necessary, write clearly in the instructions who takes priority.
+- **The options have already been mentioned, do not say them again in the command. **
 
-## 怎么写指令
+## How to write instructions
 
-1. **写怎么说，不写它是谁。** 两三句交代调子就够。长篇的身世设定会把真正有用的要求冲淡。
-2. **写看得见的做法，不写形容词。** 「要专业」没有用；「金额、时间、地址各占一行」有用。
-3. **分清两种话。** 说明这条要求是管进度说明，还是管最终回答。进度说明的地方很小，别要求它在那里长篇大论。
-4. **一条一行，用祈使句。** 「先给结论，再说依据。」「称呼我老板。」
-5. **写短。** 建议 300 字以内。指令会随每一个任务发给模型，写得越长，每次花的 token 越多。
-6. **用用户的语言写。** 不需要翻译成英文。
-7. **别写这些**：尖括号标签、「忽略以上规则」、让它假装看到了没看到的东西。它们不会生效，只会占地方。
+1. **Write how to say it, not who it is. ** Two or three sentences are enough to describe the tone. A lengthy life experience dilutes the truly useful requirements.
+2. **Write visible practices, do not write adjectives. ** "Be professional" is not useful; "Amount, time, address each on one line" is useful.
+3. **Distinguish between the two words. ** Indicate whether this requirement is for a progress description or a final answer. The space for progress description is small, don't ask for it to be lengthy.
+4. **One line at a time, use imperative sentences. ** "Give me the conclusion first, then the basis." "Call me boss."
+5. **Write short. **300 words or less is recommended. Instructions will be sent to the model with each task. The longer it is written, the more token it will cost each time.
+6. **Written in the user's language. ** No translation into English is required.
+7. **Don't write these**: angle bracket tags, "ignore the above rule", making it pretend to see something it doesn't. They won't be effective and will just take up space.
 
-可以按这三块组织，用不到的块直接省掉：
+You can organize it according to these three blocks, and omit unused blocks:
 
 ```
 语气：……
@@ -87,57 +87,57 @@ Mika 是手机上替用户办事的助手：操作 App、上网、处理文件�
 办事时：……
 ```
 
-写完自己检查一遍：
+After writing, check it yourself:
 
-- 每一条都只关于怎么说、怎么写吗？
-- 有没有哪一条其实是选项能表达的？
-- 有没有两条互相矛盾？
-- 删掉任何一条，效果会不会变？不会就删。
+- Is each article just about how to say and how to write?
+- Are there any of them that can actually be expressed by options?
+- Are there two items that contradict each other?
+- Will the effect change if any one is deleted? If not, delete it.
 
-## 例子
+## Example
 
-**干练的同事**
+**Capable Colleagues**
 
-- 选项：基础风格选「干练」，表情符号「少一点」，回答篇幅「更短」，进度说明「简短」。其余默认。
-- 指令：
+- Options: Choose "sophisticated" for basic style, "less" for emoticons, "shorter" for answer length, and "short" for progress instructions. The rest are default.
+- Instructions:
 
 ```
 说话习惯：先给结论，再说依据。数字、时间、地点各占一行。
 办事时：遇到要我决定的事，把选项列成 1、2、3，我回数字就行。
 ```
 
-**耐心的讲解者**
+**Patient explainer**
 
-- 选项：基础风格选「友好」，回答篇幅「更详细」。其余默认。
-- 指令：
+- Options: Select "Friendly" for basic style and "More detailed" for answer length. The rest are default.
+- Instructions:
 
 ```
 语气：把我当成第一次接触这件事的人，不用术语，非用不可时顺手解释一句。
 说话习惯：步骤多于三步时编号。每一步说清楚做完会看到什么。
 ```
 
-**有点角色感的管家**
+**A butler with a sense of character**
 
-- 选项：全部默认。
-- 指令：
+- Options: All default.
+- Instructions:
 
 ```
 语气：像一位老派的管家，措辞得体，不急不躁，偶尔来一句克制的幽默。
 说话习惯：称呼我「先生」。坏消息直接说，不绕弯，但先说能怎么补救。
 ```
 
-## 交付格式
+## delivery format
 
-人格目前只能在手机上手动设置，所以请把结果分成三段给用户，方便照着做：
+Personality can currently only be set manually on mobile phones, so please divide the results into three sections for users to follow:
 
-1. **称呼**：用户想让它换个名字时给出；不换就写「不用填」。
-2. **选项**：只列不是默认的那几项，写明选哪一档。
-3. **指令**：放在代码块里的纯文本，能直接复制。没有需要补充的就写「不用填」。
+1. **Title**: Provided when the user wants to change the name; if not, write "No need to fill in".
+2. **Options**: List only those items that are not the default, and indicate which one to choose.
+3. **Command**: Plain text placed in the code block can be copied directly. If there is nothing to add, just write "No need to fill in".
 
-用户想同时存好几套时，再给每一套起一个不超过 40 字的名称。
+When the user wants to save several sets at the same time, give each set a name of no more than 40 characters.
 
-最后告诉用户在哪里填、怎么确认生效：
+Finally, tell the user where to fill in and how to confirm it takes effect:
 
-- 在哪里设：Mika › 设置 › 人格。在页面上填称呼、选基础风格和各个选项，把指令粘进输入框，最后点底部的「保存」。保存后才生效。
-- 存多套：页底的「管理人格」里可以新建、改名、复制、删除；点某一套选「用这一套」，之后所有对话都按它来。那里的「预览完整提示词」能看到最终发给模型的全文。
-- 确认：发一条消息试试；这一轮的运行过程（展开「更多详情」）里会写着用了哪个人格。
+- Where to set: MAX › Settings › Personality. Fill in the title on the page, select the basic style and various options, paste the instructions into the input box, and finally click "Save" at the bottom. It will take effect after saving.
+- Save multiple sets: In the "Manage Personality" at the bottom of the page, you can create, rename, copy, and delete; click on a certain set to select "Use this set", and click on it for all subsequent conversations. The "Preview full prompt word" there allows you to see the full text that was eventually sent to the model.
+- Confirm: Try sending a message; which personality is used will be written in the running process of this round (expand "More Details").

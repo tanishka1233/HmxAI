@@ -1,19 +1,19 @@
-# 发朋友圈
+# Post to Moments
 
-从底部标签「发现」进入,点「朋友圈」,右上角是「相机」图标。
+Enter from the bottom tab "Discover", click "Moments", and in the upper right corner is the "Camera" icon.
 
-| 想发什么 | 操作 |
+| What do you want to post | Operation |
 |---|---|
-| 照片或视频 | 点右上角「相机」,从相册选(最多 9 张),点「完成」 |
-| 只发文字 | 长按右上角「相机」,直接进纯文字编辑页 |
-| 拍一张新的 | 点右上角「相机」,切到「拍摄」拍一张,点「完成」 |
+| Photos or videos | Click "Camera" in the upper right corner, select from the album (up to 9 photos), and click "Done" |
+| Only send text | Long press the "Camera" in the upper right corner to directly enter the text-only editing page |
+| Take a new picture | Click "Camera" in the upper right corner, switch to "Capture", take a new picture, and click "Done" |
 
-编辑页从上到下:
+Edit page from top to bottom:
 
-- 顶部输入框:写文字。
-- 「@」:提醒好友,被提醒的人会收到通知。
-- 「所在位置」:给这条加上定位,位置名显示在文字下方。
-- 「谁可以看」:默认所有朋友;可选「部分可见」「不给谁看」或「仅自己」。
-- 「提醒谁看」:选定的人会收到提醒,与「@」分开。
+- Top input box: write text.
+- "@": Remind friends, and the person being reminded will receive a notification.
+- "Location": Add positioning to this article, and the location name is displayed below the text.
+- "Who can see": Default is all friends; optional "Partially visible", "Don't show anyone" or "Only yourself".
+- "Remind who to view": The selected people will receive the reminder, separated from "@".
 
-点右上角「发表」发出;发出后在自己的朋友圈里能看到这一条。照片会传到朋友圈相册,「仅自己」可见的也在里面。
+Click "Publish" in the upper right corner to send it; after sending it, you can see this article in your circle of friends. The photos will be transferred to the Moments album, and those visible to "only you" will also be in it.

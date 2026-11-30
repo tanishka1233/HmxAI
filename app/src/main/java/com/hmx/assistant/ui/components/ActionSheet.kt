@@ -27,11 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
-import com.hmx.assistant.ui.theme.MikaShapes
-import com.hmx.assistant.ui.theme.MikaTheme
-import com.hmx.assistant.ui.theme.MikaType
+import com.hmx.assistant.ui.theme.MaxShapes
+import com.hmx.assistant.ui.theme.MaxTheme
+import com.hmx.assistant.ui.theme.MaxType
 
-/** 操作面板里一行行尾的小按钮(例如试听):点它只做这件事,不选这一行、不关面板。[description] 给读屏念。 */
+/** The small button at the end of a row in the operation panel (such as audition): click it to only do this thing, do not select this row, and do not close the panel. [description] read to the screen reader. */
 class SheetTrailing(
     val icon: ImageVector,
     val description: String,
@@ -39,8 +39,8 @@ class SheetTrailing(
 )
 
 /**
- * 操作面板里的一项;[icon] 放在文字左边;[destructive] 为真时文字用出错红。
- * [searchable] 为假的项(「手动输入」「默认」这类)搜索时也一直留着。
+ * An item in the operation panel; [icon] is placed to the left of the text; when [destructive] is true, the text is in error red.
+ * [searchable] Items that are false (such as "manual input" and "default") are always retained when searching.
  */
 class SheetAction(
     val label: String,
@@ -51,10 +51,10 @@ class SheetAction(
     val onClick: () -> Unit,
 )
 
-/** 项数到这么多时(且调用方给了 searchHint)顶上出搜索框。 */
+/** When the number of items reaches this many (and the caller gives searchHint), a search box appears on the top. */
 const val SHEET_SEARCH_MIN = 12
 
-/** 按 [query] 留下文字里含它的项(不分大小写);不参与搜索的项一直留着。 */
+/** Press [query] to leave the items containing it in the text (not case-sensitive); items that do not participate in the search are always left. */
 internal fun filterSheetActions(actions: List<SheetAction>, query: String): List<SheetAction> {
     val q = query.trim()
     if (q.isEmpty()) return actions
@@ -62,14 +62,14 @@ internal fun filterSheetActions(actions: List<SheetAction>, query: String): List
 }
 
 /**
- * 点一行后从底部升起的操作面板:顶上一行说明是在对什么操作,下面每项一行。
- * 点任何一项都会先执行它、再关掉面板。项多到一屏放不下时(例如引擎的几百个音色)列表在面板里上下滑,标题不动。
- * 给了 [searchHint] 且项数不少于 [SHEET_SEARCH_MIN] 时,标题下多一个搜索框按文字筛选。
+ * The operation panel that rises from the bottom after clicking on a line: the top line explains what operation is being performed, and the bottom line has one line for each item.
+ * Clicking on any item will execute it first and then close the panel. When there are too many items to fit on one screen (for example, hundreds of sounds of the engine) the list slides up and down in the panel, but the title does not move.
+ * When [searchHint] is given and the number of items is not less than [SHEET_SEARCH_MIN], there will be an additional search box under the title to filter by text.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionSheet(title: String?, actions: List<SheetAction>, searchHint: String? = null, onDismiss: () -> Unit) {
-    val c = MikaTheme.colors
+    val c = MaxTheme.colors
     val searching = searchHint != null && actions.size >= SHEET_SEARCH_MIN
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(actions, query, searching) { if (searching) filterSheetActions(actions, query) else actions }
@@ -77,13 +77,13 @@ fun ActionSheet(title: String?, actions: List<SheetAction>, searchHint: String? 
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
+        shape = MaxShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
             if (!title.isNullOrEmpty()) {
                 Text(
                     title, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    style = MikaType.Caption, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaxType.Caption, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             if (searching) {
@@ -106,7 +106,7 @@ fun ActionSheet(title: String?, actions: List<SheetAction>, searchHint: String? 
                         onClick = { a.onClick(); onDismiss() },
                     ) {
                         a.trailing?.let { t ->
-                            // IconButton 自带 48dp 触摸区;图标本身不分左右,RTL 下随行一起镜像到左边
+                            // IconButton comes with a 48dp touch area; the icon itself is not divided into left and right, RTL is mirrored to the left along with the bottom line
                             IconButton(onClick = t.onClick) {
                                 Icon(t.icon, t.description, Modifier.size(20.dp), tint = c.accent)
                             }

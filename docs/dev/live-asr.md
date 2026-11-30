@@ -1,22 +1,22 @@
-# 千问实时语音识别：自建服务与阿里云百炼
+# Qianwen real-time speech recognition: self-built service and Alibaba Cloud Bailian
 
-这份文档分两部分：
+This document is divided into two parts:
 
-- **想自己部署识别服务**（设置页「部署说明」打开的就是这里）：看下面「自建服务怎么部署」。
-- **想了解或修改 App 这一块的实现**：从「入口与配置」往后看。
+- **Want to deploy the identification service yourself** (This is where the "Deployment Instructions" on the settings page opens): See "How to deploy a self-built service" below.
+- **Want to understand or modify the implementation of App**: Look back from "Entrance and Configuration".
 
-## 自建服务怎么部署
+## How to deploy self-built services
 
-App 对自建服务只有一个要求：说「自建服务的消息」一节那套 WebSocket 消息，并且手机连得上（通常是局域网里一台带显卡的机器）。不需要账号和密钥。
+App There is only one requirement for self-built services: say the WebSocket message in the section "Messages about self-built services", and the mobile phone can be connected (usually a machine with a graphics card in the LAN). No account or key is required.
 
-### 支持的模型
+### Supported models
 
-| 模型 | 怎么部署 |
+| Model | How to deploy |
 |---|---|
-| Fun-ASR-Nano（`FunAudioLLM/Fun-ASR-Nano-2512`） | 用 Fun-ASR 仓库自带的实时服务，开箱即用 |
-| Qwen3-ASR（`Qwen/Qwen3-ASR-1.7B`） | 没有现成的同协议服务，要在 vLLM 前面自己放一层前端 |
+| Fun-ASR-Nano (`FunAudioLLM/Fun-ASR-Nano-2512`) | Use the real-time service that comes with the Fun-ASR warehouse, available out of the box |
+| Qwen3-ASR (`Qwen/Qwen3-ASR-1.7B`) | There is no ready-made service with the same protocol, so you need to put a front-end layer in front of vLLM |
 
-两种在 App 里的填法一样：自建分页填「主机:端口」，点「连接并使用」。App 不区分对面是哪种模型，界面上都叫「千问（自建）」。
+The two filling methods in App are the same: fill in "Host:Port" in the self-created tab, and click "Connect and Use". App Regardless of which model is on the other side, the interface is called "Qianwen (self-built)".
 
 ### Fun-ASR-Nano
 
@@ -24,22 +24,22 @@ App 对自建服务只有一个要求：说「自建服务的消息」一节那�
 
 ### Qwen3-ASR + vLLM
 
-分三步：vLLM 托管模型，改一处对话模板，前面放一层说 App 那套消息的前端。下面的参数在 vLLM 0.25.1 上跑过。
+It is divided into three steps: vLLM hosting model, change a dialogue template, and put a front-end layer saying App the front end of the set of messages. The parameters below were run on vLLM 0.25.1.
 
-**第一步：起模型**
+**Step 1: Build the model**
 
 ```sh
 vllm serve Qwen/Qwen3-ASR-1.7B --host 127.0.0.1 --port 10098 \
   --max-model-len 4096 --gpu-memory-utilization 0.2 --chat-template chat_template.jinja
 ```
 
-- `--max-model-len`：不加时默认 65536，显存配额小就起不来。4096 能放约 5 分钟的音频（每秒约 13 个 token），一段话最长按 60 秒算足够。
-- `--gpu-memory-utilization`：权重约占 4 GB 显存，其余是并发请求用的缓存，按显卡大小定。
-- 只监听本机；对外的是第三步的前端。
+- `--max-model-len`: Defaults to 65536 when not added. If the video memory quota is small, it cannot be used. 4096 can play about 5 minutes of audio (about 13 token per second), and a maximum of 60 seconds is enough for a paragraph.
+- `--gpu-memory-utilization`: The weight accounts for approximately 4 GB of video memory, and the rest is cache for concurrent requests, which is determined by the size of the graphics card.
+- Only monitor the local machine; the external one is the front end of the third step.
 
-**第二步：让对话模板支持「回复以什么开头」**
+**Step 2: Let the conversation template support "What does the reply start with"**
 
-`chat_template.jinja` 是模型自带的对话模板（权重目录里 chat_template.json 的内容）加两处：收集 system 文字的那个循环里把 assistant 消息的文字也攒起来；结尾有 assistant 消息时把它原样写成回复的开头、不加结束符。
+`chat_template.jinja` is the dialogue template that comes with the model (the content of chat_template.json in the weight directory) with two additions: in the loop that collects system text, the text of the assistant message is also collected; when there is a assistant message at the end, write it as it is at the beginning of the reply without adding a terminator.
 
 ```jinja
 {%- elif m.role == "assistant" -%}
@@ -53,92 +53,92 @@ vllm serve Qwen/Qwen3-ASR-1.7B --host 127.0.0.1 --port 10098 \
 {%- endif -%}
 ```
 
-请求体带上 `"add_generation_prompt": false, "continue_final_message": true`，最后一条消息放 assistant 的开头文字，返回的就只有接在它后面的字。
+The request body contains `"add_generation_prompt": false, "continue_final_message": true`, and the last message contains the beginning text of assistant. Only the words following it are returned.
 
-**第三步：写前端**
+**Step 3: Write the front end**
 
-前端对 App 说「自建服务的消息」那套消息，对 vLLM 调对话补全接口（/v1/chat/completions，音频整段放进一条 user 消息）。它要做这几件事：
+The front end tells App the set of "messages from self-built services", and calls the dialogue completion interface (/v1/chat/completions to vLLM, and puts the entire audio segment into a user message). It does these things:
 
-1. **断句**：用流式 VAD 切出语音段。一段说完（停顿、收到 `STOP`，或 60 秒没有停顿）才放进 `sentences`。
-2. **预览**（约每秒一份 `partial`）：把这一段到此刻的音频整段重送；上一份结果去掉末尾约 5 个 token 作为回复开头，模型只往后续写；每段的头两份不带开头。这是模型官方 SDK 的流式解法，前面的字不会来回变。`partial_start_ms` 保持为这段的起点。
-3. **定稿**：段结束后不带开头、整段重解一次，用这次的结果。
-4. **语言**：模型的回复以「language 语言名」加 `<asr_text>` 标记开头，要去掉；语言名是 None 表示没听到话，当空。先让模型自己判断语言，和 `LANGUAGE:` 指定的不一样才把语言标记放进回复开头重解（一上来就强制语言，静音会被解成语气词）。
-5. **热词**：`HOTWORDS:` 的词放进 system 消息。
-6. **别截口吃**：「因为因为因为」是说话人真这么说的，照实留下；同一小段连出几十遍才当模型在打转。
-7. **其余照协议**：`START` 可重复开始；`LANGUAGE:`、`HOTWORDS:` 在 `START` 前后都可能来；没送过音频的 `STOP` 只回 `stopped`；模型服务不通时直接断开，别让 App 等到超时。
+1. **Sentence segmentation**: Use streaming VAD to cut out speech segments. Put `sentences` after finishing a paragraph (pause, receiving `STOP`, or no pause for 60 seconds).
+2. **Preview** (approximately one copy per second `partial`): Resend the entire audio segment from this segment to this moment; remove about 5 token at the end of the previous result as the beginning of the reply, and the model only writes the following; the first two copies of each segment do not have a beginning. This is the official SDK flow solution of the model, and the previous words will not change back and forth. `partial_start_ms` remains as the starting point of this paragraph.
+3. **Final draft**: After the end of the paragraph without the beginning, re-examine the entire paragraph once, and use the result this time.
+4. **Language**: The model's reply starts with "language language name" plus `<asr_text>` tag, which should be removed; if the language name is None, it means that it did not hear the words, so leave it blank. First let the model determine the language by itself. If it is different from the one specified by `LANGUAGE:`, put the language tag at the beginning of the reply and reinterpret it (the language is forced from the beginning, and silence will be interpreted as modal particles).
+5. **Hot words**: `HOTWORDS:` words are put into system messages.
+6. **Don’t stutter**: "Because because because" is what the speaker really said, and it should be kept as it is; the same paragraph should be repeated dozens of times before the model is spinning.
+7. **Still protocol**: `START` can be started repeatedly; `LANGUAGE:` and `HOTWORDS:` may come before and after `START`; `STOP` that has not sent audio will only reply `stopped`; when the model service is unavailable, disconnect directly, do not let App wait until timeout.
 
-**为什么不直接用现成的接口**
+**Why not just use the ready-made interface**
 
-| 现成接口 | 实测的问题 |
+| Ready-made interface | Tested problems |
 |---|---|
-| vLLM 自带的实时接口（/v1/realtime，模型结构换成 Qwen3ASRRealtimeGeneration） | 固定 5 秒一段、各段单独解、不带上文、不能指定语言：每 5 秒才出一次字，接缝处断字、重字，真人朗读错三成左右。2026-11-18 对过 vLLM 主干的源码，分段和解码的做法没有变。 |
-| vLLM 的转写接口（/v1/audio/transcriptions） | 把音频按 30 秒切开再拼，拼接处多出标点。 |
-| 官方包 qwen-asr 的流式接口（streaming_transcribe 等） | 是进程内的 Python 接口，没有 WebSocket，也不断句。套一层薄转换能接上、终结果也准，但音频只增不减，说上几分钟超过上下文长度就报错（上下文设 4096 时一份 5 分钟的录音没能跑完）；指定语言时静音会被解成语气词；默认 2 秒一份预览；包（0.0.6）把 vLLM 锁在 0.14.0。 |
+| vLLM The built-in real-time interface (/v1/realtime, the model structure is changed to Qwen3ASRRealtimeGeneration) | Fixed 5-second segment, each segment is solved separately, no text is included, and the language cannot be specified: a word is only produced once every 5 seconds, and the words are broken and repeated at the seams. The real-person reading is about 30% wrong. 2026-11-18 Checked the source code of vLLM trunk, the segmentation and decoding methods have not changed. |
+| vLLM's transcription interface (/v1/audio/transcriptions) | Cut the audio by 30 seconds and then splice it together. There will be extra punctuation marks at the splicing point. |
+| The streaming interface of the official package qwen-asr (streaming_transcribe, etc.) | is the Python interface within the process. Without WebSocket, there is no statement. The thin conversion can be connected, and the final result is accurate, but the audio only increases but does not decrease. If the context length is exceeded for several minutes, an error will be reported (a 5-minute recording cannot be completed when the context is set to 4096); silence will be decoded into modal particles when the language is specified; the default is 2 seconds for a preview; the package (0.0.6) locks vLLM at 0.14.0. |
 
-**实测**
+**Actual measurement**
 
-同一批录音、同一个客户端，Fun-ASR-Nano 的实时服务和上面这种 Qwen3-ASR 前端对比（清晰朗读、带口头语的朗读、多人闲聊各几段，每段 30 到 50 秒）：
+The same batch of recordings, the same client, Fun-ASR-Nano real-time service and the above Qwen3-ASR front-end comparison (clear reading, spoken reading, multi-person chat, several paragraphs each, each paragraph 30 to 50 seconds):
 
-| | Fun-ASR-Nano | Qwen3-ASR 前端 |
+| | Fun-ASR-Nano | Qwen3-ASR Frontend |
 |---|---|---|
-| 清晰朗读的终结果 | 没有错字 | 没有错字 |
-| 预览比音频晚 | 0.3 秒上下 | 0.1 秒上下 |
-| 预览改写前文 | 每段最多十几次 | 每段最多一次 |
+| The end result of clear reading | no typos | no typos |
+| Preview is later than audio | 0.3 seconds plus or minus | 0.1 seconds plus or minus |
+| Preview and rewrite the previous text | Up to ten times per paragraph | Up to once per paragraph |
 
-## 入口与配置
+## Entry and configuration
 
-设置 › 模型 › 语音转文字里「边说边转的语音服务」一组，豆包下面一行「千问实时语音识别」。它的设置页（`app/voice/ui/LiveSpeechSetup.kt`）顶上三个分页并排：「自建」「百炼·北京」「百炼·新加坡」，各管各的设置，打开时停在正在用（或上次用）的那个（`FunAsrTab.of`）。没设置过时点这一行进设置页；设置过以后点圆圈就沿用上次那种（`SpeechSettings.lastLive`：自建的地址，或百炼某个地域的模型和业务空间；那种用不了了就进设置页），右边「设置」进去改。行上第二行写正在用的是哪种，如「自建 · 192.168.1.10:10095」「百炼·北京 · fun-asr-realtime」。
+Settings › Model › Speech-to-Text In the "Speech-to-Text Speech Service" group, the line below the bean bag is "Qianwen Real-time Speech Recognition". Its settings page (`app/voice/ui/LiveSpeechSetup.kt`) has three tabs side by side on the top: "Self-built", "Bai Lian·Beijing", "Bai Lian·Singapore", each managing its own settings. When opened, it stops at the one currently being used (or last used) (`FunAsrTab.of`). The progress setting page of the expiration point has not been set; after setting it, click the circle and use the last one (`SpeechSettings.lastLive`: a self-built address, or a model and business space in a certain region of Bailian; if it is no longer used, go to the setting page), and go to "Settings" on the right to change it. The second line on the line writes which one is being used, such as "Self-built · 192.168.1.10:10095" "Bailian·Beijing · fun-asr-realtime".
 
-- **自建**：页上写明支持 Fun-ASR-Nano 和 Qwen3-ASR，「部署说明」一行打开本文档（`FunAsrProtocol.DEPLOY_GUIDE`）。填服务地址。只写「主机」或「主机:端口」时按 `ws://` 补全，没写端口补 10095（Fun-ASR 仓库里 serve_realtime_ws.py 的默认端口）；`http(s)://` 换成 `ws(s)://`，带账号密码的地址不收（`FunAsrProtocol.normalize`）。地址不是密钥，存在选择 JSON 里（`SpeechChoice.FunAsr`），另记一份（`SpeechSettings.funAsrUrl`），换去别的再回来时预填。
+- **Self-built**: The page states that Fun-ASR-Nano and Qwen3-ASR are supported, and the "Deployment Instructions" line opens this document (`FunAsrProtocol.DEPLOY_GUIDE`). Fill in the service address. When only "host" or "host:port" is written, press `ws://` to complete it. If no port is written, 10095 (Fun-ASR is the default port of serve_realtime_ws.py in the warehouse); replace `http(s)://` with `ws(s)://`, and addresses with account passwords will not be accepted (`FunAsrProtocol.normalize`). The address is not a key, it exists in the selection JSON (`SpeechChoice.FunAsr`), record another copy (`SpeechSettings.funAsrUrl`), and prefill it when you change it to another one and come back.
 - **百炼·北京 / 百炼·新加坡**：北京和新加坡的 API Key 不通用，每个地域各存一份 Key、上次的模型和业务空间 ID。Key 用 `KeyCipher` 加密单独存（和豆包凭据同一个 Keystore alias、不同的键），不回填；已存时留空沿用，只换模型或业务空间。模型列出 `fun-asr-realtime`（默认）、`paraformer-realtime-v2`、`qwen-audio-3.1-asr-flash-message`，也能手填同一套 run-task 协议的别的模型（只收字母、数字和 `.-_`）。业务空间 ID 可选：填了连它的专属接入点 `wss://<业务空间>.<地域>.maas.aliyuncs.com/api-ws/v1/inference`（地域段是 `cn-beijing` 或 `ap-southeast-1`，文档推荐），不填连通用接入点 `dashscope.aliyuncs.com` / `dashscope-intl.aliyuncs.com`（仍可用）；ID 去掉空白转小写，没带 `llm-` 前缀时补上（控制台里的 ID 以它开头），只收字母、数字和连字符（拼进主机名，`BailianProtocol.workspace`），页上写出这次会连的地址。选择 JSON 只有模型、地域和业务空间 ID（`SpeechChoice.Bailian`）。删除某个地域的 Key 时，正在用这个地域就关掉语音输入。
 
-三个分页都有「识别语言」一组（`AsrLanguage`）：自动（默认，不指定，由服务自己判断）、中文、英语、日语、粤语、韩语，各分页各记一份，存进选择 JSON 的 `language`（不认识的代码当自动，不让整条选择失效）。自建服务能识别哪些语言取决于它跑的模型（Fun-ASR-Nano 只有中、英、日及中文方言，多语种版本和 Qwen3-ASR 更多）。
+The three tabs have a "recognition language" group (`AsrLanguage`): automatic (default, not specified, judged by the service itself), Chinese, English, Japanese, Cantonese, and Korean. Each tab has one copy and is stored in the `language` of the selection JSON (unknown codes are treated as automatic, so that the entire selection is not invalidated). Which languages ​​the self-built service recognizes depends on the model it runs on (Fun-ASR-Nano only Chinese, English, Japanese and Chinese dialects, multilingual versions and Qwen3-ASR more).
 
-三个分页的「连接并使用」都先试连一次（`probeLiveAsr`）：连上、发开场消息，服务端回了「开始」（地址、鉴权、模型都认）就算通，随后发收尾消息断开，才存下并选用。试连不送音频，不产生识别时长；不等服务端对空识别的收尾回应。没通时页上写原因（`SpeechOptions.probeFailure`：Key 被拒、服务拒绝了请求（只带错误码）、连不上），不显示服务端原话。
+For the "Connect and Use" of the three tabs, try connecting once (`probeLiveAsr`): connect, send the opening message, the server responds with "Start" (the address, authentication, and model are all recognized) and it succeeds, and then sends the closing message to disconnect, then save and use. The trial connection does not send audio and does not generate recognition time; it does not wait for the final response of the server to the air recognition. When there is no connection, write the reason on the page (`SpeechOptions.probeFailure`: Key rejected, the service rejected the request (with only error code), unable to connect), and the original words of the server are not displayed.
 
-## 实时路径
+## real time path
 
-`SpeechChoice.FunAsr` / `SpeechChoice.Bailian` → `SpeechResolver` → `VoiceInput`（百炼按地域取 Key、按业务空间定接入点）→ `LiveSpeech`（`app/voice/LiveAsr.kt`）。对话页输入框和悬浮胶囊共用同一条入口，松开后的去向和别的引擎一样：输入框里填进输入框由用户发出，胶囊里直接发给它对着的那件事。所以交出的 `Final` 必须是服务端说完的全文，不能是没收完的中间结果。
+`SpeechChoice.FunAsr` / `SpeechChoice.Bailian` → `SpeechResolver` → `VoiceInput` (Bailian selects Key by region and determines access points by business space) → `LiveSpeech` (`app/voice/LiveAsr.kt`). The dialog page input box and the floating capsule share the same entrance, and their destination after release is the same as in other engines: filling in the input box is sent by the user, and the capsule is sent directly to the thing it is facing. Therefore, the `Final` handed over must be the full text spoken by the server, and cannot be the intermediate result that has been confiscated.
 
-- 两家都是「文字控制消息 + 二进制 PCM 音频」：`LiveAsrProtocol` 只管开场发什么、收尾发什么、怎么读服务端的消息（读成 `Started` / `Text(stable, tail)` / `Ended` / `None`，服务端报错抛 `LiveAsrError`，只带错误码）；连接、上传、等终结果都在 `LiveSpeech`。
-- `LiveAsrTransport` 是独立的 OkHttp WebSocket 客户端：不跟随重定向、读不设超时，二进制回应按 UTF-8 文字读；握手 401/403 报 `ModelError.Auth`、429 报限流、其余算网络不通，不带出服务端原话。请求头只有给它的那些（百炼是 `Authorization: Bearer <Key>`，自建服务没有）。
-- `PcmRecorder(streaming = true)` 给 16 kHz 单声道 PCM16，50 ms 一块，合成 100 ms 一包（小端）。服务端回「开始」前不送音频，这期间的录音留在录音器的队列里（最多约 5 秒）。百炼两包之间至少隔 50 ms（官方示例按实时 100 ms 一包，连上前攒下的音频按两倍速追上）；自建服务不限速。
-- 每份 `Text` 都是整份替换，不拼接；`stable` 是定下来的句子，`tail` 是还在变的那句，界面照 `Partial(stable, tail)` 画。拼句子时前后都是拉丁字母或数字才补空格（`joinAsr`）。
-- 松开时停录音，送完剩下的音频（不足一包的尾巴照送）再发收尾消息，等服务端说结束才发 `Final`；断开、出错或终结果超时（10 秒）都算失败，不把中间结果当最终文字。握手和开场各等 10 秒；整次会话不设上限（`SpeechSession.unlimited`）：按住多久都行，不受按住说话的 60 秒封顶，也不倒数，录音器边录边送、不留整段录音（`PcmRecorder` 的 `unbounded`）。字太多时卡片上去掉前面说完的句子，最新的字一直看得见。自建服务的终结果是服务端把最后一段（上次停顿以后的）整段重解，服务端单次最多输出 512 个 token，一口气不停顿说很久时最后这段可能被截短；中间有约 3 秒停顿就会切句，不受影响。取消时关掉事件、录音和连接，迟到的结果不再冒出来。
+- Both are "text control messages + binary PCM audio": `LiveAsrProtocol` only cares about what to send at the beginning, what to send at the end, and how to read the message on the server (read as `Started` / `Text(stable, tail)` / `Ended` / `None`, and the server throws `LiveAsrError` when reporting an error, with only an error code); the final results of connection, upload, etc. are all in `LiveSpeech`.
+- `LiveAsrTransport` is independent OkHttp WebSocket Client: does not follow redirects, does not set a timeout for reading, and the binary response is read as UTF-8 text; handshake 401/403 reports `ModelError.Auth`, 429 reports flow limit, and the rest is considered network failure, and does not bring out the original words of the server. The request headers are only those given to it (Bailian is `Authorization: Bearer <Key>`, self-built service does not have them).
+- `PcmRecorder(streaming = true)` gives 16 kHz mono PCM16, 50 ms a piece, synthesizing 100 ms a pack (little endian). The server does not send audio until it returns "Start", and the recording during this period remains in the recorder's queue (up to about 5 seconds). There should be at least 50 ms between two packs of Bailian (the official example is based on real-time 100 ms for one pack, and the audio saved previously will catch up at twice the speed); there is no speed limit for self-built services.
+- Each `Text` is a complete replacement without splicing; `stable` is a final sentence, `tail` is the sentence that is still changing, and the interface is drawn according to `Partial(stable, tail)`. When spelling sentences, fill in the spaces only if they are preceded and followed by Latin letters or numbers (`joinAsr`).
+- Stop recording when you release it, send the remaining audio (less than one packet of tail is sent as usual) and then send the closing message. Wait until the server says it is finished before sending `Final`; disconnection, error or final result timeout (10 seconds) will be considered a failure, and the intermediate result will not be regarded as the final text. There is a 10-second wait for the handshake and the opening; there is no upper limit for the entire conversation (`SpeechSession.unlimited`): you can press and hold for as long as you like, there is no 60-second cap for holding and speaking, and there is no countdown. The recorder records while sending, and does not retain the entire recording (`PcmRecorder` of `unbounded`). When there are too many words, the previously completed sentences will be removed from the card, and the latest words will always be visible. The final result of the self-built service is that the server re-interprets the entire last paragraph (after the last pause). The server can output up to 512 token at a time. If you speak without pausing for a long time, the last paragraph may be truncated; if there is a pause of about 3 seconds in the middle, the sentence will be cut without being affected. Turn off events, recordings and connections when canceling, so late results no longer pop up.
 
-### 自建服务的消息（`FunAsrProtocol`）
+### Messages from self-built services (`FunAsrProtocol`)
 
-文字 `START` → 服务端回 `{"event":"started"}`；之后按住时送音频，服务端约每半秒回一份到此刻的全文 `{"sentences":[{"text","start","end"}],"partial":"…","partial_start_ms","duration_ms","is_final":false}`（`sentences` 是 VAD 切出的已定句子，`partial` 是正在说的那句，每份都是整份）；文字 `STOP` → 先回 `is_final` 为 true 的终结果（这时 `partial` 并进 `sentences`），再回 `{"event":"stopped"}`，收到 `stopped` 才结束。没送过音频时服务端不给终结果、直接回 `stopped`，当没听清（空串）。
+Text `START` → The server responds to `{"event":"started"}`; after that, the audio is sent when pressed, and the server responds to the full text `{"sentences":[{"text","start","end"}],"partial":"…","partial_start_ms","duration_ms","is_final":false}` about every half second (`sentences` is the sentence cut out by VAD, `partial` is the sentence being spoken, and each copy is a complete copy); text `STOP` → returns first `is_final` It is the final result of true (at this time `partial` and `sentences` are forwarded together), then returns to `{"event":"stopped"}`, and ends after receiving `stopped`. When no audio is sent, the server does not give a final result and directly returns `stopped`, assuming that the message was not heard clearly (empty string).
 
 指定识别语言时，`START` 之前先发 `LANGUAGE:<中文语言名>`（中文、英文、日文、粤语、韩文；Fun-ASR 的服务端把它拼进提示词「语音转写成…」），服务端回 `language_set`；自动时不发。`hotwords_set`、`language_set` 等确认不改文字。每次按住说话用一个新连接。Fun-ASR 的服务端模型串行解码，多人同时用会排队。
 
-**长句的预览怎么接（`PartialStitch`）**
+**How ​​to preview long sentences (`PartialStitch`)**
 
-Fun-ASR 的服务端在一段话说得长、中间没有停顿（VAD 还没切句）时，只拿最近 15 秒（服务端参数 `--partial-window-sec`）去解 `partial`，前面的字会从 `partial` 里掉出去，要等这段说完才整段放进 `sentences`。所以 `partial_start_ms` 变大而 `sentences` 没变时，App 把一份份 `partial` 接成到此刻的全文：
+When Fun-ASR has a long sentence and there is no pause in the middle (VAD has not yet cut a sentence), it only uses the last 15 seconds (server parameters `--partial-window-sec`) to solve `partial`. The previous words will fall out of `partial`, and the whole paragraph will be put into `sentences` after the paragraph is finished. So when `partial_start_ms` becomes larger but `sentences` does not change, App connects parts of `partial` into the full text up to this moment:
 
-1. 找新的一份开头落在已显示的字里的哪个位置：只比字母和数字，拿开头 12 个字逐个位置对，对上最多的算数，允许个别字被改写；对上的不到一半或少于 3 个，按时间比例估。
-2. 重叠那截的开头 8 个字沿用已显示的（新的一份开头是窗口最前面、前文被截掉，最容易解错或解重），往后到两份连着两个字一样的地方才换成新的，不在英文单词中间换；找不到一样的就从窗口开头整份换。
-3. 服务端把这段放进 `sentences` 时，丢掉留住的字，改用服务端的句子。
+1. Find where the beginning of the new copy falls among the displayed words: only compare letters and numbers, match the first 12 words one by one, and count the most matches, allowing individual words to be rewritten; if less than half or less than 3 words match, estimate in proportion to time.
+2. The first 8 characters of the overlapping section will be used as shown (the beginning of the new one is at the front of the window, and the previous text is cut off, which is most likely to be misunderstood or duplicated). The next two copies will be replaced with new ones when two consecutive words are the same. Don't change in the middle of the English word; if you can't find the same one, replace the whole copy from the beginning of the window.
+3. When the server puts this paragraph into `sentences`, it discards the retained words and uses the server's sentence instead.
 
-这只影响按着时的预览，最终文字只用服务端的终结果。
+This only affects the preview when pressed, the final text only uses the final result of the server.
 
-### 百炼的消息（`BailianProtocol`）
+### News from Bai Lian (`BailianProtocol`)
 
-连上后发 `run-task`（`header.action/task_id/streaming=duplex`，`payload.task_group=audio, task=asr, function=recognition, model, parameters{format=pcm, sample_rate=16000}, input{}`，task_id 每次新生成 32 位十六进制），等 `task-started` 再送音频。`result-generated` 里 `payload.output.sentence` 按 `sentence_id` 是同一句的整份替换，`sentence_end` 为真时这句定下，定下后迟到的同号中间结果不再改它；`heartbeat` 为真的跳过。送完音频发 `finish-task`（同一个 task_id），等 `task-finished` 才结束——不等就会丢掉最后一句。`task-failed` 只取 `error_code`，鉴权、欠费一类（InvalidApiKey、AccessDenied、Arrearage 等）报成 Key 被拒。通义听写消息版（`qwen-audio-*`）默认不给中间结果，开场时为它加 `intermediate_result_enabled=true`，这是唯一按模型名区分的地方（不加就不能边说边出字）。指定识别语言时 `parameters.language_hints` 只给一个语言代码（zh、en、ja、yue、ko；fun-asr-realtime 只认第一个），自动时不传。
+After connecting, send `run-task` (`header.action/task_id/streaming=duplex`, `payload.task_group=audio, task=asr, function=recognition, model, parameters{format=pcm, sample_rate=16000}, input{}`, task_id, each time generating a new 32-digit hexadecimal number), and wait for `task-started` before sending audio. In `result-generated`, pressing `sentence_id` in `payload.output.sentence` is a complete replacement of the same sentence. When `sentence_end` is true, the sentence is determined. After it is determined, the late intermediate result with the same number will not change it; if `heartbeat` is true, it will be skipped. After sending the audio, send `finish-task` (the same task_id) and wait for `task-finished` to end - if you don't wait, the last sentence will be lost. `task-failed` Only takes `error_code`, authentication and arrears (InvalidApiKey, AccessDenied, Arrearage, etc.) are reported as Key and are rejected. The general dictation message version (`qwen-audio-*`) does not give intermediate results by default, and adds `intermediate_result_enabled=true` to it at the beginning. This is the only difference based on the model name (without adding it, you cannot speak and produce words at the same time). When specifying the recognition language, `parameters.language_hints` only gives one language code (zh, en, ja, yue, ko; fun-asr-realtime only recognizes the first one), and does not pass it when it is automatic.
 
-## 验证与限制
+## Authentication and restrictions
 
-`FunAsrProtocolTest`、`PartialStitchTest`、`BailianProtocolTest`、`LiveSpeechTest`、`LiveAsrTransportTest`、`LiveSpeechSettingsTest` 覆盖：两家的消息样例（自建服务的样例取自真实服务的回应，含一段 40 多秒不停顿的话的全部回应 `app/src/test/resources/voice/funasr-long-utterance.jsonl`：预览去掉标点后每一份都是终结果的开头）、地址规范化、确认前不送音频、整份替换、尾包、只在结束事件后给 `Final`、断开和超时失败、取消、试连、请求头、握手被拒不带原话、Key 加密存取与删除、选择读写与坏数据退回自动、「部署说明」指向仓库里的文档、设置页的说法。WebSocket 测试只连本机 MockWebServer。
+`FunAsrProtocolTest`, `PartialStitchTest`, `BailianProtocolTest`, `LiveSpeechTest`, `LiveAsrTransportTest`, `LiveSpeechSettingsTest` Coverage: message samples from both companies (the self-built service sample is taken from the response of the real service, including the entire response of a non-stop speech of more than 40 seconds `app/src/test/resources/voice/funasr-long-utterance.jsonl`: Preview removes punctuation and each copy is the beginning of the final result), address normalization, no audio is sent before confirmation, whole copy replacement, tail package, only given after the end event `Final`, disconnection and timeout failure, cancellation, try connection, request header, handshake rejection without original words, Key encrypted access and deletion, select read and write and bad data return automatically, "deployment instructions" point to the documentation in the warehouse, and the settings page. WebSocket Test only connected to this machine MockWebServer.
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests 'com.hmx.assistant.voice.*'
 ```
 
-真机上验证过：自建（局域网里的 Fun-ASR-Nano 实时服务）按住说话边说边出字、松开后文字进输入框；百炼北京填 Key 和业务空间 ID 后试连通过，按住说话同样出字。百炼的收费、延迟和准确率以账号实际为准。
+It has been verified on a real machine: self-built (Fun-ASR-Nano real-time service in LAN), press and hold to speak while speaking, and then release the text to enter the input box; Bailian Beijing fills in Key and business space ID and then tries to connect, and press and hold to speak and the same comes out. Bailian's charges, delays and accuracy are subject to the actual account.
 
-## 资料
+## material
 
-2026-11-07 核对：
+2026-11-07 Check:
 
 - [Fun-ASR 仓库](https://github.com/FunAudioLLM/Fun-ASR)（serve_realtime_ws.py、docs/realtime_demo.md）
 - [Qwen3-ASR 仓库](https://github.com/QwenLM/Qwen3-ASR)（流式示例 examples/example_qwen3_asr_vllm_streaming.py；2026-11-18 核对）

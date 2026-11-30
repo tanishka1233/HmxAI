@@ -163,7 +163,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "Export file"
+    override val label = "导出文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

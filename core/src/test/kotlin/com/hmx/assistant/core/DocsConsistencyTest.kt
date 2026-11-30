@@ -98,6 +98,8 @@ class DocsConsistencyTest {
         "mika_cancel_task", "mika_list_tasks", "mika_device_state", "mika_wake_device", "mika_unlock_device",
         // The computer side controls the name of API (not the tool sent to the model); `task_` must be listed one by one since task_memory_* becomes the tool prefix.
         "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
+        // Remote control API name (not a model tool); `run_export` shares the `run_` prefix of real tools.
+        "run_export",
     )
 
     private fun isPath(s: String): Boolean =

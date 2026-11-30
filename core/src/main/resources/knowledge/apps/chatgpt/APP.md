@@ -4,30 +4,30 @@ display: ChatGPT
 packages: ["com.openai.chatgpt"]
 aliases: ["ChatGPT", "chatgpt", "OpenAI"]
 open: ChatGPT
-description: OpenAI Official dialogue AI: Text Q&A, voice dialogue and multi-modal image recognition
+description: OpenAI 官方对话 AI:文本问答、语音对话与多模态识图
 ---
-## what is
-ChatGPT is OpenAI officially launched AI assistant App, package name `com.openai.chatgpt`. Provides natural language dialogue, text creation, code answering, image recognition and real-time voice communication.
+## 是什么
+ChatGPT 是 OpenAI 官方推出的 AI 助手 App,包名 `com.openai.chatgpt`。提供自然语言对话、文本创作、代码解答、图片识别与实时语音交流。
 
-## interface
-The main interface is extremely simple and is mainly divided into three major areas:
-- **Top bar**: On the left is the two horizontal line hamburger menu (click to expand the side history session list and settings), in the middle is the current model switching capsule (such as "ChatGPT" or a specific model identification), and on the right is the new conversation icon (pen-shaped icon) in the upper right corner.
-- **Side Drawer (Sidebar)**: Slides out from the left. There is a search chat history box and "New Chat (New Chat)" at the top. In the middle, historical conversation titles are grouped by time, and at the bottom are personal account information and settings gear.
-- **Conversation main window**: In the middle is the message question and answer flow (user question bubbles are on the right, ChatGPT replies are on the left with copy, retry, reading and evaluation legends).
-- **Bottom input bar**: Contains the "+" additional button (to take photos, select photos from albums, upload documents or search), the headset icon (to enter real-time advanced voice mode Advanced Voice Mode), the text input box "Send a message (Message)" and the upward send arrow button on the right.
+## 界面
+主界面极为简洁,主要分为三大区域:
+- **顶部顶栏**:左侧为两条横线汉堡菜单(点击展开侧边历史会话列表与设置),中间是当前模型切换胶囊(如「ChatGPT」或特定模型标识),右侧为右上角的新建对话图标(笔形图标)。
+- **侧边抽屉(Sidebar)**:自左侧滑出,顶部有搜索聊天记录框和「新建聊天 (New Chat)」,中间按时间分组陈列历史会话标题,最底部为个人账号信息与设置齿轮。
+- **对话主窗口**:中间为消息问答流(用户提问气泡靠右,ChatGPT 回复在左侧并带复制、重试、朗读和评价图例)。
+- **底部输入底栏**:包含「+」附加按钮(拍照、相册选图、上传文档或搜索)、耳机图标(进入实时高级语音模式 Advanced Voice Mode)、文字输入框「发消息 (Message)」以及右侧的向上发送箭头按钮。
 
-## Function
-- **Start a new conversation and switch history**:
-  - Click the pen icon in the upper right corner to clear the current interface and open a new topic.
-  - Open the drawer on the left and click the target title in the history list to return to past conversations and continue questioning.
-- **Enter and ask**:
-  - Type your question in the input box at the bottom and click the send arrow on the right. During the generation process, the button turns into a black square (stop generation icon) and can be clicked to interrupt the answer.
-- **Multimodal image recognition**:
-  - Click the "+" on the left side of the input box to select "Camera (Camera)" to take a real-time photo, or select "Album (Photos)" to select a saved screenshot, and then send it with a description in the input box.
-- **Advanced Voice Mode (Voice Mode)**:
-  - Click the headset icon to enter the full-screen voice animation ball mode. In this mode, you can use the microphone to talk to AI in real time without typing. Click the circle microphone at the bottom to mute, click the "×" in the lower right corner to exit voice mode and return to text chat.
+## 功能
+- **发起新对话与切换历史**:
+  - 点击右上角的笔形图标即可清空当前界面开启全新话题。
+  - 打开左侧抽屉,在历史列表中点击目标标题可回到过去的会话继续追问。
+- **输入并提问**:
+  - 在底部输入框键入问题,点击右侧发送箭头。在生成过程中该按钮变为黑色方块(停止生成图标),点击可中断回答。
+- **多模态图片识别**:
+  - 点击输入框左侧的「+」选择「相机 (Camera)」实时拍照,或选择「相册 (Photos)」选取已保存的屏幕截图,再在输入框附带说明后发送。
+- **高级语音模式 (Voice Mode)**:
+  - 点击耳机图标进入全屏语音动画球模式,在此模式下无需打字直接用麦克风与 AI 实时交谈。点击底部圆圈麦克风可静音,点击右下角「×」退出语音模式回到文字聊天。
 
-## Known phenomenon
-- **Advanced voice full-screen coverage**: After entering voice mode, the text interface is obscured by a black animated background. You must click "×" to exit before text reading can be resumed.
-- **Model quota limit reminder**: If you frequently use advanced thinking models or unpaid accounts, the interface may prompt "The limit of this model has been reached, and you have been switched to a normal model."
-- **Login status verification**: When you open it for the first time or the authorization expires, "Continue using Google", "Use Apple to log in" or enter your email address will pop up, which is a general login security verification.
+## 已知现象
+- **高级语音全屏覆盖**:进入语音模式后文字界面被黑色动画背景遮蔽,必须点击「×」退出后才能恢复文字阅读。
+- **模型额度限制提示**:若频繁使用高级思考模型或未付费账号,界面可能提示「已达到该模型的限制,已为您切换至普通模型」。
+- **登录状态验证**:首次打开或授权过期时弹出「继续使用 Google」「使用 Apple 登录」或输入邮箱,属于常规登录安全验证。

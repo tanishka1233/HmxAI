@@ -1,91 +1,91 @@
-# filter code
+# 筛选代码
 
-The code corresponding to the search page filter item comes from the filter table public on the website (`/wapi/zpgeek/search/job/condition.json`). In the title brackets are the parameters that appear in the URL after selecting this item on the page; if the parameters are not written, they have not been checked in the URL. "Unlimited" with code 0 means that this parameter is not included.
+搜索页筛选项对应的代码,来自网站公开的筛选表(`/wapi/zpgeek/search/job/condition.json`)。标题括号里是在页面上选了这一项后网址里出现的参数;没写参数的,没在网址里核对过。代码为 0 的「不限」就是不带这个参数。
 
-## Work experience(`experience=`)
+## 工作经验(`experience=`)
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Current students | 108 |
-| Fresh graduates | 102 |
-| No experience required | 101 |
-| Within 1 year | 103 |
-| 1-3 years | 104 |
-| 3-5 years | 105 |
-| 5-10 years | 106 |
-| More than 10 years | 107 |
+| 在校生 | 108 |
+| 应届生 | 102 |
+| 经验不限 | 101 |
+| 1年以内 | 103 |
+| 1-3年 | 104 |
+| 3-5年 | 105 |
+| 5-10年 | 106 |
+| 10年以上 | 107 |
 
-## Academic requirements (`degree=`)
+## 学历要求(`degree=`)
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Junior high school and below | 209 |
-| Technical secondary school/technical school | 208 |
-| High School | 206 |
-| College | 202 |
-| Undergraduate | 203 |
-| Master | 204 |
-| PhD | 205 |
+| 初中及以下 | 209 |
+| 中专/中技 | 208 |
+| 高中 | 206 |
+| 大专 | 202 |
+| 本科 | 203 |
+| 硕士 | 204 |
+| 博士 | 205 |
 
-## Salary (`salary=`)
+## 薪资待遇(`salary=`)
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Below 3K | 402 |
+| 3K以下 | 402 |
 | 3-5K | 403 |
 | 5-10K | 404 |
 | 10-20K | 405 |
 | 20-50K | 406 |
-| 50K and above | 407 |
+| 50K以上 | 407 |
 
-## Company size(`scale=`)
+## 公司规模(`scale=`)
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| 0-20 people | 301 |
-| 20-99 people | 302 |
-| 100-499 people | 303 |
-| 500-999 people | 304 |
-| 1000-9999 people | 305 |
-| More than 10,000 people | 306 |
+| 0-20人 | 301 |
+| 20-99人 | 302 |
+| 100-499人 | 303 |
+| 500-999人 | 304 |
+| 1000-9999人 | 305 |
+| 10000人以上 | 306 |
 
-## financing stage
+## 融资阶段
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Not Financing | 801 |
-| Angel Wheel | 802 |
-| Round A | 803 |
-| Series B | 804 |
-| Round C | 805 |
-| D round and above | 806 |
-| Listed | 807 |
-| No financing required | 808 |
+| 未融资 | 801 |
+| 天使轮 | 802 |
+| A轮 | 803 |
+| B轮 | 804 |
+| C轮 | 805 |
+| D轮及以上 | 806 |
+| 已上市 | 807 |
+| 不需要融资 | 808 |
 
-## Job Type
+## 求职类型
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Full time | 1901 |
-| Part time | 1903 |
+| 全职 | 1901 |
+| 兼职 | 1903 |
 
-## Settlement method (part-time job)
+## 结算方式(兼职)
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Daily settlement | 2501 |
-| Weekly Ending | 2502 |
-| Monthly balance | 2503 |
-| Completed | 2504 |
+| 日结 | 2501 |
+| 周结 | 2502 |
+| 月结 | 2503 |
+| 完工结 | 2504 |
 
-## Part time period
+## 兼职时段
 
-| Options | Code |
+| 选项 | 代码 |
 |---|---|
-| Weekends/Holidays | 2701 |
-| Winter and summer vacation | 2702 |
-| Short-term part-time job | 2703 |
-| Long-term part-time job | 2704 |
-| Working days | 2705 |
-| Night shift | 2706 |
+| 周末/节假日 | 2701 |
+| 寒暑假 | 2702 |
+| 短期兼职 | 2703 |
+| 长期兼职 | 2704 |
+| 工作日 | 2705 |
+| 夜班 | 2706 |
 

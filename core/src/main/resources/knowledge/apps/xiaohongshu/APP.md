@@ -1,24 +1,24 @@
 ---
 name: xiaohongshu
-display: Little Red Book
+display: 小红书
 packages: ["com.xingin.xhs"]
-aliases: ["Xiaohongshu", "REDnote", "Red Note", "Little Red Book", "XHS", "xiaohongshu", "xhs"]
+aliases: ["Xiaohongshu", "REDnote", "Red Note", "小红书", "XHS", "xiaohongshu", "xhs"]
 sites: ["xiaohongshu.com"]
-open: Little Red Book
+open: 小红书
 pace: careful
-description: Notes, Search and Community
+description: 笔记、搜索与社区
 ---
-## what is
-Xiaohongshu is content and social App, package name `com.xingin.xhs`. For website knowledge, see `xiaohongshu.com`.
+## 是什么
+小红书是内容与社交 App,包名 `com.xingin.xhs`。网站知识见 `xiaohongshu.com`。
 
-## interface
-There are usually homepage information flow, search, publishing, messages and personal pages. The search results are mixed with note, user, topic, location and product cards, all of which have similar appearance, but can be distinguished by tags and authors.
+## 界面
+通常有首页信息流、搜索、发布、消息和个人页。搜索结果混有笔记、用户、话题、地点和商品卡片,外观相近,要看标签和作者区分。
 
-The note details include author entrance, text expansion, comment area, collection, likes, sharing and product related entrances. The number above may be the amount of interaction, or it may be the review floor or product information.
+笔记详情里有作者入口、正文展开、评论区、收藏、点赞、分享和商品关联入口。上面的数字可能是互动量,也可能是评论楼层或商品信息。
 
-## Function
-- **Search**: Results include title, author, number of likes, cover, type and link. Usually a login is required.
-- **Note details**: text, author, interaction volume, comments. Details depend on a valid session, and you cannot get the content from the details URL you created yourself.
+## 功能
+- **搜索**:结果有标题、作者、点赞数、封面、类型和链接。通常需要登录。
+- **笔记详情**:正文、作者、互动量、评论。详情依赖有效的会话,自己拼的详情网址取不到内容。
 
-## Known phenomenon
-Information flow, popularity, price and inventory are all dynamic content.
+## 已知现象
+信息流、热度、价格和库存都是动态内容。

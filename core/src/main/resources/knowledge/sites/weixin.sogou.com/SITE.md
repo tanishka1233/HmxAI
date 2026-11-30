@@ -1,23 +1,23 @@
 ---
 name: weixin.sogou.com
-display: Sogou WeChat
+display: 搜狗微信
 domains: ["weixin.sogou.com"]
-aliases: ["Sogou WeChat", "Sogou Weixin"]
+aliases: ["搜狗微信", "Sogou Weixin"]
 apps: []
 open: weixin.sogou.com
 mode: desktop
-description: Search public account articles and public account accounts, the results will have summary cards and jump links
+description: 搜公众号文章和公众号账号,结果带摘要卡片与跳转链接
 ---
-## what is
-WeChat public account content search provided by Sogou. The result is an article summary card without the full text.
+## 是什么
+搜狗提供的微信公众号内容搜索。结果是文章摘要卡片,不含全文。
 
-## Pages and URLs
+## 页面与网址
 - 文章搜索:`https://weixin.sogou.com/weixin?type=2&query=<编码关键词>`。
-- Use full names or business-qualified core words for keywords. Common short words are very noisy.
+- 关键词用全名或带业务限定的核心词,常见短词噪声很大。
 
-## Function
-- **Official account article search**: Each card has an article fragment, official account name and jump link.
+## 功能
+- **公众号文章搜索**:每张卡片有文章片段、公众号名和跳转链接。
 
-## Known phenomenon
-- The links in the cards are encrypted jump addresses and will expire. There may also be multiple cards pointing to the same address, which is not a stable article URL.
-- See `references/article-links.md` for how to distinguish cards.
+## 已知现象
+- 卡片里的链接是加密跳转地址,会过期,也可能多条卡片指向同一地址,不是稳定的文章网址。
+- 区分卡片的方法见 `references/article-links.md`。

@@ -1,27 +1,27 @@
 ---
 name: baijiahao
-display: Baijiahao
+display: 百家号
 packages: ["com.baidu.baijia"]
-aliases: ["Baidu Baijiahao", "Baijiahao", "baijiahao", "Baidu Baijiahao"]
+aliases: ["百家号", "Baijiahao", "baijiahao", "百度百家号"]
 sites: []
-open: Baijiahao
-description: Baidu’s content creator App, publishes images, texts and videos, manages works, views data and earnings
+open: 百家号
+description: 百度的内容创作者 App,发布图文和视频、管理作品、看数据和收益
 ---
-## what is
-Baijiahao is Baidu's creator App, package name `com.baidu.baijia`. Used to publish and manage your own content, view reading, fans, and revenue data, and process comments and notifications.
+## 是什么
+百家号是百度的创作者 App,包名 `com.baidu.baijia`。用来发布和管理自己的内容,看阅读、粉丝、收益数据,处理评论和通知。
 
-## interface
-Bottom labels: Home, Management, "+" in the middle (publish), Messages, Mine.
-- **Homepage**: The title is "Baijiahao", below is "Popular Events", which can be switched by the entire network, city, entertainment, sports and other channels (the button on the right changes the channel).
-- **Management**: Above is the data card: cumulative reading, monthly revenue, total number of fans, message analysis; below, your works are listed according to the tags of All, Dynamics, Pictures and Texts, Videos, Short Videos, and Live Broadcasts. Each item has a title, release time, status (such as "Published"), several interaction numbers and a "..." operation menu. There is a search button on the upper right of the list.
-- **Message**: The top section includes interaction, notifications, and announcements, and the upper right corner is the message settings; "Interaction" is classified by comments, follow, likes, favorites, and shares, and the bottom is the message list.
-- **My**: Data card (fans, attention, energy value, credit score), with a scan and QR code in the upper right corner; "Common functions": My rights, my certification, my information, comment management, material management, topic management, showcase management, blacklist management, my collection, anchor center, 100+; "More functions": post settings, message settings, system settings, help feedback.
+## 界面
+底部标签:首页、管理、中间的「+」(发布)、消息、我的。
+- **首页**:标题「百家号」,下面是「热门事件」,可按全网、城市、娱乐、体育等频道切换(右边按钮改频道)。
+- **管理**:上面是数据卡片:累计阅读、本月收益、粉丝总数、消息分析;下面按全部、动态、图文、视频、小视频、直播分标签列出自己的作品,每条有标题、发布时间、状态(如「已发布」)、几个互动数和「…」操作菜单,列表右上有搜索按钮。
+- **消息**:顶部分互动、通知、公告,右上角是消息设置;「互动」里按评论、关注、点赞、收藏、分享分类,下面是消息列表。
+- **我的**:资料卡(粉丝、关注、活力值、信用分),右上角有扫一扫和二维码;「常用功能」:我的权益、我的认证、我的信息、评论管理、素材管理、话题管理、橱窗管理、黑名单管理、我的收藏、主播中心、百+;「更多功能」:发文设置、消息设置、系统设置、帮助反馈。
 
-## Function
-- **Publish**: The "+" at the bottom pops up the publishing panel, showing how many articles can be posted today; you can choose pictures and texts, updates, live broadcasts, photo albums, shooting videos, uploading videos, video collections, and drafts. Below is the "Recommended Activities"; there is a close button at the bottom.
-- **System Settings**: Clear cache, About (version number), collected personal information list, third-party information sharing list, log out.
+## 功能
+- **发布**:底部「+」弹出发布面板,显示今天还能发几篇;可选图文、动态、直播、图集、拍视频、上传视频、视频合集、草稿,下面是「推荐活动」;底部有关闭按钮。
+- **系统设置**:清除缓存、关于(版本号)、已收集个人信息清单、第三方信息共享清单、退出登录。
 
-## Known phenomenon
-- When opening it, a message "It has been detected that you have not turned on the notification function..." may pop up, and the buttons are "Cancel" and "Go to turn it on".
-- Many buttons have no names, only resource ID: return buttons (`left_button`), scans (`scan_it`), QR codes (`qr_code`), and work operation menus (`operation_menu_layout`).
-- The numbers under the works on the management page are only numbers among the elements. There is no explanation of which item they are. You have to look at the icons on the screen.
+## 已知现象
+- 打开时可能弹出「检测到您尚未打开通知功能……」,按钮是「取消」「去开启」。
+- 不少按钮没有名字,只有资源 ID:返回按钮(`left_button`)、扫一扫(`scan_it`)、二维码(`qr_code`)、作品的操作菜单(`operation_menu_layout`)。
+- 管理页作品下面的几个数字在元素里只有数,没有说明是哪一项,要看画面上的图标。

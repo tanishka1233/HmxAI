@@ -1,27 +1,27 @@
 ---
 name: 12306.cn
-display: Railway 12306
-description: China Railway’s official ticket inquiry, ticket purchase, waiting list and travel service website
+display: 铁路12306
+description: 中国铁路官方车票查询、购票、候补与出行服务网站
 domains: ["12306.cn", "kyfw.12306.cn"]
-aliases: ["12306", "China Railway 12306", "Railway Customer Service Center"]
+aliases: ["12306", "中国铁路12306", "铁路客户服务中心"]
 apps: []
 open: www.12306.cn
 mode: desktop
 ---
-## what is
-Railway 12306 is the official customer service website of China Railway, providing ticket inquiry and reservation, waiting list, orders, membership, station and train services, business travel services and travel information.
+## 是什么
+铁路 12306 是中国铁路官方客户服务网站,提供车票查询与预订、候补、订单、会员、站车服务、商旅服务和出行信息。
 
-## Pages and URLs
-- Home:`https://www.12306.cn/`.
-- Ticket inquiry and reservation: `https://kyfw.12306.cn/otn/leftTicket/init`.
-- Fare query: `https://kyfw.12306.cn/otn/leftTicketPrice/init`.
+## 页面与网址
+- 首页:`https://www.12306.cn/`。
+- 车票查询与预订:`https://kyfw.12306.cn/otn/leftTicket/init`。
+- 票价查询:`https://kyfw.12306.cn/otn/leftTicketPrice/init`。
 
-## Function
-- **Ticket Inquiry**: On the inquiry page, you can check train numbers by date of travel, departure station and arrival station, and you can filter by departure time, train type, train group type, departure station and seat type.
-- **Query results**: The result table includes the train number, departure station and arrival station, departure and arrival time, duration, remaining tickets for each seat and remarks; it can display discounts, points redemption and available trains.
-- **Fare Inquiry**: The fare page lists the fares for each seat based on conditions such as date and train type.
-- **Personal Service**: My 12306 includes functions such as train ticket orders, waiting orders, personal tickets, electronic invoices, passenger and account security, etc. Personal data and order functions require login.
-- **Waiting**: There may be a waiting list for seats with no remaining tickets; waiting orders are divided into statuses of pending payment, pending redemption and processed.
+## 功能
+- **车票查询**:查询页按乘车日期、出发站和到达站查车次,并可按发车时间、车次类型、车组类型、发到车站和席别筛选。
+- **查询结果**:结果表包含车次、出发站与到达站、出发与到达时间、历时、各席别余票及备注;可显示折扣、积分兑换和可预订车次。
+- **票价查询**:票价页按日期和车次类型等条件列出各席别票价。
+- **个人服务**:我的 12306 包含火车票订单、候补订单、本人车票、电子发票、乘车人和账户安全等功能,个人数据与订单功能需要登录。
+- **候补**:没有余票的席别可能出现候补入口;候补订单分待支付、待兑现和已处理等状态。
 
-## Known phenomenon
-The ticket and fare page is a dynamic query page. The initial form may be empty, and the results will appear only after querying. The group names of train types and seats on the inquiry page and fare page may be different. The home page mainly provides service entrance, and the complete train schedule is located on the ticket inquiry page.
+## 已知现象
+车票和票价页面是动态查询页,初始表格可能为空,查询后才会出现结果。车次类型和席别在查询页与票价页的分组名称可能不同。首页主要提供服务入口,完整车次表位于车票查询页。

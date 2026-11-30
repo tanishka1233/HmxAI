@@ -1,23 +1,23 @@
 ---
 name: android-settings
-display: Android settings
+display: Android 设置
 packages: ["com.android.settings"]
-aliases: ["System Settings", "Phone Settings", "Android Settings", "Settings", "Settings"]
+aliases: ["系统设置", "手机设置", "Android Settings", "Settings", "设置"]
 sites: []
-open: Settings
-description: Android system settings, manage network, display, permissions, account and system information
+open: 设置
+description: 安卓系统设置,管理网络、显示、权限、账号和系统信息
 ---
-## what is
-The settings that come with the Android system, package name `com.android.settings`.
+## 是什么
+安卓系统自带的设置,包名 `com.android.settings`。
 
-## interface
-The homepage is a list of categories with a search box at the top; after clicking into a category, there are sub-pages and detail pages layer by layer. The names, categories, and levels of setting items will vary with system versions and mobile phone manufacturers. Some manufacturers will also add their own entrances. The text and appearance of the return button change with the page. Whether to return to the home page is judged by the page title and structure.
+## 界面
+首页是分类列表,顶部有搜索框;点进分类后是逐层的子页面和详情页。设置项的名称、分类和层级会随系统版本与手机厂商而不同,有的厂商还会加自己的入口。返回按钮的文字和样子随页面变化,是否回到首页以页面标题和结构判断。
 
-## Function
-- **Search setting items**: The search box at the top can find setting items directly by name.
-- **Switch settings**: Wi-Fi, Bluetooth, airplane mode, positioning, etc. The status of a switch is sometimes only represented by color and position, and there may not necessarily be clear "on/off" text in the interface tree.
-- **About mobile phones**: model, system version, etc., there may also be identifications such as serial number, IMEI, device name, etc. on the same page.
-- **Permissions, Developer Options, Account, Security, System Update, Installation Source, Reset**: Modification will actually change the device status.
+## 功能
+- **搜索设置项**:顶部搜索框可直接按名称找到设置项。
+- **开关类设置**:Wi-Fi、蓝牙、飞行模式、定位等。开关的状态有时只靠颜色和位置表示,界面树里不一定有明确的「开/关」文字。
+- **关于手机**:型号、系统版本等,同一页里还可能有序列号、IMEI、设备名称等标识。
+- **权限、开发者选项、账号、安全、系统更新、安装来源、重置**:修改后会真实改变设备状态。
 
-## Known phenomenon
-Clicking the switch will switch the state immediately, so when you just want to know the current state, you have to read accessibility properties or see screenshots, and you can't rely on clicking.
+## 已知现象
+点击开关会立即切换状态,所以只想知道当前状态时,要读无障碍属性或看截图,不能靠点击。

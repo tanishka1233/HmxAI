@@ -1,24 +1,24 @@
 ---
 name: pinduoduo
-display: Pinduoduo
+display: 拼多多
 packages: ["com.xunmeng.pinduoduo"]
-aliases: ["Pinduoduo", "PDD", "Pinduoduo"]
-open: Pinduoduo
-description: Product search, ordering, order and logistics shopping App
+aliases: ["拼多多", "PDD", "Pinduoduo"]
+open: 拼多多
+description: 商品搜索、拼单、订单与物流的购物 App
 ---
-## what is
-Shopping App owned by Pinduoduo, Android package name `com.xunmeng.pinduoduo`. Products are displayed in two forms: unit price and individual purchase price. There are orders, addresses, collections and coupons under the account.
+## 是什么
+拼多多旗下的购物 App,安卓包名 `com.xunmeng.pinduoduo`。商品以拼单价和单独购买价两种形式展示,账号下有订单、地址、收藏和优惠券。
 
-## interface
-The top of the homepage is the search box, and below it is the channel entrance and product information flow; the bottom labels usually include homepage, categories, Duoduo Video, chat, and personal center. The search results page displays the product image, title, unit price, individual purchase price, number of pieces assembled and store name.
+## 界面
+首页顶部是搜索框,下面是频道入口和商品信息流;底部标签通常有首页、分类、多多视频、聊天、个人中心。搜索结果页显示商品图、标题、拼单价、单独购买价、已拼件数和店铺名。
 
-## Function
-- **Search for products**: Enter keywords in the search box on the homepage, and the results page can be sorted and filtered by comprehensive, sales volume, price, etc.
-- **Product details**: After clicking on the product, you can choose the specifications, unit price, individual purchase price, number of pieces assembled, reviews, store entrance, and "initiate a combined order" and "purchase individually".
-- **Place an order**: You can see the ongoing ordering in the product details. After participating, wait for the group to be formed; if the group is not formed, a refund will be issued.
-- **Order**: "My Orders" in "Personal Center" are grouped into groups to be paid, to be shared, to be shipped, to be received, and to be evaluated; the details page has the order number, actual payment, logistics order number and delivery address.
-- **Logistics**: "View Logistics" in the order details displays the shipping company and track by track.
-- **Chat**: "Chat" at the bottom is a list of conversations with merchants.
+## 功能
+- **搜索商品**:首页搜索框输入关键词,结果页有综合、销量、价格等排序和筛选。
+- **商品详情**:点进商品后有规格选择、拼单价、单独购买价、已拼件数、评价、店铺入口,以及「发起拼单」「单独购买」。
+- **拼单**:商品详情里能看到正在进行的拼单,参与后等待成团;不成团会退款。
+- **订单**:「个人中心」里的「我的订单」按待付款、待分享、待发货、待收货、待评价分组;详情页有订单号、实付款、物流单号和收货地址。
+- **物流**:订单详情里的「查看物流」显示承运公司和逐条轨迹。
+- **聊天**:底部「聊天」里是和商家的会话列表。
 
-## Known phenomenon
-The "unit price" and "individual purchase price" on the same product page are two different numbers, and the price will also change after the specifications are switched. The prices in the home page information stream, search results, and product details may be inconsistent due to coupons. Orders in the status of waiting for sharing have been paid but the group order has not yet been completed.
+## 已知现象
+同一个商品页面上「拼单价」和「单独购买价」是两个不同数字,规格切换后价格也会变。首页信息流、搜索结果和商品详情里的价格可能因为优惠券而不一致。待分享状态的订单是已付款但拼单还没成团。

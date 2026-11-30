@@ -2,33 +2,33 @@
 name: tiktok
 display: TikTok
 packages: ["com.zhiliaoapp.musically"]
-aliases: ["TikTok", "tiktok", "Tik Tok Overseas Version"]
+aliases: ["TikTok", "tiktok", "抖音海外版"]
 open: TikTok
 pace: careful
-description: Short video and live social networking: recommended information flow, creation, search and private messages
+description: 短视频与直播社交:推荐信息流、创作、搜索与私信
 ---
-## what is
-TikTok is a globally popular short video and live social network App, package name `com.zhiliaoapp.musically`. It is the international corresponding application of domestic Douyin. It has strict automated risk control detection, and browsing operations must maintain a moderate rhythm (`pace: careful`).
+## 是什么
+TikTok 是全球流行的短视频与直播社交 App,包名 `com.zhiliaoapp.musically`。为国内抖音的国际化对应应用。具有严格的自动化风控检测,浏览操作需保持适度节奏(`pace: careful`)。
 
-## interface
-The bottom navigation contains five tabs: "Home (Home)" "Friends (Friends)" "+ (Creation and Publishing)" "Inbox (Inbox)" "Profile (Profile)".
-- **Home page (Home)**: In the middle of the top, you can switch between "Recommended for you (For You)", "Following (Following)", "Friends (Friends)" and "Live broadcast (LIVE)"; in the upper right corner is the search magnifying glass. The main body is a single-column full-screen short video that slides vertically.
-- **Interactive toolbar on the right**: Arranged from top to bottom are the publisher's avatar (with a red circle plus sign for attention), heart-shaped like icon (showing the number of likes), bubble comment icon (showing the number of comments), yellow bookmark icon, sharing arrow (forward, send private message, copy link) and the rotating music original vinyl record in the lower right corner.
-- **Search page**: Enter from the magnifying glass in the upper right corner of the homepage, and support filtering by "General (Top)" "User (Users)" "Video (Videos)" "Original Sound (Sounds)" "Live Broadcast (LIVE)" "Topic (Hashtags)".
-- **Inbox (Inbox)**: The top is the private message chat session entrance and online contacts, and the bottom is a summary of system notifications and interactive messages (likes, comments, new followers).
+## 界面
+底部导航包含五个标签:「首页 (Home)」「朋友 (Friends)」「+ (创作发布)」「收件箱 (Inbox)」「个人资料 (Profile)」。
+- **首页 (Home)**:顶部中间可切换「为你推荐 (For You)」「正在关注 (Following)」「朋友 (Friends)」「直播 (LIVE)」;右上角为搜索放大镜。主体为单列全屏纵向滑动的短视频。
+- **右侧互动工具列**:自上而下排列发布者头像(带关注红圈加号)、心形点赞图标(显示获赞数)、气泡评论图标(显示评论数)、黄色书签收藏图标、分享箭头(转发、发私信、复制链接)以及右下角旋转的音乐原声黑胶唱片。
+- **搜索页**:从首页右上角放大镜进入,支持按「综合 (Top)」「用户 (Users)」「视频 (Videos)」「原声 (Sounds)」「直播 (LIVE)」「话题 (Hashtags)」分类筛选。
+- **收件箱 (Inbox)**:顶部为私信聊天会话入口和在线联系人,下方汇总系统通知、互动消息(点赞、评论、新增关注)。
 
-## Function
-- **Full-screen sliding browsing and stay judgment**:
-  - Swipe up to switch to the next recommended video, and swipe down to go back to the previous video.
-  - Click anywhere on the screen to pause/resume the video.
-- **Interaction and comment reading**:
-  - Double-click the video screen or click the heart shape on the right to complete the like.
-  - Click the bubble icon to slide out the half-screen comment drawer from the bottom. It supports scrolling up and down to read comments, like high-quality comments, or write a reply in the "Add Comment..." box at the bottom. Slide the drawer down or click the "×" in the upper left corner to close the comments.
-- **Follow the creator and audio soundtrack**:
-  - Click the "+" plus sign below the author's avatar to follow directly; or click the author's avatar/user name to enter his homepage to view all his published works and pinned works.
-  - Click the rotating record in the lower right corner to enter the background music (Sound) aggregation page and view other popular videos using the same BGM.
+## 功能
+- **全屏滑动浏览与停留判断**:
+  - 向上轻扫切换下一个推荐视频,向下轻扫回看上一个视频。
+  - 单击屏幕任意位置可暂停/继续播放视频。
+- **互动与评论阅读**:
+  - 双击视频画面或点击右侧心形完成点赞。
+  - 点击气泡图标从底部滑出半屏评论抽屉,支持上下滚动阅读神评、点赞优质评论或在底部「添加评论...」框中撰写回复。向下滑动抽屉或点击左上角「×」收起评论。
+- **关注创作者与音频原声**:
+  - 点击作者头像下方的「+」加号直接关注;或点击作者头像/用户名进入其主页查看个人全部发布作品和置顶作品。
+  - 点击右下角旋转唱片可进入该背景音乐(Sound)聚合页,查看采用同款 BGM 的其他热门视频。
 
-## Known phenomenon
-- **Risk control and fast sliding interception**: High-frequency page turning or rapid combos in a short period of time will trigger sliding jams or verification code puzzle challenges, and must follow `pace: careful`.
-- **Forced login/registration to block pop-up windows**: After browsing several videos without logging in, the unskippable "Login TikTok" full-screen page often pops up (supports Google, Facebook or mobile phone number login.
-- **Information flow mixed into the live broadcast room**: The room that is currently live broadcast appears in the recommended stream (the screen has a "LIVE" red mark and the layout is different from the regular short video). Swipe up to quickly slide over.
+## 已知现象
+- **风控与滑动过快拦截**:短时间内高频翻页或快速连击会触发滑动卡死或验证码拼图挑战,必须遵循 `pace: careful`。
+- **强制登录/注册拦截弹窗**:在未登录状态下浏览数个视频后,经常弹出不可跳过的「登录 TikTok」全屏页(支持 Google、Facebook 或手机号登录)。
+- **直播间混入信息流**:推荐流中偶现正在直播的房间(画面带有「LIVE」红标且布局异于常规短视频),向上滑动即可快速滑过。

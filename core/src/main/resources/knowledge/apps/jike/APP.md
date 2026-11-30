@@ -1,14 +1,14 @@
 ---
 name: jike
-display: Immediately
+display: 即刻
 packages: ["com.ruguoapp.jike"]
-aliases: ["immediately", "Jike", "jike"]
+aliases: ["即刻", "Jike", "jike"]
 sites: []
-open: Immediately
-description: Interest community App
+open: 即刻
+description: 兴趣社区 App
 ---
-## what is
-Immediately, package name `com.ruguoapp.jike`.
+## 是什么
+即刻,包名 `com.ruguoapp.jike`。
 
-## Known phenomenon
-- The first time you open it, there is a pop-up window called "Service Agreement and Privacy Policy". There are only two buttons: "Disagree and Exit" and "Agree". You can't close it by pressing the return key; you can't enter without clicking "Agree" App.
+## 已知现象
+- 第一次打开先是「服务协议与隐私政策」弹窗,只有「不同意并退出」「同意」两个按钮,按返回键关不掉;不点「同意」进不去 App。

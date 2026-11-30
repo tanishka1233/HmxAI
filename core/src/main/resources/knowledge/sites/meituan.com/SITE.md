@@ -1,29 +1,29 @@
 ---
 name: meituan.com
-display: Meituan
-description: Meituan’s local life services, covering food, takeaway, hotels, travel and movies
+display: 美团
+description: 美团本地生活服务,涵盖美食、外卖、酒店、旅游与电影
 domains: ["meituan.com", "i.meituan.com", "waimai.meituan.com", "i.waimai.meituan.com"]
-aliases: ["Meituan", "Meituan", "Meituan.com"]
+aliases: ["美团", "Meituan", "美团网"]
 apps: ["meituan", "meituan-waimai"]
 open: i.meituan.com
 mode: mobile
 ---
-## what is
-Meituan provides local life services such as food, takeout, hotels, travel, and movies. `www.meituan.com` currently focuses on company introductions and App downloads, and consumer services mainly use the `i.meituan.com` mobile site and takeaway channel.
+## 是什么
+美团提供美食、外卖、酒店、旅游、电影等本地生活服务。`www.meituan.com` 当前以公司介绍和 App 下载为主,消费者服务主要使用 `i.meituan.com` 移动站及外卖频道。
 
-## Pages and URLs
-- Mobile site homepage: `https://i.meituan.com/`, providing merchants and local life services by city.
-- Another entrance to the mobile site homepage: `https://i.meituan.com/mttouch/page/home`, where group purchases and recommended content can be seen.
-- City selection: `https://i.meituan.com/index/changecity/`, cities are listed according to popular cities and pinyin initials.
-- Takeout channel: `https://waimai.meituan.com/`; mobile takeout domain name is `i.waimai.meituan.com`.
-- Takeaway help:`https://waimai.meituan.com/help/faq`.
+## 页面与网址
+- 移动站首页:`https://i.meituan.com/`,按城市提供商家和本地生活服务。
+- 移动站首页另一入口:`https://i.meituan.com/mttouch/page/home`,可见团购及推荐内容。
+- 城市选择:`https://i.meituan.com/index/changecity/`,按热门城市及拼音首字母列城市。
+- 外卖频道:`https://waimai.meituan.com/`;移动外卖域名为 `i.waimai.meituan.com`。
+- 外卖帮助:`https://waimai.meituan.com/help/faq`。
 
-## Function
-- **Local Merchant**: View food and other store information, ratings, reviews and group purchase content.
-- **Takeout**: The takeout channel is used for delivery services of catering and other commodities, which is a different business from in-store group purchasing.
-- **Hotel and Travel**: Provides entrance to hotel booking, travel and related ticketing.
-- **Movies**: Provides movie-related services.
-- **City switching**: Merchants, prices and service range change with the selected city or location.
+## 功能
+- **本地商家**:查看美食等店铺信息、评分、评价及团购内容。
+- **外卖**:外卖频道用于餐饮等商品的配送服务,与到店团购是不同业务。
+- **酒店与旅行**:提供酒店预订、旅游及相关票务入口。
+- **电影**:提供电影相关服务。
+- **城市切换**:商家、价格和服务范围随所选城市或位置变化。
 
-## Known phenomenon
-The page purposes of the desktop main site and the mobile consumer site are different. When reading some pages, they only have company introductions or news, and it cannot be judged based on this that the mobile site does not have merchants and group buying content.
+## 已知现象
+桌面主站与移动消费站的页面用途不同。部分页面读取时只有公司介绍或新闻,不能据此判断移动站没有商家和团购内容。

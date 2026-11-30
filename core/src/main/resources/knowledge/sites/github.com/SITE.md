@@ -1,26 +1,26 @@
 ---
 name: github.com
 display: GitHub
-description: Code hosting and collaboration website where you can browse repositories, code, issues and pull requests
+description: 代码托管与协作网站，可浏览仓库、代码、问题和拉取请求
 domains: ["github.com"]
 aliases: ["GitHub", "github"]
 apps: ["github"]
 open: github.com
 mode: desktop
 ---
-## what is
-Code hosting and collaboration website, the warehouse contains code, documentation, issues (Issues) and pull requests (Pull requests).
+## 是什么
+代码托管与协作网站，仓库里有代码、说明文档、问题（Issues）和拉取请求（Pull requests）。
 
-## Pages and URLs
+## 页面与网址
 - 仓库：`https://github.com/<所有者>/<仓库名>`。
-- Warehouse issues and pull requests are at `/issues` and `/pulls` after the warehouse address respectively.
+- 仓库的问题、拉取请求分别在仓库地址后的 `/issues`、`/pulls`。
 - 搜索：`https://github.com/search?q=<编码词>&type=repositories`；也可搜索代码、问题等类型。
 
-## Function
-- **Warehouse**: Public warehouses usually do not require logging in to view files, README, commits, branches, issues, and pull requests; private warehouses require an account with permissions.
-- **Star**: There is a Star button in the upper right corner of the warehouse page, which is used for favorites and support. Login is required. When the current account has been starred, the button displays Starred; the button status can distinguish whether it has been starred or not.
-- **Account**: The content and operations visible after logging in are related to the account permissions; the interface button text changes with the interface language.
+## 功能
+- **仓库**：公开仓库通常无需登录即可看文件、README、提交、分支、问题和拉取请求；私有仓库需要有权限的账号。
+- **Star**：仓库页右上方有 Star 按钮，用于收藏和表示支持，需要登录。当前账号已经加星时按钮显示 Starred；按钮状态可区分是否已加星。
+- **账号**：登录后可见的内容和操作与账号权限有关；界面按钮文字随界面语言变化。
 
-## Known phenomenon
-- When the warehouse does not exist, is private, or the current account does not have permission to access it, the page may only display the page not found.
-- Star Quantities may be abbreviated as `1.2k`.
+## 已知现象
+- 仓库不存在、为私有或当前账号无权访问时，页面可能只显示找不到页面。
+- Star 数量可能使用 `1.2k` 这类缩写。

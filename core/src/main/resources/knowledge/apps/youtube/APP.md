@@ -2,35 +2,35 @@
 name: youtube
 display: YouTube
 packages: ["com.google.android.youtube"]
-aliases: ["YouTube", "youtube", "oil pipe", "YT"]
+aliases: ["YouTube", "youtube", "油管", "YT"]
 sites: ["youtube.com"]
 open: YouTube
-description: Long videos, Shorts short videos, channel subscriptions and playlists
+description: 长视频、Shorts 短视频、频道订阅与播放列表
 ---
-## what is
-YouTube is Google's global video streaming platform App, package name `com.google.android.youtube`. For website knowledge, see `youtube.com`.
+## 是什么
+YouTube 是谷歌的全球视频流媒体平台 App,包名 `com.google.android.youtube`。网站知识见 `youtube.com`。
 
-## interface
-The bottom navigation usually contains five tabs: "Homepage" "Shorts" "+ (Create)" "Subscription Content" "You (Personal Center and Media Library)".
-- **Homepage**: The top left side is the YouTube icon, and the right side contains the screencast button, notification bell, magnifying glass search button and avatar. The main information flow displays a mix of long video cards, Shorts carousels and community updates.
-- **Video playback page**: The upper half is the video playback window, and the lower half displays the video title, small arrow to expand the introduction, channel avatar and name, "Subscribe" button, like/dislike, share, Remix, download, and save to playlist buttons. Below is the "Comments" overview entrance (showing the total number of comments and popular pinned comments).
-- **Shorts Interface**: Full-screen single-column vertical sliding flow, with like, dislike, comment, share, Remix and original rotating vinyl icons arranged from top to bottom on the right.
-- **Mini player (Mini-player)**: When you scroll down from the long video playback page or press the return key, the video shrinks to a bar or small window suspended at the bottom, with play/pause and close buttons.
+## 界面
+底部导航通常包含五个标签:「首页」「Shorts」「+ (创建)」「订阅内容」「你 (个人中心与媒体库)」。
+- **首页**:顶部左侧是 YouTube 图标,右侧包含投屏按钮、通知铃铛、放大镜搜索按钮和头像。主体信息流混合展示长视频卡片、Shorts 轮播架和社区动态。
+- **视频播放页**:上半部为视频播放窗口,下半部依次展示视频标题、展开简介的小箭头、频道头像与名称、「订阅」按钮、点赞/踩、分享、Remix、下载、保存至歌单按钮。再下方为「评论」概览入口(显示总评论数及热门置顶评论)。
+- **Shorts 界面**:全屏单列纵向滑动流,右侧自上而下排列点赞、踩、评论、分享、Remix 和原声旋转黑胶图标。
+- **迷你播放器(Mini-player)**:从长视频播放页下滑或按返回键时,视频缩小为悬浮在底部的条状或小窗,带播放/暂停与关闭按钮。
 
-## Function
-- **Handling residual playback status**:
-  - When opening App, if the mini player that you have not finished watching last time is stuck at the bottom or lower right corner, **do not mistake it for full-screen playback**. If you need to perform a new search, click the magnifying glass at the top directly; if you need to close the old video, click the "×" on the right side of the mini bar to close it.
-- **Search and precise filtering**:
-  - Click the magnifying glass at the top to enter the search. After entering the keyword search, click the funnel/filter button in the upper right corner to filter by "upload date" (last hour, today, this week, this year), "type" (video, channel, playlist, movie), and "duration" (less than 4 minutes, 4-20 minutes, greater than 20 minutes).
-- **Playback and Control**:
-  - Click the play window to display the control mask: pause/play, fast forward 10 seconds, rewind 10 seconds, previous episode, next episode.
-  - The gear icon in the upper right corner can adjust "image quality", "playback speed" (0.25x to 2x), "subtitles (CC)" and "loop playback".
-- **Interaction and Collection**:
-  - Like/dislike, save to existing or create your own "playlist".
-  - Click the "Comments" area and slide up from the bottom to open the comment drawer. You can write a reply or like other people's comments in the input box.
+## 功能
+- **处理残留播放状态**:
+  - 打开 App 时若底部或右下角正停留在上次未看完的迷你播放器,**切勿误认为全屏播放**。若需执行新搜索,直接点击顶部放大镜;若需关闭旧视频,点击迷你栏右侧的「×」关闭。
+- **搜索与精确过滤**:
+  - 点击顶部放大镜进入搜索。输入关键词搜索后,点击右上角漏斗/筛选按钮,可按「上传日期」(最后 1 小时、今天、本周、本年)、「类型」(视频、频道、播放列表、电影)、「时长」(小于 4 分钟、4-20 分钟、大于 20 分钟)过滤。
+- **播放与控制**:
+  - 点击播放窗口显示控制遮罩:暂停/播放、快进 10 秒、快退 10 秒、上一集、下一集。
+  - 右上角齿轮图标可调整「画质」「播放速度」(0.25x 至 2x)、「字幕(CC)」「循环播放」。
+- **互动与收藏**:
+  - 点赞/点踩、收藏至已有或自建「播放列表」。
+  - 点击「评论」区域自底部向上滑出评论抽屉,可在输入框撰写回复或点赞他人评论。
 
-## Known phenomenon
-- **Pre-roll and mid-roll ads**: Non-Premium users often insert ads for 5-15 seconds at the beginning or in the middle. If the ad is skippable, the "Skip Ad (Skip)" button will appear in the lower right corner after 5 seconds of playback. You need to wait until it becomes clickable before clicking it; if the ad is not skippable, you need to wait until it has finished playing.
-- **Premium Full-screen pop-up**: The "Trial YouTube Premium" promotional mask may pop up for the first time or periodically. You need to click the "×" or "Nothing" in the upper left corner to close it.
-- **Enter Shorts and lose the top bar**: In Shorts mode, the regular search bar and top bar are not displayed. You must click other labels at the bottom or press the system return key to exit Shorts and return to the main interface.
-- **System Notification and Picture-in-Picture Permission**: Leaving the game for the first time may request "Picture-in-Picture" or system notification permission, and the pop-up window belongs to the bottom layer of the system.
+## 已知现象
+- **贴片与中插广告**:非 Premium 用户播放开头或中间常插播 5-15 秒广告。若为可跳过广告,播放 5 秒后右下角会出现「跳过广告 (Skip)」按钮,需等待其可点击后再点;不可跳过广告需等其播完。
+- **Premium 全屏弹窗**:首次打开或定期可能弹出「试用 YouTube Premium」促销遮罩,需点击左上角「×」或「不用了」关闭。
+- **进入 Shorts 丢失顶栏**:在 Shorts 模式下不显示常规搜索栏与顶栏,必须点击底部其他标签或按系统返回键退出 Shorts 回到主界面。
+- **系统通知与画中画权限**:首次播放离开可能请求「画中画」或系统通知权限,弹窗属于系统底层。

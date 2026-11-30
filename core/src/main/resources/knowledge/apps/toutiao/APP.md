@@ -1,30 +1,30 @@
 ---
 name: toutiao
-display: Today’s headlines
+display: 今日头条
 packages: ["com.ss.android.article.news"]
-aliases: ["Today's Toutiao", "Toutiao", "Toutiao", "toutiao"]
+aliases: ["今日头条", "头条", "Toutiao", "toutiao"]
 sites: []
-open: Today’s headlines
-description: News information flow, short video and mall
+open: 今日头条
+description: 新闻资讯信息流、短视频和商城
 ---
-## what is
-Today's headlines are news information App, package name `com.ss.android.article.news`. There are graphic and text information streams, vertical screen videos and shopping malls.
+## 是什么
+今日头条是新闻资讯 App,包名 `com.ss.android.article.news`。有图文信息流、竖屏视频和商城。
 
-## interface
-Bottom labels: Home page, video, "+" in the middle (publish), mall, and the personal page on the far right ("not logged in" is displayed when not logged in).
-- **Homepage**: The top is the search box (recommended hot words are displayed in rotation in the box) and the "Beanbao AI" on the right; the bottom row of channels: follow, recommendation, hot list, discovery, city, video, etc., and the far right is the "Listen switch". The content is a recommended information flow, and each item has a title, source, and number of comments.
-- **Video**: Full-screen vertical video, switch up and down; on the top there are search buttons, channels (follow, select, recommend, find short plays), publish, and more panels; on the right are the author's avatar (add follow), like, comment, favorite, and share.
-- **Mall**: The top channel is live broadcast, mall, and national subsidies. Below it is the product search box, shopping cart, and entrances for my orders, sign-in, coupons, follow stores, shopping news, etc., and then the product flow.
-- **Personal page**: When you are not logged in, click to enter the login page, with "Settings" in the upper right corner.
+## 界面
+底部标签:首页、视频、中间的「+」(发布)、商城、最右边是个人页(没登录时显示「未登录」)。
+- **首页**:顶部是搜索框(框里轮换显示推荐的热门词)和右边的「豆包 AI」;下面一排频道:关注、推荐、热榜、发现、所在城市、视频等,最右是「听一听开关」。内容是推荐信息流,每条有标题、来源、评论数。
+- **视频**:全屏竖屏视频,上下滑切换;顶部有搜索按钮、频道(关注、精选、推荐、找短剧)、发布、更多面板;右侧是作者头像(加关注)、点赞、评论、收藏、分享。
+- **商城**:顶部频道是直播、商城、国家补贴,下面有商品搜索框、购物车和我的订单、签到、领券、关注店铺、购物消息等入口,再往下是商品流。
+- **个人页**:没登录时点进去是登录页,右上角有「设置」。
 
-## Function
-- **Search**: Click the search box on the homepage to enter. There are return, input box, camera icon, and "Search" buttons at the top; below are recommended words, search history (with deletion), "guess you want to search", "top headlines" and "movie and TV hot lists" groups. At the bottom are the "AI search" switch, "voice search" and "incognito search mode" switches.
-- **Settings**: Scan, privacy settings, dark mode, elders mode, font size, picture and text details sliding method, automatically open reading mode, clear cache, audio settings, playback and network settings, push notification settings, safe browsing settings. When not logged in, enter from the upper right corner of the login page.
+## 功能
+- **搜索**:点首页搜索框进入。顶部有返回、输入框、相机图标、「搜索」按钮;下面是推荐词、搜索历史(带删除)、「猜你想搜」「头条热榜」「影视热搜榜」几组,底部有「AI 搜索」开关、「语音搜索」和「无痕搜索模式」开关。
+- **设置**:扫一扫、隐私设置、深色模式、长辈模式、字体大小、图文详情滑动方式、自动开启阅读模式、清除缓存、音频设置、播放与网络设置、推送通知设置、安全浏览设置。没登录时从登录页右上角进入。
 
-## Known phenomenon
-- When you are not logged in, a login page will appear when you open it ("One-click login" uses a Douyin account, and there are "other login methods"). You can turn it off by clicking "Close" in the upper left corner. You can also watch the homepage and videos without logging in.
-- When you first open it, there may be App stacked with your own notifications asking "Do you allow "Today's Toutiao" to send notifications?", and the buttons are "Always allow" and "Don't turn it on yet".
-- The element name of the search box is the currently rotated hot word, not the content entered by the user. The recommended words are also pre-displayed in the input box on the search page.
-- The title in the homepage information flow is often split into one word and one element, and the entire title is in the outer clickable element name.
-- When entering the mall, a large pop-up window may pop up to receive sign-in cash ("Connect Douyin and receive"), with a closed "×" below; no elements can be read in this pop-up window.
-- The element list of the mall page basically only has the top channel and bottom label. The search box, entrance and products depend on the screen. When you are not logged in, the product prices are not fully displayed, and the bottom prompts "Log in to view product prices."
+## 已知现象
+- 没登录时打开会出现登录页(「一键登录」用抖音账号,另有「其他登录方式」),左上角「关闭」可以关掉,不登录也能看首页和视频。
+- 刚打开可能叠着 App 自己的通知询问「是否允许"今日头条"发送通知?」,按钮是「始终允许」「暂不开启」。
+- 搜索框的元素名是当前轮换到的热门词,不是用户输入的内容。搜索页输入框里预先显示的也是推荐词。
+- 首页信息流里标题常被拆成一个字一个元素,整条的标题在外层可点的那个元素名里。
+- 进商城可能弹出领签到现金的大弹窗(「关联抖音并领取」),下方有关闭的「×」;这个弹窗读不到元素。
+- 商城页的元素列表基本只有顶部频道和底部标签,搜索框、入口和商品要看画面。没登录时商品价格显示不全,底部提示「登录查看商品价格」。

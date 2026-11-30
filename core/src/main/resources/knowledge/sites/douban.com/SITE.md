@@ -1,27 +1,27 @@
 ---
 name: douban.com
-display: Douban
-description: Rating distribution and short comments of book, video and audio items, and group discussion posts
+display: 豆瓣
+description: 书影音条目的评分分布与短评，以及小组讨论帖
 domains: ["douban.com"]
-aliases: ["Douban", "Douban"]
+aliases: ["豆瓣", "Douban"]
 apps: []
 open: douban.com
 mode: desktop
 ---
-## what is
-Rating and review communities for books, movies, and music, as well as group discussions based on interests (such as rental groups in various cities).
+## 是什么
+书籍、电影、音乐的评分与评论社区，也有按兴趣分的小组讨论（如各城市的租房小组）。
 
-## Pages and URLs
+## 页面与网址
 - 分类搜索：`https://search.douban.com/<book|movie|music>/subject_search?search_text=<编码后的名称>`。全站搜索的旧路径读不到普通链接，用分类搜索。
 - 小组讨论搜索：`https://www.douban.com/group/search?cat=1013&q=<编码后的关键词>`。不登录能看到搜索结果。
 - 小组帖子：`https://www.douban.com/group/topic/<帖子号>/`。未登录时显示「你没有权限访问这个页面。请登录后重试。」。
 
-## Function
-- **Item search**: Book, film and television, music items. There are many works with the same name: movies and TV series are distinguished by year, books are distinguished by author and version, and music is distinguished by creator and album.
-- **Ratings and short reviews**: total rating, number of reviewers, 1-5 star distribution, author, date, useful number and text of popular short reviews. For works with the same total score, the distribution may be one-sided or polarized.
-- **Group post**: title, posting time, text, number of replies. The content of the post is self-reported by the person who posted it; the time limit for renting a house is very short, and there are cases of subletting, asking for rent, and agents pretending to be individuals.
+## 功能
+- **条目搜索**：书、影视、音乐条目。同名作品很多：影视按年份区分正片与续作，书按作者和版本，音乐按创作者和专辑。
+- **评分与短评**：总评分、评价人数、1–5 星分布，热门短评的作者、日期、有用数和正文。总分相同的作品，分布可能一边倒也可能两极分化。
+- **小组帖子**：标题、发帖时间、正文、回复数。帖子内容是发帖人自述；租房帖时效很短，转租、求租和中介冒充个人的都有。
 
-## Known phenomenon
-- Selecting the wrong category will result in empty results.
-- The group search results will be mixed with irrelevant discussions related to the keywords (emotions, buying a house, etc.). You can filter by the title and the group you belong to.
-- To find personal housing, you can search for the "<City>Rent" group. Groups with the same name will have more members and will be more active.
+## 已知现象
+- 类别选错会搜出空结果。
+- 小组搜索结果会混入与关键词沾边的无关讨论（情感、买房等），可看标题和所属小组筛选。
+- 找个人房源可以搜「<城市>租房」小组，同名小组多时成员数多的更活跃。

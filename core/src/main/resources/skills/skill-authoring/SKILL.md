@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-display: write skills
+display: writing skills
 description: Create, import or modify a skill
 aliases: ["Create skill", "New skill", "Write a skill", "Save skill", "Import skill", "Change skill", "skill"]
 terms: ["skill", "practice", "process", "step", "template", "do this in the future", "save as skill", "import", "rewrite"]

@@ -73,7 +73,8 @@ class PromptLayoutTest {
     /** Things written for users (skills, App knowledge, memory) must follow the user's language: these role descriptions are in Chinese, they must be clearly stated, otherwise the model will just write them in Chinese. */
     @Test fun learnedTextFollowsTheUsersLanguage() {
         listOf("skill_draft", "teach_skill", "app_knowledge", "memory_extract").forEach {
-            assertTrue("$it 没有写明用用户的语言", Prompts.role(it).contains("所用的语言写"))
+            val p = Prompts.role(it)
+            assertTrue("$it 没有写明用用户的语言", "language of the \"target\"" in p || "language the user speaks" in p)
         }
     }
 

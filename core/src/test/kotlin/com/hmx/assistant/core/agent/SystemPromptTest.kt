@@ -31,7 +31,7 @@ class SystemPromptTest {
 
     @Test fun loadsIdentityAndPhoneRules() {
         val p = rules()
-        assertTrue(SystemPrompt.identity().startsWith("You are Mika"))
+        assertTrue(SystemPrompt.identity().startsWith("You are MAX"))
         assertTrue("virtual display" in p)
         assertTrue("hand_to_user" in p && "ask_user" in p && "end_not_done" in p)
         assertFalse("adb" in p.lowercase())
@@ -107,7 +107,7 @@ class SystemPromptTest {
     @Test fun definitiveNoneIsAnAnswerNotAFailure() {
         val p = flat()
         // When asking "Is there any", the search clearly returns "No" as the answer, quoting the original text read
-        assertTrue("未搜索到相关用户" in p && "is answered: say yes or no and quote what you read" in p)
+        assertTrue("No relevant users found" in p && "is answered: say yes or no and quote what you read" in p)
         // The desired result is still not possible without the required things (functions, menus, items, values), even if you search for it, there will be no results; only getting part of it means only doing part of it.
         assertTrue("feature, menu, setting, page or value" in p && "even if searching for it showed no results" in p)
         assertTrue("it is only partly done" in p && "or only part of it, call end_not_done with the confirmed part" in p)

@@ -287,7 +287,7 @@ class SkillDrafter(private val model: ChatModel) {
             if (name == null || !PersonalSkills.NAME.matches(name)) return "invalid_name"
             if ((meta["description"] as? String).isNullOrBlank()) return "missing_description"
             val headings = body.lines().filter { it.startsWith("## ") }
-            if (SECTIONS.any { s -> headings.none { it.removePrefix("## ").trim().startsWith(s) } }) return "missing_section"
+            if (SECTION_TITLES.any { titles -> headings.none { h -> titles.any { h.removePrefix("## ").trim().startsWith(it) } } }) return "missing_section"
             if (md.length > MAX_CHARS) return "too_long"
             if (TOOL_MENTION.findAll(md).any { it.groupValues[1] !in toolNames }) return "unknown_tool"
             if (scriptTool != null && TOOL_MENTION.findAll(md).any { it.groupValues[1] == scriptTool }) {
@@ -298,7 +298,18 @@ class SkillDrafter(private val model: ChatModel) {
             if (SensitiveFilter.hit(md) != null) return "sensitive"
             return null
         }
-        val SECTIONS = listOf("入口", "步骤", "容易出错的地方", "怎样算办成", "什么时候停下交给用户")
+        val SECTIONS = listOf(
+            "entrance", "steps", "What's easy to make mistakes",
+            "How to calculate it (verify evidence)", "When to stop and hand it over to the user",
+        )
+        /** Titles accepted for each section: the canonical English ones plus the older Chinese ones still found in saved drafts. */
+        private val SECTION_TITLES = listOf(
+            listOf("entrance", "入口"),
+            listOf("steps", "步骤"),
+            listOf("What's easy to make mistakes", "容易出错的地方"),
+            listOf("How to calculate it (verify evidence)", "怎样算办成"),
+            listOf("When to stop and hand it over to the user", "什么时候停下交给用户"),
+        )
         /** An identifier in the form of a tool name in backticks. */
         private val TOOL_MENTION = Regex("`([a-z][a-z0-9_]*)`")
         /** The skill script path in the article, such as `scripts/extract_pdf.py` or `skills/documents/scripts/extract_pdf.py`. */

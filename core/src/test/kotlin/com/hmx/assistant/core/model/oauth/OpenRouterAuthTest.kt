@@ -52,7 +52,7 @@ class OpenRouterAuthTest {
         assertEquals("http://localhost:4321/auth/callback", url.queryParameter("callback_url"))
         assertEquals(attempt.challenge, url.queryParameter("code_challenge"))
         assertEquals("S256", url.queryParameter("code_challenge_method"))
-        assertEquals("Mika", url.queryParameter("key_label"))
+        assertEquals("MAX", url.queryParameter("key_label"))
         assertEquals(attempt.state, url.queryParameter("state"))
         // The verification string itself does not appear in the authorization page address
         assertFalse(url.toString().contains(attempt.verifier))

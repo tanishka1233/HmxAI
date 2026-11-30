@@ -169,7 +169,7 @@ class SkillSaveTest {
     @Test fun bundledIndexListsTheAuthoringSkill() {
         val s = bundled.items.single { it.kind == "skill" && it.name == "skill-authoring" }
         assertTrue(s.description.isNotBlank())
-        assertTrue(bundled.find("创建技能").any { it.name == "skill-authoring" })
+        assertTrue(bundled.find("create skill").any { it.name == "skill-authoring" })
         assertTrue((bundled.view("skill:skill-authoring") as GuideView.Found).content.contains("skill_save"))
     }
 }

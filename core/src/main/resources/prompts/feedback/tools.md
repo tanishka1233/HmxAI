@@ -343,7 +343,7 @@ Now in {{pkg}}, opened by the app this task is working in. If it is part of the 
 Now in {{pkg}}, not the app this task is working in. Go back or close this interruption, or phone_launch_app again to switch back.
 
 ## barrier.popup
-A promotion, guide or update dialog that can be closed is not a blocker. Close. it with its own close control (×, skip, talk about it later, Skip, Later), then observe again. Do. not call hand_to_user for it.
+A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, skip, talk about it later, Skip, Later), then observe again. Do not call hand_to_user for it.
 
 ## barrier.login
 This step needs sign-in. Call hand_to_user with reason login so the user can sign in, then observe again.

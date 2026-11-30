@@ -1,7 +1,7 @@
 ---
 name: configure-mika
 display: Change MAX your own settings
-description: Use it to view and modify when users ask MAX to change their own settings; models, Key and deleted data are not included.
+description: Change MAX settings; not models, keys or data deletion.
 aliases: ["Set yourself", "Change your settings", "Speed it up", "Unmute", "Change your appearance"]
 terms: ["Settings", "Configuration", "Faster", "Slower", "Mute", "Appearance", "Dark", "Light", "Capsule"]
 ---

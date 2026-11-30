@@ -1,7 +1,7 @@
 ---
 name: documents
 display: Process PDF documents
-description: Read the text of PDF, fetch it by page, view the document information, split and merge the file and hand it to the user
+description: Read PDF text by page, inspect info, split or merge files.
 aliases: ["Read PDF", "PDF Convert text", "Merge PDF"]
 terms: ["PDF", "Document", "Extract text", "By page", "Merge", "Split", "Scan"]
 ---

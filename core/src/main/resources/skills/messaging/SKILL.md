@@ -1,7 +1,7 @@
 ---
 name: messaging
 display: Messages and Emails
-description: Read chat history and emails, prepare a reply, send to the right person and confirm that it has been sent
+description: Read chats/mail, draft replies, send and confirm delivery.
 aliases: ["Send message", "Reply message", "Send email", "View unread"]
 apps: ["wechat", "feishu"]
 sites: ["instagram.com"]

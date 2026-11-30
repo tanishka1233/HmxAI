@@ -1,7 +1,7 @@
 ---
 name: info-research
 display: Find out something
-description: Find out something clearly on the Internet: find the direction, read the original source, check with multiple parties, and indicate the source and time
+description: Research online: find sources, cross-check, cite with dates.
 aliases: ["research", "check", "help me understand"]
 apps: ["xiaohongshu", "zhihu", "bilibili", "weibo"]
 sites: ["zhihu.com", "tieba.baidu.com", "weibo.com", "douban.com"]

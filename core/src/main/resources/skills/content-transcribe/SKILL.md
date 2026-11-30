@@ -1,7 +1,7 @@
 ---
 name: content-transcribe
 display: Organize the content into text
-description: Organize videos, podcasts, and articles into text: summarize, divide into chapters, extract quotations, or rewrite them into articles
+description: Turn media or articles into text: summary, chapters, quotes.
 aliases: ["Summary video", "Organize podcast", "Article summary", "Extract subtitles"]
 apps: ["bilibili", "xiaohongshu"]
 sites: ["youtube.com", "xiaoyuzhoufm.com"]

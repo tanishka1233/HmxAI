@@ -24,7 +24,7 @@ object SkillOutcomes {
     private const val WINDOW = 3
     private const val BAD_IN_WINDOW = 2
     /** Result card and verification returned: Following the skill but it was returned by verification, it was judged as verifier_rejected. */
-    const val VERIFIER_REJECTED_MARK = "Verification failed"
+    const val VERIFIER_REJECTED_MARK = "核查未通过"
 
     /**
      * Append results once and keep only the most recent [KEEP] times; may be disabled according to rules.

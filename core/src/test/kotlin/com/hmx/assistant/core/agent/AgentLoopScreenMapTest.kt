@@ -73,7 +73,7 @@ class AgentLoopScreenMapTest {
         assertTrue(map.contains("我的"))
         assertTrue(map.contains("搜索"))
         assertTrue(map.contains("结果"))
-        assertTrue(map.contains("Now on the \\"")) // recognizes the current screen → includes location
+        assertTrue(map.contains("Now on the \"")) // recognizes the current screen → includes location
     }
 
     @Test fun noScreenMapWhenNoGraph() {

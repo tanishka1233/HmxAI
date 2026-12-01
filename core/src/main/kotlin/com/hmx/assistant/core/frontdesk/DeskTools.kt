@@ -23,7 +23,7 @@ object DeskTools {
     const val ASK_OWNER = "ask_owner"
 
     /** The original text specified by the user is used verbatim. */
-    private const val WORDS_DESCRIPTION = "The user's exact words, copied verbatim; do not rewrite"
+    private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {
         DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel())

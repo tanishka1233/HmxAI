@@ -59,7 +59,7 @@ class TeachDraftTest {
     @Test fun requestCarriesTheFoldedHumanSteps() {
         val req = TeachDraft.request(session(), route())
         assertTrue(req.contains("Omitted by MAX direct-access capabilities"))
-        assertTrue(req.contains("tapped \"小红书\""))
+        assertTrue(req.contains("点了「小红书」"))
         assertTrue(req.contains("Typed text is not saved"))
     }
 

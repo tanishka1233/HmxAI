@@ -54,7 +54,7 @@ class KnowledgeIndexTest {
         val careful = siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: desktop\npace: careful\n") }
         assertTrue(errors(careful).isEmpty())
         assertError("要在 domains 里", siteMd("a.com", domains = listOf("b.com")))
-        assertError("缺少 SKILL.md", "skills/x/notes.md" to "x")
+        assertError("missing SKILL.md", "skills/x/notes.md" to "x")
         assertError("links 里的", appMd("a", listOf("p.a"), extra = "links: [\"文件 | file:///sdcard/a\"]\n"))
         // There is no upper limit for skill text
         assertTrue(errors(skillMd("long", body = "字".repeat(5000))).isEmpty())
@@ -81,7 +81,7 @@ class KnowledgeIndexTest {
     }
 
     @Test fun localPathsRejectedExceptLicenseFiles() {
-        assertTrue(errors(appMd("a", listOf("p.a"), body = "见 /Users/me/x")).any { "本机路径" in it })
+        assertTrue(errors(appMd("a", listOf("p.a"), body = "见 /Users/me/x")).any { "local machine path" in it })
         assertTrue(errors(appMd("a", listOf("p.a")), "knowledge/apps/a/assets/LICENSE.md" to "/Users/me/x").isEmpty())
     }
 }

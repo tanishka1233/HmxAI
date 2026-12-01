@@ -204,7 +204,7 @@ class DeskToolExecutorTest {
         assertEquals(setOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER, DeskTools.CANCEL), withWords.map { it.str("name") }.toSet())
         withWords.forEach {
             val words = it.getValue("parameters").jsonObject.getValue("properties").jsonObject.getValue("words").jsonObject
-            assertEquals("用户说过的原话，逐字照抄，不要改写", words.str("description"))
+            assertEquals("The user's exact words, copied verbatim; do not rewrite", words.str("description"))
         }
     }
 

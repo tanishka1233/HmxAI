@@ -42,7 +42,7 @@ object Scoring {
     const val GAVE_UP = "Agent 如实报告做不成"
 
     /** The beginning of the failure reason when verification consistently fails (see AgentLoop). */
-    const val VERIFICATION_PREFIX = "Verification failed"
+    const val VERIFICATION_PREFIX = "核查未通过"
 
     /**
      * Reasons for failure submitted for scoring: generated according to the source of failure [FailKind], without Agent own words,

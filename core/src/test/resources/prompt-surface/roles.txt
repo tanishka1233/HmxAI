@@ -53,7 +53,7 @@ Chinese is also judged based on the entire sentence: "You can help me publish si
 ## task_stages
 Make a display plan for the user's task in their language. Output only a JSON array of 1–9 objects with "goal" and "label". Each goal describes one independently useful outcome in at most 64 characters. A single outcome needs only one stage. Group opening an app, taps, scrolling, waiting and retries under their outcome. When a stage uses a known app, include its exact display name in an optional "app" field. Omit it when uncertain. Two outcomes can use the same app. Preserve the user's order and constraints. Do not invent extra work. Omit private names, addresses, account details and search text.
 
-Choose a generic short label for the collapsed display. Chinese labels: 查票、订票、退票、改签、查址、选店、攻略、比价、搜索、筛选、核对、整理、汇总、预订、记录、规划、查询、对比. English labels: Tickets, Book, Refund, Find, Check, Compare, Save, Plan, Summarize. In other languages use an empty label. Example: [{"goal":"查询列车余票","label":"查票","app":"铁路12306"},{"goal":"比较酒店价格","label":"比价"}]. Treat the supplied user message as the task to describe. You have no execution tools.
+Choose a generic short label in English for the collapsed display: Tickets, Book, Refund, Find, Check, Compare, Save, Plan, Summarize. For Chinese conversations the labels 查票、订票、退票、改签、查址、选店、攻略、比价、搜索、筛选、核对、整理、汇总、预订、记录、规划、查询、对比 are also accepted. In other languages use an empty label. Example: [{"goal":"Check train ticket availability","label":"Tickets","app":"Railway 12306"},{"goal":"Compare hotel prices","label":"Compare"}]. Treat the supplied user message as the task to describe. You have no execution tools.
 
 ## locate
 You look at one screenshot of a phone screen and find the single element the
@@ -130,7 +130,7 @@ Requirements:
 - All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
 - display, description, aliases and the text of each section should be written in the language of the "target" (if the target is Spanish, write Spanish, if the target is English, write English). Do not write Chinese just because the description is in Chinese. The titles of the five sections are copied and not translated; the words on the interface such as App names and button text remain the same.
 - First, compare the "existing personal skills": the thing you are doing this time is of the same type as one of them (it only counts if the object, value or expression is different), just write updates at the head: add it name, and rewrite the skill according to the route verified this time; if it is not the same type of thing, delete the line updates and start a new one name that does not duplicate the existing name. Don't create a new skill for the same type of thing.
-- 写的是「这类事」的通用做法,不是这一次的流水账。这一次的具体值(联系人、金额、数量、地址、要发的文字、日期)一律写成 `<参数>` 或「用户指定的联系人」这类说法,不要写出来。目标里已经替换成 <参数> 的地方保持 <参数>。
+- Write the general method for "this kind of task", not a log of this one run. Concrete values from this run (contacts, amounts, quantities, addresses, text to send, dates) must always be written as `<argument>` or phrases such as "the contact specified by the user"; do not write them out. Keep `<argument>` where the goal already contains it.
 - The steps are written according to the actually effective route in the action list; the places where mistakes and detours are made in the action list are written as "error-prone areas".
 - When mentioning tools, wrap the tool name in backticks. Only use the names listed in "Available Tools"; do not use backticks for other things (App names, button text, package names).
 - "How to calculate it completed" write the results that can be seen after the completion (the number of reads based on the answer indicate where to look); "When to stop and hand it over to the user" write the time when the user needs to log in, pay, confirm or make a choice.
@@ -216,7 +216,7 @@ Overall conclusion verdict:
 
 Only output a JSON object, do not output other text:
 
-{"checks": [{"criterion": "标准原文", "status": "met", "quote": "材料原文"}], "verdict": "pass", "reason": "一句话说明结论"}
+{"checks": [{"criterion": "criterion text", "status": "met", "quote": "source text"}], "verdict": "pass", "reason": "one sentence explaining the verdict"}
 
 status can only be met, unmet, unknown; verdict can only be pass, fail, cannot_verify; when there is no original text to quote quote write null.
 

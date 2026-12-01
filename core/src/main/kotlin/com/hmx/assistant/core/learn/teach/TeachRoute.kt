@@ -50,11 +50,11 @@ data class TeachRoute(
                 val previous = lastApp
                 when {
                     previous == null && viaLauncher ->
-                        out += RouteStep(pkg, "启动 $name", null)
+                        out += RouteStep(pkg, "Launch $name", null)
                     viaLauncher && pkg == previous ->
-                        out += RouteStep(pkg, "回到 $name", null)
+                        out += RouteStep(pkg, "Return to $name", null)
                     previous != null && pkg != previous ->
-                        out += RouteStep(pkg, (if (pkg in apps) "回到 " else "改用 ") + name, null)
+                        out += RouteStep(pkg, (if (pkg in apps) "Return to " else "Switch to ") + name, null)
                 }
                 lastApp = pkg
                 viaLauncher = false
@@ -88,11 +88,11 @@ data class TeachRoute(
         private fun foldLine(step: TeachStep): String {
             val target = step.nodeName ?: step.viewId
             return when (step.kind) {
-                TeachKind.Window -> step.window?.let { "切到「$it」" } ?: "切换了界面"
-                TeachKind.Click -> target?.let { "点了「$it」" } ?: "点了一下"
-                TeachKind.LongClick -> target?.let { "长按了「$it」" } ?: "长按了一下"
-                TeachKind.Type -> target?.let { "在「$it」输入了文字" } ?: "输入了文字"
-                TeachKind.Scroll -> "滚动"
+                TeachKind.Window -> step.window?.let { "Switch to \"$it\"" } ?: "Switched screens"
+                TeachKind.Click -> target?.let { "Tapped \"$it\"" } ?: "Tapped once"
+                TeachKind.LongClick -> target?.let { "Long-pressed \"$it\"" } ?: "Long-pressed once"
+                TeachKind.Type -> target?.let { "Entered text in \"$it\"" } ?: "Entered text"
+                TeachKind.Scroll -> "Scrolled"
             }
         }
     }

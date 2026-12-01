@@ -52,8 +52,8 @@ class TeachDraftTest {
     @Test fun requestTellsTheModelToUseDirectLaunchesAndLinks() {
         val req = TeachDraft.request(session(), route())
         assertTrue(req.contains("启动 com.xingin.xhs"))
-        assertTrue(req.contains("直接打开"))
-        assertTrue(req.contains("不要写") && req.contains("桌面"))
+        assertTrue(req.contains("directly"))
+        assertTrue(req.contains("do not write") && req.contains("desktop"))
     }
 
     @Test fun requestCarriesTheFoldedHumanSteps() {

@@ -40,6 +40,6 @@ Overall conclusion verdict:
 
 Only output a JSON object, do not output other text:
 
-{"checks": [{"criterion": "criterion text", "status": "met", "quote": "source text"}], "verdict": "pass", "reason": "one sentence explaining the verdict"}
+{"checks": [{"criterion": "标准原文", "status": "met", "quote": "材料原文"}], "verdict": "pass", "reason": "一句话说明结论"}
 
 status can only be met, unmet, unknown; verdict can only be pass, fail, cannot_verify; when there is no original text to quote quote write null.

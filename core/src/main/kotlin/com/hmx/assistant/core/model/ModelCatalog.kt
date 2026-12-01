@@ -107,18 +107,18 @@ data class ModelEndpoint(val protocol: ModelProtocol, val baseUrl: String, val r
 
 /** Why the column model fails; [text] is the reason for people to see. */
 enum class ListFailure(val text: String) {
-    BadUrl("The endpoint address is invalid; it must start with http:// or https://"),
-    Auth("The API key is invalid or lacks permission"),
+    BadUrl("接口地址不对,要以 http:// 或 https:// 开头"),
+    Auth("API Key 无效或没有权限"),
     /** The pasted Key contains characters that cannot fit into the HTTP header. The request was not sent. */
-    IllegalKey("The API key contains characters that cannot be used; paste only the key itself"),
-    Quota("The account quota is used up"),
-    RateLimited("Too many requests, try again later"),
-    Network("Cannot reach this address; check the network and the endpoint address"),
-    ProxyUnreachable("Cannot reach the network proxy, or the proxy did not forward this request; check Settings › Network proxy"),
-    ProxyAuth("The network proxy rejected the account or password; check Settings › Network proxy"),
-    NotSupported("This provider does not offer a model list"),
-    Server("The service is temporarily unavailable, try again later"),
-    BadResponse("The response could not be understood; check the endpoint address and API type"),
+    IllegalKey("API Key 含有无法使用的字符，请只粘贴密钥本身"),
+    Quota("账户额度已用完"),
+    RateLimited("请求太频繁,请稍后再试"),
+    Network("连不上这个地址,请检查网络和接口地址"),
+    ProxyUnreachable("连不上网络代理,或代理没有转发这个请求;请检查设置 › 网络代理"),
+    ProxyAuth("网络代理拒绝了账号或密码,请检查设置 › 网络代理"),
+    NotSupported("这个服务不提供模型列表"),
+    Server("服务暂时出错,请稍后再试"),
+    BadResponse("返回的内容看不懂,请检查接口地址和接口类型"),
     ;
 
     companion object {

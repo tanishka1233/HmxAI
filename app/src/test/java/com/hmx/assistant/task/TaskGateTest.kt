@@ -43,7 +43,7 @@ class TaskGateTest {
         assertFalse(passed)
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // 亮屏但还在锁屏界面
+        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // Screen on but still on the keyguard
         runCurrent()
         assertFalse(passed)
         locked.value = LockState.Reading(interactive = true, keyguardLocked = false, deviceLocked = false).locked
@@ -57,7 +57,7 @@ class TaskGateTest {
         var systemLocked = true
         var unlocks = 0
         val refreshed = TaskGate(locked, shellUp,
-            refreshLocked = { locked.value = systemLocked }, // 熄屏已发生，广播对应的状态流还没更新
+            refreshLocked = { locked.value = systemLocked }, // Screen-off has already happened, but the state flow for the broadcast has not updated yet
             unattendedUnlock = {
                 unlocks++
                 systemLocked = false
@@ -230,7 +230,7 @@ class TaskGateTest {
 
     @Test
     fun movedAwayPausesUntilUserContinuesThenMovesBack() = runTest {
-        gate.resume() // 暂停之前的「继续」不算数
+        gate.resume() // A "continue" from before the pause does not count
         gate.onTaskMovedAway()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
@@ -299,13 +299,13 @@ class TaskGateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.paused(TaskGate.SHELL_DOWN)), reported.last())
 
-        gate.resume() // 助手还没恢复:继续无效
+        gate.resume() // The assistant has not resumed yet: continue has no effect
         runCurrent()
         assertFalse(passed)
 
         shellUp.value = true
         runCurrent()
-        assertFalse(passed) // 恢复了也要等用户点继续
+        assertFalse(passed) // Even after resuming, it must wait for the user to tap continue
         gate.resume()
         runCurrent()
         assertTrue(passed)

@@ -29,7 +29,7 @@ import kotlinx.serialization.json.put
 import java.util.UUID
 
 /**
- * Waiting for users: answer questions, hand over for acceptance, answer confirmation. During the waiting period, the waiting status is displayed to the outside world, and after waiting, change back to [running](由调用方给);
+ * Waiting for users: answer questions, hand over for acceptance, answer confirmation. During the waiting period, the waiting status is displayed to the outside world, and after waiting, change back to [running](supplied by the caller);
  * The user's decision (or timeout, skip) determines the tool result of this call. The interface passes in the user's answers via a method called [answerInput].
  */
 internal class UserExchange(

@@ -50,7 +50,7 @@ class RefStabilizerTest {
     @Test fun movedWithin15PercentKeepsRef() {
         val st = RefStabilizer()
         val a = st.next(shot(el("确定", 500, 500)))
-        val b = st.next(shot(el("确定", 500, 640))) // 140 ≤ 屏宽 1000 的 15%
+        val b = st.next(shot(el("确定", 500, 640))) // 140 ≤ 15% of the 1000 screen width
         assertEquals(a.ref("确定"), b.ref("确定"))
     }
 
@@ -99,7 +99,7 @@ class RefStabilizerTest {
         val c = st.next(shot(el("一", 100, 100), el("二", 200, 200), el("四", 300, 300), el("三", 300, 300)))
         assertTrue(b.elements.none { it.ref == "@e3" })
         assertNotEquals("@e3", c.ref("四"))
-        assertNotEquals("@e3", c.ref("三")) // 退役后重新出现也是新编号
+        assertNotEquals("@e3", c.ref("三")) // reappearing after retirement still gets a new number
         val all = c.elements.map { it.ref }
         assertEquals(all.size, all.toSet().size)
     }

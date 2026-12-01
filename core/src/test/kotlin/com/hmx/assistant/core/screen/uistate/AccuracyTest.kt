@@ -151,7 +151,7 @@ class AccuracyTest {
     @Test fun ignoredWriteIsNotMatch() {
         val f = FakeField("", accepts = false)
         assertEquals(Verification.MISMATCH, type(f, "WLAN"))
-        assertEquals(2, f.writes) // 重试了一次
+        assertEquals(2, f.writes) // retried once
     }
 
     @Test fun writeReportedFailedIsAFailedAttempt() {
@@ -191,7 +191,7 @@ class AccuracyTest {
             override fun read() = text
             override fun write(text: String): Boolean {
                 directWrites++
-                return true // 动作被接受,但显示文字没变
+                return true // action accepted, but the displayed text did not change
             }
             override fun retry(text: String): Boolean {
                 pasteWrites++

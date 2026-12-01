@@ -100,7 +100,7 @@ object PermissionCommands {
 object AccessibilityList {
     fun entries(raw: String?): List<String> {
         val v = raw?.trim().orEmpty()
-        if (v == "null") return emptyList() // `settings get` 对没写过的项输出 null
+        if (v == "null") return emptyList() // `settings get` outputs null for items that have never been written
         return v.split(':').map { it.trim() }.filter { it.isNotEmpty() }
     }
 

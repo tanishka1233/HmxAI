@@ -83,7 +83,7 @@ data class ContextBudget(
  * In addition to the user's original words, the context sent to the model is generated here: the same shell (type, source, credibility), the same set of budgets.
  * The online role is still user (required by each interface), but it is separated from the user's words using `<context …>` tags:
  * ```
- * <context kind="app_knowledge" source="铁路12306 · com.MobileTicket" trust="参考资料:可能过时,以当前屏幕为准">
+ * <context kind="app_knowledge" source="Railway 12306 · com.MobileTicket" trust="reference material: may be outdated, defer to the current screen">
  * …
  * </context>
  * ```
@@ -203,7 +203,7 @@ class ContextBuilder(
     }
 
     /**
-     * Quotas are given according to priority: L5 > L2 > L4 for layers, [RANK](标准先于记忆先于之前几轮) for within layers; each share shall not exceed the upper limit of the current layer and the remaining total amount.
+     * Quotas are given according to priority: L5 > L2 > L4 for layers, [RANK](standard before memory before previous rounds) for within layers; each share shall not exceed the upper limit of the current layer and the remaining total amount.
      * If you can't fit it, just cut it. If you can't cut [ContextBudget.minKeep] token or can't cut it, you won't give it. L5 and skill index will be retained (the quota occupied by L5 will crowd out the following layers).
      * Layers that are not budgeted are left as they are. The results are in original order.
      */
@@ -229,7 +229,7 @@ class ContextBuilder(
         return out.filterNotNull()
     }
 
-    /** A piece of context: [head] and [tail](附注、链接) are not truncated, only [body]; [clip] is the upper limit of a single text (null is not truncated), [hint] is the explanation of truncation and complement. */
+    /** A piece of context: [head] and [tail](annotations, links) are not truncated, only [body]; [clip] is the upper limit of a single text (null is not truncated), [hint] is the explanation of truncation and complement. */
     private class Piece(
         val kind: ContextKind, val source: String, val head: String = "", val body: String, val tail: String = "",
         val clip: Int? = null, val hint: String = CLIPPED_HINT, val entry: KnowledgeEntry? = null,

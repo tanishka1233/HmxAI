@@ -29,7 +29,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         open(packageName, userId.takeIf { it != AndroidScreen.myUser }, cold)
 
     /**
-     * Wait for other tasks to be released [packageName](模型打开它时要了等): Release means that there is no longer it on other screens, and there are no other tasks occupying it in the occupation registration.
+     * Wait for other tasks to be released [packageName](waited for when the model opens it): Release means that there is no longer it on other screens, and there are no other tasks occupying it in the occupation registration.
      * It only makes sense when running parallel tasks, otherwise there will be no other tasks competing with it.
      */
     suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait {

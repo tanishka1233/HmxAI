@@ -65,7 +65,7 @@ object Attachments {
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * Copy to inbox/; each file ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected) under [workspace].
+     * Copy to inbox/; each file ≤ [AttachmentLimits.maxFileBytes](files exceeding it are deleted and recorded in rejected) under [workspace].
      * Check the space before starting each file (every 16 MB during copying): If the available space on the mobile phone is less than 500 MB, or the workspace exceeds [AttachmentLimits.workspaceMaxBytes], it will not be collected.
      * After [gate] create a new file in inbox/ (without overwriting, verify by handle): inbox cannot be written even if it is replaced by a link by the command in the sandbox; when it fails, only the file you created will be deleted.
      */
@@ -73,7 +73,7 @@ object Attachments {
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
         freeBytes: () -> Long = { workspace.usableSpace }, workspaceBytes: () -> Long = { 0L },
         limits: AttachmentLimits = AttachmentLimits.DEFAULT,
-    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // 写进 files/sandbox/:和重置互斥
+    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // Written into files/sandbox/: mutually exclusive with reset
         val added = mutableListOf<Pair<String, Long>>()
         val failures = mutableListOf<AttachmentFailure>()
         for (uri in uris) {

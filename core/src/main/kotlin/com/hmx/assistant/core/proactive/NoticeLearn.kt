@@ -292,7 +292,7 @@ class NoticeLearn(
             val normalized = LearnText.nfkc(full)
             if (LearnText.urlLike(normalized)) return LabelCheck.Bad(LearnDrop.UrlLike)
             if (LearnText.longDigits(normalized)) return LabelCheck.Bad(LearnDrop.LongDigits)
-            if (LearnText.sensitive(full)) return LabelCheck.Bad(LearnDrop.Sensitive) // 主程序那一关,加上登录码这些别的叫法
+            if (LearnText.sensitive(full)) return LabelCheck.Bad(LearnDrop.Sensitive) // the main program's check, plus alternative names such as login codes
             val label = NoticeFilter.cap(full, LearnTuning.LABEL_MAX).trim()
             return if (label.isEmpty()) LabelCheck.Bad(LearnDrop.BadLabel) else LabelCheck.Ok(label)
         }

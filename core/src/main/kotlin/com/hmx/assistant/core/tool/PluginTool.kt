@@ -19,7 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * 一个插件工具的描述:app 侧从 manifest 读出后交给 core。[name] 是拼好的全名(`plugin_<id去点>_<工具名>`)。
+ * Description of a plugin tool: read from the manifest on the app side and passed to core. [name] is the assembled full name (`plugin_<id without dots>_<tool name>`).
  * [scriptDir]/[scriptPath] is the location of the script in the plug-in directory; [inputSchema] is the tool parameter schema given by the plug-in.
  */
 data class PluginToolSpec(

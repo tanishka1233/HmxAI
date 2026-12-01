@@ -13,7 +13,7 @@ object BarrierSignals {
         "captcha" to listOf("人机验证", "安全验证", "滑块验证", "拖动滑块", "请完成验证", "验证您是真人", "captcha", "verify you are human", "not a robot"),
     )
 
-    /** [texts](一屏的元素文字) contains the words [kind] for this kind of disorder; the unknown type of disorder is false. */
+    /** [texts](element texts of one screen) contains the words [kind] for this kind of disorder; the unknown type of disorder is false. */
     fun shows(kind: String, texts: List<String>): Boolean {
         val words = SIGNALS[kind] ?: return false
         val text = texts.joinToString("\n").lowercase()

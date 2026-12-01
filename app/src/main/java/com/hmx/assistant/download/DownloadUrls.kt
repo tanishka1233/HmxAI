@@ -11,13 +11,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
  *
  * - Update package ([suffix] is `.apk`): the official address can only be the HTTPS release attachment of the MAX warehouse.
  * - Voice package ([suffix] is empty): The official address is the Release address or upstream address given in the list, and the caller passes in the precise address of this file.
- * The Release address is also the release attachment of the MAX warehouse; the upstream address only recognizes HuggingFace fixed commits (`/resolve/<提交>/`),
+ * The Release address is also the release attachment of the MAX warehouse; the upstream address only recognizes HuggingFace fixed commits (`/resolve/<commit>/`),
  * As well as the GitHub original file (original license text) that is separately stated in the list and is also permanently submitted. Mirroring only mirrors GitHub post attachments.
  */
 object DownloadUrls {
     private val release = "${MaxLinks.RELEASES}/download/".toHttpUrl()
     private val commit = "[0-9a-f]{40}"
-    /** The upstream host and its fixed submission path form: `/<作者>/<仓库>/resolve/<提交>/…`, `/<作者>/<仓库>/<提交>/…`. */
+    /** The upstream host and its fixed submission path form: `/<author>/<repo>/resolve/<commit>/…`, `/<author>/<repo>/<commit>/…`. */
     private val upstream = mapOf(
         "huggingface.co" to Regex("/[^/]+/[^/]+/resolve/$commit/.+"),
         "raw.githubusercontent.com" to Regex("/[^/]+/[^/]+/$commit/.+"),

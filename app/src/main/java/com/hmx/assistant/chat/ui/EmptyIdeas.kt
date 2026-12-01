@@ -19,7 +19,7 @@ import com.hmx.assistant.ui.theme.MaxIcons
 
 /**
  * Example in an empty conversation: Click and fill in the prompt word [task] into the input box; [app] is the icon corresponding to App on the phone,
- * If not, look at [site](网站自带的标志), and there is no use [fallback] anymore.
+ * If not, look at [site](the site's own logo), and there is no use [fallback] anymore.
  */
 internal data class Idea(val task: RecommendedTask, val app: ImageBitmap?, val fallback: ImageVector, val site: Int? = null, val blurb: String? = null)
 

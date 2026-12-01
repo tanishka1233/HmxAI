@@ -15,12 +15,12 @@ internal fun canBranchAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean)
 internal fun canRetryAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean): Boolean =
     canBranchAt(exchanges, turn, blocked) && exchanges[turn].goal.isNotBlank()
 
-/** The round in the message key `<prefix><轮次>`; if it is not a message of this type, it is null. */
+/** The round in the message key `<prefix><turn>`; if it is not a message of this type, it is null. */
 private fun turnOf(key: String, prefix: String): Int? =
     if (key.startsWith(prefix)) key.removePrefix(prefix).toIntOrNull() else null
 
 /**
- * Can this message of long press be used as a branch point: only the answer of MAX (`r<轮次>`) and [canBranchAt] is true, return to the round, otherwise null.
+ * Can this message of long press be used as a branch point: only the answer of MAX (`r<turn>`) and [canBranchAt] is true, return to the round, otherwise null.
  * User words, interruptions, status cards, and process lines do not count.
  */
 internal fun branchableTurn(exchanges: List<Exchange>, key: String, blocked: Boolean): Int? =
@@ -43,7 +43,7 @@ data class BranchRetry(
 )
 
 /**
- * Which of the user's own words can be "asked again from here" by long-pressing: `u<轮次>` and [canRetryAt] returns to the round if [canRetryAt] is established, otherwise null.
+ * Which of the user's own words can be "asked again from here" by long-pressing: `u<turn>` and [canRetryAt] returns to the round if [canRetryAt] is established, otherwise null.
  * Interruptions (`m…`), replies, and status cards do not count.
  */
 internal fun retryableTurn(exchanges: List<Exchange>, key: String, blocked: Boolean): Int? =

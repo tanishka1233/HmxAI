@@ -87,7 +87,7 @@ class PromptLayoutTest {
 
     /**
      * Each piece of feedback is self-contained: no blanks at the beginning or end (the newlines at the beginning and end will be removed when reading, and spellings separated by them will quietly lose words),
-     * 代码也不拿一条反馈和别的字用 + 或字符串模板拼;要拼就在模板里写好分隔,用 {{占位符}} 填。
+     * Code also must not concatenate a piece of feedback with other text using + or string templates; to join them, write the separators in the template and fill them via {{placeholders}}.
      */
     @Test fun feedbackEntriesAreSelfContained() {
         for (f in Feedback.FILES) for ((k, v) in Feedback.parse(File(root, "feedback/$f.md").readText())) {

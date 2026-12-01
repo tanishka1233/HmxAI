@@ -1,7 +1,7 @@
 package com.hmx.assistant.core.screen.user
 
 /**
- * How to write when the user's sentence refers to his current screen: a single line `[[screen:<编号>]]`, and the other lines are postscript (optional).
+ * How to write when the user's sentence refers to his current screen: a single line `[[screen:<index>]]`, and the other lines are postscript (optional).
  * This sentence is stored in the dialogue, handed over to the task, as an interruption or answer as usual; the dialogue page and card are drawn as screenshot bubbles accordingly, and are converted into instructions when given to the model (see [UserScreenPrompt]).
  */
 object UserScreenMessage {

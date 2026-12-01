@@ -35,7 +35,7 @@ class TaskMemoryRecorderTest {
         )!!
         assertEquals("r1", m.id)
         assertEquals("在淘宝下单", m.goal)
-        assertEquals("办成：订单已下", m.conclusion)
+        assertEquals("Done：订单已下", m.conclusion)
         assertEquals(listOf("com.taobao"), m.apps)
         assertEquals(listOf("example.com"), m.sites)
         assertEquals(9_000L, m.createdAt)
@@ -51,7 +51,7 @@ class TaskMemoryRecorderTest {
             act(1, "click", "tap", target = "com.x"),
             RunEvent.TaskEnded(400L, "failed", "没找到按钮"),
         )
-        assertEquals("失败：没找到按钮", TaskMemoryRecorder.record("试一下", events, 0L, "id")!!.conclusion)
+        assertEquals("Failed：没找到按钮", TaskMemoryRecorder.record("试一下", events, 0L, "id")!!.conclusion)
     }
 
     @Test fun sitesFromSitePrefixedTargetsAndObservedPlace() {
@@ -68,6 +68,6 @@ class TaskMemoryRecorderTest {
         val longGoal = "字".repeat(500)
         val events: List<RunEvent> = listOf(act(1, "click", "tap", target = "com.x"), RunEvent.OutcomeJudged(1L, "done", "好"))
         val m = TaskMemoryRecorder.record(longGoal, events, 0L, "id")!!
-        assertTrue(m.goal.length <= 121) // 120 + 省略号
+        assertTrue(m.goal.length <= 121) // 120 + ellipsis
     }
 }

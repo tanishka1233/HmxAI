@@ -130,7 +130,7 @@ class OnDeviceSttAdapterTest {
         return env.stt.requireModel(OnDeviceCatalog.ref(entry.id))
     }
 
-    /** Loading a scheduler that waits for [ms](虚拟时间) before starting: simulates loading the model on a slow machine. */
+    /** Loading a scheduler that waits for [ms](virtual time) before starting: simulates loading the model on a slow machine. */
     private fun TestScope.slowLoad(ms: Long) = object : CoroutineDispatcher() {
         override fun dispatch(context: CoroutineContext, block: Runnable) {
             backgroundScope.launch {

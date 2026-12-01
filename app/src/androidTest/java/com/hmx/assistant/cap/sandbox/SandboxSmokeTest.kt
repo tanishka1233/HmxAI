@@ -97,7 +97,7 @@ class SandboxSmokeTest {
             ensureRootfs(rootfs)
         }
 
-        /** Solve the running environment that comes with APK to [dest](不联网); the same version has been solved and does not need to be redone. [dest] cannot be an installed sandbox. */
+        /** Solve the running environment that comes with APK to [dest](offline); the same version has been solved and does not need to be redone. [dest] cannot be an installed sandbox. */
         internal fun ensureRootfs(dest: File) {
             check(dest.canonicalPath != SandboxDirs(context).rootfs.canonicalPath) { "tests must not unpack over the installed sandbox" }
             val marker = File(dest, ".smoke-ready")

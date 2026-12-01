@@ -181,7 +181,7 @@ class Spake2RoundTripTest {
         val c = PairingAuth.client(pw)
         val s = PairingAuth.server(pw)
         c.initCipher(s.message); s.initCipher(c.message)
-        c.encrypt(byteArrayOf(1)) // 对方没收到这一条
+        c.encrypt(byteArrayOf(1)) // the other side did not receive this one
         assertThrows(AEADBadTagException::class.java) { s.decrypt(c.encrypt(byteArrayOf(2))) }
     }
 

@@ -16,7 +16,7 @@ interface NoticeSource {
     fun appLabel(packageName: String): String
 
     /**
-     * The original text and segmented summary of the notice between [fromMs](含) to [toMs](不含).
+     * The original text and segmented summary of the notice between [fromMs](inclusive) to [toMs](exclusive).
      * Unable to read (the task was turned off while the task was running, the saved copy could not be read at the moment, the wait was too long) is null: and cannot be regarded as "nothing has been received during this period."
      */
     suspend fun read(fromMs: Long, toMs: Long): NoticeView?

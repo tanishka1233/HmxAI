@@ -16,7 +16,7 @@ enum class ScreenState(val wire: String) {
 
 /**
  * [takeoverReason] is a recommendation for hand_to_user to use reason; [cause] is a short description of the basis for judgment.
- * Exception: [ScreenDiagnosis.UNSUPPORTED_BROWSER](网站拒绝内置浏览器) does not need anyone, state is NORMAL, needsHuman is false, it is time to change the route.
+ * Exception: [ScreenDiagnosis.UNSUPPORTED_BROWSER](the website rejects the built-in browser) does not need anyone, state is NORMAL, needsHuman is false, it is time to change the route.
  */
 data class ScreenCheck(
     val state: ScreenState,

@@ -5,12 +5,12 @@ import com.hmx.assistant.core.learn.knowledge.KnowledgeIndex
 import java.io.File
 
 /**
- * README 里会变的清单(内置知识、服务商预设)从源头生成,夹在 `<!-- generated:<名>:start -->` 和 `<!-- generated:<名>:end -->` 之间。
+ * Variable lists in the README (built-in knowledge, provider presets) are generated from the source and wrapped between `<!-- generated:<name>:start -->` and `<!-- generated:<name>:end -->`.
  * English README.md (warehouse homepage) and Simplified Chinese docs/readme/README.zh-CN.md use the same source, each in one language; the display name of knowledge in the English version is written as it is (no translation is required).
  * `./gradlew updateReadme` rewrites these two README; core's `ReadmeSectionsTest` to keep them consistent with the generated results. Other translations do not have generated paragraphs.
  *
  * The knowledge list uses the same [KnowledgeIndex.build] used to build the index, and the order is the order of the index. The service provider is defaulted in app in `ProviderPresets.kt`,
- * core 加载不了安卓模块的类,这里按「`ProviderPreset("名字", ProviderConfig.Kind.<类型>, "地址"`」逐条读源码;
+ * The core module cannot load Android module classes, so here it reads the source line by line using the form `ProviderPreset("name", ProviderConfig.Kind.<type>, "address"`;
  * app's `ReadmePresetsTest` is compared with the real object `ProviderPresets.all`, and it fails when the reading method cannot keep up with the source code.
  */
 object ReadmeSections {

@@ -36,7 +36,7 @@ internal class PartialStitch {
         carried = ""; tail = ""; anchor = 0; lastStart = 0; lastDuration = 0; seen = false
     }
 
-    /** An intermediate result [partial], whose window ranges from [startMs] to [durationMs](缺了就沿用上一份的); empty ones are not counted. */
+    /** An intermediate result [partial], whose window ranges from [startMs] to [durationMs](if missing, carry over the previous one's); empty ones are not counted. */
     fun feed(partial: String, startMs: Long?, durationMs: Long?) {
         if (partial.isEmpty()) return
         val start = startMs ?: lastStart

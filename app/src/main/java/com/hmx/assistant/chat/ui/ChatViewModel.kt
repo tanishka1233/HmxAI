@@ -512,7 +512,7 @@ class ChatViewModel(
     fun reopenPip() = sending.reopenPip()
     fun togglePipSound() = sending.togglePipSound()
 
-    /** Let the service display the task sent by the front desk [taskId](它的对话编号就是任务编号): the screen of the small window changes accordingly, and the dialogue on the screen remains unchanged. */
+    /** Let the service display the task sent by the front desk [taskId](its conversation ID is the task ID): the screen of the small window changes accordingly, and the dialogue on the screen remains unchanged. */
     fun showDeskScreen(taskId: String) = actions.show(taskId)
 
     /** The sound switch in the small window of the task assigned by the front desk. */

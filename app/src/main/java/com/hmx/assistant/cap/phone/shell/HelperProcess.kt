@@ -27,7 +27,7 @@ import kotlin.system.exitProcess
 
 /**
  * Entry point to the built-in helper process. MAX Start it as shell via native wireless debugging (adbd's exec: service):
- * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<包名>:helper com.hmx.assistant.shell.HelperMain <包名> <MAX 的 uid> <签名指纹>`,
+ * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<package name>:helper com.hmx.assistant.shell.HelperMain <package name> <MAX's uid> <signing fingerprint>`,
  * The one-time password reads one line from standard input (see [HelperHandoff.command]). It is also the one that starts when the computer is debugged and run by USB and runs the "Start with Computer" script. The commands and parameters are the same.
  * (See [HelperHandoff.usbScript]); It is also the mobile phone that has been root with the identity of shell by `su 2000 -c` (see [HelperHandoff.rootCommand]).
  *

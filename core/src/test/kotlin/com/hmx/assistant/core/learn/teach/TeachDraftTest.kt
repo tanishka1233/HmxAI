@@ -58,9 +58,9 @@ class TeachDraftTest {
 
     @Test fun requestCarriesTheFoldedHumanSteps() {
         val req = TeachDraft.request(session(), route())
-        assertTrue(req.contains("已按 MAX 的直达能力省掉"))
-        assertTrue(req.contains("点了「小红书」"))
-        assertTrue(req.contains("输入的文字没有保存"))
+        assertTrue(req.contains("Omitted by MAX direct-access capabilities"))
+        assertTrue(req.contains("tapped \"小红书\""))
+        assertTrue(req.contains("Typed text is not saved"))
     }
 
     @Test fun localAssemblyNeverMentionsTheDesktop() {
@@ -103,7 +103,7 @@ class TeachDraftTest {
         val skill = drafted(reply)
         assertNotNull(skill)
         assertTrue(skill!!.skill.markdown.contains("The star is the third icon in the bottom bar"))
-        assertFalse(skill.skill.markdown.contains("这份由本机按示范路线整理"))
+        assertFalse(skill.skill.markdown.contains("This document was organized by the device from the demonstrated route"))
         assertTrue("保留的模型稿要标成模型写的", skill.byModel)
     }
 
@@ -111,7 +111,7 @@ class TeachDraftTest {
     @Test fun brokenModelDraftFallsBackToLocalAssembly() = runBlocking {
         val skill = drafted("Just a sentence, no sections at all.")
         assertNotNull(skill)
-        assertTrue(skill!!.skill.markdown.contains("这份由本机按示范路线整理"))
+        assertTrue(skill!!.skill.markdown.contains("This document was organized by the device from the demonstrated route"))
         assertFalse("本机整理的稿不能被标成模型写的", skill.byModel)
     }
 
@@ -139,7 +139,7 @@ class TeachDraftTest {
         val skill = drafted(reply)
         assertNotNull(skill)
         assertFalse("声称试跑成功的模型稿不能收", skill!!.skill.markdown.contains("已经试跑成功"))
-        assertTrue(skill.skill.markdown.contains("这份由本机按示范路线整理"))
+        assertTrue(skill.skill.markdown.contains("This document was organized by the device from the demonstrated route"))
     }
 
     /** The only route left is "activate App", which cannot produce skills: a demonstration without real operation should not become an empty shell. */

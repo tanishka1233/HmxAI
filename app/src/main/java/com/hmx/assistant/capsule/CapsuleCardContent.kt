@@ -148,8 +148,8 @@ data class CardInputUi(val open: Boolean = false, val draft: String = "", val sc
 
 /**
  * Click on the card to open the capsule. It has no status and only says one thing (see [CapsuleCards.of] to choose which one.
- * On the left side of the task card ([CardView.Detail] is a small virtual screen [preview](只有那件事有画面时才有), and on the right side are the steps, things you want to do, and buttons according to the status;
- * The conversation card ([CardView.Chat]) is the back and forth of that conversation [thread](还在读时为 null,中间先空着).
+ * On the left side of the task card ([CardView.Detail] is a small virtual screen [preview](only present when that task has a screen), and on the right side are the steps, things you want to do, and buttons according to the status;
+ * The conversation card ([CardView.Chat]) is the back and forth of that conversation [thread](null while still loading, left blank for now).
  * Dialog cards are fixed at [height] height (visible cards, without shadow edges; when not set, press the screen height [CardDocking.SHARE]) and do not change with the content; task cards
  * According to the height of the content, up to [height], leaving no space below - the middle part of the task card takes the height of the small screen (according to the aspect ratio of the screen) and the taller one of the text on the right. There are the most steps and small pictures in the work
  * The same height (when there is no picture yet, it is calculated based on the aspect ratio of the main screen, and the card will not jump when the picture comes). No matter how many steps there are, the card will not be high: the latest step is at the bottom, and the old ones are scrolled up; other content cannot be accommodated, so scroll inside.

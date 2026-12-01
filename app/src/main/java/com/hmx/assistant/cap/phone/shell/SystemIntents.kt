@@ -8,7 +8,7 @@ import com.hmx.assistant.core.screen.uistate.SystemAction
 
 /**
  * The Android standard for system actions intent: sets alarms, timers, opens alarm lists (AlarmClock), and opens prefilled new schedules (CalendarContract insert pages).
- * First write it as [Spec](单测直接比) which has nothing to do with Android, and then replace it with [Intent]. The built-in assistant only allows these types ([allowed]) and does not start any intent for MAX.
+ * First write it as [Spec](compared directly in unit tests) which has nothing to do with Android, and then replace it with [Intent]. The built-in assistant only allows these types ([allowed]) and does not start any intent for MAX.
  */
 object SystemIntents {
     /** The schedule insertion page is matched by type: the type is specified directly and does not depend on the calendar provider to check (checking it requires the visibility of the calendar). */

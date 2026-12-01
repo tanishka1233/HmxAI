@@ -43,7 +43,7 @@ abstract class WorkspaceFileGateContract {
     @Test fun linksAnywhereOnThePathAreRefused() {
         link(File(ws, "dir"), secret)
         link(File(ws, "f.txt"), File(secret, "key.txt"))
-        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // 指向工作区里面的也不跟
+        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // links pointing inside the workspace are not followed either
         assertEquals("not_a_file", code { gate.openRead(ws, "dir/key.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "f.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "inner/x").close() })
@@ -114,7 +114,7 @@ abstract class WorkspaceFileGateContract {
         gate.deleteTree(ws, "t")
         assertFalse(File(ws, "t").exists())
         assertEquals("private", File(secret, "key.txt").readText())
-        gate.deleteTree(ws, "never-was") // 不存在不报错
+        gate.deleteTree(ws, "never-was") // a nonexistent path does not raise an error
     }
 
     @Test fun replaceSwapsOutLinksInsteadOfWritingThroughThem() {

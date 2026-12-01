@@ -156,7 +156,7 @@ class ReplayerTest {
 
     @Test fun divergesWhenActionHasNoEffect() = runTest {
         val s = Notes.screen()
-        s.links.clear() // 点了「新建」没反应,动作后锚点也没出现
+        s.links.clear() // tapping "New" had no response, and no post-action anchor appeared
         val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x")))
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
         // I clicked on it, but I didn’t see the expected changes: when handing it back, let the model know that this step has been performed.

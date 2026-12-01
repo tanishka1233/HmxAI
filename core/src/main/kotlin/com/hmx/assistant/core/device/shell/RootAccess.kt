@@ -37,11 +37,11 @@ object SuProbe {
         }
     }
 
-    /** Parameters for running a command with root: `su -c <命令>` (all companies su recognize this way of writing, and the command is given to sh as a parameter as it is). */
+    /** Parameters for running a command with root: `su -c <command>` (all companies su recognize this way of writing, and the command is given to sh as a parameter as it is). */
     fun rootArgs(su: String, command: String): List<String> = listOf(su, "-c", command)
 
     /**
-     * Parameters for running a command as shell (uid 2000: `su 2000 -c <命令>`. su user parameters are written in front of the options,
+     * Parameters for running a command as shell (uid 2000: `su 2000 -c <command>`. su user parameters are written in front of the options,
      * Some su treat the parameters after -c as commands. The su that cannot be cut can be seen from the uid that runs out (see [answer]).
      */
     fun shellArgs(su: String, command: String): List<String> = listOf(su, HelperHandoff.SHELL_UID.toString(), "-c", command)

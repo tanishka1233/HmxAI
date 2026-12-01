@@ -104,7 +104,7 @@ private val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
  * The status depends only on the border light: a thin green border when working, and an orange breathing halo when you need it (automatically expanded by [ChatViewModel] when the takeover starts).
  * Usually it stops in the lower right corner, above the input field, and does not block the top bar and the latest news.
  * Drag 1:1 to follow; let go and project the landing point to the nearest corner according to the speed (critical damping spring, see [PipPhysics]);
- * Click to expand, click × or outside to collapse; click to hand it over to [onAttention](收起并滚到那张卡片) when you need it.
+ * Click to expand, click × or outside to collapse; click to hand it over to [onAttention](collapse and scroll to that card) when you need it.
  * "Close the small screen" in the upper left corner of the expansion ([onClose]): before the end of this task, there is only a small button in the lower right corner ([PipUi.closed]),
  * Click it and open it ([onReopen]); when you want to process it, the small button will turn orange and breathe. Click it and give it to [onAttention] as well.
  * [reduceMotion] (the system turns off the animation) without springing, scaling and breathing, it goes directly to the position.

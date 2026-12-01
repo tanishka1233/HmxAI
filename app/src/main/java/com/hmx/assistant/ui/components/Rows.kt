@@ -143,7 +143,7 @@ private val TextStartWithIcon = 60.dp
 private val TextStartPlain = 16.dp
 
 /**
- * List row: Optional icon block on the left, title and description in the middle, [trailing](值、胶囊、开关、箭头) on the right.
+ * List row: Optional icon block on the left, title and description in the middle, [trailing](value, pill, switch, arrow) on the right.
  * [detail] is the small text describing the next line (such as "last result"), and the color is determined by [detailColor].
  * When [first] is the first line of the group, no dividing line is drawn; when [onClick] is empty, the entire line cannot be clicked.
  */
@@ -205,7 +205,7 @@ private val RowGap = 14.dp
 private const val TrailingMaxFraction = 0.52f
 
 /**
- * The position of the end of the line: the width does not exceed the maximum width given by the parent layout [fraction](宽度不受限时不管), and when there is content, leave [gap] in front,
+ * The position of the end of the line: the width does not exceed the maximum width given by the parent layout [fraction](ignored when width is unbounded), and when there is content, leave [gap] in front,
  * When there is no content, the entire block does not take up space (as before, the title is arranged until the end of the line). One measurement, no subcombination required.
  */
 private fun Modifier.trailingSlot(fraction: Float, gap: Dp) = layout { measurable, constraints ->

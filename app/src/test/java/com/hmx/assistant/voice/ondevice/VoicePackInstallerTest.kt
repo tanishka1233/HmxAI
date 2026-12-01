@@ -408,7 +408,7 @@ class VoicePackInstallerTest {
         assertFalse(stagingOf(e).exists())
     }
 
-    /** Several files selected respectively: list name, or Release attachment name (`<包id>--<文件名>`) are recognized. */
+    /** Several files selected respectively: list name, or Release attachment name (`<package id>--<file name>`) are recognized. */
     @Test fun importSeparateFilesIncludingReleaseNames() = runTest {
         val e = entry()
         val i = installer(this)

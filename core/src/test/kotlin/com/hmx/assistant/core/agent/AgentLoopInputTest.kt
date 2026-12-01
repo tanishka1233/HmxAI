@@ -58,7 +58,7 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(c), finish(), finish())
         val l = loop(m)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle pushes virtual time past the follow-up deadline
         assertEquals(TaskState.WaitingInput("发给哪个张伟?", listOf("同事张伟", "同学张伟")), l.state.value)
         assertTrue(l.answerInput("就第一个吧"))
         com.hmx.assistant.core.testing.assertAnswered(DONE, run.await())
@@ -76,7 +76,7 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(c), finish())
         val l = loop(m)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle pushes virtual time past the follow-up deadline
         l.answerInput("同学张伟")
         run.await()
         assertEquals("同学张伟", m.resultFor(c).s("answer"))
@@ -131,7 +131,7 @@ class AgentLoopInputTest {
         val m = FakeModel(tools(ask(options = "")), finish())
         val l = loop(m, sink = sink)
         val run = async { l.run("t") }
-        runCurrent() // advanceUntilIdle 会把虚拟时间推过追问时限
+        runCurrent() // advanceUntilIdle pushes virtual time past the follow-up deadline
         l.answerInput("验证码 834921")
         run.await()
         assertFalse(sink.events.toString(), "834921" in sink.events.toString())

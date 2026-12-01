@@ -11,9 +11,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * A task for files on a web page: downloading falls into [workspaceDir](本对话工作区)'s downloads/, and uploading only files in this workspace.
+ * A task for files on a web page: downloading falls into [workspaceDir](this conversation's workspace)'s downloads/, and uploading only files in this workspace.
  * Uploading does not hand over the workspace file itself: it is copied to the App private transfer area ([UploadStaging]) via the gateway, FileProvider only opens the transfer area.
- * After the selection box is removed, the copy will remain [keepMs](页面提交表单时才读), and will be deleted later or at the end of the task; the remaining copies will be deleted immediately.
+ * After the selection box is removed, the copy will remain [keepMs](read only when the page submits the form), and will be deleted later or at the end of the task; the remaining copies will be deleted immediately.
  */
 class WebFiles(
     private val context: Context,

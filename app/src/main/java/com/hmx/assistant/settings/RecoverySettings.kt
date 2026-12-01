@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Records of several capabilities of "Mobile Phone Operation", as well as the results of automatic recovery from the last time the phone was turned on. The boot broadcast and the settings page are viewed in the same process.
  *
  * Each item has two Boolean values: the original key (such as `accessibility`) is marked as "effective", and the meaning is the same as before (in the past, true was only written after the command was successful);
- * `<键>_declined` Note "the user turned it off personally". The old version only has the previous key: the one with false cannot tell whether it has been untouched or turned off.
+ * `<key>_declined` Note "the user turned it off personally". The old version only has the previous key: the one with false cannot tell whether it has been untouched or turned off.
  * Always treat it as untouched - if the new key does not exist, it has not been turned off, so there is no need to perform additional migrations when upgrading. These items will be opened by default when the connection is available.
  */
 class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentStore {

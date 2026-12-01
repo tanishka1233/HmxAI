@@ -110,10 +110,10 @@ private val DISCUSSION_LOOKUP_VERBS = setOf(Verb.MemorySearch, Verb.KnowledgeSea
  * Ending: The reply without tool call is the final answer to the user (for verification, see [AnswerReview], the source is found in the evidence ledger by the code);
  * The text written with the call is the progress description ([TaskState.Running.narration]). If you can't do it, you have to ask the user, and you have to do it by hand, and then go their separate ways end_not_done,
  * ask_user, hand_to_user. Only empty replies (or replies truncated by the output limit) will be reminded, and only once.
- * Only the first tool call is executed in each round, the write operation is preceded by [gate](能力的前置条件不满足时挂起,如手机锁屏), and the guard conclusion is placed in the guard field of the tool result.
+ * Only the first tool call is executed in each round, the write operation is preceded by [gate](suspend when the capability's preconditions are not met, e.g. the phone is locked), and the guard conclusion is placed in the guard field of the tool result.
  * gate Use setWaiting to report the reason before suspending (given by the ability [TaskState.Held]), and pass null when releasing;
  * This status will be displayed externally during the waiting period, and will be restored to Running after completion.
- * The running process is handed over to [sink](已脱敏、大字段截短) with [RunEvent], and the saved screen is handed over with [RunSink.media].
+ * The running process is handed over to [sink](redacted, large fields truncated) with [RunEvent], and the saved screen is handed over with [RunSink.media].
  */
 class AgentLoop(
     internal val model: ChatModel,
@@ -222,7 +222,7 @@ class AgentLoop(
         internal set
     /**
      * The words he typed in the user's most recent sentence (the original sentence at the beginning or the interruption) are shown in [ownWords]; when there is no typing in the interruption (only the screen is sent and only the words are selected), the previous sentence is used.
-     * The language check for language prompts and answers is clicked here; the citations for memory and skills are [UserWords.said](还认他引的自己说过的话).
+     * The language check for language prompts and answers is clicked here; the citations for memory and skills are [UserWords.said](still recognized as words he said himself earlier).
      */
     internal var latestWords = ""
 

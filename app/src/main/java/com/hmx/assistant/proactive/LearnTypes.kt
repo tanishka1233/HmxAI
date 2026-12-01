@@ -122,7 +122,7 @@ interface DigestStore {
  * At that time, the copy could not be read, or it was deleted but not saved. Write it down: when you can read it, do it again when you start it next time, and then cross it out after saving it.
  * If you don't remember it, it will be deleted but not saved, the process will be gone, the file will still be old, and the deleted things will come back next time you start it.
  *
- * Formal use [ProactivePrefs](进程没了也还记着). Inside is the package name (clear this App), and the symbol starting with a colon (there will be no colon in the package name):
+ * Formal use [ProactivePrefs](still remembered even if the process dies). Inside is the package name (clear this App), and the symbol starting with a colon (there will be no colon in the package name):
  * [LearnRunner.PURGE_SENSITIVE], and those that have been deleted (only numbers and days, no content; the numbers of topics and sentences are random,
  * The contact's hash is calculated from App and the session name - the preference file is not encrypted and this item will sit in there for a while before being saved). Remember this as your best effort:
  * If the save disk cannot be written, it is probably because the storage is full, and then the preferences may not be written.

@@ -76,7 +76,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     /**
-     * When actually reading aloud, use: [backups](一般是 [backupsFor]) is not empty, or when the borrowed conversation account has multiple keys, wrap it into [FallbackTtsModel]
+     * When actually reading aloud, use: [backups](usually [backupsFor]) is not empty, or when the borrowed conversation account has multiple keys, wrap it into [FallbackTtsModel]
      * Try the backup chain and key pool in order; otherwise it is the same as [createTts]. If the chain head is not properly matched, throw it away as usual.
      */
     fun createSpeaker(

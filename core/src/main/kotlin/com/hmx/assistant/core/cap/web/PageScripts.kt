@@ -38,10 +38,10 @@ data class ScriptCall(val id: Int, val op: String, val args: JsonObject)
 /**
  * How to use page scripts: The model code cannot get any page objects (by structure, not by disabling the list).
  * - Script world: a new isolated world, the pre-script only does two things - compile the model code using the pre-saved AsyncFunction, and upload the world's global object
- * (Including prototype chain) All names are covered as parameters and passed undefined, and only [ALLOWED_GLOBALS](纯 ECMAScript 内置,碰不到 DOM) is allowed;
+ * (Including prototype chain) All names are covered as parameters and passed undefined, and only [ALLOWED_GLOBALS](pure ECMAScript built-ins, no access to the DOM) is allowed;
  * Then block the ways to run strings as code and get global objects (Function constructor family, eval, call stack API). Model code can only use `mika`,
  * Each call to `mika` is a JSON message sent to MAX, and what comes back is only JSON.
- * - Read the world: another isolated world, only installs fixed [READER](MAX 自己写的), reads DOM according to the verified parameters, and returns pure data (value coding such as passwords);
+ * - Read the world: another isolated world, only installs fixed [READER](written by MAX itself), reads DOM according to the verified parameters, and returns pure data (value coding such as passwords);
  * The model code is not in the same world as it and cannot get any objects in its hands.
  */
 object PageScriptProtocol {
@@ -88,7 +88,7 @@ object PageScriptProtocol {
 
     /**
      * Pre-script installed into the script world: save the originals to be used, block the way to run strings as code, figure out the names to be masked, define `__mikaRun`.
-     * Each mika call is put into the outbox with a number, Kotlin always hangs a [TAKE](等到下一条就交回), and the result is returned with `__mikaSettle(id, r)`;
+     * Each mika call is put into the outbox with a number, Kotlin always hangs a [TAKE](hands control back as soon as the next message arrives), and the result is returned with `__mikaSettle(id, r)`;
      * `__mikaEnd()` causes subsequent calls to fail, and the hanging [TAKE] returns null. Binding without DevTools: The binding must be turned on Runtime, and the debugger will be visible on the page when it is turned on.
      */
     val PRELUDE: String = """

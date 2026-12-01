@@ -126,7 +126,7 @@ class AutoArchiveTest {
         store.append("old", Turn("旧消息", "好", "succeeded", atMs = now - 40 * day))
         val active = mutableListOf<String>()
         val runningSnapshot = active.toList()
-        active.add("old") // 模拟任务在快照之后开始，并尚未追加结果。
+        active.add("old") // Simulate a task that starts after the snapshot and has not yet appended a result.
 
         assertEquals(0, AutoArchive.run(
             store, days = 30, running = runningSnapshot, now = now,

@@ -44,7 +44,7 @@ data class UpdateState(
 }
 
 /**
- * Every time App is opened, it will be automatically checked once, and only consecutive ones will be blocked: [MIN_GAP_MS](来回切几下、旋转屏幕) will not be checked again until it is less than [MIN_GAP_MS](来回切几下、旋转屏幕) from the last automatic check.
+ * Every time App is opened, it will be automatically checked once, and only consecutive ones will be blocked: [MIN_GAP_MS](switching back and forth a few times, rotating the screen) will not be checked again until it is less than [MIN_GAP_MS](switching back and forth a few times, rotating the screen) from the last automatic check.
  * If the last time is later than now (the system time has been changed), it is also considered expired.
  */
 object UpdateSchedule {

@@ -11,7 +11,7 @@ import java.time.ZoneId
 /**
  * Screens sent by users in a task: Read out the instructions and screenshots, and replace the sentence with the screen as it is for the model (see [UserScreenPrompt]).
  * The screen in this sentence (the original words of the opening, the interruption) is full: that sentence, the screenshot (when [seesImages]), and the details; from the previous rounds, only one line is left.
- * Without [source](这个入口没有用户屏幕), the line is left as is.
+ * Without [source](this entry point has no user screen), the line is left as is.
  */
 internal class UserScreenTurns(
     private val source: UserScreenSource?,

@@ -151,7 +151,7 @@ internal class RouteReplay(
 
     companion object {
         /** Instructions for this step in the interface during playback. */
-        const val REPLAY_NOTE = "按以往的做法操作"
+        const val REPLAY_NOTE = "Replaying the previous approach"
         /** If the same step cannot be matched so many times in a row, the route will be deactivated. */
         const val ROUTE_MISSES_TO_DISABLE = 2
     }

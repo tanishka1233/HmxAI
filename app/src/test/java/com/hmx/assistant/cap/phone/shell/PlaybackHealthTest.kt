@@ -27,9 +27,9 @@ class PlaybackHealthTest {
     @Test
     fun headStallCoversSilentDeathWithUnplayedAudio() {
         val d = ShellCallAudio.PlaybackDiagnostics()
-        d.recordWrite(480, 1_000) // 240 帧进了 track
-        d.recordPlaybackHead(240, 1_100) // 全播完了
-        d.recordWrite(960, 1_200) // 又进 480 帧
+        d.recordWrite(480, 1_000) // 240 frames entered the track
+        d.recordPlaybackHead(240, 1_100) // fully played
+        d.recordWrite(960, 1_200) // another 480 frames entered
         // The data has stopped long ago, but there are still 480 frames in track. It is not played and the head does not move: silent death.
         assertTrue(d.headStalled(9_000))
     }
@@ -57,9 +57,9 @@ class PlaybackHealthTest {
     @Test
     fun trackQueueAccountsWrittenPrimeAndHead() {
         val d = ShellCallAudio.PlaybackDiagnostics()
-        d.recordWrite(960, 100) // 480 帧数据
-        d.recordPrime(480) // 240 帧先导静音
-        assertEquals(-1L, d.trackQueuedFrames()) // 头未知
+        d.recordWrite(960, 100) // 480 frames of data
+        d.recordPrime(480) // 240 frames of leading silence
+        assertEquals(-1L, d.trackQueuedFrames()) // head position unknown
         d.recordPlaybackHead(240, 200)
         assertEquals(480 + 240 - 240L, d.trackQueuedFrames())
     }

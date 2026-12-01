@@ -19,7 +19,7 @@ interface WakeLockPort {
  * However, the screen does not have to be fully bright when the user is not operating. It will dim as usual when the system times out (see [ScreenWakeLock]).
  *
  * It is only held when Running (including waiting for another task to finish a certain App) and waiting for the virtual screen behind other tasks. The screen does not need to be Agent on when waiting for takeover/answer/continue/unlock,
- * Release it after holding [GRACE_MS](用户多半正要处理,别让屏幕在他眼前熄掉), and re-hold it when the task continues to run.
+ * Release it after holding [GRACE_MS](the user is most likely about to handle it, so don't let the screen go dark in front of them), and re-hold it when the task continues to run.
  * End, failure, and cancellation are released immediately. The lock follows the process: MAX The system automatically takes back the lock when exiting abnormally, and no persistent recovery is required.
  * The user can still turn off the screen by pressing the power button (without ACQUIRE_CAUSES_WAKEUP). At this time, gate will make the task wait for unlocking.
  *

@@ -100,7 +100,7 @@ object VoiceFailover {
     }
 
     /**
-     * Try in the order of [candidates]: first [resolve](读账号;没配好的备援直接跳过,链头没配好照常抛), then [attempt].
+     * Try in the order of [candidates]: first [resolve](reads the account; backups that are not configured are skipped directly, while an unconfigured chain head throws as usual), then [attempt].
      * If it fails [canTryNext], please change, and [mayContinue] is still allowed (for example, the streaming reading has not handed over the voice) before trying the next one;
      * It will not throw the error of the last request actually sent, and the configuration error will be thrown if it has not been sent.
      */

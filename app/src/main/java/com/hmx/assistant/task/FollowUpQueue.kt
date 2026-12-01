@@ -55,7 +55,7 @@ class MemoryFollowUpQueueStore(initial: List<QueuedFollowUp> = emptyList()) : Fo
 
 /**
  * App Queuing ledger in the private directory: for each addition or deletion, a temporary file is first written, placed on the disk, and then replaced atomically.
- * When it cannot be read, move the original file to `.corrupt-时间戳` and keep it as an empty queue, without covering files that the user may still want to see.
+ * When it cannot be read, move the original file to `.corrupt-<timestamp>` and keep it as an empty queue, without covering files that the user may still want to see.
  * `claimed` Not dropped: The process is killed after it is taken away but before it is run and registered. This item is still to be processed after restarting.
  */
 class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {

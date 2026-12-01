@@ -8,7 +8,7 @@ import com.hmx.assistant.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * Settings › Network proxy, in the form `http://[用户:密码@]主机:端口`; an empty string means no use, direct connection.
+ * Settings › Network proxy, in the form `http://[user:password@]host:port`; an empty string means no use, direct connection.
  * The address may contain the account password, so it is encrypted by [KeyCipher] and stored in a separate file just like the service provider's Key, without entering clear text preferences or writing it into the log.
  *
  * Who uses it: MAX own connection (model adjustment, column model, account login to exchange token, download update, built-in browser) through [NetProxy], the local area network address is directly connected to the machine;
@@ -35,7 +35,7 @@ class NetProxyStore(
         return stored.also { cached = it }
     }
 
-    /** Save [proxy](去掉两头空白); delete the file if it is empty. The caller first checked with [valid]. */
+    /** Save [proxy](trim leading and trailing whitespace); delete the file if it is empty. The caller first checked with [valid]. */
     fun set(proxy: String) {
         synchronized(this) {
             val v = proxy.trim()

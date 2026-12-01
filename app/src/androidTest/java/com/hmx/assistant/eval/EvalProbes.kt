@@ -47,7 +47,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         .distinct()
 
     /**
-     * `installed:<包名>`, `app:<能力>`, `signedIn:<包名或网站>` (old writing `login:<包名>`, `site:<主机名>`).
+     * `installed:<package name>`, `app:<capability>`, `signedIn:<package name or website>` (old writing `login:<package name>`, `site:<hostname>`).
      * Login status: The website only recognizes "users who have logged in MAX" in the site registration form (logged in in the "Website Login" setting); App only recognizes manual tags ([loggedIn]),
      * The evaluator does not determine the login status of App for the user (there is no reliable detection method for all App). Questions that are not logged in are skipped and the reason is written as "not logged in".
      */
@@ -81,7 +81,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         return WebSites.registry(ctx).list().any { it.loggedInByUser && (WebUrlPolicy.registrable(it.host) ?: it.host) == want }
     }
 
-    /** Cold start [pkg](或用它打开深链接) on a new virtual screen, read the screen until you see [text] or timeout. */
+    /** Cold start [pkg](or use it to open a deep link) on a new virtual screen, read the screen until you see [text] or timeout. */
     suspend fun screenHas(pkg: String, text: String, deepLink: String?): Boolean {
         require(PACKAGE.matches(pkg)) { "bad package: $pkg" }
         val shell = DeviceSupport.shell()
@@ -113,7 +113,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
     }
 
     /**
-     * Open [url] in a new background web page tab, read the entire page of text (up to [WEB_PAGES] paragraphs), and find [text](忽略空白).
+     * Open [url] in a new background web page tab, read the entire page of text (up to [WEB_PAGES] paragraphs), and find [text](ignoring whitespace).
      * Use mika web page configuration, the login status is the same as Agent.
      */
     suspend fun webHas(url: String, text: String): Boolean {

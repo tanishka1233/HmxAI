@@ -166,7 +166,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     fun deleteImpact(id: String): DeleteImpact = deletionImpact(id)
 
     /**
-     * Delete dialogue [id](用户在侧栏确认过): Remove it from the sidebar on the spot; replace the dialogue on the screen with a new empty dialogue.
+     * Delete dialogue [id](the user confirmed it in the sidebar): Remove it from the sidebar on the spot; replace the dialogue on the screen with a new empty dialogue.
      * Stop tasks, delete scheduled tasks, and delete files in the background (see `ConversationDeleter`).
      */
     fun deleteConversation(id: String) {
@@ -220,7 +220,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** The user renames the conversation [id] in the sidebar: to [title](去掉两头空白;空的不改). The title created later will not cover it up again. */
+    /** The user renames the conversation [id] in the sidebar: to [title](trim whitespace on both ends; leave empty unchanged). The title created later will not cover it up again. */
     fun renameConversation(id: String, title: String) {
         if (id in _deleted.value) return
         runCatching { store.rename(id, title) }

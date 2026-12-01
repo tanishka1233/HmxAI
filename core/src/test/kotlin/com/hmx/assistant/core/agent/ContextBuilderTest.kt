@@ -128,7 +128,7 @@ class ContextBuilderTest {
 
     @Test fun runtimeStateFormats() {
         val b = ContextBuilder(zone = utc)
-        val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC,周一
+        val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC, Monday
         fun body(place: Place?, label: String? = null, mode: String? = null, step: Int = 3) =
             ContextBuilder.bodyOf(Message(Role.User, listOf(b.runtimeState(place, label, mode, step, 60, t0)), Author.MAX))
         assertEquals("Current place: no screen or page read yet\nStep: 3 of at most 60\nLocal time: 2026-10-26 07:33 Monday", body(null))

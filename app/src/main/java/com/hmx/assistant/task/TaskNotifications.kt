@@ -161,7 +161,7 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         .setContentText(text)
         .setStyle(Notification.BigTextStyle().bigText(text))
         .setCategory(Notification.CATEGORY_REMINDER)
-        .setOnlyAlertOnce(true) // 同一次等待里换按钮不再响铃;离开等待时撤掉,下一次会重新提醒
+        .setOnlyAlertOnce(true) // changing buttons during the same wait does not ring again; removed when leaving the wait, so the next wait alerts again
         .setContentIntent(openApp(run.conversationId))
     if (quiet) b.alertQuietly()
     when (state) {

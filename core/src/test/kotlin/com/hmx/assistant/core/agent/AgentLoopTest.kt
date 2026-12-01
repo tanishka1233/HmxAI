@@ -598,7 +598,7 @@ class AgentLoopTest {
         open.complete(Unit)
         com.hmx.assistant.core.testing.assertAnswered(DONE, run.await())
         assertEquals(1, s.calls.size)
-        assertEquals(1, gates) // finish 不是写操作
+        assertEquals(1, gates) // finish is not a write operation
     }
 
     @Test fun gateReportsWaitingUnlockThenRunning() = gateReports(TaskState.Held(GateReason("waiting_unlock")), clearWithNull = true)
@@ -785,7 +785,7 @@ class AgentLoopTest {
                 call("phone_launch_app", """{"packageName":"com.x","reason":"查看地址卡"}""")),
             step(0.2, "地址已核实", address),
             step(0.3, "打开点评"),
-            step(0.4, "打开店铺页", address), // 重报地址不会当作确认店名
+            step(0.4, "打开店铺页", address), // re-reporting the address is not taken as confirming the shop name
             reply(Part.Text(block("""{"confirmed":[{"id":2,"evidence":"店铺页标题为山池咖啡"}]}""")), call("phone_observe")),
             step(0.6, "笔记已读完", """{"metric":{"name":"已读笔记","done":5,"total":5},"complete":true}"""),
             finish(block("""{"confirmed":[{"id":3,"evidence":"根据五篇笔记给出推荐：拿铁"}]}""") + "推荐拿铁"),
@@ -812,7 +812,7 @@ class AgentLoopTest {
             override suspend fun listApps() = listOf("com.autonavi.minimap" to "高德地图")
         }
         val m = FakeModel(
-            tools(call("phone_list_apps")), // 首次调用没建清单，但工具结果已经能确认第一项。
+            tools(call("phone_list_apps")), // the first call did not build a list, but the tool result can already confirm the first item.
             reply(Part.Text("""<task_progress>{"criteria":["确认有高德地图","确认咖啡店名","给出推荐"],"confirmed":[{"id":1,"evidence":"已安装列表有高德地图"}]}</task_progress>"""),
                 call("wait", """{"seconds":0.2}""")),
             finish("高德已安装，店名和推荐尚未核实。"),
@@ -846,7 +846,7 @@ class AgentLoopTest {
         val m = FakeModel(
             reply(Part.Text(progress), call("phone_observe")),
             finish("""<task_progress>{"complete":true}</task_progress>$DONE"""),
-            tools(call("phone_observe")), // 旧行为会在这里继续自证核对
+            tools(call("phone_observe")), // the old behavior would keep self-verifying here
         )
         val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("保存两条")
         com.hmx.assistant.core.testing.assertAnswered(DONE, end)
@@ -868,7 +868,7 @@ class AgentLoopTest {
             tools(call("phone_observe")),
             tools(call("phone_observe")),
             finish(),
-            tools(call("phone_scroll", """{"direction":"down"}""")), // 停滞收尾后不得再执行
+            tools(call("phone_scroll", """{"direction":"down"}""")), // must not execute again after the stall wrap-up
         )
         val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("收集记录")
         com.hmx.assistant.core.testing.assertAnswered(DONE, end)

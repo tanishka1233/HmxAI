@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * The screen sent by the user is stored along with the conversation: in the workspace of that conversation (`/workspace/screens/<编号>.jpg` and `.json`), in the same place as the attachment.
+ * The screen sent by the user is stored along with the conversation: in the workspace of that conversation (`/workspace/screens/<number>.jpg` and `.json`), in the same place as the attachment.
  * When the dialog workspace is deleted, it disappears; commands in the sandbox can also read this picture. Reading and writing all go through the file gate in the workspace (if the command in the sandbox is replaced with a link, it cannot be read or written elsewhere).
  * Write with permission of the tree lock (and reset mutex).
  */

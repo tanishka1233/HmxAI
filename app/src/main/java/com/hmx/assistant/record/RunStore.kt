@@ -32,7 +32,7 @@ private const val MAX_WIDTH = 720
 private const val JPEG_QUALITY = 70
 
 /**
- * Operation record placement: `files/runs/<yyyyMMdd-HHmmss>-<6位>/` under run.json (summary), events.jsonl (one event per line),
+ * Operation record placement: `files/runs/<yyyyMMdd-HHmmss>-<6 digits>/` under run.json (summary), events.jsonl (one event per line),
  * screens/NNNN.jpg (screen reading screen). Only keep the most recent [keep] times. If a disk writing error occurs, only the log will be recorded and the task will not be affected.
  * The summary of each run ([RunMetrics]) is stored in `files/run-metrics.jsonl`([metrics]) and will not be cleared along with the record.
  */
@@ -143,7 +143,7 @@ class RunStore internal constructor(
         if (copyTo(runId, File(ext, runId))) runCatching { dirsIn(ext).dropLast(keep).forEach { it.deleteRecursively() } }
     }
 
-    /** Copy the entire directory for a run to [dest](评测把每题的记录放到自己的结果目录下). */
+    /** Copy the entire directory for a run to [dest](the evaluation puts each problem's records under its own result directory). */
     fun copyTo(runId: String, dest: File): Boolean {
         val src = dirOf(runId) ?: return false
         return runCatching { src.copyRecursively(dest, overwrite = true) }
@@ -185,7 +185,7 @@ class RunStore internal constructor(
 /**
  * Record of a run; task ended at [close].
  * Both disk writing and image compression are done on a dedicated thread. [event]/[[screen] only joins the queue and never blocks the Agent loop; the summary ([RunMetrics]) is also written and calculated on this thread.
- * After writing the last event, hand it to [finished](跑起来过的运行才有);
+ * After writing the last event, hand it to [finished](only present for runs that actually started);
  * When the screen backlog exceeds [MAX_PENDING_FRAMES], the oldest one is discarded. [close] will wait for the queue to finish writing (at most [CLOSE_WAIT_MS]).
  */
 class RunHandle internal constructor(

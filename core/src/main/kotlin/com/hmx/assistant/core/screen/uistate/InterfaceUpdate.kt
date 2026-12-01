@@ -13,7 +13,7 @@ private const val DEFAULT_MAX_ELEMENTS = 200
 
 /**
  * The difference between the two screens (aligned by stable number), given to the `screen` field of the write operation result:
- * `{"snapshotId","base","currentApp","full":false,"added":[元素],"removed":[{ref,name,role}],"changed":[元素+"was"],"unchanged":N}`.
+ * `{"snapshotId","base","currentApp","full":false,"added":[element],"removed":[{ref,name,role}],"changed":[element+"was"],"unchanged":N}`.
  * The full amount is sent when there is no base, [baseVisible] is false (the model can no longer see the screen reading that the difference depends on), the front end App has changed, or the difference text exceeds half of the full amount:
  * `{"snapshotId","currentApp","full":true,"elements":[…],"truncated"}`。
  * The difference is calculated based on the complete element list of the two screens. When outputting, the total of added/changed does not exceed [maxElements], and the excess is marked truncated.

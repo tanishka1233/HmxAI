@@ -145,7 +145,7 @@ class WebScreen(
     /**
      * The result of number parsing: the number table [key] and the number [ref] in the page; after relocation, [relocatedTo] is the current name of the retrieved element.
      * [devtools] is true if the element is known only to the accessibility tree (such as in the cross-origin framework), [ref] is not in the table of the page script,
-     * The position of the point is [point](视图像素,不在视口里为 null), [covered] being true means that the hit detection falls on other elements.
+     * The position of the point is [point](view pixels; null when not in the viewport), [covered] being true means that the hit detection falls on other elements.
      */
     internal class Target(
         val key: String,
@@ -819,7 +819,7 @@ class WebScreen(
 
     /**
      * Waiting after action. The page is still waiting (upper limit [CAP_MS]); when there is DevTools, the request sent by this action is still in progress before waiting.
-     * The total is at most [SETTLE_CAP_MS](见 [SettlePolicy]), and returns whether the network is quiet; if there is no DevTools, it returns null.
+     * The total is at most [SETTLE_CAP_MS](see [SettlePolicy]), and returns whether the network is quiet; if there is no DevTools, it returns null.
      */
     internal suspend fun settle(tab: WebTab, net: NetworkTracker? = null): Boolean? {
         val n = net ?: NetworkTracker.of(tab, clock)

@@ -22,10 +22,10 @@ import kotlinx.coroutines.sync.withLock
 class PhoneUnavailable(val hint: String) : Exception(hint)
 
 /**
- * The mobile phone port that is connected only when it is used: launch_app / open_link for the first time, or [acquire](连内置助手、等无障碍、备好虚拟屏;屏在这些动作用到时才建) when the system command or event tool is used;
+ * The mobile phone port that is connected only when it is used: launch_app / open_link for the first time, or [acquire](connect the built-in helper, wait for accessibility, prepare the virtual display; the display is only created when these actions are first used) when the system command or event tool is used;
  * No built-in helpers and accessibility are required from start to finish using just the web or sandbox. Before connecting, the reading screen was a blank screen, and other actions reported no_app_open,
  * It is the same as when App is not opened after connecting. If the connection fails, the action will report phone_unavailable (with instructions on how to fix it). Please try again next time.
- * Which App are installed? Just ask the package manager ([listApps]), no need to connect; if App in another user is not connected, ask [appCopies](内置助手已连着才有,不为它去接).
+ * Which App are installed? Just ask the package manager ([listApps]), no need to connect; if App in another user is not connected, ask [appCopies](available only when the built-in helper is already connected; it will not connect just for this).
  */
 class LazyPhoneScreen(
     private val width: Int,

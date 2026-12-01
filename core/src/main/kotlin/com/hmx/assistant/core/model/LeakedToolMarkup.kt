@@ -62,7 +62,7 @@ object LeakedToolMarkup {
 
     /**
      * Common in streaming: the mark has just started (`<｜`, `<｜｜DSML`, `<｜｜DSML｜｜ invoke name="pho`).
-     * Only half-marks starting with a vertical bar and followed by the first few letters of DSML are recognized and do not match normal text (`a<b 这段讲 DSML` does not count).
+     * Only half-marks starting with a vertical bar and followed by the first few letters of DSML are recognized and do not match normal text (`a<b this passage talks about DSML` does not count).
      */
     private val PARTIAL_TAIL = Regex("^/?" + B + "{1,2}\\s*(?:D(?:S(?:M(?:L.*)?)?)?)?$", RegexOption.DOT_MATCHES_ALL)
 

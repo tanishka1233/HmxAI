@@ -15,7 +15,7 @@ import com.hmx.assistant.core.workspace.SandboxPaths
 interface McpPackageProvisioner {
     /**
      * Ensure that [spec] is loaded into the shared package cache's [workspace] view, returning the argv prefix (single element: executable directory, e.g.
-     * `/opt/mika/mcp-cache/npm-<名>-<版本>/node_modules/.bin`). Thrown when not cached and [confirmed] is false
+     * `/opt/mika/mcp-cache/npm-<name>-<version>/node_modules/.bin`). Thrown when not cached and [confirmed] is false
      * `mcp_package_consent`; Download/installation failure throws `mcp_package_install_failed` which can be retried.
      */
     suspend fun prepare(workspace: String, spec: McpPackageSpec, confirmed: Boolean): List<String>

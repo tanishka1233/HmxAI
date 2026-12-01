@@ -32,11 +32,11 @@ interface OwnerAsk {
 }
 
 /**
- * AI Front desk on the phone: There is a third party on the other end of the phone, so it only has one tool [DeskTools.ASK_OWNER](请示主人),
+ * AI Front desk on the phone: There is a third party on the other end of the phone, so it only has one tool [DeskTools.ASK_OWNER](ask the owner),
  * There is no assignment, addition, cancellation, and no query tools; the name of the user's front-end tool is always unsupported, and never uses the user's front-end executor.
  *
  * The owner's reply and the status of the task are only given to the model and relayed by it, and will never be read to the other party as they are:
- * - Reply with [cue](一条提示,模型读了接着说); resend if it is not spoken (interrupted); keep it if it is not spoken twice, and get it as the result when the model asks for instructions next time.
+ * - Reply with [cue](a hint that the model reads and then continues); resend if it is not spoken (interrupted); keep it if it is not spoken twice, and get it as the result when the model asks for instructions next time.
  * - The protocol cannot receive prompts ([canCue] is false): the reply will always be kept, and the request result and prompt word clearly indicate that the reply will not arrive by itself, and you have to ask for instructions again to get it;
  * When I asked for instructions again, the answer was still_waiting (not considered busy). Those that have not been picked up when hanging up will be handed over to [unrelayed] and recorded in the call record.
  * - Status: Each round of a standard call is used as a trailing note ([Companion.background]); a prompt word is written at the beginning of a real-time call, and then [context] is used as a background push.

@@ -30,7 +30,7 @@ data class SpeedFlags(
         /** Switches that have been turned positive or removed: There may still be some in the saved settings and evaluation parameters, so just skip them if you read them. */
         private val RETIRED = setOf("cacheFriendlyPrune", "parallelTasks")
 
-        /** "none" (or empty) = all off; otherwise comma separated `键=on|off` or just key names (= on). Unknown key or value throws [IllegalArgumentException]. */
+        /** "none" (or empty) = all off; otherwise comma separated `key=on|off` or just key names (= on). Unknown key or value throws [IllegalArgumentException]. */
         fun parse(spec: String): SpeedFlags {
             val s = spec.trim()
             if (s.isEmpty() || s == NONE) return OFF

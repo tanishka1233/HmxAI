@@ -134,9 +134,9 @@ class VoicePackStoreTest {
         val b = entry("b", version = 2)
         fill(versionDir(e, 1), e)
         fill(versionDir(e, 2), e)
-        fill(versionDir(b, 1), b)   // b 只有旧版本:照常留着用
+        fill(versionDir(b, 1), b)   // b only has an older version: keep and use it as usual
         fill(File(root, "gone/1"), entry("gone"))
-        fill(File(root, ".staging/a-3"), e)   // 上个进程没下完的残留(没登记为正在用)
+        fill(File(root, ".staging/a-3"), e)   // Leftover from an unfinished download in the previous process (not registered as in use)
         File(root, "a/junk").mkdirs()
 
         store.cleanup(catalog(e, b))

@@ -4,7 +4,7 @@ import com.hmx.assistant.core.run.record.RunEvent
 
 /**
  * Deterministically reconstruct screen images from running records (design D4). The raw material is the `RunEvent.ActionTarget` skeleton anchor of before/after:
- * Each action is preceded and followed by visit / to build a screen, and a transfer edge is added to the action. screen identity = first skeleton anchor signature (`ScreenId.of(app, 签名)`),
+ * Each action is preceded and followed by visit / to build a screen, and a transfer edge is added to the action. screen identity = first skeleton anchor signature (`ScreenId.of(app, signature)`),
  * Seeing the same signature again = the same screen (count accumulation, provisional→confirmed); different signatures = new screen (it is better to separate than to merge).
  * The replay order is fixed → the same batch of events is run twice and is the same byte by byte.
  */

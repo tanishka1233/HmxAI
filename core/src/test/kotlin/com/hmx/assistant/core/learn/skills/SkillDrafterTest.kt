@@ -296,7 +296,7 @@ class SkillDrafterTest {
 
     @Test fun invalidOrTakenNameDropped() {
         assertEquals(DraftResult.Dropped("invalid_name"), draft(text(md(name = "Send_Wechat"))))
-        assertEquals(DraftResult.Dropped("name_taken"), draft(text(md(name = "wechat")))) // 与内置同名
+        assertEquals(DraftResult.Dropped("name_taken"), draft(text(md(name = "wechat")))) // same name as a built-in
     }
 
     @Test fun modelErrorDropped() {
@@ -319,10 +319,10 @@ class SkillDrafterTest {
         )
         val lines = ActionDigest.of(runEvents(extra = web), TOOLS)
         val nav = lines.single { it.tool == "web_navigate" }
-        assertEquals("shop.example.com", nav.target) // 只记站点,不记查询串
-        assertEquals("网站 shop.example.com", nav.where)
+        assertEquals("shop.example.com", nav.target) // records only the site, not the query string
+        assertEquals("Site shop.example.com", nav.where)
         val tapOnPage = lines.single { it.step == 12 }
-        assertEquals("网站 shop.example.com", tapOnPage.where)
+        assertEquals("Site shop.example.com", tapOnPage.where)
         assertEquals("李四的订单 2024-001", tapOnPage.target)
         // Back to mobile phone: Recorded again under App
         assertEquals("com.tencent.mm", lines.single { it.step == 13 }.where)

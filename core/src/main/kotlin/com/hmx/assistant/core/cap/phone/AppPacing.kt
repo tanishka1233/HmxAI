@@ -14,7 +14,7 @@ import com.hmx.assistant.core.screen.uistate.IdleScroll
  * ([Limits.readMsPerChar], at most [Limits.maxReadMs]);
  * - Occasionally ([Limits.pauseChance]) stop for a while ([Limits.pauseMs]); do not stay more than [Limits.maxDwellMs] at a time;
  * - The pause is calculated from the completion of the previous action, including the time spent on model thinking and screen reading, and only the insufficient part is made up.
- * - When the actual rhythm of this App is [AppTempo.CAREFUL](设置里像人、按应用覆盖、App 知识说它限制浏览快慢), press the range of [careful] to stop (longer);
+ * - When the actual rhythm of this App is [AppTempo.CAREFUL](human-like in settings, per-app override, or App knowledge says it limits browsing speed), press the range of [careful] to stop (longer);
  * The actions completed in [AppTempo.FAST] in App will not be recorded as stops, and the previously recorded actions will be cleared: there will be no waiting inside, and the old stops will not be made up when going out.
  * - When App ([capped] that limits browsing speed is true, the number of times to switch to a new screen is still recorded; when [screenCap] is given, the maximum number of screen changes in a task is so many times, after that [capReached] is true,
  * The caller will no longer change the screen; the count will be restarted after the user has answered the question ([userAnswered]); this task has performed external actions ([outwardDone], send and submit in this App
@@ -72,7 +72,7 @@ class AppPacing(
     val paced: Boolean get() = random != null
 
     /**
-     * Completed an action to change the screen in [app](包名;不知道为 null): [newScreen] is to switch to a new screen,
+     * Completed an action to change the screen in [app](package name; null if unknown): [newScreen] is to switch to a new screen,
      * [counts] When this screen counts, it counts toward the number of App that limits browsing speed (scrolling down to read the rest of the same page does not count).
      * [tempo] is the actual rhythm of this App ([AppTempo.FAST] does not remember to stay), [capped] tells whether it limits the browsing speed (counting screens, subject to upper limit).
      */

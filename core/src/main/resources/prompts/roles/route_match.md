@@ -9,4 +9,4 @@ Judgment rules:
 - If in doubt, choose null. The cost of making the wrong choice is far greater than not choosing at all.
 
 Only output a JSON object, no other text:
-{"route": <模板编号,或 null>, "slots": ["参数1", "参数2"]}
+{"route": <template number, or null>, "slots": ["arg1", "arg2"]}

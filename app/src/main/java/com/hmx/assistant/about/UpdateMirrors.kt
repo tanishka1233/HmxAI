@@ -235,7 +235,7 @@ object UpdateMirrors {
     )
 
     /**
-     * Standardize the image address entered by the user into `https://主机[:端口][/路径]/`:
+     * Standardize the image address entered by the user into `https://host[:port][/path]/`:
      * Only accept HTTPS, without account password, query string and fragment; if it is illegal, return empty.
      */
     fun normalizePrefix(raw: String): String? {

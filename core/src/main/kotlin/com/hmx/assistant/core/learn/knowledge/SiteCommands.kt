@@ -24,9 +24,9 @@ data class SiteCommand(val site: String, val decl: SiteCommandDecl, val body: St
  * Site command: `scripts/<name>.js` in the site knowledge directory (those not in scripts/manifest.json), run read-only in the reading world of the current page.
  * The file starts with a block comment: the first line is [MARK], followed by one line per line until the end of the comment, for example
  * - `name: list_results`
- * - `description: 列出当前结果页上的条目`
- * - `arg: limit integer - 最多几条`
- * - `arg: query string required - 只要标题里有这段字的`
+ * - `description: list the entries on the current results page`
+ * - `arg: limit integer - at most how many`
+ * - `arg: query string required - only those whose title contains this text`
  * - `returns: [{title, url}]`
  *
  * name is the same as the file name; arg can have multiple lines, written as "name type [required] [- description]"; after the header is async the function body, and the parameters are in `args`.

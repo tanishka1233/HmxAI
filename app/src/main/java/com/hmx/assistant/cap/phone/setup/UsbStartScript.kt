@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * "Start with computer" script: The computer is debugged by USB and run `adb shell sh <外部文件目录>/usb-start.sh`, which starts the same assistant as wireless debugging.
- * The handover also goes through the same [HelperHub.offer](同样核对 shell 身份、口令、签名).
+ * "Start with computer" script: The computer is debugged by USB and run `adb shell sh <external files dir>/usb-start.sh`, which starts the same assistant as wireless debugging.
+ * The handover also goes through the same [HelperHub.offer](verifies shell identity, password, and signature the same way).
  * Write a script with a one-time password when the assistant is not around; change it to instructions without a password when the assistant is connected, and no usable passwords will be left on the disk.
  * The external file directory App can be written by itself without permission, and shell can also read it; other App cannot read it.
  */

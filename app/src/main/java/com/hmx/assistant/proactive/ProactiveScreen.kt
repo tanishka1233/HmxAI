@@ -627,7 +627,7 @@ private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String
     return verdictLabel((any as TriageMark.Done).verdict, null)
 }
 
-/** Judgment · [hint](有的话)· Reason (or built-in explanation). */
+/** Judgment · [hint](if any)· Reason (or built-in explanation). */
 @Composable
 private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     val decision = stringResource(when (v.decision) {

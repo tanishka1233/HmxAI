@@ -93,13 +93,13 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     /**
      * JSON (input format of PageTree for visible elements in the viewport); an empty tree is given when the page cannot be read.
-     * The number table is saved as [key](快照号), and the most recent ones are retained in the page; when [key] is null, it is read-only and not registered.
+     * The number table is saved as [key](snapshot number), and the most recent ones are retained in the page; when [key] is null, it is read-only and not registered.
      */
     suspend fun tree(key: String? = DEFAULT_KEY): String =
         call("tree(${key?.let(::quote) ?: "null"})")?.takeIf { it is JsonObject }?.toString() ?: EMPTY_TREE
 
     /**
-     * An expression evaluated in the main context of the page via DevTools: Returns an array of elements in the numbered table [key](null 为最近一次读屏), or null when the script is not present.
+     * An expression evaluated in the main context of the page via DevTools: Returns an array of elements in the numbered table [key](null means the latest screen read), or null when the script is not present.
      * Only used by DevTools (the element object is returned), without going through [call].
      */
     internal fun refNodesExpression(key: String?): String =

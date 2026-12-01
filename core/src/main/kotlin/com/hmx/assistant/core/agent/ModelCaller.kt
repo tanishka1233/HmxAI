@@ -190,7 +190,7 @@ internal class ModelCaller(
             (!autonomous && ConfirmDecision.mayBeIrreversible(tools, call.name, parseArgs(call.argsJson)))
 
     /**
-     * Question [using](默认主模型): What is sent is a compressed copy of the history ([viewFor) shown to it.
+     * Question [using](the default main model): What is sent is a compressed copy of the history ([viewFor) shown to it.
      * When asking the main model, go to the main model chain: [complete] give up (retries are exhausted or cannot be retried) and [Failover] says change, just change the chain and ask the next one;
      * If the chain runs out, or [Failover] says not to change, it will be thrown as is, and the failure statement will be the same as when there is no backup. Asked if other models are still single-shot.
      */

@@ -105,7 +105,7 @@ class VoiceDeskBridgeTest {
         r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val spoken = r.realtime.notices.size
-        r.live = null // 挂断了:会话已经不在
+        r.live = null // Hung up: the session is already gone
         r.port.states.getValue("t1").value = TaskState.Failed("没位子了", FailKind.Model)
         runCurrent()
         assertEquals(spoken, r.realtime.notices.size)

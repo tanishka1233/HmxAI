@@ -54,7 +54,7 @@ import org.junit.runner.RunWith
 /**
  * Real machine evaluation: Run the task set one by one according to the real path of [TaskService], score and write a summary. Only runs when parameters are passed explicitly.
  *
- * `-e evalRun <name> [-e evalSet <assets 目录或 id 前缀>] [-e evalPriceIn <unit price per million input token -e evalPriceOut <output unit price>
+ * `-e evalRun <name> [-e evalSet <assets directory or id prefix>] [-e evalPriceIn <unit price per million input token -e evalPriceOut <output unit price>
  * [-e evalPriceCached <cache unit price>]] [-e evalOnTakeover cancel|wait] [-e evalAllowIrreversible true] [-e evalFlags none|<key=on,…>]
  *  [-e evalChannel web|app] [-e evalSplit tune|holdout]`
  *
@@ -72,7 +72,7 @@ import org.junit.runner.RunWith
  *
  * `-e evalParallel <n>`(n ≥ 2, the number of tasks to operate the mobile phone at the same time is also limited by the number of seats in the settings): According to the "used App disjoint" greedy grouping ([EvalPairing]), the questions in the same group will be run at the same time,
  * Sum up and add "total wall clock time". Questions in the same group share an automatic answer (find answers for each question according to the keywords in the question) and the upper limit of steps (the largest in the group).
- * When a question is failed because another question in the same group occupies App, the reason for failure will be recorded as [Scoring.INTERFERENCE_PREFIX](单列一类,不算评测器问题).
+ * When a question is failed because another question in the same group occupies App, the reason for failure will be recorded as [Scoring.INTERFERENCE_PREFIX](a separate category, not an evaluator problem).
  *
  * Use a new dialogue for each question in the evaluation. In question mode (autonomous mode is turned off in developer options), confirm that the level is valid. When you want to confirm, [testTasks.evalHooks.autoDecideConfirmation] will automatically answer
  * (If not connected, wait until timeout and press disagree). Writing type and irreversible type questions will only run when automatic rejection is connected and requires are satisfied; irreversible type questions must be passed explicitly
@@ -269,7 +269,7 @@ class EvalRunTest {
     private fun sessionConversation(t: EvalTask): String? = t.session?.let { sessions.getOrPut(it) { UUID.randomUUID().toString() } }
 
     /**
-     * Comparison and threshold of two rounds of evaluation: `-e evalCompareBase <基线运行名> -e evalCompareTreated <带技能运行名>`,
+     * Comparison and threshold of two rounds of evaluation: `-e evalCompareBase <baseline run name> -e evalCompareTreated <run name with skills>`,
      * Read scores.jsonl for the two runs and skill-use.json for the time with skills, and write compare.md to the directory for the time with skills.
      */
     @Test
@@ -348,7 +348,7 @@ class EvalRunTest {
         return resolved to observe(resolved, end, events, record != null, timedOut, tookOver, wallMs, probes, record?.id.orEmpty())
     }
 
-    /** After running, replace `{app:<能力>}` with the package name on this phone: Agent. Open candidates take precedence (see [AppCapabilities.choose]). */
+    /** After running, replace `{app:<capability>}` with the package name on this phone: Agent. Open candidates take precedence (see [AppCapabilities.choose]). */
     private fun resolveApps(task: EvalTask, events: List<RunEvent>, probes: EvalProbes): EvalTask {
         val launched = RunFacts.appsLaunched(events, recordedTools())
         val written = RunFacts.appsWrittenIn(events, recordedTools())

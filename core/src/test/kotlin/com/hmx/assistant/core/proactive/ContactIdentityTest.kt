@@ -111,7 +111,7 @@ class ContactIdentityTest {
     @Test fun displayNameIsNotAPhoneNumberAnOrderNumberOrAUrl() {
         assertNull(ContactIdentity.displayName("13812345678"))
         assertNull(ContactIdentity.displayName("+86 138-1234-5678".replace("-", "")))
-        assertNull(ContactIdentity.displayName("１３８１２３４５６７８")) // 全角数字也一样
+        assertNull(ContactIdentity.displayName("１３８１２３４５６７８")) // full-width digits behave the same
         assertNull(ContactIdentity.displayName("订单 2026111012345 已发货"))
         assertNull(ContactIdentity.displayName("领券 example.com/x"))
         assertNull(ContactIdentity.displayName("https://t.cn/abc"))

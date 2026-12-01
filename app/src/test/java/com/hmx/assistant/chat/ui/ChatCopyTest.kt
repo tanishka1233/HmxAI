@@ -192,7 +192,7 @@ class ChatCopyTest {
 
     /** The archive view is segmented by archive time: this week (counting from Monday), this month, and earlier; if the archive time is not recorded, it will be archived earlier and will not be missed. */
     @Test fun archiveViewGroupsByWeekMonthAndOlder() {
-        val now = at(2026, 11, 12, 15) // 周四
+        val now = at(2026, 11, 12, 15) // Thursday
         val rows = listOf(
             archivedRow("a", at(2026, 11, 12, 9)),
             archivedRow("b", at(2026, 11, 9, 20)),

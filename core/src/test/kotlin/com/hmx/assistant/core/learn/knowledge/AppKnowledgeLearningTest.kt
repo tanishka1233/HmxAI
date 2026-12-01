@@ -53,7 +53,7 @@ class AppKnowledgeLearningTest {
         assertFalse(d.lesson)
         assertNull(d.revises)
         val req = request(m)
-        assertTrue(req, req.contains("聊一聊")) // 内置说明的正文
+        assertTrue(req, req.contains("聊一聊")) // body of the built-in description
         assertTrue(req, req.contains("phone_tap"))
     }
 
@@ -125,7 +125,7 @@ class AppKnowledgeLearningTest {
         // It’s done, but there’s a stumbling block: I don’t have enough moves to learn.
         val bumpy = draft(model(facts), events(ok, bad, bad))!!
         assertTrue(bumpy.lesson)
-        assertTrue(draft(model(facts), events(ok, ok, ok, ok, ok, ok, ok), unreviewed)!!.lesson) // 返回了两次
+        assertTrue(draft(model(facts), events(ok, ok, ok, ok, ok, ok, ok), unreviewed)!!.lesson) // returned twice
     }
 
     @Test fun runsThatTeachNothingAboutTheAppAskNoModel() {
@@ -133,10 +133,10 @@ class AppKnowledgeLearningTest {
         val cases = listOf(
             Triple(events(), TaskState.Cancelled as TaskState, RunOutcome.Unknown),
             Triple(events(), unreviewed, RunOutcome.Unknown),
-            Triple(events(), TaskState.Succeeded("ok", verified = false, note = "x"), RunOutcome.Done), // 核查跑过没通过
+            Triple(events(), TaskState.Succeeded("ok", verified = false, note = "x"), RunOutcome.Done), // verification ran but did not pass
             Triple(events(), TaskState.Failed("模型出错", FailKind.Model), RunOutcome.Unknown),
-            Triple(events(ok, ok, ok), unreviewed, RunOutcome.Done), // 顺利办成、动作太少
-            Triple(events(ok, ok), TaskState.Failed("x", FailKind.GaveUp), RunOutcome.Unknown), // 一两步就停下
+            Triple(events(ok, ok, ok), unreviewed, RunOutcome.Done), // completed successfully but with too few actions
+            Triple(events(ok, ok), TaskState.Failed("x", FailKind.GaveUp), RunOutcome.Unknown), // stopped after one or two steps
             Triple(events(extra = listOf(RunEvent.Takeover(50, "login", "skipped", 10, 0))), unreviewed, RunOutcome.Done),
             Triple(events(extra = listOf(RunEvent.Takeover(50, "payment", "user_finished", 10, 4))), unreviewed, RunOutcome.Done),
             Triple(events(extra = listOf(RunEvent.Replay(50, "r", 1, 3, true, ""))), unreviewed, RunOutcome.Done),

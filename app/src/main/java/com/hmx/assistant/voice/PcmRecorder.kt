@@ -19,8 +19,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
- * Record 16k mono 16-bit PCM. [level](0..1,按每块 RMS 归一化), updated every approximately [chunkMs] milliseconds after start,
- * Read once per block [android.media.AudioRecordingConfiguration.isClientSilenced] update [silenced](系统把麦克风静音置 true,比如别的组件占用时);
+ * Record 16k mono 16-bit PCM. [level](0..1, normalized by the RMS of each chunk), updated every approximately [chunkMs] milliseconds after start,
+ * Read once per block [android.media.AudioRecordingConfiguration.isClientSilenced] update [silenced](set to true when the system mutes the microphone, e.g. when another component is using it);
  * stop Returns all the recorded content so far PCM; when the recording is full [maxMs] automatically stops, and then stop still returns the recorded content.
  * The recording permission is checked first by the caller. If the microphone cannot be obtained here, false will be returned. stop will block briefly (waiting for the read loop to exit), so do not call it in the main thread.
  */
@@ -48,7 +48,7 @@ class PcmRecorder(
     private var pcm = ShortArray(0)
     private var size = 0
 
-    @SuppressLint("MissingPermission") // 权限由调用方在 start 之前检查
+    @SuppressLint("MissingPermission") // Permission is checked by the caller before start
     override fun start(): Boolean {
         synchronized(lock) {
             if (record != null) return false
@@ -97,13 +97,13 @@ class PcmRecorder(
                 synchronized(lock) {
                     if (streaming && record === rec) audio.close(IOException("Audio capture failed"))
                 }
-                break // 读失败或已被停掉
+                break // Read failed or already stopped
             }
             var sum = 0.0
             for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
             val lvl = (sqrt(sum / n) / 8000.0).coerceIn(0.0, 1.0).toFloat()
             val full = synchronized(lock) {
-                if (record !== rec) return // 已被 stop/cancel
+                if (record !== rec) return // Already stopped/cancelled
                 // Write in the lock and make sure it has not been stopped before writing, so as to avoid cancel being covered up by the volume of this area as soon as it is reset to zero.
                 _level.value = lvl
                 // API Starting from 29; the last value is retained when the configuration is occasionally unavailable.
@@ -126,7 +126,7 @@ class PcmRecorder(
             if (record === rec) {
                 release(rec)
                 record = null
-                _level.value = 0f // 不录了,波形别停在最后一块的音量上
+                _level.value = 0f // Not recording any more; don't leave the waveform at the last chunk's volume
             }
         }
         if (streaming) audio.close()

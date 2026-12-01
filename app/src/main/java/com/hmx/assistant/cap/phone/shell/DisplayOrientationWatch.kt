@@ -10,7 +10,7 @@ import android.util.Log
 
 /**
  * Only monitor task direction and window size changes when there is a virtual screen; do not read application content and do not change task focus.
- * When the task monitoring cannot be registered, it will return to scanning once every [POLL_MS], and only scan when [active](还有 MAX 的屏) is true;
+ * When the task monitoring cannot be registered, it will return to scanning once every [POLL_MS], and only scan when [active](MAX's display still exists) is true;
  * After the screen is displayed, it stops by [close]. When [active] becomes false, polling also stops by itself.
  */
 @SuppressLint("PrivateApi")

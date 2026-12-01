@@ -25,8 +25,8 @@ data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
             val cur = queue.removeFirst()
             val node = nodes[cur.node] ?: continue
             for (t in node.transitions.values) {
-                val next = t.to ?: continue // LEFT_APP 没到本图哪屏
-                if (next == cur.node) continue // state_changed / none 的边停在原地
+                val next = t.to ?: continue // LEFT_APP did not reach any screen in this graph
+                if (next == cur.node) continue // state_changed / none edges stay in place
                 val path = cur.path + t
                 if (next == to) return path
                 if (visited.add(next)) queue.addLast(Step(next, path))

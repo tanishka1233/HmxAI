@@ -136,7 +136,7 @@ class TopicPoolTest {
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(LearnSignal(listOf(0), topicId = strong)), t0 + day, zone)
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "newcomer")), t0 + day, zone)
         assertEquals(LearnTuning.POOL_CAP, p.all().size)
-        assertNull(p.all().firstOrNull { it.label == "t0" }) // 最旧、最弱的被挤掉
+        assertNull(p.all().firstOrNull { it.label == "t0" }) // the oldest and weakest is evicted
         assertTrue(p.all().any { it.label == "t5" })
         assertTrue(p.all().any { it.label == "newcomer" })
     }
@@ -147,7 +147,7 @@ class TopicPoolTest {
         assertEquals((20L until 80L).toList(), ev.getValue("p"))
         repeat(LearnTuning.APPS_PER_TOPIC + 3) { ev = TopicPool.addDays(ev, "a$it", listOf(100L + it)) }
         assertEquals(LearnTuning.APPS_PER_TOPIC, ev.size)
-        assertFalse("p" in ev) // 最久没出现的 App 先丢
+        assertFalse("p" in ev) // the app absent the longest is dropped first
     }
 
     @Test fun clearAppRemovesItsEvidenceAndOrphans() {

@@ -38,7 +38,7 @@ class InterfaceUpdateTest {
         assertEquals("项2", d["removed"]!!.jsonArray.single().jsonObject["name"]!!.jsonPrimitive.content)
         val changed = d["changed"]!!.jsonArray.single().jsonObject
         assertEquals("项1", changed["name"]!!.jsonPrimitive.content)
-        assertNull(changed["was"]) // 名字没变
+        assertNull(changed["was"]) // the name did not change
         assertEquals(8, d["unchanged"]!!.jsonPrimitive.int)
         assertNull(d["elements"])
     }

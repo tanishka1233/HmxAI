@@ -164,10 +164,10 @@ class VoicePackInstaller(
     fun cancel(entry: VoicePackEntry) = download.cancel(key(entry))
 
     /**
-     * Import from the file selected by the user: [inputs] It can be several separate files, or it can be zip (the entry can have a layer of `<包id>/` directories), or a mixture of them.
-     * File names are matched according to list names, Release and attachment names `<包id>--<文件名>` are also recognized; files that are not in the list are ignored.
-     * zip entries only recognize "file name" or "`<包id>/`file name". `..`, absolute paths, and other subdirectories will be skipped, and only the list file names in staging will be written.
-     * Each file can be written up to the list size, and will stop reporting [ImportResult.Mismatch](防 zip 炸弹) if it exceeds the size of the list. Submit only if all sizes match SHA-256.
+     * Import from the file selected by the user: [inputs] It can be several separate files, or it can be zip (the entry can have a layer of `<pack id>/` directories), or a mixture of them.
+     * File names are matched according to list names, Release and attachment names `<pack id>--<file name>` are also recognized; files that are not in the list are ignored.
+     * zip entries only recognize "file name" or "`<pack id>/`file name". `..`, absolute paths, and other subdirectories will be skipped, and only the list file names in staging will be written.
+     * Each file can be written up to the list size, and will stop reporting [ImportResult.Mismatch](prevents zip bombs) if it exceeds the size of the list. Submit only if all sizes match SHA-256.
      */
     suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>): ImportResult {
         val lock = lock(entry)
@@ -325,8 +325,8 @@ class VoicePackInstaller(
         fun key(entry: VoicePackEntry) = "voice-pack:${entry.id}"
 
         /**
-         * Which file name in the list corresponds to the name given by the user: remove the `<包id>/` directory (only for [allowDir], zip entries) or Release attachments
-         * `<包id>--` prefix. Other paths (`..`, absolute paths, deeper directories, backslashes) always return null.
+         * Which file name in the list corresponds to the name given by the user: remove the `<pack id>/` directory (only for [allowDir], zip entries) or Release attachments
+         * `<pack id>--` prefix. Other paths (`..`, absolute paths, deeper directories, backslashes) always return null.
          */
         internal fun packFileName(name: String, id: String, allowDir: Boolean): String? {
             val parts = name.split('/')

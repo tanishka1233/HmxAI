@@ -118,7 +118,7 @@ enum class BailianRegion(val endpoint: String, val maas: String) {
     Singapore("wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference", "ap-southeast-1");
 
     /**
-     * Where to connect this time: Fill in the business space ID and use its dedicated access point `wss://<空间>.<地域>.maas.aliyuncs.com/api-ws/v1/inference` (recommended by the document),
+     * Where to connect this time: Fill in the business space ID and use its dedicated access point `wss://<workspace>.<region>.maas.aliyuncs.com/api-ws/v1/inference` (recommended by the document),
      * Universal access point is not filled in (still available). [workspace] is first regulated by [BailianProtocol.workspace].
      */
     fun endpoint(workspace: String): String =

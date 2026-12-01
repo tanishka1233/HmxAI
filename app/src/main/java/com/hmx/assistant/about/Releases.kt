@@ -38,7 +38,7 @@ object Releases {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * In addition to the full-architecture package `MAX-v<版本>.apk`, there may also be packages with only native libraries of a certain architecture, with names ending in `-<后缀>.apk`.
+     * In addition to the full-architecture package `MAX-v<version>.apk`, there may also be packages with only native libraries of a certain architecture, with names ending in `-<suffix>.apk`.
      * The key is the Android name of ABI and the value is the attachment name suffix.
      */
     private val ABI_APK_SUFFIX = mapOf("arm64-v8a" to "arm64")

@@ -38,7 +38,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
 
     private class World(val frameId: String, val context: Int, val origin: String?, val fresh: Boolean)
 
-    /** The connection is broken and [CdpConnectionClosedException](由调用方判断是不是标签崩了) is thrown. */
+    /** The connection is broken and [CdpConnectionClosedException](the caller decides whether the tab crashed) is thrown. */
     suspend fun run(code: String, args: JsonObject?, timeoutMs: Long): EvalJs = lock.withLock {
         coroutineScope {
             val outcome = CompletableDeferred<EvalJs>()

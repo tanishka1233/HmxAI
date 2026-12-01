@@ -93,7 +93,7 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
     }
 
     /**
-     * Move a finger along [path](至少两个点) about [durationMs] strokes. The starting point and end point remain unchanged; when [bow] is true, a short arc is walked between the two points
+     * Move a finger along [path](at least two points) about [durationMs] strokes. The starting point and end point remain unchanged; when [bow] is true, a short arc is walked between the two points
      * (Only for the two-point path, the multi-point path is drawn by the caller, follow it). [bounds] When (width, height) is given, the points are all sandwiched within the screen.
      * When the start and end points almost overlap, press and hold in place: there is only the starting point and the end point, and the duration is only lengthened but not shortened (long pressing is still long enough).
      * [Instant]: The point is [path], and the time is distributed uniformly according to the length of the path, and the duration is exactly [durationMs].

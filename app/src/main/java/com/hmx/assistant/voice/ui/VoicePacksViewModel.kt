@@ -87,7 +87,7 @@ interface VoicePackOps {
  * The status and actions of the "Offline Voice Pack" section in the settings. [recommended] is the package recommended for the current interface language (see [OnDeviceLanguage.recommended]),
  * Be at the top. When the device cannot run a single packet, [visible] is false, and the entire section is not displayed.
  * The download only starts when the user clicks: [download] Go through [VoicePackOps.preflight] first. If there is not enough space, you will only be prompted. You will be billed by traffic ([prompt]).
- * The status of the card depends on the file (not pushed): when the download progress changes, the import and deletion is completed, and [refresh](页面回到前台), it is recalculated and counted on [io].
+ * The status of the card depends on the file (not pushed): when the download progress changes, the import and deletion is completed, and [refresh](the page returns to the foreground), it is recalculated and counted on [io].
  */
 class VoicePacksViewModel(
     private val ops: VoicePackOps,

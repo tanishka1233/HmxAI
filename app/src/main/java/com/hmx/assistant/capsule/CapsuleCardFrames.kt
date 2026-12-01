@@ -60,7 +60,7 @@ import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.ui.theme.MaxShapes
 import com.hmx.assistant.ui.theme.MaxTheme
 
-/** When the bottom of the card is [fixed], it is [height] high (dialogue card), otherwise the content is high, up to [height](任务卡片). */
+/** When the bottom of the card is [fixed], it is [height] high (dialogue card), otherwise the content is high, up to [height](task card). */
 @Composable
 internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = MaxTheme.colors

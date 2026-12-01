@@ -22,9 +22,9 @@ interface Recorder {
 
 /**
  * The service provider's method: when pressed, it will record and only send [SpeechEvent.Level]; when released, it will send [SpeechEvent.Converting],
- * Giving the entire recording to [transcribe](WAV 进、文字出,失败抛 [ModelError]) gives Final or Failed(Provider).
+ * Giving the entire recording to [transcribe](WAV in, text out; throws [ModelError] on failure) gives Final or Failed(Provider).
  * Start recording when it is constructed; if the recording is insufficient [MIN_MS] If you can't hear it clearly, don't call the service provider.
- * The most transcribing process is [timeoutMs](默认 [TRANSCRIBE_TIMEOUT_MS]). When the network fails, the timeout period is Failed(Network), and the interface will not keep spinning.
+ * The most transcribing process is [timeoutMs](defaults to [TRANSCRIBE_TIMEOUT_MS]). When the network fails, the timeout period is Failed(Network), and the interface will not keep spinning.
  */
 class ProviderSpeech(
     private val recorder: Recorder,

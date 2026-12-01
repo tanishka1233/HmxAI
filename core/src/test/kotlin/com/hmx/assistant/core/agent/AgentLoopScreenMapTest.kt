@@ -68,12 +68,12 @@ class AgentLoopScreenMapTest {
         val maps = msgs.screenMaps()
         assertEquals(1, maps.size)
         val map = maps.single()
-        assertTrue(map.contains("屏（2）"))
+        assertTrue(map.contains("Screens (2):"))
         assertTrue(map.contains("首页"))
         assertTrue(map.contains("我的"))
         assertTrue(map.contains("搜索"))
         assertTrue(map.contains("结果"))
-        assertTrue(map.contains("现在在「")) // 认得出当前屏 → 带位置
+        assertTrue(map.contains("现在在「")) // recognizes the current screen → includes location
     }
 
     @Test fun noScreenMapWhenNoGraph() {

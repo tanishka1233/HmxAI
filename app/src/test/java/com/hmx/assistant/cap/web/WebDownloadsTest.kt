@@ -360,7 +360,7 @@ class WebDownloadsTest {
         server.enqueue(MockResponse().setBody("new"))
         val d = downloads()
         val path = d.start(server.url("/a.txt").toString(), "UA", null, null, null)
-        assertEquals("/workspace/downloads/a (2).txt", path) // 已有的名字从不覆盖
+        assertEquals("/workspace/downloads/a (2).txt", path) // Existing names are never overwritten
         d.awaitDone(path)
         assertEquals("keep", private.readText())
     }

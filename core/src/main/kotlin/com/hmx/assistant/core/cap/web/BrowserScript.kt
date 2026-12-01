@@ -42,7 +42,7 @@ private const val WAIT_DEFAULT_MS = 5_000
 private val FATAL = setOf(com.hmx.assistant.core.run.ManualControl.CHANGED, "confirmation_required", "guard_stopped", "handed_over", "tab_crashed", "no_tab_open")
 
 /**
- * A `mika.*` call of web_script: verification parameters, upper limit calculation, and translation into tool calls are handed over to [sub](子步编号 [[[1]]]),
+ * A `mika.*` call of web_script: verification parameters, upper limit calculation, and translation into tool calls are handed over to [sub](sub-step number [[[1]]]),
  * Organize the results into values obtained by the script; write down the outcome of each step, and finally organize them into tool results.
  */
 internal class ScriptCalls(private val callId: String, private val sub: SubActions?, private val tools: ToolIndex) : ScriptBridge {

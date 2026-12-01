@@ -51,7 +51,7 @@ internal class Args(val tool: ToolDef, val o: JsonObject) {
         return d.toInt()
     }
 
-    /** 坐标容忍 [a,b](取中点)。 */
+    /** Coordinate tolerance for [a,b] (takes the midpoint). */
     fun coord(k: String): Int? {
         val v = o[k]
         if (v is JsonArray && v.size == 2) {

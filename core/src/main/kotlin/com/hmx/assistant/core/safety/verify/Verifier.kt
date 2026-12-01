@@ -88,7 +88,7 @@ class Evidence(
     /** The original texts of certain types of observations in the ledger are listed in the order they are read (see what is recorded in the ledger). */
     fun read(vararg kinds: ObsKind): List<String> = ledger.all.filter { it.kind in kinds }.map { it.text }
 
-    /** Can compare the entire text of the answer, read one at a time: a second glance, the selected entry [chosen](全文) in the ledger, each fact given by the user. */
+    /** Can compare the entire text of the answer, read one at a time: a second glance, the selected entry [chosen](full text) in the ledger, each fact given by the user. */
     fun sources(chosen: List<Observation>): List<String> =
         (listOf(freshText) + chosen.map { it.text } + userFacts).filter { it.isNotBlank() }
 }

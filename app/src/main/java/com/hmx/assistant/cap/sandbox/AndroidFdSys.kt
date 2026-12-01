@@ -17,7 +17,7 @@ import java.io.FileOutputStream
 import java.nio.channels.FileChannel
 
 /**
- * Android implementation of [FdSys]: each step is open(O_NOFOLLOW), and the next section is `/proc/self/fd/<目录句柄>/<名字>` relative to the opened directory,
+ * Android implementation of [FdSys]: each step is open(O_NOFOLLOW), and the next section is `/proc/self/fd/<directory handle>/<name>` relative to the opened directory,
  * No longer re-parse from the beginning of the path; the actual location reads `/proc/self/fd/N` for links, and the type and number of hard links read fstat.
  * The directory can also be opened with O_RDONLY|O_NONBLOCK and then fstat to determine the type (OsConstants does not have O_DIRECTORY, and the values ​​of each architecture are also different).
  */

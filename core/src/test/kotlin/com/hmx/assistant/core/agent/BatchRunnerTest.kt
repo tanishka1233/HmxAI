@@ -171,7 +171,7 @@ class BatchRunnerTest {
         assertEquals(2, r["completed"]!!.jsonPrimitive.int)
         assertEquals("false", r["steps"]!!.jsonArray.last().jsonObject.s("executed"))
         assertEquals(listOf("tapRef @e1 p1", "type 你好"), s.calls)
-        assertEquals(3, gates) // 先过关卡再按此刻的屏幕判,第 3 步判出不可逆就不执行
+        assertEquals(3, gates) // pass the gate first, then judge against the current screen; if step 3 is judged irreversible it is not executed
         assertNotNull(events.filterIsInstance<RunEvent.Confirmation>().singleOrNull())
     }
 

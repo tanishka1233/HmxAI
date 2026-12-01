@@ -181,7 +181,7 @@ class OnDeviceEnginesTest {
         val engines = engines(backend, idleMs = 1_000)
         val engine = engines.engine(pack())
         advanceTimeBy(900)
-        engine.transcribe(ShortArray(1), null)    // 用一次,重新计时
+        engine.transcribe(ShortArray(1), null)    // Use it once to restart the timer
         advanceTimeBy(900)
         runCurrent()
         assertFalse(backend.loads[0].closed)

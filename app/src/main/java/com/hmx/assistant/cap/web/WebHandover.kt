@@ -107,7 +107,7 @@ object WebHandover {
 
     /**
      * End this takeover: the interface is closed and the view is returned to the background host (the label is destroyed when logging in to the settings page). Returns the number of operations and page title during the takeover;
-     * No takeover in progress is null. When [loggedIn](用户交回了), put the view back and take a look at the page. You can see that you are logged in and then mark it in [registry]. Any thread is adjustable.
+     * No takeover in progress is null. When [loggedIn](the user handed it back), put the view back and take a look at the page. You can see that you are logged in and then mark it in [registry]. Any thread is adjustable.
      */
     fun end(loggedIn: Boolean = false, registry: SiteRegistry? = null, tab: WebTab? = null): HandoverActivity? {
         val s = _session.value ?: return null

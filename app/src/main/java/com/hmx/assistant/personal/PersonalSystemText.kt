@@ -39,7 +39,8 @@ fun personalStopErrorText(context: Context, error: Throwable): String =
 
 fun PersonalMessage.displayText(context: Context): String = personalSystemText(context, systemType, text)
 fun PersonalTask.displayDetail(context: Context): String =
-    if (detailSystemType == "task_amendment" && detail.startsWith("补充：")) {
-        context.getString(R.string.personal_system_task_amendment, detail.removePrefix("补充："))
+    if (detailSystemType == "task_amendment" && (detail.startsWith("Amendment: ") || detail.startsWith("补充："))) {
+        val body = if (detail.startsWith("Amendment: ")) detail.removePrefix("Amendment: ") else detail.removePrefix("补充：")
+        context.getString(R.string.personal_system_task_amendment, body)
     } else personalSystemText(context, detailSystemType, detail)
 fun PersonalTask.displayResult(context: Context): String? = result?.let { personalSystemText(context, resultSystemType, it) }

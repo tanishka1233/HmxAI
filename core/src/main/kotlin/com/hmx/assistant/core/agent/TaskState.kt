@@ -21,7 +21,7 @@ sealed interface RunProgress {
         ).joinToString(" · ")
     }
     /**
-     * Another task is using [app](界面上的名字), stop this step and wait for it to release (the model will wait when App is opened).
+     * Another task is using [app](the name shown in the UI), stop this step and wait for it to release (the model will wait when App is opened).
      * It's just waiting for other tasks and doesn't require the user to do anything: it's still considered work on the interface, not "requiring you to handle it".
      */
     data class WaitingForApp(val app: String) : RunProgress
@@ -60,7 +60,7 @@ sealed interface TaskState {
      */
     data class WaitingConfirmation(val request: ConfirmationRequest) : TaskState
     /**
-     * The response of a model call without a tool is [answer](原样给用户看). There are three results for verification:
+     * The response of a model call without a tool is [answer](shown to the user as-is). There are three results for verification:
      * [reviewed] is false and nothing has been checked (there are no checkable values in chats and answers, and there is no request to check the model). At this time, [verified] is also false, and the interface is not marked;
      * When it has been verified and everything matches, [verified] is true; when it has been verified but failed to be verified, [verified] is false, and [note] is the reason.
      * [unconfirmed] are the items that are still not correct after returning them once (the answers are still handed over, and these items are marked as unconfirmed).

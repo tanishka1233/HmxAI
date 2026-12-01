@@ -45,12 +45,12 @@ class CapsuleWindowDeviceTest {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
-            Thread.sleep(300) // 等页面进入动画结束,再记录用于判断残帧的静态基准
+            Thread.sleep(300) // Wait for the page enter animation to finish before recording the static baseline used to detect residual frames
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
-            Thread.sleep(3_500) // 等胶囊入场动效(约 272ms)结束并走完空闲淡出(CapsuleFade.IDLE_MS=3s,alpha 1→0.4);否则基准是全不透明,而关卡片耗时>3s 时胶囊已淡出,会被误判成残帧
+            Thread.sleep(3_500) // Wait for the capsule enter animation (~272 ms) to finish and for the idle fade-out to complete (CapsuleFade.IDLE_MS=3s, alpha 1→0.4); otherwise the baseline is fully opaque, and when closing the card takes >3s the capsule has already faded out and would be misjudged as a residual frame
             val baseline = screenshot()
 
             assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
@@ -74,7 +74,7 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
@@ -89,7 +89,7 @@ class CapsuleWindowDeviceTest {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
@@ -112,7 +112,7 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }

@@ -36,7 +36,7 @@ object AtomicFiles {
         DeleteAndRetry,
     }
 
-    /** 默认的临时文件：目标旁边的 `<名字>.tmp`。 */
+    /** Default temporary file: `<name>.tmp` next to the target. */
     fun tempFor(target: File): File = File(target.parentFile, target.name + ".tmp")
 
     /**
@@ -85,13 +85,13 @@ object AtomicFiles {
         }
     }
 
-    /** 坏文件怎么留现场。名字都是 `<原名>.<标签>-<时间>`，[dedupe] 时同名已存在就加 `-1`、`-2`…… */
+    /** How to preserve the scene for a bad file. Names are `<original name>.<tag>-<time>`; with [dedupe], if the same name already exists, append `-1`, `-2`, … */
     enum class Quarantine(internal val tag: String) {
-        /** 复制一份 `.corrupt-<毫秒>`，原文件留在原处（随后照常被重写）。复制失败抛异常。 */
+        /** Copy to `.corrupt-<millis>`, leaving the original in place (it is then rewritten as usual). Throws if the copy fails. */
         CopyCorrupt("corrupt"),
-        /** 改名成 `.corrupt-<毫秒>`。改名失败返回 null。 */
+        /** Rename to `.corrupt-<millis>`. Returns null if renaming fails. */
         RenameCorrupt("corrupt"),
-        /** 改名成 `.bad-<毫秒>`。改名失败返回 null。 */
+        /** Rename to `.bad-<millis>`. Returns null if renaming fails. */
         RenameBad("bad"),
         /** `Files.move(ATOMIC_MOVE)` is moved to `.broken-<yyyyMMddHHmmss>` (local time zone). Can't move and throw exception. */
         MoveBroken("broken"),

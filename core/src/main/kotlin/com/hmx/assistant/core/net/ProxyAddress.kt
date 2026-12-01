@@ -6,7 +6,7 @@ import java.net.URI
 import java.net.URLDecoder
 
 /**
- * A network proxy address, in the form `协议://[用户:密码@]主机:端口`: the protocol is one of http, https, socks5, socks5h, without a path after it.
+ * A network proxy address, in the form `scheme://[user:password@]host:port`: the protocol is one of http, https, socks5, socks5h, without a path after it.
  * [toString] Without the account password, it will not be leaked when written in the log or displayed on the interface.
  */
 class ProxyAddress private constructor(

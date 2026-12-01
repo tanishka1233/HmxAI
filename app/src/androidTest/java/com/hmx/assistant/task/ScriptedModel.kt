@@ -25,7 +25,7 @@ class ScriptedModel : ChatModel {
     private val n = AtomicInteger()
     /** The number of pre-completion verification requests received. */
     val verifierRequests = AtomicInteger()
-    /** The number of requests to write the account after stopping; return [stopSummary](默认空白,交代按记录直接拼), it does not account for the script and does not count. */
+    /** The number of requests to write the account after stopping; return [stopSummary](defaults to blank, meaning assemble directly from the record), it does not account for the script and does not count. */
     val summaryRequests = AtomicInteger()
     @Volatile var stopSummary: String = ""
     /** Fixed answer for verification; default passed. */

@@ -130,7 +130,7 @@ class ChatScreenDeviceTest {
     private fun topResumed(dump: String): String? =
         dump.lineSequence().firstOrNull { it.contains("topResumedActivity") || it.contains("mResumedActivity") }
 
-    /** Is the Activity at the front desk the [cls](dumpsys 里写成「包名/.相对类名」) of this App? */
+    /** Is the Activity at the front desk the [cls](written in dumpsys as "package/.relative class name") of this App? */
     private fun onTop(cls: Class<*>): Boolean {
         val line = topResumed(sh("dumpsys activity activities")) ?: return false
         val short = "${context.packageName}/" + cls.name.removePrefix(context.packageName)
@@ -274,7 +274,7 @@ class ChatScreenDeviceTest {
 
         // Then start a new task: the service may still be finishing the previous one, and the interface must wait until it is finished before handing it over.
         compose.runOnUiThread { assertTrue(vm.send("设置里电池是多少", anyway)) }
-        model.awaitCall() // 脚本模型的调用编号接着上一个任务往下数
+        model.awaitCall() // The scripted model's call numbering continues from the previous task
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""", say = "打开设置")
         model.awaitCall()
         model.answer("脚本演示:电池信息在「设置 › 电池」里。")

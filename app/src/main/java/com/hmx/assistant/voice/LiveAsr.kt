@@ -68,7 +68,7 @@ internal class LiveAsrTransport(private val client: OkHttpClient = streamingAsrH
 }
 
 /**
- * When speaking and transferring, tell the service which language it is speaking; [Auto] does not specify, it is up to the service to judge. What is stored is [code](也是百炼 [[[0]]] 用的语言代码),
+ * When speaking and transferring, tell the service which language it is speaking; [Auto] does not specify, it is up to the service to judge. What is stored is [code](also the language code used by Bailian),
  * It can only be added later. The prompt words of the self-built Fun-ASR service are written in Chinese language ("speech transliteration into Chinese"), so there is also [funAsrName].
  * Whether the service can recognize a certain language depends on the model it runs (Fun-ASR-Nano only has Chinese, English, and Japanese, and there are more multi-lingual versions).
  */

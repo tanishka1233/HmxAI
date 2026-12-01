@@ -514,7 +514,7 @@ class UserBrowser private constructor(private val app: Context) {
         return com.hmx.assistant.core.agent.AttachedPage.Page(url, title)
     }
 
-    /** Read the word selected by the user on the page and hand it to [onText](没选、读不到为 null). */
+    /** Read the word selected by the user on the page and hand it to [onText](null when nothing is selected or it cannot be read). */
     fun readSelection(onText: (String?) -> Unit) {
         val t = tab ?: return onText(null)
         t.view.evaluateJavascript(SELECTION_SCRIPT) { raw ->

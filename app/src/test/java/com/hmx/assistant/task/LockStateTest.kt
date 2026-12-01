@@ -38,10 +38,10 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         interactive = true
-        lock.refresh() // SCREEN_ON 或 USER_PRESENT:亮了,锁屏界面还在
+        lock.refresh() // SCREEN_ON or USER_PRESENT: screen lit, keyguard still showing
         tick()
         assertFalse(passed)
-        deviceLocked = false // 设备真正解锁(锁屏界面退下),没有广播
+        deviceLocked = false // Device truly unlocked (keyguard dismissed), no broadcast
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
@@ -55,7 +55,7 @@ class LockStateTest {
     // #638: Polling does not stop when the screen is turned off; broadcasts for turning on the screen and unlocking do not come, and polling must continue automatically.
     // The old guard uses snapshots taken when the screen is turned off (interactive=false) to block re-reading, leaving out one SCREEN_ON and it will always stop at "Waiting for you to unlock the phone".
     @Test fun screenOnAndUnlockSeenWithoutAnyBroadcast() = runTest {
-        val lock = lockState() // 熄屏、锁着
+        val lock = lockState() // Screen off, locked
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
@@ -64,14 +64,14 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         val dark = reads
-        repeat(5) { tick() } // 熄屏期间也在读:亮屏后没有广播可依赖
+        repeat(5) { tick() } // Still reading while the screen is off: after screen-on there is no broadcast to rely on
         assertTrue(reads > dark)
         assertFalse(passed)
 
-        interactive = true // 亮屏,SCREEN_ON 没来
+        interactive = true // Screen on, SCREEN_ON did not arrive
         tick()
-        assertFalse(passed) // 设备还锁着,不放行
-        deviceLocked = false // 解锁,USER_PRESENT 也没来
+        assertFalse(passed) // Device is still locked, do not let through
+        deviceLocked = false // Unlocked, USER_PRESENT did not arrive either
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
@@ -91,10 +91,10 @@ class LockStateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        keyguardLocked = false // 锁屏界面先退
+        keyguardLocked = false // Keyguard dismisses first
         tick()
-        assertFalse(passed) // 设备还锁着,不能放行
-        deviceLocked = false // 设备真正解锁,没有广播
+        assertFalse(passed) // Device is still locked, must not let through
+        deviceLocked = false // Device truly unlocked, no broadcast
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
@@ -102,15 +102,15 @@ class LockStateTest {
 
     // Re-read once at the beginning of the subscription: you don’t have to wait for another polling cycle for missed screen lights/unlocks
     @Test fun staleLockedHealsOnSubscribe() = runTest {
-        val lock = lockState() // 建立时读到:熄屏、锁着
+        val lock = lockState() // Read at creation: screen off, locked
         interactive = true
-        deviceLocked = false // 系统其实已亮屏解锁,但没有广播、之前没有订阅者在读
+        deviceLocked = false // The system has actually unlocked with the screen on, but there was no broadcast and no subscriber was reading before
 
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
-        runCurrent() // 订阅开始,立即重读,不用等第一个 500ms
+        runCurrent() // Subscription starts, re-read immediately without waiting for the first 500ms
         assertTrue(passed)
         assertEquals(null, reported.last())
     }

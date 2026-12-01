@@ -237,7 +237,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
 
 /**
  * A stateless boot page for easy testing. The steps are a numbered list: those that are completed are ticked, the current step lights up with a button, and those that follow are grayed out.
- * Several steps of reading the switch have [onConfirmStep](「我已经打开了,下一步」); after completing the step, you can click [onRevisit] to go back and redo it, and pass null to return to the original step.
+ * Several steps of reading the switch have [onConfirmStep]("I've already turned it on, next"); after completing the step, you can click [onRevisit] to go back and redo it, and pass null to return to the original step.
  * When [onboarding] is true, it is the last step of getting started for the first time, and there will be an extra row of pagination points at the bottom. [onSubmit] The received code has been verified to be a 6-digit number.
  * When the pairing step notification cannot be sent ([SetupView.needsNotifications]), the first notification is the main button: [onAllowNotifications] or [onOpenPairingChannel].
  * [onDiagnostics] There is always "Copy Diagnostic Information" at the bottom when it is not empty, and there is also one in the error step when it fails.

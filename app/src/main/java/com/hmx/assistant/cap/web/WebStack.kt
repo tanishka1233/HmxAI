@@ -32,7 +32,7 @@ class WebStack private constructor(
 ) {
     /**
      * The workspace of this dialog: [dir] is the host directory (work/< dialog>, it will be created if it does not exist, and the sandbox is not required to be installed);
-     * Downloading and writing, uploading and reading from it all go through [gate](打开一次、按句柄核实).
+     * Downloading and writing, uploading and reading from it all go through [gate](opened once and verified by handle).
      */
     class Workspace(val dir: File, val gate: WorkspaceFileGate, val tree: SandboxTree)
 
@@ -108,13 +108,13 @@ class WebStack private constructor(
      */
     fun borrow(tab: WebTab): Boolean = pool.attachExternal(taskId, tab).also { if (it) Log.i(TAG, "task $taskId borrowed tab ${tab.id}") }
 
-    /** Return the borrowed tag [tab](任务结束、用户那边不再给了); not the borrowed one. main thread. */
+    /** Return the borrowed tag [tab](the task ended and the user's side no longer provides it); not the borrowed one. main thread. */
     fun giveBack(tab: WebTab) {
         if (pool.detachExternal(tab.id)) Log.i(TAG, "task $taskId returned tab ${tab.id}")
     }
 
     /**
-     * The borrowed tag was replaced with [next](用户的页面开了或关了弹出的窗口,看得见的成了另一个): the original one was returned and the new one was borrowed;
+     * The borrowed tag was replaced with [next](the user's page opened or closed a popup, and the visible one became another): the original one was returned and the new one was borrowed;
      * It turns out that the current label is also the new one. main thread.
      */
     fun swapBorrowed(prev: WebTab, next: WebTab) {

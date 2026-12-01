@@ -44,10 +44,10 @@ class ReplayerScreenMapTest {
         val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x")))
         assertTrue(out is ReplayOutcome.Diverged)
         val d = out as ReplayOutcome.Diverged
-        assertEquals(1, d.done) // 第 2 步（点「新建」）对不上
-        assertTrue(d.executed) // 这一步真的执行过
+        assertEquals(1, d.done) // step 2 (tapping "New") does not match
+        assertTrue(d.executed) // this step really was executed
         assertNotNull(d.screenMap)
         assertTrue(d.screenMap!!.contains("设置"))
-        assertTrue(d.screenMap!!.contains("从这屏可走")) // 交还文案含「落在哪屏 + 从这走」
+        assertTrue(d.screenMap!!.contains("From this screen you can go to:")) // the handoff text includes "which screen it landed on + where to go from here"
     }
 }

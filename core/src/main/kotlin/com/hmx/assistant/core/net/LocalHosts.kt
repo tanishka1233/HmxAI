@@ -4,9 +4,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Is the address on the local machine or local area network? Only look at the address itself, without domain name resolution.
- * - [isLocal](严格): This machine (localhost, 127.0.0.0/8, ::1), private network segment (10/8, 172.16/12, 192.168/16, IPv6's fc00::/7),
+ * - [isLocal](strict): This machine (localhost, 127.0.0.0/8, ::1), private network segment (10/8, 172.16/12, 192.168/16, IPv6's fc00::/7),
  * Link-local (169.254/16, fe80::/10) and `.local` names. Used to determine whether the plain text http is safe or not.
- * - [bypassesProxy](宽一些): The direct connection address is still the same when using a network proxy - [isLocal] In addition to [isLocal], there are also host names without dots (machine names in the LAN),
+ * - [bypassesProxy](looser): The direct connection address is still the same when using a network proxy - [isLocal] In addition to [isLocal], there are also host names without dots (machine names in the LAN),
  * Commonly used suffixes for LAN (`.lan`, `.home.arpa`, `.internal`) and carrier-grade NAT shared network segment 100.64/10 (networking tools often divide devices into this segment).
  * Most of the model service agents running on this machine and LAN cannot reach them, so they are connected directly.
  */

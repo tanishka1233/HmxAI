@@ -816,7 +816,7 @@ class VoiceCallSessionTest {
         // The user does not retry and leaves directly: the call page is responsible for dropping Failed into Ended, and the front-end service ends accordingly.
         h.session.end(EndReason.Hangup)
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
-        h.session.retry() // 落了 Ended 之后重试不再有效
+        h.session.retry() // After Ended is reached, retry is no longer effective
         runCurrent()
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
     }
@@ -936,7 +936,7 @@ class VoiceCallSessionTest {
         val requests = mutableListOf<Pair<String, String>>()
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
-        runCurrent() // MicCheck,还没接通
+        runCurrent() // MicCheck, not connected yet
         h.session.sendUserText("喂")
         reachActive(h, this)
         h.session.hangup()

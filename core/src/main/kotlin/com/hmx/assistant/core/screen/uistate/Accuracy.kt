@@ -123,7 +123,7 @@ fun ambiguousFieldReadback(shown: String, placeholder: String?, typing: String?)
  * Some input boxes always report the same text (such as prompts) for accessibility, and the reading back never matches: every time it is read back, it is the same as before writing.
  * When at least one write is successful and [reacted] says that new text (associative words, etc.) containing the entered text appears on the interface after input,
  * App actually receives input and returns UNKNOWN instead of MISMATCH.
- * [secret](密码框)Write only once, do not retry, do not read back: the password box cannot read back the original text, and retrying will only write the same paragraph into the box again.
+ * [secret](password field)Write only once, do not retry, do not read back: the password box cannot read back the original text, and retrying will only write the same paragraph into the box again.
  */
 suspend fun typeAndVerify(
     field: TextField,

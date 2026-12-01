@@ -17,7 +17,7 @@ import com.hmx.assistant.core.screen.uistate.WebInfo
 
 /**
  * Page script output → ScreenSnapshot. The input is in the form
- * `{"els":[{"r":"button","n":"搜索","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}`,
+ * `{"els":[{"r":"button","n":"Search","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}`,
  * The coordinates are CSS pixels. center is replaced with WebView pixels (first press viewportW / vw to convert, followed by dpr), and clamp it in the viewport; bounds press the viewport to normalize to 0–999, which is the same coordinate system as the mobile phone.
  * There are also optional tags: `ph`=name is the prompt of the input box (placeholder) rather than the filled content, `f`=has input focus; `r` of the file selection control is "file".
  * ref Number by array position: The broken entry also occupies a number, which matches the numbering table in the page script.

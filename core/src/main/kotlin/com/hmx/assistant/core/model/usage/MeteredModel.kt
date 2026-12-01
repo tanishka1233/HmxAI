@@ -43,7 +43,7 @@ fun interface UsageSink {
 }
 
 /**
- * Add measurement to the model: every time [ChatModel.complete](及逐段文字的那一路) ends, a record will be recorded, and if it is successful and the amount is recorded, token will be recorded.
+ * Add measurement to the model: every time [ChatModel.complete](and the per-segment text path) ends, a record will be recorded, and if it is successful and the amount is recorded, token will be recorded.
  * Each HTTP request resent by the adapter for compatible services is counted, and the final token reply is only counted once; local failures that do not send requests are not counted as HTTP requests.
  * Transparent to the caller: the name and capabilities are the same as before, exceptions are thrown as they are, and callbacks are made as usual. The original model supports text by paragraph, and the set one also supports it.
  * Errors in the accounting itself do not affect the call.

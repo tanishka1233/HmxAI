@@ -6,7 +6,7 @@ import android.os.Build
 import android.content.pm.ServiceInfo
 
 /**
- * The service enters the foreground and returns true successfully. Android [typeSince] starts with front-end service type [type](特殊用途类从安卓 14 起要声明,麦克风类从安卓 11 起);
+ * The service enters the foreground and returns true successfully. Android [typeSince] starts with front-end service type [type](special-use types must be declared from Android 14, microphone types from Android 11);
  * Older systems did not have types. When the system does not allow entry to the foreground (background startup is denied, lack of permissions), it returns false and hands it over to [onFailure] to prevent the process from crashing.
  * The notification is created inside: if there is an error in creating the notification, it will not be considered as entering the front desk.
  */

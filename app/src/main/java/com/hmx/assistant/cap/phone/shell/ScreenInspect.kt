@@ -169,7 +169,7 @@ object ScreenInspect {
  * - `android.app.UiAutomationConnection` parameterless structure, `android.app.IUiAutomationConnection`: starting from Android 4.3 (API 18);
  * - `UiAutomation(Looper, IUiAutomationConnection)`:API Starting from 18, the shell package of `uiautomator` in AOSP is built like this (it is in the source code of Android 10–15,
  * Each version of the real machine still needs to be accepted); if you can’t find it, try Android 14 (API 34) `UiAutomation(Context, IUiAutomationConnection)`,
- * The main thread of Context is replaced by our [Looper](连接回调排在这条线程上,不能用没在转的主线程);
+ * The main thread of Context is replaced by our [Looper](connection callbacks are queued on this thread; a main thread that is not running cannot be used);
  * - `connect(int flags)`: Starting from Android 7.0 (API 24); MAX minimum API 29, normal; if not, never adjust `connect()` without parameters (will suppress accessibility services);
  * - `disconnect()`:API 18 onwards.
  */
@@ -233,6 +233,6 @@ internal class A11yInspectNode(private val info: AccessibilityNodeInfo) : Inspec
     override val childCount: Int get() = info.childCount
     override fun child(index: Int): InspectNode? = info.getChild(index)?.let(::A11yInspectNode)
 
-    @Suppress("DEPRECATION") // API 33 起回收是空操作;更早的系统要回收
+    @Suppress("DEPRECATION") // From API 33 on, recycling is a no-op; earlier systems must recycle
     override fun release() = info.recycle()
 }

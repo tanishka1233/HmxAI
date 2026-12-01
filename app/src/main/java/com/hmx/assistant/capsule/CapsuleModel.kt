@@ -61,7 +61,7 @@ val CardWidth = 322.dp
 
 /**
  * What a task looks like at the moment: number ([TaskRun.key]), dialogue, status, and the step of taking over;
- * The card also requires its target [goal] and what the question and answer looks like at the moment [exchange](步骤、要你做的事、结果,和对话页同一套推法).
+ * The card also requires its target [goal] and what the question and answer looks like at the moment [exchange](steps, what you need to do, results — the same derivation as the conversation page).
  * [queueAhead]/[queueBehind] means how many items it has before and after it is in the takeover team (the main screen only delivers one at a time App); when it is not in the team or unknown, [queueAhead] is -1,
  * At this time, it is calculated according to the order in which it starts to wait for takeover. [runId] is its running record (the round recorded in the conversation has the same number; when the record has not been started, it is null).
  * [onScreen] It is operating a screen at the moment: it has its own virtual screen ([com.hmx.assistant.task.TaskRun.displayId] is not -1),
@@ -421,7 +421,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
 }
 
 /**
- * The transparency of the capsule: an icon fades to [BALL](圈和角标保持实色,由界面管) without touching it [IDLE_MS];
+ * The transparency of the capsule: an icon fades to [BALL](the ring and badge stay solid, managed by the UI) without touching it [IDLE_MS];
  * It is restored immediately when encountered or the status changes (the caller restarts the time from that moment). When it is unfolded into a capsule, when it is asked to be handled by you, the line "you handle it" is not weak.
  */
 object CapsuleFade {

@@ -157,7 +157,7 @@ object ModelsCopy {
 
     /**
      * The reason why login failed using ChatGPT (the interface and callback webpage are shared). You can tell me the specific reasons; only the server mentioned the package and permissions.
-     * Or only mention Plus, Pro when there is no package item in the granted permissions; otherwise, the error code [code](不是机密) will be given when being rejected.
+     * Or only mention Plus, Pro when there is no package item in the granted permissions; otherwise, the error code [code](not a secret) will be given when being rejected.
      */
     fun chatGptFailure(reason: SignInFailure, code: String? = null): String = when (reason) {
         SignInFailure.Denied -> tr(R.string.chatgpt_fail_denied)

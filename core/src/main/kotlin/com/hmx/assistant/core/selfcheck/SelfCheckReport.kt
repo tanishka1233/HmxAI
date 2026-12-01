@@ -6,7 +6,7 @@ import java.util.Locale
 /**
  * Write a self-inspection as a plain text report: the header is the version and equipment facts, and each item below has one line "Number Name: Conclusion - Facts", in English key, everyone can understand it.
  * Only write [DeviceFacts] and [CheckResult.detail] of each item, do not write the account number, App list, user content, and serial number;
- * 最后整段交给 [sanitize](App 里是「复制诊断信息」那一套脱敏),每一项的事实先压成一行、截短。
+ * Finally hand the whole thing to [sanitize](the same masking as "Copy diagnostic info" in the App), compress each item's facts into one line first and then truncate.
  */
 object SelfCheckReport {
     const val HEADER = "MAX self-check"
@@ -59,9 +59,9 @@ object SelfCheckReport {
     private fun gb(bytes: Long): String =
         if (bytes <= 0) "unknown" else String.format(Locale.ROOT, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
 
-    /** 反馈问题的标题:`[兼容性] Android <版本> <型号>`,型号就是系统给的那个(不另加厂商名)。 */
+    /** Title of a feedback issue: `[Compatibility] Android <version> <model>`; the model is exactly the one the system reports (do not add the vendor name). */
     fun issueTitle(f: DeviceFacts?): String =
-        if (f == null) "[兼容性]" else "[兼容性] Android ${f.androidRelease} ${f.model.trim()}".trim()
+        if (f == null) "[Compatibility]" else "[Compatibility] Android ${f.androidRelease} ${f.model.trim()}".trim()
 
     /**
      * Create a new question address: Select the device feedback template and prefill only the title. The report is too long and will not be put into the address (the address has an upper limit on length) and will be pasted by the user.

@@ -108,13 +108,13 @@ class TaskCenter<R : Any>(
         return resources.reserveApp(pkg, owner, { byKey(it) != null }, stillUsed)
     }
 
-    /** Can the task [owner] occupy [pkg](只查不占,规则同 [reserve]) at this moment? */
+    /** Can the task [owner] occupy [pkg](check only, do not reserve; same rules as [reserve]) at this moment? */
     @Synchronized
     fun appFree(pkg: String, owner: String, stillUsed: () -> Boolean): Boolean =
         resources.appFree(pkg, owner, { byKey(it) != null }, stillUsed)
 
     /**
-     * Task [owner] and other tasks are released [pkg], up to [timeoutMs](见 [ResourceScheduler.awaitApp]:互相等的不等).
+     * Task [owner] and other tasks are released [pkg], up to [timeoutMs](see [ResourceScheduler.awaitApp]: do not wait for those waiting on each other).
      * Hang and wait, do not take the lock here; press Run or not to start waiting for the task list at that moment.
      */
     suspend fun awaitApp(pkg: String, owner: String, timeoutMs: Long, free: suspend () -> Boolean): AppWait {

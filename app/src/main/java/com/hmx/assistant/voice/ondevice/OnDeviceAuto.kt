@@ -12,7 +12,7 @@ import java.util.Locale
 object OnDeviceAuto {
 
     /**
-     * [speechTag] is the recognition language (BCP-47), press it to convert to the interface language to find recommendations; if not, press [app](跟随系统时按系统语言).
+     * [speechTag] is the recognition language (BCP-47), press it to convert to the interface language to find recommendations; if not, press [app](when following the system, use the system language).
      * [installed] Determines whether a package can be used directly.
      */
     fun pick(

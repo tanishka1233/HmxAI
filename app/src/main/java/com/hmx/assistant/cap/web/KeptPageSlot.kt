@@ -27,7 +27,7 @@ data class KeptOrigin(val conversationId: String, val runId: String?, val goal: 
 
 /**
  * The pure logic of leaving pages (without touching WebView): there is at most one page globally, leaving the new ones and closing the old ones first ([KeptPageClose.Replaced]); to [closesAt][KeptPage.closesAt] is closed by [expireIfDue];
- * When closing, put down what you are holding ([release]) and report it to [onClosed](写进来源对话那一轮). [H] is what really holds up the page (the label and its display).
+ * When closing, put down what you are holding ([release]) and report it to [onClosed](written into the originating conversation's turn). [H] is what really holds up the page (the label and its display).
  * Remember the page you closed recently and the reason. You can also make up for it if the dialogue for that round of the task has not yet been written ([recordFor]). The time is given by the caller, and a fake clock is used in the test. Thread safe.
  */
 class KeptPageSlot<H>(

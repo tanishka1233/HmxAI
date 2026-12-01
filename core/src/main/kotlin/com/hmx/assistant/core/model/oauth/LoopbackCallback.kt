@@ -13,7 +13,7 @@ import java.net.URLDecoder
 
 /**
  * The local small service called by the login callback (shared with ChatGPT, OpenRouter login): only bind 127.0.0.1 (other devices cannot connect), and the system selects an idle port. Browser jumps back after logging in
- * `http://127.0.0.1:<端口>/auth/callback?…` (or written as localhost), read the parameters here, complete the login (change token, check) and then return to the page of results; during the process, the browser
+ * `http://127.0.0.1:<port>/auth/callback?…` (or written as localhost), read the parameters here, complete the login (change token, check) and then return to the page of results; during the process, the browser
  * Have been waiting for this connection. Other paths (such as browser icons) return 404. Only one callback is collected; [close] is required to use it up or give up.
  */
 class LoopbackCallback private constructor(private val server: ServerSocket) : Closeable {
@@ -23,11 +23,11 @@ class LoopbackCallback private constructor(private val server: ServerSocket) : C
     init { OwnListeningPorts.add(server.localPort) }
     val redirectUri: String get() = redirectUri(HOST)
 
-    /** The callback address is written as [host]([[[0]]] 或 [[[1]]],都指本机): some services only recognize one of these writing methods. */
+    /** The callback address is written as [host]([[[0]]] or [[[1]]], both mean the local machine): some services only recognize one of these writing methods. */
     fun redirectUri(host: String): String = "http://$host:$port$PATH"
 
     /**
-     * Waiting for callback, up to [timeoutMs]; timeout is null. After receiving the callback, first call [page](可以挂起:在里面把登录做完),
+     * Waiting for callback, up to [timeoutMs]; timeout is null. After receiving the callback, first call [page](may suspend: complete sign-in inside it),
      * The web page it gives is returned to the browser, so the final result can be written on the web page. Return immediately when the coroutine is canceled (the connection is closed).
      * [accept] Unrecognized callback (such as state Not correct: not initiated by this login) returns 400, and then wait.
      */

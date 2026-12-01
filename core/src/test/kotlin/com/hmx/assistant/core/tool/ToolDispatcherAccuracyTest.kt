@@ -139,7 +139,7 @@ class ToolDispatcherAccuracyTest {
 
         val prot = toolDispatcher(FlagScreen(false, true), visionEnabled = true).execute(call("phone_observe"))
         assertTrue(prot.content.b("protected")); assertTrue("hand_to_user" in prot.content.s("hint"))
-        assertNull(prot.image) // 黑屏图不给模型
+        assertNull(prot.image) // black-screen images are not given to the model
     }
 
     @Test fun screenshotOfProtectedPage() = runTest {

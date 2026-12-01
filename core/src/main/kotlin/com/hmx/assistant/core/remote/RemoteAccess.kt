@@ -12,7 +12,7 @@ import java.security.MessageDigest
  * Tokens are compared in constant time; the number of failures is recorded according to the source of the request ([HttpRequest.source]), [clock] can be replaced, and the time is set during the test.
  * Correct tokens will not be released during the cooling period: releasing them is equivalent to telling the guesser "you guessed correctly this time". Cooling down cannot stop guessing tokens.
  * Requests forwarded by the gateway are recorded separately according to the caller seen by the gateway. An anonymous caller guessing wrong only cools itself.
- * [token] Recognizes connections from anywhere; [loopbackToken](经 USB 的电脑连接用的那个) only recognizes connections looped back from this machine.
+ * [token] Recognizes connections from anywhere; [loopbackToken](the one used by computer connections over USB) only recognizes connections looped back from this machine.
  */
 class RemoteAccess(
     private val token: () -> String?,

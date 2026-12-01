@@ -29,7 +29,7 @@ enum class EffectKind(val wire: String) {
 
 /**
  * The structural difference of the interface state (element table) before and after the action. Elements are aligned according to content (role + name + resource ID + prompt or not), without looking at the number (the number is not universal for each screen reading):
- * The same content, the same position and the same state are considered unchanged, but the control state ([UiElement.states]) has changed [toggled], the same content has been changed to the position [moved](滚动、重排),
+ * The same content, the same position and the same state are considered unchanged, but the control state ([UiElement.states]) has changed [toggled], the same content has been changed to the position [moved](scrolling, re-layout),
  * The words in the same input box have changed to [edited], and the rest are [added]/[removed]. [focusMoved]: The element with input focus has changed (or the focus appears or disappears).
  * Only look at informative elements ([UiElement.meaningful]).
  */
@@ -173,7 +173,7 @@ data class ActionEffect(
         /**
          * The effect is judged according to the interface status before and after the action. [before]/[after] When it cannot be read, just judge by the fact of the port and the screen; neither of them will be null (no effect will be reported).
          * [target] is the target element of the action (the one read by the model, used to find the input box).
-         * When inputting ([Verb.TypeText) with [typed](要输的字), [pressedEnter], it is not read back (the box may be cleared or the page may have been changed after the carriage return).
+         * When inputting ([Verb.TypeText) with [typed](the text to type), [pressedEnter], it is not read back (the box may be cleared or the page may have been changed after the carriage return).
          *
          * If you are unsure and don't tell it in time, it will have no effect: if the port says it has changed, it is at least a small change; if the interface is moving or the port says it is still loading, it is only a small change (it may still be loading).
          */

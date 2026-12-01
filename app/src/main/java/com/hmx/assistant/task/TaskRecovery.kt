@@ -240,7 +240,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         fun of(context: Context): TaskRecovery = (context.applicationContext as? Owner)?.taskRecovery
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement TaskRecovery.Owner to give the task recovery")
 
-        /** Restore all mutes in [records](记录名 → 记录) that do not belong to [live]; restore them all and return to true. */
+        /** Restore all mutes in [records](record name → record) that do not belong to [live]; restore them all and return to true. */
         fun restoreRuns(records: Map<String, MarkerStore>, port: AudioPort, live: Set<String>): Boolean {
             // The same original value for the same package and user is only tried once. If different original values ​​are encountered, the records will still be restored in the order they were recorded.
             val attempts = HashMap<String, Pair<String, Boolean>>()

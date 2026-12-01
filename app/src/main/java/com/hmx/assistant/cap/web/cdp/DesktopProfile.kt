@@ -77,7 +77,7 @@ object DesktopProfile {
         if (viewW > 0 && viewH > 0) (WIDTH.toDouble() * viewH / viewW).roundToInt() else FALLBACK_HEIGHT
 
     /**
-     * Scaling of the simulation screen: 1 CSS pixels occupy [density](不加仿真时页面的 devicePixelRatio) view pixels without time scaling,
+     * Scaling of the simulation screen: 1 CSS pixels occupy [density](the page's devicePixelRatio without emulation) view pixels without time scaling,
      * A desktop-width page may only expose the left part; if it is shrunk to the entire page, [WIDTH] will just fill the view width. The ratio of view pixels to CSS pixels is viewW / WIDTH
      * (Click it to read screen conversion). The view width on the desktop host is [WIDTH], one to one.
      */
@@ -138,7 +138,7 @@ object DesktopProfile {
      * - Pointer and hover: pointer / any-pointer / hover / any-hover in matchMedia, press the mouse to answer (the rest is left to the kernel as is),
      * The media of the returned object is still the original text given by the page (changed to getter of the prototype, there are not many attributes on the object);
      * - Window frame: outerWidth = innerWidth,outerHeight = innerHeight + [WINDOW_CHROME_PX];
-     * - navigator.platform is [NAVIGATOR_PLATFORM](没有 DevTools 时也对得上 UA); navigator.webdriver is false;
+     * - navigator.platform is [NAVIGATOR_PLATFORM](matches the UA even without DevTools); navigator.webdriver is false;
      * navigator.connection removes type, which is only available on mobile phones; when there is no window.chrome, fill in an empty object (it is always there on desktop browsers).
      * The replaced getter first adjusts the original one (if the receiver is wrong, it will still report Illegal invocation) and then gives the new value; the replaced method retains the original length;
      * Their source codes are displayed as built-in functions, and toString in other windows look the same (the patch source codes in each window are the same, so identify them by source code).

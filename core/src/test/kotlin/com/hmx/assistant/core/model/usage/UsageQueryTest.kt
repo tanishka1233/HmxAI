@@ -52,7 +52,7 @@ class UsageQueryTest {
     }
 
     @Test fun lastDaysCountTodayAndUseLocalDays() {
-        val now = Instant.parse("2026-10-27T03:00:00Z") // 上海 10-27 11:00,UTC 10-27 03:00
+        val now = Instant.parse("2026-10-27T03:00:00Z") // Shanghai 10-27 11:00, UTC 10-27 03:00
         // UTC 10-26 17:00 is Shanghai 10-27 01:00
         val s = snap(row(hourOf(Instant.parse("2026-10-26T17:00:00Z")), input = 5))
         val sh = UsageQuery.report(s, UsageRange.LastDays(7), now, shanghai, emptyMap())

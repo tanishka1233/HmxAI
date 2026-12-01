@@ -246,36 +246,36 @@ private fun specificClass(className: String?): String? {
 
 /** A Chinese sentence for models and drafts, which does not contain the input original text or coordinates. */
 fun teachLine(step: TeachStep): String {
-    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "未知界面" }
+    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "unknown screen" }
     val target = step.nodeName ?: step.viewId
     val observed = when (step.kind) {
-        TeachKind.Click -> if (target != null) "点了「$target」" else "点了一下，没有可靠的界面节点"
-        TeachKind.LongClick -> if (target != null) "长按了「$target」" else "长按了一下，没有可靠的界面节点"
+        TeachKind.Click -> if (target != null) "tapped \"$target\"" else "tapped once, with no reliable UI node"
+        TeachKind.LongClick -> if (target != null) "long-pressed \"$target\"" else "long-pressed once, with no reliable UI node"
         TeachKind.Type -> when {
-            step.sensitiveOmitted -> "在受保护的输入位置输入了内容（未保存）"
-            target != null -> "在「$target」输入了文字（文字未保存）"
-            else -> "在没有名字的输入位置输入了文字（文字未保存）"
+            step.sensitiveOmitted -> "entered content in a protected input field (not saved)"
+            target != null -> "entered text in \"$target\" (text not saved)"
+            else -> "entered text in an unnamed input field (text not saved)"
         }
-        TeachKind.Scroll -> "滚动"
-        TeachKind.Window -> if (step.window != null) "切到「${step.window}」" else "切换了界面，没有可靠的窗口信息"
+        TeachKind.Scroll -> "scrolled"
+        TeachKind.Window -> if (step.window != null) "switched to \"${step.window}\"" else "switched screens, with no reliable window info"
     }
     val place = if (step.kind == TeachKind.Window) step.packageName.orEmpty() else where
     return buildString {
-        append("[观察到] ").append(observed)
+        append("[Observed] ").append(observed)
         if (place.isNotBlank() && step.kind != TeachKind.Window) append("（").append(place).append("）")
         if (step.kind == TeachKind.Window && place.isNotBlank()) append("（").append(place).append("）")
-        if (step.insufficient) append("。信息不足，不能写成坐标操作")
-        step.correction?.let { append("。[你改成] ").append(it) }
-        step.explanation?.let { append("。[你说明的] ").append(it) }
+        if (step.insufficient) append(". Insufficient information; cannot be written as coordinate operations")
+        step.correction?.let { append(". [you changed it to] ").append(it) }
+        step.explanation?.let { append(". [you explained] ").append(it) }
     }
 }
 
 object TeachSkill {
     const val SOURCE = "demonstrated"
     const val PREFIX = "teach:"
-    const val NOT_TRIAL_RUN = "MAX 还没有试跑成功。"
-    const val NOT_ABSENT = "这次示范没走到的入口，不能据此认为那个入口不存在。"
-    const val STOP_IF_UNMATCHED = "当前界面看不出上面写的入口或前置条件时，停止套用这份技能，改用平常的查看和询问。"
+    const val NOT_TRIAL_RUN = "MAX has not successfully trial-run this yet."
+    const val NOT_ABSENT = "Entrances not used in this demonstration cannot be assumed not to exist."
+    const val STOP_IF_UNMATCHED = "When the current screen does not match the entrances or preconditions written above, stop using this skill and explore or ask instead."
     /** When the model reads the demonstration skills in the trial, add them before the text. */
     const val USE_NOTE =
         "[Demonstrated, not trial-run. MAX has not successfully replayed this. " +
@@ -318,59 +318,59 @@ object TeachDraft {
     data class Result(val skill: PersonalSkill, val byModel: Boolean)
 
     fun request(session: TeachSession, route: TeachRoute): String = buildString {
-        appendLine("目标:${plain(session.goal)}")
-        appendLine("这是同一次人工示范折叠后的路线。回桌面、找图标、打开浏览器这类只因为人在做才有的动作已经省略。")
+        appendLine("Goal: ${plain(session.goal)}")
+        appendLine("This is the route folded from one demonstrated run. Steps such as going to the home screen, finding an icon, or opening a browser (only needed because a person did them) have been omitted.")
         route.apps.forEach { app ->
-            appendLine("App: ${app.label}(${app.packageName})${if (app.browser) "，是这台手机的默认浏览器" else ""}")
+            appendLine("App: ${app.label} (${app.packageName})${if (app.browser) ", the default browser on this phone" else ""}")
         }
-        if (route.folded.isNotEmpty()) appendLine("已按 MAX 的直达能力省掉:${route.folded.joinToString("；")}")
-        appendLine("整理规则:")
-        appendLine("- 回桌面、找图标、点开 App 只是人在做:MAX 直接打开 App,不要写桌面和图标。")
-        appendLine("- 打开浏览器、点地址栏、输入、点搜索:写成「直接打开 <链接>」或「在 <站点> 搜索」;链接和关键词由使用时的请求提供,示范里没有保存。")
-        appendLine("- 点输入框、输入、提交:合成一步「输入 <内容> 并提交」。")
-        appendLine("- 只写真正决定结果的入口、具体按钮、选项、判据和停手条件;等待、重复滚动、无意义返回不写。")
-        appendLine("输入的文字没有保存。不要编造坐标、密码、验证码或支付内容。")
-        appendLine("每一步都来自同一次示范。来源只有观察到的、你改成的、你说明的。没有写到的入口不能推断成不存在。")
-        if (session.truncated) appendLine("步骤较多，只保留了前 ${session.steps.size} 步。")
+        if (route.folded.isNotEmpty()) appendLine("Omitted by MAX direct-access capabilities: ${route.folded.joinToString("; ")}")
+        appendLine("Planning rules:")
+        appendLine("- Going to the home screen, finding an icon, and opening an App are only needed because a person did them: MAX opens the App directly; do not write the desktop or icon.")
+        appendLine("- Opening a browser, tapping the address bar, typing, and searching: write as \"open <link> directly\" or \"search on <site>\"; links and keywords come from the request at use time and are not saved in the demonstration.")
+        appendLine("- Tap an input field, type, and submit: combine into one step \"enter <content> and submit\".")
+        appendLine("- Write only the entrances, buttons, options, criteria, and stop conditions that decide the result; do not write waiting, repeated scrolling, or meaningless back-steps.")
+        appendLine("Typed text is not saved. Do not fabricate coordinates, passwords, verification codes, or payment content.")
+        appendLine("Every step comes from the same demonstration. Sources are only observed, changed-by-you, and explained-by-you. An entrance not written down cannot be assumed not to exist.")
+        if (session.truncated) appendLine("Many steps; only the first ${session.steps.size} were kept.")
         route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-        if (session.steps.none { it.needsClarification }) appendLine("没有需要用户另作说明的步骤。")
+        if (session.steps.none { it.needsClarification }) appendLine("No step needs further explanation from the user.")
     }
 
     fun assemble(session: TeachSession, route: TeachRoute, name: String): String {
         val apps = route.apps.map { it.packageName }.distinct().take(8).joinToString(", ") { "\"$it\"" }
         val explained = session.steps.mapNotNull { it.explanation }
         val body = buildString {
-            appendLine("## 入口")
-            appendLine("适用：${plain(session.goal)}")
+            appendLine("## entrance")
+            appendLine("Applies to: ${plain(session.goal)}")
             val first = route.apps.firstOrNull()
-            if (first != null) appendLine("MAX 直接打开 ${first.label}（${first.packageName}）。只把这次真正出现过的界面当前置条件。")
-            else appendLine("这次没有留下可用的 App 入口。只把这次真正出现过的界面当前置条件。")
-            explained.forEach { appendLine("[你说明的] $it") }
-            appendLine("来源只分三种：观察到的、你说明的、以及标明为推测的。这份由本机按示范路线整理，没有另作推测。")
-            appendLine("## 步骤")
-            if (route.steps.isEmpty()) appendLine("（没有留下可看的步骤）")
+            if (first != null) appendLine("MAX opens ${first.label} (${first.packageName}) directly. Only the screens that actually appeared this time are preconditions.")
+            else appendLine("No usable App entrance was left this time. Only the screens that actually appeared this time are preconditions.")
+            explained.forEach { appendLine("[you explained] $it") }
+            appendLine("Sources are only three: observed, explained by you, and marked as inferred. This document was organized by the device from the demonstrated route, with no further inference.")
+            appendLine("## steps")
+            if (route.steps.isEmpty()) appendLine("(no steps left to show)")
             route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-            appendLine("这些是入口线索和操作策略，不是坐标宏。")
+            appendLine("These are entrance clues and operating strategy, not coordinate macros.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## 容易出错的地方")
+            appendLine("## What's easy to make mistakes")
             val thin = session.steps.filter { it.insufficient }
-            if (thin.isEmpty()) appendLine("这次留下的步骤都有界面名字或窗口。")
-            else appendLine("有 ${thin.size} 步信息不足，不能改写成点击某个坐标。")
-            if (session.truncated) appendLine("后面的操作没有逐条留下。")
+            if (thin.isEmpty()) appendLine("Every step left this time has a screen name or window.")
+            else appendLine("${thin.size} step(s) lack enough information and cannot be rewritten as clicks on a coordinate.")
+            if (session.truncated) appendLine("Later steps were not recorded one by one.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## 怎样算办成(核实证据)")
+            appendLine("## How to calculate it (verify evidence)")
             val last = session.steps.lastOrNull()
-            if (last != null) appendLine("[观察到] 示范结束时停在 ${last.packageName.orEmpty()} ${last.window.orEmpty()}。")
+            if (last != null) appendLine("[Observed] The demonstration ended on ${last.packageName.orEmpty()} ${last.window.orEmpty()}.")
             appendLine(TeachSkill.NOT_TRIAL_RUN)
-            appendLine("## 什么时候停下交给用户")
+            appendLine("## When to stop and hand it over to the user")
             appendLine(TeachSkill.STOP_IF_UNMATCHED)
-            appendLine("涉及付款、发送或下单时停下来交给用户。")
+            appendLine("Stop and hand over to the user for payment, sending, or ordering.")
         }
         val md = buildString {
             appendLine("---")
             appendLine("name: $name")
-            appendLine("display: ${yaml(session.goal.ifBlank { "示范" }.take(24))}")
-            appendLine("description: ${yaml(session.goal.ifBlank { "从一次人工示范记下的入口和做法" }.take(80))}")
+            appendLine("display: ${yaml(session.goal.ifBlank { "Demonstration" }.take(24))}")
+            appendLine("description: ${yaml(session.goal.ifBlank { "Entrances and method recorded from one demonstrated run" }.take(80))}")
             appendLine("apps: [$apps]")
             appendLine("aliases: []")
             appendLine("source: ${TeachSkill.SOURCE}")
@@ -384,14 +384,14 @@ object TeachDraft {
     /** These three sentences are also added to the model draft, and the source is mandatory to avoid writing the unreached entrance as non-existent or claiming that the test run was successful. */
     fun ensureCaveats(md: String): String {
         var text = md
-        if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, "怎样算办成", TeachSkill.NOT_ABSENT)
-        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBefore(text, "什么时候停下交给用户", TeachSkill.NOT_TRIAL_RUN)
+        if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, listOf("How to calculate it (verify evidence)", "怎样算办成"), TeachSkill.NOT_ABSENT)
+        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBefore(text, listOf("When to stop and hand it over to the user", "什么时候停下交给用户"), TeachSkill.NOT_TRIAL_RUN)
         if (TeachSkill.STOP_IF_UNMATCHED !in text) text = text.trimEnd() + "\n" + TeachSkill.STOP_IF_UNMATCHED
         return text
     }
 
     fun acceptsModel(md: String): Boolean {
-        if ("试跑成功" in md && TeachSkill.NOT_TRIAL_RUN !in md) return false
+        if (("试跑成功" in md || "trial run succeeded" in md || "trial-run succeeded" in md || "test run succeeded" in md || "successfully replayed" in md) && TeachSkill.NOT_TRIAL_RUN !in md) return false
         if (SensitiveFilter.hit(md) != null) return false
         return true
     }
@@ -464,9 +464,9 @@ object TeachDraft {
         return "$stem-$n"
     }
 
-    private fun insertBefore(md: String, headingPrefix: String, line: String): String {
+    private fun insertBefore(md: String, headingPrefixes: List<String>, line: String): String {
         val lines = md.replace("\r\n", "\n").split("\n").toMutableList()
-        val at = lines.indexOfFirst { it.trimStart().startsWith("## $headingPrefix") || it.trimStart().startsWith("##$headingPrefix") }
+        val at = lines.indexOfFirst { ln -> headingPrefixes.any { p -> ln.trimStart().startsWith("## $p") || ln.trimStart().startsWith("##$p") } }
         if (at < 0) return md.trimEnd() + "\n" + line
         lines.add(at, line)
         return lines.joinToString("\n")

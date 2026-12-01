@@ -58,7 +58,7 @@ class ProactiveLockWatchTest {
         assertNotNull(w.pollJob)
         ticks(3)
         assertTrue(w.locked.value)
-        keyguardLocked = false // 锁屏界面退下,没有广播
+        keyguardLocked = false // Keyguard screen dismissed, no broadcast
         ticks(1)
         assertFalse(w.locked.value)
         assertNull(w.pollJob)
@@ -73,7 +73,7 @@ class ProactiveLockWatchTest {
         interactive = true
         w.start()
         assertNotNull(w.pollJob)
-        interactive = false // 广播还没到,轮询自己读到
+        interactive = false // Broadcast has not arrived yet; polling reads it itself
         ticks(1)
         assertNull(w.pollJob)
         val after = reads

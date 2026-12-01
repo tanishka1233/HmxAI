@@ -57,7 +57,7 @@ class ProviderStore(
     /** Query the reported Token of this company for the current local day in real time before each request; daily limits are not enabled by default. */
     internal val dailyUsage: (String) -> Long = { 0L },
     internal val newId: () -> String = { UUID.randomUUID().toString() },
-    /** User-Agent to the model service; App to `MAX/<版本>`. */
+    /** User-Agent to the model service; App to `MAX/<version>`. */
     internal val userAgent: String = "MAX",
     /** Column model: interface type, address, Key, header carried by each request. */
     internal val modelLister: suspend (ProviderConfig.Kind, String, String?, Map<String, String>) -> ModelListResult = ::listAvailable,

@@ -55,7 +55,7 @@ class SandboxTree {
     private val leases = LinkedHashSet<Lease>()
 
     /**
-     * 长期持有的 shared 许可,[Lease.close] 时放掉。[exclusive] 要用时先调 [onRevoke](在 IO 线程上,可以阻塞着等进程退出)
+     * A long-held shared lease, released on [Lease.close]. When [exclusive] needs it, call [onRevoke] first (on the IO thread; it may block waiting for the process to exit)
      * Release the permission again; thereafter the holder will continue close without error. If it is withdrawn during the queuing period, it will be picked up again after the [exclusive] time. The handed-in lease has not been withdrawn when you get it.
      * Things that the holder starts after getting the lease must be checked by himself [Lease.revoked]: The withdrawal may fall right between getting it and starting it.
      */

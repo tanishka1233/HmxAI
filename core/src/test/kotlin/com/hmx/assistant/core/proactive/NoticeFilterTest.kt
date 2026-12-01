@@ -85,7 +85,7 @@ class NoticeFilterTest {
         assertEquals(200, r.title.length)
         assertEquals(2_000, r.text.length)
         assertEquals(20, r.messages.size)
-        assertEquals(11L, r.messages.first().atMs) // 留下最近的 20 条
+        assertEquals(11L, r.messages.first().atMs) // keep the most recent 20
         assertEquals(30L, r.messages.last().atMs)
         assertTrue(r.messages.all { it.text.length == 2_000 && it.sender!!.length == 200 })
     }

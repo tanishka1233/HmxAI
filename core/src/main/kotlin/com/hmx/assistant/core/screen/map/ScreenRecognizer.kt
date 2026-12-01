@@ -7,7 +7,7 @@ data class Recognition(val id: String, val confidence: Double, val matched: Set<
  * Screen recognition: pure function, zero model call. Give the skeleton text collection of the current screen [texts] (reusing the caliber of `RouteAnchors.texts`,
  * Go to numbers, list content, input boxes, and words typed by the user), and find the most similar screen in [nodes].
  *
- * Sorting is based on `(重合数, 覆盖率, 稀有度)` divided into one cent: `confidence = 覆盖率 × 稀有度均值`.
+ * Sorting is based on `(overlap count, coverage, rarity)` divided into one cent: `confidence = coverage × mean rarity`.
  * Coverage = |S ∩ anchors| / |anchors|; Rarity = Σ 1/max (1, how many screens has this text appeared on).
  * "Confirm/Return" is available everywhere. The rarity pushes the confidence level below the threshold → if you don't know, return null, if you don't guess (design D2).
  */

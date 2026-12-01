@@ -81,7 +81,7 @@ class McpServerStoreTest {
     @Test fun rejectsUnsafeUrls() {
         val s = store()
         assertTrue(s.add("x", "http://example.com/mcp").isFailure)
-        assertTrue(s.add("x", "http://localhost:1234/mcp").isFailure) // 需要显式 allowLocalHttp
+        assertTrue(s.add("x", "http://localhost:1234/mcp").isFailure) // requires explicit allowLocalHttp
         assertTrue(s.add("x", "https://user:pw@example.com/mcp").isFailure)
         assertTrue(s.add("x", "http://169.254.169.254/mcp").isFailure)
         assertTrue(s.add("x", "https://169.254.169.254/mcp").isFailure)
@@ -249,7 +249,7 @@ class McpServerStoreTest {
         // It's still open in the task: Ordinary exclusives will take back the lease (stop the process) when it is used, and will not wait for the entire task.
         resources.close()
         assertEquals(1, closes.get())
-        connections.close() // 收尾里再关一次不重复
+        connections.close() // Closing again during cleanup does not count twice
         assertEquals(1, closes.get())
         withTimeout(5_000) { tree.exclusive { } }
         // The task has ended long ago: there is no lease, the exclusive one will be obtained directly, and it will be taken back without adjustment.
@@ -279,10 +279,10 @@ class McpServerStoreTest {
         s.add(McpServerConfig(name = "silent", url = "", transport = "stdio", command = "silent")).getOrThrow()
         val resources = ResourceScope()
         val job = launch(Dispatchers.IO) { s.connectionsFor(resources, workspace = "ws") }
-        withTimeout(5_000) { while (s.health.value[ok.id] == null) delay(20) } // 回话的那个先连上
+        withTimeout(5_000) { while (s.health.value[ok.id] == null) delay(20) } // The one that responds connects first
         job.cancelAndJoin()
         resources.close()
-        assertEquals(2, closes.get()) // 连上的那个关掉,连到一半的那个也关掉
+        assertEquals(2, closes.get()) // Close the connected one and the one that was halfway through
         withTimeout(5_000) { tree.exclusive { } }
     }
 
@@ -306,7 +306,7 @@ class McpServerStoreTest {
             assertFalse(s.health.value.getValue(cs.id).ok)
             assertTrue(s.health.value.getValue(cs.id).message.orEmpty().contains("skipped"))
             assertTrue(s.health.value.getValue(cf.id).ok)
-            assertEquals(1, closes.get()) // 跳过的那个进程已经关掉
+            assertEquals(1, closes.get()) // The skipped process has already been closed
             withTimeout(5_000) { tree.exclusive { } }
             connections.close()
         } finally {

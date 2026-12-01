@@ -37,7 +37,7 @@ class EncryptedMemoryFile(
     @Synchronized
     override fun load(): List<MemoryItem> {
         if (!file.exists()) return emptyList()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出,不当作坏文件处理
+        val bytes = file.readBytes() // failure to read is an IO fault; throw as usual and do not treat it as a broken file
         return try {
             json.decodeFromString(serializer, cipher.decrypt(bytes).toString(Charsets.UTF_8))
         } catch (e: Exception) {

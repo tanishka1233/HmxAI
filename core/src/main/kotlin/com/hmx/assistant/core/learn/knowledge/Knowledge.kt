@@ -15,7 +15,7 @@ data class KnowledgeEntry(
     val body: String?,
     /** When there are multiple package names for the same App, the alias corresponds to the corresponding package name (such as "Meituan Takeout" → Takeout independent package). */
     val packageAliases: Map<String, String> = emptyMap(),
-    /** Pages that have been verified by real devices and can be directly accessed by open_link; the header is written as `links: ["名称 | uri", "名称 | uri | 包名", …]`. */
+    /** Pages that have been verified by real devices and can be directly accessed by open_link; the header is written as `links: ["name | uri", "name | uri | package name", …]`. */
     val links: List<Link> = emptyList(),
     /** The entry name of another running surface of the same service: App entry writes its site, and site entry writes its App. */
     val related: List<String> = emptyList(),
@@ -28,5 +28,5 @@ data class KnowledgeEntry(
     val service: String get() = if (surface == Surface.Web) related.firstOrNull() ?: name else name
 }
 
-/** A direct link; the web link must contain [packageName](由哪个 App 打开). */
+/** A direct link; the web link must contain [packageName](which App opens it). */
 data class Link(val name: String, val uri: String, val packageName: String? = null)

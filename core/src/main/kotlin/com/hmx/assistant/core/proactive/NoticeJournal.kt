@@ -122,12 +122,12 @@ class NoticeJournal(
         return added
     }
 
-    /** Between [fromMs](含) to [toMs](不含), from oldest to newest. */
+    /** Between [fromMs](inclusive) to [toMs](exclusive), from oldest to newest. */
     fun between(fromMs: Long, toMs: Long): List<NoticeEntry> = entries.filter { it.atMs in fromMs until toMs }.sortedBy { it.atMs }
 
     /**
      * One sentence summary ([DigestNote]) is based on which notifications are written: it only records App, session name and start and end time, but does not record which paragraphs it is - so what is given is
-     * This App is a notification between [fromMs] to [toMs](都含); when [title] is not null, only the conversation (calculated from the title in the same way as when saving a sentence
+     * This App is a notification between [fromMs] to [toMs](both inclusive); when [title] is not null, only the conversation (calculated from the title in the same way as when saving a sentence
      * To compare session names, see [ContactIdentity.displayName]). There may be a few more paragraphs than were based on at the time (that were not quoted during the same period). From old to new.
      */
     fun around(packageName: String, title: String?, fromMs: Long, toMs: Long): List<NoticeEntry> = entries
@@ -150,7 +150,7 @@ class NoticeJournal(
         .minByOrNull { (_, list) -> list.minOf { it.atMs } }
         ?.key
 
-    /** Is there anything between [fromMs](含) to [toMs](不含) that has not been summarized ([eligible] recognized in App): If there is, the daily summary during this period will wait. */
+    /** Is there anything between [fromMs](inclusive) to [toMs](exclusive) that has not been summarized ([eligible] recognized in App): If there is, the daily summary during this period will wait. */
     fun hasPending(fromMs: Long, toMs: Long, eligible: (String) -> Boolean): Boolean =
         entries.any { !it.noted && it.atMs in fromMs until toMs && eligible(it.packageName) }
 

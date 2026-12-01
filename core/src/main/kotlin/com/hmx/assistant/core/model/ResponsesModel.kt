@@ -129,7 +129,7 @@ class ResponsesModel(
         put("name", t.name)
         put("description", t.description)
         put("parameters", try { json.parseToJsonElement(t.parametersJsonSchema) } catch (e: Exception) {
-            throw IllegalArgumentException("工具 ${t.name} 的参数 schema 不是合法 JSON", e)
+            throw IllegalArgumentException("Tool ${t.name} has an invalid JSON parameter schema", e)
         })
         put("strict", false)
     }
@@ -197,8 +197,8 @@ class ResponsesModel(
             "subscription_sharing_user_not_eligible" -> ModelError.ChatGptNotEligible(message.take(200))
             // The server is temporarily unavailable: keep the login and try again later.
             "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" -> ModelError.Server(503)
-            "subscription_sharing_unsupported_capability" -> ModelError.BadResponse("服务端不支持请求里的 ${param ?: "某项内容"}")
-            "subscription_sharing_route_not_supported" -> ModelError.BadResponse("服务端不支持这个接口")
+            "subscription_sharing_unsupported_capability" -> ModelError.BadResponse("The server does not support ${param ?: "part of the request"}")
+            "subscription_sharing_route_not_supported" -> ModelError.BadResponse("The server does not support this endpoint")
             "subscription_sharing_invalid_user", "chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context" ->
                 ModelError.Auth()
             "context_length_exceeded" -> ModelError.ContextTooLong()
@@ -249,7 +249,7 @@ private class ResponsesStream(
     fun accept(data: String): Boolean {
         if (data == "[DONE]") return false
         val root = json.jsonObjectOrNull(data)
-            ?: throw ModelError.BadResponse("流式响应不是合法 JSON")
+            ?: throw ModelError.BadResponse("Streaming response is not valid JSON")
         when (root.str("type")) {
             "response.output_text.delta" -> root.str("delta")?.takeIf { it.isNotEmpty() }?.let {
                 visible.append(it)
@@ -276,7 +276,7 @@ private class ResponsesStream(
     /** The server did not press the streaming method and directly gave the entire response object. */
     fun fromBody(text: String): ModelReply {
         val root = json.jsonObjectOrNull(text)
-            ?: throw ModelError.BadResponse("返回内容不是合法 JSON")
+            ?: throw ModelError.BadResponse("Response body is not valid JSON")
         (root["error"] as? JsonObject)?.let { throw failure(it) }
         final = root
         incomplete = root.str("status") == "incomplete"
@@ -307,8 +307,8 @@ private class ResponsesStream(
                     }
                 }
                 "function_call" -> {
-                    val id = item.str("call_id") ?: throw ModelError.BadResponse("工具调用缺少编号")
-                    val name = item.str("name") ?: throw ModelError.BadResponse("工具调用缺少名称")
+                    val id = item.str("call_id") ?: throw ModelError.BadResponse("Tool call is missing an ID")
+                    val name = item.str("name") ?: throw ModelError.BadResponse("Tool call is missing a name")
                     calls += Part.ToolCall(id, name, item.str("arguments")?.ifEmpty { null } ?: "{}")
                 }
             }

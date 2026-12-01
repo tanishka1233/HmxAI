@@ -47,7 +47,7 @@ class NoticeInboxTest {
         val s = inbox.snapshot()
         assertEquals(1, s.received)
         assertEquals(0, s.kept)
-        assertEquals(1, s.records.size) // 换天只清计数,不清记录
+        assertEquals(1, s.records.size) // a new day clears only the counts, not the records
     }
 
     private fun post(key: String, text: String, at: Long, pkg: String = "p") = NoticeRecord(key, pkg, at, "t", text)
@@ -91,7 +91,7 @@ class NoticeInboxTest {
         inbox.remove("a")
         assertFalse("a" in inbox.snapshot().history)
         inbox.add(post("a", "again", 4, "p1"))
-        assertEquals(listOf("again"), texts(inbox, "a")) // 去掉后再来,从头记
+        assertEquals(listOf("again"), texts(inbox, "a")) // removed and then comes back, recorded from scratch
         // Full and squeezed out
         inbox.add(post("c", "c1", 5, "p2"))
         assertEquals(setOf("a", "c"), inbox.snapshot().history.keys)

@@ -44,7 +44,7 @@ class EncryptedMemoryFileTest {
     private fun brokenFiles() = memDir().listFiles { f -> f.name.startsWith("memory.bin.broken-") }.orEmpty().toList()
 
     @Test fun roundTrip() {
-        assertEquals(emptyList<MemoryItem>(), file().load()) // 没有文件 = 空,不算坏
+        assertEquals(emptyList<MemoryItem>(), file().load()) // No file = empty, not corrupt
         file().save(items)
         val f = file()
         assertEquals(items, f.load())
@@ -111,7 +111,7 @@ class EncryptedMemoryFileTest {
 
     @Test fun wipeRemovesFile() {
         file().save(items)
-        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // 产生一份另存
+        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // creates a separate copy
         file().save(items)
         val f = file()
         f.wipe()

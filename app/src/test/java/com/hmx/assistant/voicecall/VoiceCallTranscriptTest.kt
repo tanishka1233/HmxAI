@@ -107,7 +107,7 @@ class VoiceCallTranscriptTest {
         h.transcript.onUser("带猫去打疫苗")
         h.transcript.onAssistant("好的，记下了")
         h.now = 3_000L
-        h.transcript.onUser("顺便买猫粮") // 通话到这就挂了,这句没等来回答
+        h.transcript.onUser("顺便买猫粮") // The call drops here; this sentence never got an answer
         h.transcript.close()
         assertEquals(1, h.appended.size)
         val (id, turn) = h.appended[0]
@@ -159,7 +159,7 @@ class VoiceCallTranscriptTest {
             conversationId = { "conv-9" },
             appendTurn = { _, turn ->
                 appended += turn.userText
-                if (appended.size == 1) scope.cancel() // 写到一半整个通话协程域被撤
+                if (appended.size == 1) scope.cancel() // Halfway through writing, the whole call coroutine scope is cancelled
                 delay(1)
             },
             nowMillis = { 7L },
@@ -177,12 +177,12 @@ class VoiceCallTranscriptTest {
     @Test
     fun `派了任务的轮次带上任务编号写回,没等来回答也写`() = runTest {
         val h = Harness()
-        h.transcript.onTask("t0") // 还没有当轮:忽略
+        h.transcript.onTask("t0") // No current turn yet: ignore
         h.transcript.onUser("帮我订明晚的日料")
         h.transcript.onTask("t1")
         h.transcript.onTask("t1")
         h.transcript.onUser("再查一下天气")
-        h.transcript.onTask("t2") // 派出去就挂了,这句没等来回答
+        h.transcript.onTask("t2") // It drops right after being dispatched; this sentence never got an answer
         h.transcript.close()
         assertEquals(listOf(listOf("t1"), listOf("t2")), h.appended.map { it.second.deskTasks })
         assertEquals(listOf("帮我订明晚的日料", "再查一下天气"), h.appended.map { it.second.userText })
@@ -201,10 +201,10 @@ class VoiceCallTranscriptTest {
         transcript.onAssistant("甲")
         advanceUntilIdle()
         assertTrue("还在答的这一轮先不写", appended.isEmpty())
-        transcript.onUser("第二句") // 用户开口说下一句:上一轮说完了,马上写
+        transcript.onUser("第二句") // The user starts the next sentence: the previous turn has finished speaking, write it now
         advanceUntilIdle()
         assertEquals(listOf("第一句=甲"), appended)
-        transcript.onUser("第三句") // 第二句没等来回答也没派任务:不写
+        transcript.onUser("第三句") // The second sentence got no answer and dispatched no task: do not write it
         transcript.onAssistant("丙")
         advanceUntilIdle()
         assertEquals(listOf("第一句=甲"), appended)
@@ -236,7 +236,7 @@ class VoiceCallTranscriptTest {
             recordCall = { _, call -> recorded += call },
         )
         transcript.onConnected(4_000L)
-        transcript.onConnected(4_500L) // 重连再接通:不改接通时刻,不再记
+        transcript.onConnected(4_500L) // Reconnect and connect again: do not change the connect time, do not record again
         advanceUntilIdle()
         assertEquals(listOf(ConversationCall("call-1", 4_000L)), recorded)
         transcript.onUser("明天天气")
@@ -251,7 +251,7 @@ class VoiceCallTranscriptTest {
     fun `一句话没说的通话也记,标成没说话`() = runTest {
         val h = Harness()
         h.transcript.onConnected(500L)
-        h.transcript.onUser("喂") // 没等来回答:不算说上话
+        h.transcript.onUser("喂") // Got no answer: does not count as speaking
         h.transcript.close()
         val call = h.recorded.single().second
         assertFalse(call.spoke)

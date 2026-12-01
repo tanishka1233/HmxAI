@@ -78,7 +78,7 @@ data class ActionLine(
     val typed: Boolean = false,
 )
 
-/** Take a condensed action list from the running event. The full text of the screen is not fetched; the text of `type_text` is not fetched (rendered into `<输入内容>`). */
+/** Take a condensed action list from the running event. The full text of the screen is not fetched; the text of `type_text` is not fetched (rendered into `<input content>`). */
 object ActionDigest {
     private val ELEMENT = Regex("\"ref\":\"(@e\\d+)\",\"role\":\"[^\"]*\",\"name\":(\"(?:[^\"\\\\]|\\\\.)*\")")
     private val CURRENT_APP = Regex("\"currentApp\":\"([^\"]+)\"")
@@ -132,7 +132,7 @@ object ActionDigest {
                     }
                     val result = parse(e.resultJson)
                     val error = (result?.get("error") as? JsonPrimitive)?.contentOrNull
-                    val where = if (onWeb) site?.let { "网站 $it" } else app
+                    val where = if (onWeb) site?.let { "Site $it" } else app
                     out += ActionLine(e.step, e.tool, target, where, e.changed, error, typed = verb == Verb.TypeText)
                 }
                 else -> Unit
@@ -147,12 +147,12 @@ object ActionDigest {
         buildString {
             append(l.step).append(". ").append(l.tool)
             l.target?.let { append(" 「").append(it).append("」") }
-            if (l.typed) append(" 输入 <输入内容>")
-            l.where?.let { append(" 在 ").append(it) }
+            if (l.typed) append(" enter <content>")
+            l.where?.let { append(" on ").append(it) }
             when {
-                l.error != null -> append(" 出错:").append(l.error)
-                l.changed == true -> append(" 生效")
-                l.changed == false -> append(" 画面没变")
+                l.error != null -> append(" failed:").append(l.error)
+                l.changed == true -> append(" took effect")
+                l.changed == false -> append(" no visible change")
             }
         }
     }
@@ -182,7 +182,7 @@ sealed interface DraftResult {
 /**
  * A single model call (without tools) writes the completed task into a skill draft, which is then verified by the code; however, it is discarded without disturbing the user.
  * What is sent to the model is the goal, the final answer, the source of the answer (which step was read where) and the action list; the value in the goal and the input text are replaced with placeholders, excluding the original text read.
- * Also list existing personal skills (together with drafts to be confirmed): This matter is of the same type as which one, and the model writes `updates: <名字>` at the head to indicate that the code only checks that the name is indeed the matter.
+ * Also list existing personal skills (together with drafts to be confirmed): This matter is of the same type as which one, and the model writes `updates: <name>` at the head to indicate that the code only checks that the name is indeed the matter.
  */
 class SkillDrafter(private val model: ChatModel) {
     suspend fun draft(input: DraftInput, existing: PersonalSkills, catalog: GuideCatalog): DraftResult {
@@ -236,7 +236,7 @@ class SkillDrafter(private val model: ChatModel) {
             val meta = FrontMatter.parse(s.markdown).first
             "- ${s.name}(${meta["display"] as? String ?: s.name}):${meta["description"] as? String ?: ""}"
         }
-        return "已有的个人技能(含待用户确认的草稿):" + if (lines.isEmpty()) "无" else "\n" + lines.joinToString("\n")
+        return "Existing personal skills (including pending drafts):" + if (lines.isEmpty()) "none" else "\n" + lines.joinToString("\n")
     }
 
 
@@ -254,16 +254,16 @@ class SkillDrafter(private val model: ChatModel) {
             .flatMap { Regex("\\d{2,}").findAll(SkillRedactor.norm(it)).map { m -> m.value }.toList() }.toSet()
 
     private fun request(input: DraftInput): String = buildString {
-        appendLine("运行编号:${input.runId}")
-        appendLine("目标:${input.goal}")
-        appendLine("最终回答:${input.answer}")
+        appendLine("Run number: ${input.runId}")
+        appendLine("Goal: ${input.goal}")
+        appendLine("Final answer: ${input.answer}")
         if (input.sources.isNotEmpty()) {
-            appendLine("回答的来源:")
-            input.sources.forEach { s -> appendLine("- 第 ${s.step} 步 ${s.kind} ${s.place.orEmpty()}" + s.title?.let { "「$it」" }.orEmpty()) }
+            appendLine("Answer sources:")
+            input.sources.forEach { s -> appendLine("- Step ${s.step} ${s.kind} ${s.place.orEmpty()}" + s.title?.let { "\"$it\"" }.orEmpty()) }
         }
-        appendLine("动作清单:")
+        appendLine("Action list:")
         appendLine(ActionDigest.render(ActionDigest.of(input.events, input.tools)))
-        append("可用工具:").append(input.toolNames.sorted().joinToString(", "))
+        append("Available tools:").append(input.toolNames.sorted().joinToString(", "))
     }
 
     companion object {
@@ -279,7 +279,7 @@ class SkillDrafter(private val model: ChatModel) {
         /**
          * Format and security verification of skill documents (drafts drafted and full texts revised and accepted by users all pass this level); by returning null, otherwise return reason:
          * The name is legal, has a description, has five complete sections, does not exceed [MAX_CHARS] words, the tool name in backticks is all in [toolNames], and the sensitive filter does not hit;
-         * When talking about tools for running skill scripts ([scriptTool]), there must be at least one script path in the article, and all of them must be in [runnableScripts](清单里标为可运行的).
+         * When talking about tools for running skill scripts ([scriptTool]), there must be at least one script path in the article, and all of them must be in [runnableScripts](marked as runnable in the list).
          */
         fun validate(md: String, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String> = emptySet()): String? {
             val (meta, body) = FrontMatter.parse(md)

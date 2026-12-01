@@ -44,7 +44,7 @@ object McpUsb {
 
     /**
      * The computer is debugged and run by USB script (`adb shell sh <scriptPath>`, add `off` at the end when shutting down). Without any password or token, you can leave it there forever.
-     * Open: First run the "Start with computer" script [helperScript](手机助手不在就起,在就说一句),
+     * Open: First run the "Start with computer" script [helperScript](start it if the phone helper is not running, otherwise just say a word),
      * Then start the front-end service [component] and action [onAction] of shell as shell, wait until the connection information file [infoPath] for this startup is written, and type it out.
      * Turn off: start the same service, action [offAction], wait for the connection information file to be deleted (the token will be invalidated accordingly).
      * Does not run when the identity is not shell: The service only accepts callers with shell level permissions, ordinary App cannot activate it.

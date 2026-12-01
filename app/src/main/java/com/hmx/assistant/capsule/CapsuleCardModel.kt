@@ -98,7 +98,7 @@ object CapsuleCards {
      * First, the task of the conversation ([follow]) that was just posted in the card (the one in progress is given priority), so that the user can see the answer in the card;
      * Otherwise, take the first item in the order of [runs] - [CapsuleModel.cardRuns] has been queued for you to handle (take over, agree, answer) first, and then the items in progress.
      * The last one has just ended and has not disappeared; when there is nothing left, the page left after the task is still running in the background ([kept]) is its card.
-     * There is no more [idle](为 null 就收起). See [taskCard] for whether the selected item is a task card or a dialogue card.
+     * There is no more [idle](collapsed when null). See [taskCard] for whether the selected item is a task card or a dialogue card.
      *
      * When [idle] is the conversation that the user is currently in ([CardView.Chat.current]), other conversations that have ended and are still pending will not grab the card:
      * Otherwise, if you open a new conversation on the conversation page, you will still see the result card of the previous conversation when you click on the capsule.

@@ -14,7 +14,7 @@ import kotlin.math.ceil
  * + An estimate of subsequent messages + An estimate of how fixed overhead has changed since that time (expanding a set of tools, etc.).
  * - No anchor point (the first step, the model was changed, and it was just compressed): message + fixed overhead, all estimated.
  *
- * The estimate is always [TokenEstimate] multiplied by the same calibration ratio [scale](见 [ContextCompressor.scale]).
+ * The estimate is always [TokenEstimate] multiplied by the same calibration ratio [scale](see [ContextCompressor.scale]).
  */
 internal object UsageMeter {
     /** The actual cost of a reply, and an estimate of the fixed cost of making that request (without multiplying the ratio). */

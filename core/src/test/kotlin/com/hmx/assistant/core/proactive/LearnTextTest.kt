@@ -67,10 +67,10 @@ class LearnTextTest {
     @Test fun aNumberWrittenInGroupsIsMaskedWhole() {
         assertEquals("回电 …", mask("回电 138 1234 5678"))
         assertEquals("回电 … 找王", mask("回电 138-1234-5678 找王"))
-        assertEquals("座机 …", mask("座机 010-12345678")) // 后一段本来就够长,前面的区号一起遮
+        assertEquals("座机 …", mask("座机 010-12345678")) // the later segment is already long enough, so the leading area code is masked too
         assertEquals("卡 … 已扣款", mask("卡 6222 0212 3456 7890 已扣款"))
         assertEquals("客服 …", mask("客服 1-800-123-4567"))
-        assertEquals("回电 …", mask("回电 １３８ １２３４ ５６７８")) // 全角
+        assertEquals("回电 …", mask("回电 １３８ １２３４ ５６７８")) // full-width
         // Keep the date and cover up the number behind it
         assertEquals("2026-11-12 回电 …", mask("2026-11-12 回电 138 1234 5678"))
         assertEquals("2026-11-12 …", mask("2026-11-12 138 1234 5678"))

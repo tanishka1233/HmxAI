@@ -76,7 +76,7 @@ class ToolDispatcherTest {
 
     @Test fun tapNormalizedXYConvertsToPixels() = runTest {
         val s = FakeScreen(); toolDispatcher(s).execute(call("phone_tap", """{"x":500,"y":999}"""))
-        assertEquals(1, s.snapshots) // 没有快照时先取一次
+        assertEquals(1, s.snapshots) // take one first when there is no snapshot
         assertEquals(listOf("tapXY 540 2399"), s.calls)
     }
 
@@ -100,7 +100,7 @@ class ToolDispatcherTest {
 
     @Test fun unknownToolReturnsUnknownToolError() = runTest {
         assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_fly")).content.s("error"))
-        assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_screenshot")).content.s("error")) // 视觉关闭
+        assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_screenshot")).content.s("error")) // vision disabled
     }
 
     @Test fun staleNodeErrorIsSurfaced() = runTest {
@@ -288,7 +288,7 @@ class ToolDispatcherTest {
         val r = toolDispatcher(s).execute(call("phone_type_text", """{"text":"hi","pressEnter":true}"""))
         assertEquals("unknown", r.content.s("verification"))
         assertTrue(r.content.s("hint")!!, "这个输入框需要粘贴" in r.content.s("hint")!!)
-        assertEquals(listOf("type null null hi"), s.calls) // 核实不了就不按回车
+        assertEquals(listOf("type null null hi"), s.calls) // do not press Enter when verification is impossible
     }
 
     @Test fun scrollPrefersAccessibilityAndSwipeUsesNormalizedCoordinates() = runTest {
@@ -426,12 +426,12 @@ class ToolDispatcherTest {
         d.execute(call("phone_back"))
         val before = s.snapshots
         val e = d.evidence()
-        assertEquals(before + 1, s.snapshots) // 此刻重新读了一屏
+        assertEquals(before + 1, s.snapshots) // re-read one screen at this moment
         assertEquals("当前 App:com.x\n搜索", e.freshText)
-        assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // 同样的读屏只记一次
+        assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // the same screen read is recorded only once
         assertNull(e.freshImage)
         // Do not write the original text in the password box
-        assertEquals(listOf("第5步 phone_tap(搜索) 生效", "第6步 phone_type_text(「天气」) 生效", "第7步 phone_type_text() 画面没变化", "第8步 phone_back() 画面没变化"), e.actions)
+        assertEquals(listOf("第5步 phone_tap(搜索) Applied", "第6步 phone_type_text(「天气」) Applied", "第7步 phone_type_text() No visible change", "第8步 phone_back() No visible change"), e.actions)
         assertNotNull(d.evidence(withImage = true).freshImage)
     }
 

@@ -24,9 +24,9 @@ internal class EachRunner(
 
     /** A compact summary of a cycle - exactly what is handed back to the model when N rolls into 1 round. */
     data class Summary(
-        val done: Int,          // 做成的条数
-        val failed: Int,        // 做失败的条数
-        val stoppedAt: String?, // Stop 模式下停在哪条（contentKey）；跑完为 null
+        val done: Int,          // number of items completed
+        val failed: Int,        // number of items failed
+        val stoppedAt: String?, // which item (contentKey) Stop mode halted at; null when finished
         val perItem: List<Outcome>,
     )
 

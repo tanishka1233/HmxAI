@@ -30,8 +30,8 @@ object TaskMemoryRecorder {
         var lastObserve: String? = null
         for (a in acts.sortedBy { it.step }) {
             val what = listOfNotNull(label(a.label), where(a.target, appLabel), a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
-            val tags = listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
-            val line = "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
+            val tags = listOfNotNull("outward".takeIf { a.outward && !a.failed }, "failed".takeIf { a.failed })
+            val line = "Step ${a.step} $what" + if (tags.isEmpty()) "" else " (" + tags.joinToString(", ") + ")"
             // Read the same place consecutively and remember only one line
             if (a.kind == "observe" && line == lastObserve) continue
             lastObserve = if (a.kind == "observe") line else null
@@ -60,20 +60,20 @@ object TaskMemoryRecorder {
     private fun conclusion(events: List<RunEvent>, text: Boolean = true): String {
         events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { j ->
             val word = when (j.outcome) {
-                "done" -> "办成"
-                "partial" -> "只办成一部分"
-                "not_possible" -> "没办成"
+                "done" -> "Done"
+                "partial" -> "Partially done"
+                "not_possible" -> "Not done"
                 else -> ""
             }
             return listOf(word, j.reason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
         }
         events.filterIsInstance<RunEvent.TaskEnded>().lastOrNull()?.let { e ->
             val word = when (e.outcome) {
-                "succeeded" -> "完成"
-                "unverified" -> "完成(未核实)"
-                "failed" -> "失败"
-                "cancelled" -> "已取消"
-                "error" -> "出错"
+                "succeeded" -> "Succeeded"
+                "unverified" -> "Succeeded (unverified)"
+                "failed" -> "Failed"
+                "cancelled" -> "Cancelled"
+                "error" -> "Error"
                 else -> ""
             }
             return listOf(word, e.answerOrReason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
@@ -87,7 +87,7 @@ object TaskMemoryRecorder {
             .distinct().take(APP_MAX)
 
     private fun sites(events: List<RunEvent>, acts: List<RunEvent.Activity>): List<String> =
-        (acts.mapNotNull { it.target }.filter { it.startsWith(SITE_PREFIX) }.map { it.removePrefix(SITE_PREFIX).trim() } +
+        (acts.mapNotNull { it.target }.filter { it.startsWith(SITE_PREFIX) || it.startsWith(LEGACY_SITE_PREFIX) }.map { if (it.startsWith(SITE_PREFIX)) it.removePrefix(SITE_PREFIX).trim() else it.removePrefix(LEGACY_SITE_PREFIX).trim() } +
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
@@ -96,13 +96,15 @@ object TaskMemoryRecorder {
         when {
             it.isBlank() -> null
             it.startsWith(SITE_PREFIX) -> it.removePrefix(SITE_PREFIX).trim()
+            it.startsWith(LEGACY_SITE_PREFIX) -> it.removePrefix(LEGACY_SITE_PREFIX).trim()
             PACKAGE_NAME_RE.matches(it) -> appLabel(it)
             else -> it
         }
     }
 
     /** The object on the web page in the running record is written as "website <domain name>". */
-    private const val SITE_PREFIX = "网站 "
+    private const val SITE_PREFIX = "Site "
+    private const val LEGACY_SITE_PREFIX = "网站 "
 
     private const val GOAL_MAX = 120
     private const val CONCLUSION_MAX = 200

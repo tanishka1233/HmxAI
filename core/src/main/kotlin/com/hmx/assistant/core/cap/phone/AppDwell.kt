@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
  * In a task, press [AppPacing] to stay in App: write down each action to change the screen ([after]), and make up for the insufficient time before the next one ([before]).
  * [tempo] Give the actual rhythm of this App according to the package name ([AppTempo]; "fast" App do not remember or wait), [capped] say what App limit the browsing speed (counting screens, subject to upper limit).
  * When [idle] is given, the range allows this time, and the caller hands over the screen port (the next action is not based on the position on the screen), gently roll a few times according to its arrangement while staying ([ScreenPort.idleScroll]).
- * Limit browsing speed App In this task, the screen change has reached the upper limit, [before] no longer wait, throw [PageLimitReached](和网页同一个结果 page_limit);
+ * Limit browsing speed App In this task, the screen change has reached the upper limit, [before] no longer wait, throw [PageLimitReached](same result as web pages: page_limit);
  * The user interrupts during the pause ([waitOrSteer]), and throws [DwellInterrupted]: The caller does not perform this action, and the part that is not paused will still be made up next time.
  */
 internal class AppDwell(
@@ -63,7 +63,7 @@ internal class AppDwell(
     /** The user replied: The number of screens for each App will be recalculated. */
     fun userAnswered() = pacing.userAnswered()
 
-    /** After the external action in [app] is completed; when [done](做成了), this App no longer sets an upper limit on the number of screens. */
+    /** After the external action in [app] is completed; when [done](succeeded), this App no longer sets an upper limit on the number of screens. */
     fun outwardEnd(app: String, done: Boolean) {
         if (done) pacing.outwardDone(app)
     }

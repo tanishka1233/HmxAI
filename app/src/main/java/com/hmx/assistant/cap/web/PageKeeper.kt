@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.flowOn
  * It is handed over here together with the background web page display it is hung on - the page is still hung on the display during the task, and it is visible and runs as usual during the task, without any other tricks.
  * Globally, at most one page ([KeptPageSlot]), automatically shut down after [KEEP_OPEN_HOURS][com.hmx.assistant.core.cap.web.KEEP_OPEN_HOURS] hours;
  * It also closes when the memory is tight and is required to be released by the system, the rendering process crashes or is recovered by the system, the user closes it, or leaves another page. When closing, destroy the label, release the display, Cookie write to disk,
- * and handed over to [onClosed](在来源对话那一轮记下原因).
+ * and handed over to [onClosed](records the reason in the originating conversation's turn).
  * The remaining page is not in the tag pool of any task: subsequent tasks cannot be listed and cannot be closed; it is counted in the total number of tags shared by each task (see [TabBudget]), but will not be closed by vacating the page.
  * The process is supported by foreground notifications from the task service (see TaskService). Everything that will move to WebView is in the main thread; [close] can be adjusted in any thread.
  */
@@ -79,7 +79,7 @@ class PageKeeper(
     }
 
     /**
-     * Receive [tab](已从任务的标签池里拿出来) and its display [host], leave it in the background and continue running; close the other page left at the moment.
+     * Receive [tab](already taken out of the task's tab pool) and its display [host], leave it in the background and continue running; close the other page left at the moment.
      * If the label is closed, collapsed, or cannot be closed when it is displayed as closed, null will be returned, and the caller will destroy it himself. main thread.
      */
     fun keep(tab: WebTab, host: WebHost, origin: KeptOrigin): KeptPage? {

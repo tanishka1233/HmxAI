@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 /** Convert between 16-bit mono PCM and standard WAV (44-byte header + little-endian data): upload to the service provider's text-to-text interface, or read back the built-in recording. */
 object Wav {
     const val RATE = 16_000
-    private const val HEADER = 44 // 标准头长度,写法见 [Pcm16.wav]
+    private const val HEADER = 44 // Standard header length; see [Pcm16.wav] for the layout
 
     fun encode(pcm16: ShortArray, rate: Int = RATE): ByteArray = Pcm16.wav(Pcm16.toBytes(pcm16), rate)
 

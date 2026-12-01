@@ -8,7 +8,7 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 
 /**
- * Which addresses can be obtained for downloading: first pass [WebUrlPolicy.checkNavigable](与 web_navigate 同一条规则), and then disable local, LAN and reserved addresses.
+ * Which addresses can be obtained for downloading: first pass [WebUrlPolicy.checkNavigable](the same rule as web_navigate), and then disable local, LAN and reserved addresses.
  * The download is App. It sends a request in the background, and the page can use it to touch the device in the LAN where the mobile phone is located, so it is more strict than opening a web page.
  * Every jump and every domain name resolution is checked according to this rule ([guardedDns] blocks domain names resolved to the intranet).
  */

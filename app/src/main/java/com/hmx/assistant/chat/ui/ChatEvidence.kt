@@ -30,16 +30,18 @@ fun evidenceSource(events: List<RunEvent>, appLabel: (String) -> String = { it }
     val shots = events.filterIsInstance<RunEvent.Media>()
     val lastStep = shots.maxOfOrNull { it.step } ?: return EvidenceSource(null, emptyList())
     val final = shots.filter { it.step == lastStep }
-    val place = shots.lastOrNull { it.place != null }?.place?.let { if (it.startsWith(SITE_PREFIX)) it.removePrefix(SITE_PREFIX) else appLabel(it) }
+    val place = shots.lastOrNull { it.place != null }?.place?.let { if (it.startsWith(SITE_PREFIX) || it.startsWith(LEGACY_SITE_PREFIX)) it.removePrefix(if (it.startsWith(SITE_PREFIX)) SITE_PREFIX else LEGACY_SITE_PREFIX) else appLabel(it) }
     return EvidenceSource(place, final.map { it.mediaId }.distinct())
 }
 
 /** In the running record, the "place" of the webpage screen is written as "website <domain name>". */
-internal const val SITE_PREFIX = "网站 "
+internal const val SITE_PREFIX = "Site "
+internal const val LEGACY_SITE_PREFIX = "网站 "
 
 /** In the source: "website domain name" and the URL display domain name, the package name is replaced with App name, and other (commands, files) remain unchanged. */
 private fun placeLabel(place: String, appLabel: (String) -> String): String = when {
     place.startsWith(SITE_PREFIX) -> place.removePrefix(SITE_PREFIX)
+place.startsWith(LEGACY_SITE_PREFIX) -> place.removePrefix(LEGACY_SITE_PREFIX)
     place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
     com.hmx.assistant.core.tool.PACKAGE_NAME_RE.matches(place) -> appLabel(place)
     else -> place

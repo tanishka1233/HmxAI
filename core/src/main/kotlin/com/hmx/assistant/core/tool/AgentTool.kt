@@ -57,7 +57,7 @@ interface ToolInfo {
     val routable: Boolean
     /** It is said on the interface; when it is not available, the tool name is displayed. */
     val label: String?
-    /** 沙箱里的 `mika phone <操作>` 能调它(手机能力、结果是文字);其余一律拒绝。 */
+    /** In the sandbox, `mika phone <operation>` can call it (phone capabilities whose result is text); everything else is always rejected. */
     val sandboxCallable: Boolean get() = false
 }
 

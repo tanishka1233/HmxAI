@@ -207,7 +207,7 @@ internal class DeskChatOps(
     }
 
     /**
-     * Hand [text](已带上引用) to the front desk: immediately add a line of user bubbles and "thinking", and the reply will flow in in the background.
+     * Hand [text](quotes already included) to the front desk: immediately add a line of user bubbles and "thinking", and the reply will flow in in the background.
      * If there is no model configured, it will not be sent. The interface will stop it and guide you to model settings, and return false.
      */
     fun send(text: String): Boolean {

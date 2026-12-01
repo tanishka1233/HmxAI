@@ -52,7 +52,7 @@ class UserUtterances {
         unsupportedSpecifics(content, quote, texts)
 
     /**
-     * When changing a memory, use: the same as [unsupportedSpecifics], in addition, the contents in [known](那一条原来的内容和关键词) also count——
+     * When changing a memory, use: the same as [unsupportedSpecifics], in addition, the contents in [known](the original content and keywords of that entry) also count——
      * The specific values brought over as they are are not newly added. When "make that one more concise", the user will not say the address and numbers in it again.
      */
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
@@ -77,7 +77,7 @@ class UserUtterances {
 
     /**
      * [PLACE] The hit paragraph is actually a common word, not an address: common words ending with a single sign word ("know", "park", "mobile phone number"),
-     * Or the sign word is actually the beginning of the following word ("城" in "city", "里" in "内").
+     * Or the sign word is actually the start of the following word (the "city" character in "city district", the "inside" character in "inside area").
      * Places whose names happen to end with these words ("Chaoyang Park") are therefore unrecognizable; the address usually also comes with the road name and house number, so check them out.
      */
     private fun ordinaryWord(text: String, m: MatchResult): Boolean {

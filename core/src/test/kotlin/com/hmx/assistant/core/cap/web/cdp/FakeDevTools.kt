@@ -25,7 +25,7 @@ class PipeStream(override val input: InputStream, override val output: OutputStr
 
 /**
  * False DevTools:Start a service thread every time [open]. `/json/...` Go to HTTP; do WebSocket to upgrade on the remaining paths,
- * 之后每条文本消息交给 [onMessage](默认回 `{"echo": params}`)。服务端独立实现帧编解码,不复用客户端代码。
+ * After that, each text message is passed to [onMessage] (which by default replies with `{"echo": params}`). The server implements frame encoding/decoding independently and does not reuse client code.
  */
 class FakeDevTools(
     private val badAccept: Boolean = false,

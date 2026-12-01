@@ -67,7 +67,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
             val mark = marks[r.key]?.takeIf { it.postedAtMs == r.postedAtMs }
             val verdict = (mark as? TriageMark.Done)?.verdict
             val old = items[r.key]
-            if (verdict == null) continue // 还没判完或失败:原来那条(如果有)先留着
+            if (verdict == null) continue // not yet judged or failed: keep the original entry (if any) for now
             if (verdict.decision != TriageDecision.Surface) {
                 items.remove(r.key)
                 continue

@@ -30,7 +30,7 @@ class InstallDeviceTest {
         sh("node -e 'console.log(2+2)'").let { assertEquals(it.output, 0, it.exitCode); assertEquals("4", it.output.trim()) }
         sh("mika info").let { r ->
             assertEquals(r.output, 0, r.exitCode)
-            Json.parseToJsonElement(r.output.trim()).jsonObject // 是 JSON 对象
+            Json.parseToJsonElement(r.output.trim()).jsonObject // is a JSON object
         }
     }
 

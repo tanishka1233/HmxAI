@@ -93,7 +93,7 @@ class ToolDispatcher internal constructor(
     /** Ability group that was really used in this task. */
     val used: Set<String> get() = usedGroups.toSet()
 
-    /** 展开 [group](本任务提供了它的工具才展开);新展开的返回 true。 */
+    /** Expand [group](only expand if this task provides its tools); returns true if newly expanded. */
     fun expand(group: String): Boolean = group in folding && group !in entryless && registry.members(group).isNotEmpty() && opened.add(group)
 
     /**
@@ -348,7 +348,7 @@ class ToolDispatcher internal constructor(
         return result.with(observations = seen, place = placeAfter(tool.verb, result.content), waitMs = waited, record = record)
     }
 
-    /** 记进账本;没写出处的按 [capability](核心的工具为 core)。返回账本里记下的那几条,每条也交给 [observer]。 */
+    /** Record into the ledger; entries without a source use [capability](core tools use `core`). Returns the entries recorded in the ledger, each also passed to [observer]. */
     private fun remember(observations: List<Observation>, capability: String?): List<Observation> =
         observations.mapNotNull { o -> evidenceLog.observe(if (o.source != null) o else o.copy(source = capability ?: CORE_SOURCE))?.also { observer?.invoke(it) } }
 

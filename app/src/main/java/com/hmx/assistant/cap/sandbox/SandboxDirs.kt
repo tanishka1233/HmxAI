@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The directory of the sandbox on the host: root file system, workspace, skills, /proc under `files/sandbox/`; the temporary directory of PRoot is in the cache;
- * Executable files are only in [nativeDir](安卓 10 起数据目录里的文件不能 execve).
+ * Executable files are only in [nativeDir](since Android 10, files in the data directory cannot be execve'd).
  */
 class SandboxDirs internal constructor(
     val root: File, val tmp: File, val nativeDir: File,
@@ -33,7 +33,7 @@ class SandboxDirs internal constructor(
     /** The MCP package cache shared by each workspace and writable by the sandbox (installed npm/pypi packages, non-user data). */
     val mcpCache: File get() = File(root, "mcp-cache")
 
-    /** A workspace corresponds to a directory: the project is `p-<ID>`, the conversation is `c-<ID>` or `h-<哈希>` (never conflict with `p-`). */
+    /** A workspace corresponds to a directory: the project is `p-<ID>`, the conversation is `c-<ID>` or `h-<hash>` (never conflict with `p-`). */
     fun workspace(key: WorkspaceKey): File = File(work, dirName(key))
 
     fun lib(name: String): File = File(nativeDir, name)

@@ -699,7 +699,7 @@ class ShellService(
         }
 
         /**
-         * A pair of press/lift: go out only if the injection is not successful when pressing [fallback](shell 命令); return after the press has been delivered will cause an extra complete click/key press.
+         * A pair of press/lift: go out only if the injection is not successful when pressing [fallback](shell command); return after the press has been delivered will cause an extra complete click/key press.
          * At this time, only reissue is raised (retry once if failed).
          */
         internal inline fun sendPair(down: () -> Boolean, up: () -> Boolean, fallback: () -> Boolean): Boolean {

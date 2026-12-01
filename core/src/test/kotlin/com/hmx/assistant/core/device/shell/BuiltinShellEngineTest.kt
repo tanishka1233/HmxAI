@@ -275,7 +275,7 @@ class BuiltinShellEngineTest {
     @Test
     fun notLocalIsNotRetriedAsANetworkFailure() = runTest {
         platform.pairedFlag = true
-        platform.wifi = false // 也不能被二次归成 NoWifi
+        platform.wifi = false // also must not be classified a second time as NoWifi
         platform.launchResults += AdbConnectionException.Reason.NOT_LOCAL
         val e = engine()
         e.retry()

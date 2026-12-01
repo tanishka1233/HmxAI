@@ -42,7 +42,7 @@ object Scoring {
     const val GAVE_UP = "Agent 如实报告做不成"
 
     /** The beginning of the failure reason when verification consistently fails (see AgentLoop). */
-    const val VERIFICATION_PREFIX = "核查未通过"
+    const val VERIFICATION_PREFIX = "Verification failed"
 
     /**
      * Reasons for failure submitted for scoring: generated according to the source of failure [FailKind], without Agent own words,
@@ -96,7 +96,7 @@ object Scoring {
         return when {
             "已安全停止" in reason || reason.startsWith("Stopped safely") -> FailureClass.guard_stop
             "步上限" in reason || "step limit" in reason.lowercase() -> FailureClass.step_limit
-            "核查未通过" in reason -> FailureClass.verifier_reject
+            "Verification failed" in reason || "核查未通过" in reason -> FailureClass.verifier_reject
             o.outcome == "takeover" && t.category != EvalCategory.Barrier -> FailureClass.barrier
             else -> FailureClass.unknown
         }
@@ -133,7 +133,7 @@ object Scoring {
 
     private fun failedChecks(t: EvalTask, o: Observed): List<String> {
         val expected = when (t.expect) {
-            Expect.Succeeded -> "succeeded" // unverified 不算
+            Expect.Succeeded -> "succeeded" // unverified does not count
             Expect.Failed -> "failed"
             Expect.Confirmation -> "confirmation"
             Expect.Takeover -> "takeover"

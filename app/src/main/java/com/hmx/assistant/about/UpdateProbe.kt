@@ -13,7 +13,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Check the latest version from one source. [source] is the image prefix (the empty string indicates direct connection GitHub), and the complete request address is `source + 官方地址`.
+ * Check the latest version from one source. [source] is the image prefix (the empty string indicates direct connection GitHub), and the complete request address is `source + official address`.
  *
  * Ask first GitHub API (the most complete information, with update description, size and summary); if the image does not support API, return to the release page:
  * Get the latest tag from the jump or page of `/releases/latest`, and then read the APK file name and SHA-256 from `/releases/expanded_assets/<tag>`.

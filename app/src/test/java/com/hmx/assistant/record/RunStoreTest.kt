@@ -145,7 +145,7 @@ class RunStoreTest {
         }
         val left = s.list().map { it.id }
         assertEquals(30, left.size)
-        assertEquals(ids.drop(5).reversed(), left) // 新的在前
+        assertEquals(ids.drop(5).reversed(), left) // Newest first
         ids.take(5).forEach { assertFalse(tmp.root.resolve("files/runs/$it").exists()) }
     }
 
@@ -193,7 +193,7 @@ class RunStoreTest {
         val h = s.open("g")
         val t0 = System.nanoTime()
         h.media(1, byteArrayOf(1))
-        assertTrue(entered.await(5, TimeUnit.SECONDS)) // 写线程卡在第 1 张上
+        assertTrue(entered.await(5, TimeUnit.SECONDS)) // The writing thread is stuck on the first image
         for (id in 2..20) h.media(id, byteArrayOf(id.toByte()))
         repeat(50) { h.event(RunEvent.State(clock, "x", "$it")) }
         val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0)

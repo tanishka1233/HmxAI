@@ -57,7 +57,7 @@ class DeviceStateWatcher(
         } else {
             appContext.registerReceiver(receiver, filter)
         }
-        lock.refresh() // 注册前后之间的变化
+        lock.refresh() // changes between before and after registration
     }
 
     /**
@@ -100,14 +100,14 @@ class DeviceStateWatcher(
  * There will be no more broadcasts after that. So as long as someone is looking at this status, and the last read was "locked" (turning off the screen is also a type of locked),
  * Just reread every [DeviceStateWatcher.POLL_MS] until it is unlocked. Also reread when the screen is off: SCREEN_ON / USER_PRESENT
  * The task will be missed on some ROM. If you just wait for the broadcast, no event will trigger rereading after the screen is turned on and unlocked, and the task will always stop at "Waiting for you to unlock the phone" (#638).
- * The polling criterion uses [Reading.locked](= 熄屏或 deviceLocked) instead of the keyguardLocked: part ROM on the lock screen.
+ * The polling criterion uses [Reading.locked](= screen off or deviceLocked) instead of the keyguardLocked: part ROM on the lock screen.
  * Exit before the device is unlocked (keyguardLocked has changed to false, deviceLocked is still true), if you only look at keyguardLocked, polling will stop early.
  * The task is stuck at "Waiting for you to unlock the phone" (#590 / #627).
  */
 internal class LockState(private val read: () -> Reading, scope: CoroutineScope) {
     data class Reading(val interactive: Boolean, val keyguardLocked: Boolean, val deviceLocked: Boolean) {
         /**
-         * Lock screen determination uses [android.app.KeyguardManager.isDeviceLocked](设备是否真被 PIN/图案/密码锁着),
+         * Lock screen determination uses [android.app.KeyguardManager.isDeviceLocked](whether the device is really locked by PIN/pattern/password),
          * instead of [android.app.KeyguardManager.isKeyguardLocked]. The latter will still report true after some ROM (such as HyperOS) are unlocked,
          * As a result, the task has been stuck at "Waiting for you to unlock the phone" (#590). Sliding to unlock (without credentials) does not count as "locking", and the task can slide open by itself.
          * [keyguardLocked] is still reserved and is only used to determine whether the lock screen interface is still exiting (whether to continue polling and rereading).
@@ -128,7 +128,7 @@ internal class LockState(private val read: () -> Reading, scope: CoroutineScope)
         scope.launch {
             _locked.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watched ->
                 if (watched) {
-                    refresh() // 订阅刚开始就重读一次,别让停更的旧值(漏掉的亮屏/解锁)多活一个轮询周期
+                    refresh() // reread once right when the subscription starts, so a stale value (a missed screen-on/unlock) does not survive an extra polling cycle
                     while (watched) {
                         delay(DeviceStateWatcher.POLL_MS)
                         if (last.locked) refresh()

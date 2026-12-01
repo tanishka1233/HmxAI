@@ -53,7 +53,7 @@ class ManualControlTest {
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true, refreshed = { it: Boolean -> it }) { false }
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
-        control.automatic(observation = true, refresh = false) {} // 子任务的读不能替主任务确认画面。
+        control.automatic(observation = true, refresh = false) {} // a subtask's read must not confirm the screen on behalf of the main task.
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true) {}
         assertEquals("done", control.automatic { "done" })

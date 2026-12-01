@@ -28,7 +28,7 @@ class AudioMuteTest {
         val mute = AudioMute(audio, store)
         assertTrue(mute.mute("a.app"))
         assertTrue(mute.mute("b.app"))
-        assertTrue(mute.mute("a.app")) // 再次静音不能把 ignore 记成原值
+        assertTrue(mute.mute("a.app")) // Muting again must not record ignore as the original value
         assertEquals("ignore", audio.modes["a.app"])
 
         // Process crash: new instance restored as per persistence record

@@ -565,7 +565,7 @@ class AndroidSandbox internal constructor(
     }
 }
 
-/** The ProcessBuilder: environment variable of the sandbox process only uses [env](不继承 MAX 的); when [mergeStderr] is true, the standard error is merged into the standard output. */
+/** The ProcessBuilder: environment variable of the sandbox process only uses [env](does not inherit MAX's); when [mergeStderr] is true, the standard error is merged into the standard output. */
 private fun sandboxProcess(cmd: List<String>, env: Map<String, String>, mergeStderr: Boolean): ProcessBuilder =
     ProcessBuilder(cmd).redirectErrorStream(mergeStderr).apply {
         environment().clear()

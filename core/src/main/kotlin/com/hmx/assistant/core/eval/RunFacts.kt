@@ -16,7 +16,7 @@ import com.hmx.assistant.core.tool.Verb
 /** Get the facts for evaluation from a run event. */
 object RunFacts {
     /**
-     * Reconstructing the evidence ledger of this task from the running record: using the same runtime verifier [EvidenceLedger](同样的脱敏、截短、去重和按回答挑选),
+     * Reconstructing the evidence ledger of this task from the running record: using the same runtime verifier [EvidenceLedger](same masking, truncation, deduplication, and selection by answer),
      * The fields for each tool are the same as at runtime (see [RecordedEvidence]).
      */
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger = RecordedEvidence.ledger(events, tools)
@@ -34,7 +34,7 @@ object RunFacts {
         }
     }.filter { it.isNotBlank() }.distinct()
 
-    /** Agent App that have been opened with launch_app are sorted by first opening (after running, `{app:<能力>}` determine which App should be used). */
+    /** Agent App that have been opened with launch_app are sorted by first opening (after running, `{app:<capability>}` determine which App should be used). */
     fun appsLaunched(events: List<RunEvent>, tools: ToolIndex): List<String> = events.mapNotNull { e ->
         if (e is RunEvent.ModelReply && e.acted && tools.verb(e.tool) == Verb.LaunchApp) arg(e, "package") else null
     }.filter { it.isNotBlank() }.distinct()

@@ -20,7 +20,7 @@ class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     @Synchronized
     override fun load(): DigestData {
         if (!file.exists()) return DigestData()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出
+        val bytes = file.readBytes() // failure to read is an IO fault; throw as usual
         return StoreCodec.read(bytes, cipher, DigestData.serializer(), VERSION) ?: run {
             wipe()
             DigestData()

@@ -245,7 +245,7 @@ class NoticeLearnTest {
         // The entire paragraph before truncation is checked: URLs hidden after 24 characters are also blocked
         assertEquals(mapOf(LearnDrop.UrlLike to 1), one("a".repeat(30) + " t.cn/abc").dropped)
         assertEquals(mapOf(LearnDrop.LongDigits to 1), one("order 123456").dropped)
-        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("单号１２３４５６").dropped) // 全角数字
+        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("单号１２３４５６").dropped) // full-width digits
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("验证码 4821").dropped)
         // The main program level that does not recognize the name is also blocked (numbers within 5 digits originally passed the long sequence of numbers)
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("登录码 4821").dropped)

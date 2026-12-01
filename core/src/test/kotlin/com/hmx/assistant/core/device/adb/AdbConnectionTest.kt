@@ -49,7 +49,7 @@ class FakeAdbd(
             while (!server.isClosed) {
                 val s = server.accept()
                 current = s
-                try { serve(s) } catch (e: IOException) { /* 客户端断开 */ } finally { s.close(); sessionsEnded.put(Unit) }
+                try { serve(s) } catch (e: IOException) { /* client disconnected */ } finally { s.close(); sessionsEnded.put(Unit) }
             }
         } catch (_: IOException) {
         } catch (t: Throwable) {

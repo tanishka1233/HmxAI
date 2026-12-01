@@ -82,7 +82,7 @@ class CostBreakdownTest {
             requests.forEachIndexed { i, req ->
                 val overhead = overheadTokens(req.system, req.tools)
                 val hist = historyTokens(req)
-                val newImg = if (i % 2 == 1) imgPerObserve else 0 // 观察结果截图在下一轮进历史
+                val newImg = if (i % 2 == 1) imgPerObserve else 0 // the observation screenshot enters history in the next round
                 totalOverhead += overhead
                 totalHistory += hist
                 val overheadChanged = overhead != prevOverhead

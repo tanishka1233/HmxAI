@@ -16,7 +16,7 @@ object NoticeTalk {
     const val REASON_MAX = 80
 
     /**
-     * [app] is the App name read from the system according to the package name, [time] is the scheduled time of App; [title](会话的名字), [text](那句话,群里的带着谁说的)
+     * [app] is the App name read from the system according to the package name, [time] is the scheduled time of App; [title](the conversation name), [text](that sentence; in groups, who said it)
      * From the notification, [reason] is the reason the model is written.
      */
     data class Item(val app: String, val time: String, val title: String, val text: String, val reason: String)

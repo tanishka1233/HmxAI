@@ -94,7 +94,7 @@ object BuiltinShellFailures {
 
 /**
  * Built-in helper status and watchdog. [helper] If the value is there, the assistant has Binder in hand (Running);
- * If not: MAX If you can get up by yourself (the user has turned on "Start with root" and it can be used, or has been paired), then wait [graceMs](还活着的助手会在 MAX 进程起来后自己交接),
+ * If not: MAX If you can get up by yourself (the user has turned on "Start with root" and it can be used, or has been paired), then wait [graceMs](a still-alive helper will hand over by itself once the MAX process starts),
  * Start another one: first go through su (see [BuiltinShellPlatform.rootStart]), if it doesn't work or it is not opened, go through adbd; if it fails, press [backoff] to try again.
  * su When you refuse or don’t reply, write it down so you don’t ask again and wait for the user to click to try again.
  * When you want to start the assistant, wireless debugging is turned off. If there is [autoOn], turn it on for the user first (for conditions and stopping rules, see [WirelessDebuggingAutoOn]).

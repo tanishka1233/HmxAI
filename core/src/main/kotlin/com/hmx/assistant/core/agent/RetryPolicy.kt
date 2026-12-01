@@ -10,7 +10,7 @@ import kotlin.random.Random
  * The streaming reply is disconnected before the end of the connection (at this time, the reply has not been written into the history and no tools have been executed, so it is safe to resend).
  * Other errors (Key, quota, model name, content rejected, other 4xx, cannot be parsed) will be the same if you try again, and there will be no retry; if the context is too long, it will be compressed.
  * If the current limit is Retry-After, just wait as it is (there is an upper limit); otherwise, exponential backoff and jitter will be used, and each call will be retried up to [maxRetries] times.
- * The total time spent waiting for retries in a task has an upper limit [taskWaitBudgetMs](默认 5 分钟,只是安全网): if you make an error after using it, just hand it over without waiting.
+ * The total time spent waiting for retries in a task has an upper limit [taskWaitBudgetMs](default 5 minutes, just a safety net): if you make an error after using it, just hand it over without waiting.
  * Pure function: The jitter is given by [jitter] (0..1), and is changed to a fixed value in the test.
  */
 class RetryPolicy(

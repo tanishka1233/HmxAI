@@ -16,7 +16,7 @@ import com.hmx.assistant.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * Routes are saved as `<dir>/<首个包名>/<id>.json`; if there are more than [max] routes, the most useless ones will be deleted.
+ * Routes are saved as `<dir>/<first package name>/<id>.json`; if there are more than [max] routes, the most useless ones will be deleted.
  * Files that cannot be read are deleted directly (the format changes during the development period and will not be compatible). The product path uses [shared], one instance and one lock for the whole process.
  */
 class FileRouteStore(

@@ -174,12 +174,13 @@ object CapsuleThreads {
         acts.mapNotNull { a ->
             val t = a.target?.trim().orEmpty()
             when {
-                t.startsWith(SITE_PREFIX) -> t.removePrefix(SITE_PREFIX).trim().ifEmpty { null }
+                t.startsWith(SITE_PREFIX) || t.startsWith(LEGACY_SITE_PREFIX) -> t.removePrefix(if (t.startsWith(SITE_PREFIX)) SITE_PREFIX else LEGACY_SITE_PREFIX).trim().ifEmpty { null }
                 PACKAGE_NAME_RE.matches(t) -> appLabel(t)
                 else -> null
             }
         }.distinct()
 
     /** Run records store the web-screen target as "Website <domain>" (internal record format, not UI text). */
-    private const val SITE_PREFIX = "网站 "
+    private const val SITE_PREFIX = "Site "
+private const val LEGACY_SITE_PREFIX = "网站 "
 }

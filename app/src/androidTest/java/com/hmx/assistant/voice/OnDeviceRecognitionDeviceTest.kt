@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
  * Note the loading and recognition times (logcat tag `OnDeviceSttTest`).
  *
  * The voice package is not installed with the test and will be skipped if not installed (assumeTrue). Installation method: Download SenseVoice Small in the voice package interface of App,
- * Or manually put it into the installation directory of the debugging package `files/voice-models/sensevoice-small-int8/<清单里的版本>/` (determined by [VoicePackStore]),
+ * Or manually put it into the installation directory of the debugging package `files/voice-models/sensevoice-small-int8/<version in the manifest>/` (determined by [VoicePackStore]),
  * The file name and size must be consistent with catalog.json, and the license file `LICENSE` must also be there, otherwise [VoicePackStore.installed] will not recognize it.
  * (`-PdevInstall` The package name when building is `com.hmx.assistant.dev`):
  * ```

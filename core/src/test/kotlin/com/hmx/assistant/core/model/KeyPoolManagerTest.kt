@@ -134,7 +134,7 @@ class KeyPoolManagerTest {
     fun rejected403MarksExhausted() {
         val manager = KeyPoolManager()
         manager.register("provider1", "bannedKey, goodKey")
-        manager.getActiveKey("provider1") // badKey 轮到 bannedKey
+        manager.getActiveKey("provider1") // badKey rotates on to bannedKey
 
         manager.markRejected("provider1", "bannedKey", status = 403)
         assertEquals("goodKey", manager.getActiveKey("provider1"))

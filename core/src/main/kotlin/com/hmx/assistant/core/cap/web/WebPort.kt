@@ -107,7 +107,7 @@ interface WebPort : ScreenPort {
     suspend fun read(req: PageRead): PageText =
         if (req.url == null) readPage(req.maxChars, req.offset, req.lazy) else throw UnsupportedOperationException("background reads are not available")
     /**
-     * Read script: Run read-only in the reading world of the current tag's real page [script](见 [ReadScriptProtocol]), upper limit [timeoutMs];
+     * Read script: Run read-only in the reading world of the current tag's real page [script](see [ReadScriptProtocol]), upper limit [timeoutMs];
      * [args] are the parameters of the site command (args in the script). Several calls to the same tag on the same document share state.
      * DevTools cannot use Times devtools_unavailable and will not return to other methods.
      */
@@ -136,7 +136,7 @@ interface WebPort : ScreenPort {
     suspend fun siteMode(): String? = null
 
     /**
-     * Running [code](async 函数体) in the isolated world of the current tag's real page, the call to `mika.*` returns to MAX via [bridge]; the upper limit is [timeoutMs].
+     * Running [code](async function body) in the isolated world of the current tag's real page, the call to `mika.*` returns to MAX via [bridge]; the upper limit is [timeoutMs].
      * DevTools cannot use Times devtools_unavailable and will not return to other methods.
      */
     suspend fun runScript(code: String, timeoutMs: Long, bridge: ScriptBridge): ScriptRun =

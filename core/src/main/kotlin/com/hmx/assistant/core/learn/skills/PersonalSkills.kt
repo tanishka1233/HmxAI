@@ -68,10 +68,10 @@ interface PersonalSkills {
         /** Skill name: lowercase letters, numbers, hyphens, and also the directory name. */
         val NAME = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
 
-        /** Change the `name:` line in the header to [name](收下更新草稿、改过全文时,头部名字要和存放的名字一致); return it as is without the header. */
+        /** Change the `name:` line in the header to [name](when accepting an updated draft or after editing the full text, the name in the header must match the stored name); return it as is without the header. */
         fun withName(markdown: String, name: String): String = withField(markdown, "name", name)
 
-        /** The [key] lines in the header are replaced with [value](没有就加上); only one duplicate field is left, and the one without the header is returned as is. */
+        /** The [key] lines in the header are replaced with [value](add it if missing); only one duplicate field is left, and the one without the header is returned as is. */
         fun withField(markdown: String, key: String, value: String): String {
             val lines = markdown.replace("\r\n", "\n").split("\n").toMutableList()
             if (lines.firstOrNull()?.trimEnd() != "---") return markdown

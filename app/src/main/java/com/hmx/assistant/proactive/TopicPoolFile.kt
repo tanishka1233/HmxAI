@@ -21,7 +21,7 @@ class TopicPoolFile(dir: File, private val cipher: KeyCipher, private val clock:
     @Synchronized
     override fun load(): TopicPoolData {
         if (!file.exists()) return TopicPoolData()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出
+        val bytes = file.readBytes() // failure to read is an IO fault; throw as usual
         return StoreCodec.read(bytes, cipher, TopicPoolData.serializer(), VERSION) ?: run {
             moveAside()
             TopicPoolData()

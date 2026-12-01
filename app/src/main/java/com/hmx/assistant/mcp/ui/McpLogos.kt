@@ -31,7 +31,7 @@ private data class McpLogosDto(val formatVersion: Int, val logos: Map<String, Mc
 
 /**
  * Brand logo assets: parse `assets/mcp/mcp-logos.json`, lazily load each brand's path + official brand color into
- * Self-colored [ImageVector](不引图片加载库). `logo(id)` If not hit, null will be returned, and the caller will return the classification icon.
+ * Self-colored [ImageVector](no image loading library pulled in). `logo(id)` If not hit, null will be returned, and the caller will return the classification icon.
  */
 class McpLogos private constructor(private val logos: Map<String, McpLogoData>) {
     private val cache = mutableMapOf<String, ImageVector?>()

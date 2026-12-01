@@ -9,7 +9,7 @@ import com.hmx.assistant.core.tool.Verb
 import com.hmx.assistant.core.screen.uistate.sessions
 
 /**
- * One of a set of screen tools: the name is `<屏>_<动词>`, and it only works on the screen [family] (the dispatcher remembers it before calling it).
+ * One of a set of screen tools: the name is `<screen>_<verb>`, and it only works on the screen [family] (the dispatcher remembers it before calling it).
  * Instructions use the shared template prompts/tools/<verb>.md (when this screen has its own copy, use <screen>_<verb>.md), and the tools named in the template are replaced with the names of this set.
  */
 internal abstract class ScreenTool(val family: ScreenFamily, val base: String) : AgentTool {
@@ -24,7 +24,7 @@ internal abstract class ScreenTool(val family: ScreenFamily, val base: String) :
 
     protected open fun usable(ctx: ToolContext): Boolean = true
 
-    /** Full description: {{动词}} in the template is replaced with the tool name in this set, {{keys}} is the key that can be pressed on this screen. */
+    /** Full description: {{verb}} in the template is replaced with the tool name in this set, {{keys}} is the key that can be pressed on this screen. */
     protected fun describe(vararg vars: Pair<String, Any?>): String =
         Prompts.tool(promptFile, *(MIRRORED.map { it to family.tool(it) } + ("keys" to keyNames(family)) + vars).toTypedArray())
 

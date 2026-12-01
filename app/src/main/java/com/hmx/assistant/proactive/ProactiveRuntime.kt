@@ -278,7 +278,7 @@ class ProactiveRuntime(
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * The user agreed in the confirmation box to send the notification to [target](总开关开着、但还没同意过,或服务商、模型变了之后): mark it,
+     * The user agreed in the confirmation box to send the notification to [target](the master switch is on but consent has not been given yet, or the provider/model has changed): mark it,
      * Judgment and induction then run.
      */
     fun confirmModel(target: TriageTarget) {

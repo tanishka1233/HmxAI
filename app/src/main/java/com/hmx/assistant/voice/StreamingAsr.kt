@@ -52,7 +52,7 @@ internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: Web
 
 /**
  * It will return when connected; when the handshake fails, 401/403 will be reported [ModelError.Auth], 429 will be reported [ModelError.RateLimited], and the rest are network errors, without the original words of the server.
- * The received message is converted into [T](可以抛 IOException 拒收) through [fromText]/[fromBytes]; if a single message exceeds 1 MiB([size] or the buffer is full, it will be disconnected.
+ * The received message is converted into [T](may throw IOException to reject) through [fromText]/[fromBytes]; if a single message exceeds 1 MiB([size] or the buffer is full, it will be disconnected.
  */
 internal suspend fun <T> openAsrWebSocket(
     client: OkHttpClient,

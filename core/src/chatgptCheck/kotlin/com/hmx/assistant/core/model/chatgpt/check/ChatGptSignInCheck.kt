@@ -41,7 +41,7 @@ import kotlin.system.exitProcess
  * The local machine ID and the registered client_id exist in ~/.mika-dev/chatgpt-check/(directory 0700), and will be used for multiple runs, the same as App.
  * Tokens, authorization codes, ID tokens are never printed; by default they are only in memory, and `--keep` is written to session.json(0600) in the same directory.
  *
- * Parameters: `--timeout=<秒>` How long to wait for callback (default 300); `--model=<slug>` Specify the model; `--keep` Save login.
+ * Parameters: `--timeout=<seconds>` How long to wait for callback (default 300); `--model=<slug>` Specify the model; `--keep` Save login.
  */
 fun main(args: Array<String>) {
     val opts = args.associate { a -> a.removePrefix("--").let { it.substringBefore('=') to it.substringAfter('=', "") } }

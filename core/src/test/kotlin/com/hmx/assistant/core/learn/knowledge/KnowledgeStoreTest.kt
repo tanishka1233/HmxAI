@@ -139,7 +139,7 @@ class KnowledgeStoreTest {
             entry("b", "乙乙", pkgs = listOf("p.b"), aliases = listOf("乙乙")),
         ))
         val text = "用乙乙比一下购物助手甲上的价格"
-        assertEquals("a", store.matchTask(text, 1).single().name) // 命中词更长
+        assertEquals("a", store.matchTask(text, 1).single().name) // the matched keyword is longer
         assertEquals("b", store.matchTask(text, 1, installed = listOf("p.b" to "乙乙")).single().name)
     }
 

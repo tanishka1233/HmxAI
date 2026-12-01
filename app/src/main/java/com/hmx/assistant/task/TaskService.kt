@@ -306,7 +306,7 @@ class TaskService : Service() {
             taskState._activeConversations.value = emptyList()
             taskState.shownRun = null
         }
-        taskState._busy.value = false // 收尾被取消时也不能一直挡着新任务
+        taskState._busy.value = false // must not keep blocking new tasks even if cleanup is cancelled
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
             .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()

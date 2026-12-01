@@ -34,7 +34,7 @@ class AndroidSandboxRunTest {
         val dirs = SandboxDirs(File(tmp, "s3/files/sandbox"), File(tmp, "s3/cache"), File(tmp, "s3/lib"), JVM_GATE, SandboxTree())
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() })
         assertFalse(dirs.skills.exists())
-        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // JVM 上没有启动器,启动本身会失败
+        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // There is no launcher on the JVM, so starting itself will fail
         assertTrue(dirs.skills.isDirectory)
         assertTrue(dirs.workspace(WorkspaceKey.Conversation("c1")).isDirectory)
         assertTrue(dirs.tmp.isDirectory)
@@ -47,7 +47,7 @@ class AndroidSandboxRunTest {
         client.writeText("old bridge")
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() },
             clientScript = { "new bridge".toByteArray() })
-        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // JVM 上不启动 PRoot
+        runCatching { sb.run("c1", listOf("true"), null, 1_000) {} } // PRoot is not started on the JVM
         assertEquals("new bridge", client.readText())
         assertTrue(client.canExecute())
     }
@@ -64,7 +64,7 @@ class AndroidSandboxRunTest {
         assertEquals(SandboxStatus.Ready(false), sb.awaitReady(5_000))
         assertEquals(1, starts)
         assertEquals(SandboxStatus.Ready(false), sb.awaitReady(5_000))
-        assertEquals(1, starts) // 已就绪不再准备
+        assertEquals(1, starts) // Already ready, so no further preparation
 
         status = SandboxStatus.Installing(10, "解包")
         val slow = AndroidSandbox(dirs, { status }, { emptyList() }, startPreparing = { kotlinx.coroutines.GlobalScope.launch { kotlinx.coroutines.delay(60_000) } })
@@ -78,7 +78,7 @@ class AndroidSandboxRunTest {
 
     @Test fun preparerNeedsWork() {
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.NotInstalled, null, "v2", skipBroken = false))
-        assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v1", "v2", skipBroken = false)) // Mika 升级了
+        assertTrue(RuntimePreparer.needsWork(SandboxStatus.Ready(false), "v1", "v2", skipBroken = false)) // Mika was upgraded
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Ready(true), "v2", "v2", skipBroken = false))
         assertTrue(RuntimePreparer.needsWork(SandboxStatus.Broken("x"), "v2", "v2", skipBroken = false))
         assertFalse(RuntimePreparer.needsWork(SandboxStatus.Broken("x"), "v2", "v2", skipBroken = true))
@@ -125,7 +125,7 @@ class AndroidSandboxRunTest {
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c1", "/workspace/in"))
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/opt/mika/skills/skills/x/SKILL.md"))
         assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/workspace/../etc/passwd"))
-        assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // 别的对话看不到
+        assertEquals(com.hmx.assistant.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // Other conversations cannot see it
         // Links pointing outside the workspace are not followed
         val outside = File(tmp, "secret.txt").apply { writeText("s") }
         Files.createSymbolicLink(File(ok.parentFile, "link.txt").toPath(), outside.toPath())

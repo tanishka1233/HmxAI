@@ -21,7 +21,7 @@ import javax.net.SocketFactory
 
 /**
  * In-app update downloads, automatic downloads for binding Wi-Fi and manual downloads using the app proxy.
- * It is a thin wrapper that fixes a task key on [VerifiedDownload]: first write to `<目标>.part`, then complete it and then rename it into the target file.
+ * It is a thin wrapper that fixes a task key on [VerifiedDownload]: first write to `<target>.part`, then complete it and then rename it into the target file.
  * So "the target file is here" means downloading it. There is only one copy in the process (only the next one at the same time, `start` will cancel the previous one);
  * If the download is not completed after the process is killed, it will be considered a failure, and the user can try again. Voice packs and other other downloads use other key, and they will not cancel each other.
  */
@@ -33,7 +33,7 @@ class ProxiedApkDownload(
     @Volatile private var target: File? = null
 
     /**
-     * Download in the order of [sources], if the previous one fails, change to the next one; after downloading from each source, go through [verify](大小、摘要) first,
+     * Download in the order of [sources], if the previous one fails, change to the next one; after downloading from each source, go through [verify](size, digest) first,
      * Failure to pass also considers this source to have failed. When all fails, no target file will be left in the process, and the status will return to Failed. The user can try again.
      */
     @Synchronized

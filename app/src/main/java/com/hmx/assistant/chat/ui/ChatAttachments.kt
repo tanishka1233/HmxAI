@@ -210,7 +210,7 @@ internal fun rememberAttachLaunchers(
 
 /**
  * The most recent photo: a square thumbnail; a blue frame, a light blue cover, and a serial number with a blue background in the upper right corner when selected, and an empty circle in the upper right corner when not selected.
- * Click to give it to [onClick](选上或取消); give it to [onPreview] and press and hold to see the larger picture. The selected status will not change.
+ * Click to give it to [onClick](select or deselect); give it to [onPreview] and press and hold to see the larger picture. The selected status will not change.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -334,7 +334,7 @@ internal fun PendingTray(
 
 /**
  * Attachments in user messages: photos arranged in a grid (see [PhotoGrid]; 1 photo to maintain proportion, 2 photos side by side, 3 photos in three columns), the file is a card (type, name, size);
- * Click on the photo or card and give it to [onOpen](在 App 里的查看页打开). The widest [maxWidth].
+ * Click on the photo or card and give it to [onOpen](open in the in-app viewer page). The widest [maxWidth].
  */
 @Composable
 internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: String?, maxWidth: Dp, onOpen: (AttachmentMessage.Item) -> Unit) {

@@ -6,8 +6,8 @@ interface VideoModel {
     val capabilities: VideoCapabilities
 
     /**
-     * Submit and wait until downloadable; task is scheduled every further [onProgress](App 侧换成用户语言的短句显示在任务卡片上).
-     * On failure, throw [ModelError](服务商 HTTP) or [VideoModelError]. When canceled while waiting, try to cancel the service provider tasks that have not yet started.
+     * Submit and wait until downloadable; task is scheduled every further [onProgress](the App side turns it into a short sentence in the user's language and shows it on the task card).
+     * On failure, throw [ModelError](service provider HTTP) or [VideoModelError]. When canceled while waiting, try to cancel the service provider tasks that have not yet started.
      */
     suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit = {}): VideoOutput
 }

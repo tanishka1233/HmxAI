@@ -25,7 +25,7 @@ import java.io.File
 
 /**
  * Mobile phone implementation of image capabilities: model calls are directly made using [model]; products are written into `out/images/` through the workspace file gate;
- * To save the photo album go to [ImageExporter](MediaStore Pictures/MAX,不需要存储权限).
+ * To save the photo album go to [ImageExporter](MediaStore Pictures/MAX, no storage permission needed).
  * [onGenerated]/[[onSaved] Submit the result to the task, and the photo grid and "Saved in Album" card will appear in the chat accordingly.
  */
 class AndroidImagePort(

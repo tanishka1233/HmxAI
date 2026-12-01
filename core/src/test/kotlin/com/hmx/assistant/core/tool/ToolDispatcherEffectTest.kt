@@ -26,7 +26,7 @@ class ToolDispatcherEffectTest {
         UiElement("@e${i + 1}", "text", n, 500, 100 + i * 100, listOf(0, 40 + i * 40, 999, 70 + i * 40), null, true, false, false)
     }, 1080, 2400)
 
-    /** 动作 [afterMs] 毫秒之后界面才换成 [later](异步更新);[peekMs] 是看一眼要花的时间;[result] 是端口的动作结果。 */
+    /** The UI switches to [later] only [afterMs] milliseconds after the action (asynchronous update); [peekMs] is the time a peek takes; [result] is the port's action result. */
     private class LateScreen(
         val now: () -> Long, val first: ScreenSnapshot, val later: ScreenSnapshot, val afterMs: Long,
         val peekMs: Long = 0, val result: ActionResult = ActionResult.Ok(),

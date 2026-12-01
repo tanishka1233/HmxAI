@@ -58,7 +58,7 @@ class TaskMemoryStoreTest {
         val s = TaskMemoryStore(p, clock = { now }, ids = { "id${++seq}" })
         assertFalse(s.available)
         assertTrue(s.items.value.isEmpty())
-        assertFalse(s.add(task("new"))) // 前两次读都失败,拒绝写入
+        assertFalse(s.add(task("new"))) // both earlier reads failed, so the write is rejected
         assertEquals(0, p.saves)
         // I read it for the third time: the original ones are still there, and the new ones are added at the end.
         assertTrue(s.add(task("new")))
@@ -72,7 +72,7 @@ class TaskMemoryStoreTest {
             override fun save(items: List<TaskMemory>) = Unit
         }
         val s = TaskMemoryStore(p, clock = { now }, ids = { "id${++seq}" })
-        s.clearAll() // 清除不依赖读到文件
+        s.clearAll() // clearing does not depend on reading the file
         assertTrue(s.available)
         assertTrue(s.items.value.isEmpty())
     }

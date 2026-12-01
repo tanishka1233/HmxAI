@@ -2,7 +2,7 @@ package com.hmx.assistant.core.screen.uistate
 
 
 /**
- * A set of verb tools with the same name for a screen (mobile phone, webpage...): the name is `<id>_<动词>`, the parameter structure is the same, and the instructions and allowed values ​​are given separately.
+ * A set of verb tools with the same name for a screen (mobile phone, webpage...): the name is `<id>_<verb>`, the parameter structure is the same, and the instructions and allowed values ​​are given separately.
  * Each one will be given a copy if it has the ability to have a screen; when the port is not connected, the tool will still be registered (you can find it by name), but it will not be provided.
  */
 class ScreenFamily(

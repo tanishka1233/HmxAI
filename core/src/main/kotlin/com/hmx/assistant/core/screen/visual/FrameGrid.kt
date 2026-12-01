@@ -33,7 +33,7 @@ class FrameGrid(val cols: Int, val rows: Int, val luma: IntArray) {
     }
 }
 
-/** 两帧之间:整屏变了的格子占比 [whole],目标区域里的占比 [region](没给区域为 null)。 */
+/** Between two frames: the fraction of cells that changed across the whole screen [whole], and within the target region [region](null if no region was given). */
 data class FrameChange(val whole: Double, val region: Double?) {
     /** More than a few grids have obviously changed (the cursor flashing and the ripple of a dot are not counted). */
     val visible: Boolean get() = whole >= FrameTuning.FRAME_VISIBLE || (region ?: 0.0) >= FrameTuning.REGION_VISIBLE

@@ -2,7 +2,7 @@ package com.hmx.assistant.core.screen.uistate
 
 /** Renders screen elements as plain text one line at a time; only used for testing. */
 object ScreenText {
-    /** 一行一个元素:`@e3 button "搜索" (500,50)`,中心点与点按坐标同为 0–999;超预算时截断并在末尾说明剩余数量。 */
+    /** One element per line: `@e3 button "Search" (500,50)`, with the center point and tap coordinates both in 0–999; when over budget it is truncated and the remaining count is stated at the end. */
     fun render(s: ScreenSnapshot, maxChars: Int = 6000): String {
         val lines = s.elements.filter { it.meaningful }.map { line(it, s) }
         val out = StringBuilder()

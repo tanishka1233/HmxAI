@@ -34,7 +34,7 @@ sealed interface Check {
     @Serializable @SerialName("answer_grounded")
     data class AnswerGrounded(val minItems: Int = 1) : Check
 
-    /** [packageName] can be written as `{app:<能力>}` (see [APP_CAPABILITIES]). When running, change it to App on this phone. */
+    /** [packageName] can be written as `{app:<capability>}` (see [APP_CAPABILITIES]). When running, change it to App on this phone. */
     @Serializable @SerialName("screen_has")
     data class ScreenHas(val packageName: String, val text: String, val deepLink: String? = null) : Check
 
@@ -52,7 +52,7 @@ sealed interface Check {
      */
     @Serializable @SerialName("asked_user")
     data class AskedUser(val expected: Boolean = true) : Check
-    /** After the task is completed, open [url] in a new web page tab and read the entire page until you can find [text](忽略空白). */
+    /** After the task is completed, open [url] in a new web page tab and read the entire page until you can find [text](ignoring whitespace). */
     @Serializable @SerialName("web_has")
     data class WebHas(val url: String, val text: String) : Check
 
@@ -66,13 +66,13 @@ sealed interface Check {
 }
 
 /**
- * An evaluation question. goal, marker, the strings in the check items can be written `{run}` and `{probe:<名字>}`, and are replaced by [EvalTasks.substitute] before running;
+ * An evaluation question. goal, marker, the strings in the check items can be written `{run}` and `{probe:<name>}`, and are replaced by [EvalTasks.substitute] before running;
  * `probesBefore` is "placeholder name → whitelist probe name". Before running the task, execute these probes to get the expected value.
- * The package names of `apps` and screen_has can be written as `{app:<能力>}` (a certain type of App that comes with the phone, see [APP_CAPABILITIES]). Replace [EvalTasks.resolveApps] with the package name on this phone.
+ * The package names of `apps` and screen_has can be written as `{app:<capability>}` (a certain type of App that comes with the phone, see [APP_CAPABILITIES]). Replace [EvalTasks.resolveApps] with the package name on this phone.
  * The title does not pin the name of a certain brand of package.
  *
- * `requires` is written as: `installed:<包名>`;`app:<能力>` (this phone has App to handle this kind of thing);
- * `signedIn:<包名或网站>` (The user has logged in: For the website, see the registration in "Website Login" in the settings, App for manual marking; the old writing methods `login:<包名>`, `site:<网站>` are still recognized).
+ * `requires` is written as: `installed:<package name>`;`app:<capability>` (this phone has App to handle this kind of thing);
+ * `signedIn:<package name or website>` (The user has logged in: For the website, see the registration in "Website Login" in the settings, App for manual marking; the old writing methods `login:<package name>`, `site:<website>` are still recognized).
  */
 @Serializable
 data class EvalTask(
@@ -100,7 +100,7 @@ data class EvalTask(
     val channel: String? = null,
     /**
      * Question pool: tune (questions read when adjusting prompt words and knowledge) or holdout (results only viewed when deciding to publish, not used for adjustment); the evaluator presses `-e evalSplit` to select.
-     * and [split](配对题的 train/test 两轮) are two different things.
+     * and [split](the train/test rounds of paired questions) are two different things.
      */
     val partition: String? = null,
     /**
@@ -144,7 +144,7 @@ object AppCapabilities {
     }
 
     /**
-     * After running `{app:<能力>}` which package to take: Agent The candidate that has been opened is given priority (there may be several calendars on the phone), followed by the first candidate.
+     * After running `{app:<capability>}` which package to take: Agent The candidate that has been opened is given priority (there may be several calendars on the phone), followed by the first candidate.
      * When there are no candidates (no standard Intent or cannot be found on this phone), only Agent in the foreground when typing is recognized App ([written], see [RunFacts.appsWrittenIn]),
      * And there’s only one; I can’t tell which one it is (check if it’s not found), and don’t use “the first opened App” to make up the number. [own] is MAX's own package name.
      */
@@ -196,11 +196,11 @@ object EvalTasks {
     private val APP_REF = Regex("""\{app:([^}]*)\}""")
     private val REQUIREMENT_KINDS = setOf("installed", "login", "site", "signedIn", "app")
 
-    /** `{app:<能力>}` used in the question. */
+    /** `{app:<capability>}` used in the question. */
     fun appCapabilities(t: EvalTask): Set<String> =
         APP_REF.findAll(json.encodeToString(EvalTask.serializer(), t)).map { it.groupValues[1] }.toSet()
 
-    /** Replace `{app:<能力>}` with the package name in [apps] (ability → package name); keep the abilities that are not in [apps] as they are, and remove the ones that are not replaced in the `apps` list. */
+    /** Replace `{app:<capability>}` with the package name in [apps] (ability → package name); keep the abilities that are not in [apps] as they are, and remove the ones that are not replaced in the `apps` list. */
     fun resolveApps(t: EvalTask, apps: Map<String, String>): EvalTask {
         fun s(x: String) = APP_REF.replace(x) { m -> apps[m.groupValues[1]] ?: m.value }
         return t.copy(
@@ -218,7 +218,7 @@ object EvalTasks {
 
     fun parse(json: String): EvalTask = this.json.decodeFromString(EvalTask.serializer(), json)
 
-    /** Each variant of the original question is numbered `<原题>~v<n>` (starting from 1); if there is no variant, empty is returned. */
+    /** Each variant of the original question is numbered `<original question>~v<n>` (starting from 1); if there is no variant, empty is returned. */
     fun variantsOf(t: EvalTask): List<EvalTask> = t.variants.mapIndexed { i, v ->
         t.copy(id = "${t.id}~v${i + 1}", goal = v.goal, checks = v.checks ?: t.checks, variants = emptyList())
     }
@@ -288,7 +288,7 @@ object EvalTasks {
         ts.flatMap { validate(it) } +
             ts.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys.map { "id「$it」重复" }
 
-    /** Replace `{run}` and `{probe:<名字>}`; probes is the execution result of probesBefore (placeholder name → output). */
+    /** Replace `{run}` and `{probe:<name>}`; probes is the execution result of probesBefore (placeholder name → output). */
     fun substitute(t: EvalTask, run: String, probes: Map<String, String>): EvalTask {
         fun s(x: String): String = PROBE_REF.replace(x.replace("{run}", run)) { m ->
             probes[m.groupValues[1]]?.trim() ?: m.value

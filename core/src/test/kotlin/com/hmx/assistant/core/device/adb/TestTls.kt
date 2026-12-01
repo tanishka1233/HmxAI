@@ -66,7 +66,7 @@ class FakePairingServer(
             val info = try {
                 auth.decrypt(sealed)
             } catch (e: javax.crypto.AEADBadTagException) {
-                return // 和设备一样:解不开就断开
+                return // same as the device: disconnect when it cannot be decrypted
             }
             check(info.size == AdbPairing.PEER_INFO_SIZE && info[0] == AdbPairing.PEER_RSA_PUB_KEY)
             receivedKey = String(info, 1, info.indexOfFirst(1) - 1, Charsets.UTF_8)
@@ -74,7 +74,7 @@ class FakePairingServer(
             mine[0] = AdbPairing.PEER_DEVICE_GUID
             guid.toByteArray().copyInto(mine, 1)
             AdbPairing.writePacket(out, AdbPairing.TYPE_PEER_INFO, auth.encrypt(mine))
-            s.inputStream.read() // 等客户端关掉
+            s.inputStream.read() // wait for the client to close
         }
     }
 

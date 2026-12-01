@@ -93,7 +93,7 @@ class AgentLoopSkillTest {
     @Test fun skillReadOfPersonalRecordsSkillUsed() {
         val r = run("知乎上我一共建了几个收藏夹？", zhihu, personalSkill("my-trip", display = "我的出行"), script = listOf(
             reply(call("skill_read", """{"name":"zhihu-collections"}""")),
-            reply(call("knowledge_read", """{"name":"app:wechat"}""")), // 内置的不记
+            reply(call("knowledge_read", """{"name":"app:wechat"}""")), // built-in ones are not recorded
             finish,
         ))
         // The full text is given by the results of skill_read

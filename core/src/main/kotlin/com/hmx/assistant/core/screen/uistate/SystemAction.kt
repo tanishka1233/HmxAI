@@ -20,7 +20,7 @@ sealed interface SystemAction {
 }
 
 /**
- * The result of a system action. [result] fails due to [NOT_SUPPORTED](没有 App 接这个动作), app_in_use_by_user, launch_failed, etc.;
+ * The result of a system action. [result] fails due to [NOT_SUPPORTED](no App handles this action), app_in_use_by_user, launch_failed, etc.;
  * [handledBy] takes over the package name of App; [nextAlarmBefore] / [nextAlarmAfter] is the next alarm clock reported by the system before and after the action (millisecond timestamp, not null),
  * Cannot be read when [alarmReadable] is false; [showing]: After the action, the [handledBy] page opens on the screen of [handledBy] (it should have been set quietly, but App opened the interface).
  */

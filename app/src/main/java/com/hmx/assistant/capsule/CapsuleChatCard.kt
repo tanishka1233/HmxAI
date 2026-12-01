@@ -131,7 +131,7 @@ private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
 }
 
 /**
- * The bottom line of the card: [primary](「查看过程」「回到 MAX」;空闲卡片还没有对话时没有) and the gray "Close Suspension Capsule".
+ * The bottom line of the card: [primary]("View process" / "Back to MAX"; absent for an idle card without a conversation yet) and the gray "Close Suspension Capsule".
  * The × in the upper right corner is just for hiding; those who want the capsule to stop appearing can close it here without having to go to the settings.
  */
 @OptIn(ExperimentalLayoutApi::class)

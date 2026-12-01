@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
  * A layer between in-app voice calls and the frontend:
  * - The front-end tool for model adjustment during the call is handed over to [executor], and the results will be returned immediately when the order is dispatched. The task is run in the background and does not wait for the call;
  * - Press [copy] to turn the report at the front desk into a sentence, and give it to the current call session [session] to be said after the current sentence; return when the session is no longer false,
- * If interrupted by an interruption, it will be canceled. Both methods will be handed over by the front desk to sink (write back to the session, send notification). Leave the words to [onSpoken](回声窗口用).
+ * If interrupted by an interruption, it will be canceled. Both methods will be handed over by the front desk to sink (write back to the session, send notification). Leave the words to [onSpoken](used for the echo window).
  *
  * The user's interruption only interrupts what is being said in the call and does not touch background tasks.
  */

@@ -9,7 +9,7 @@ import java.security.MessageDigest
 
 /**
  * docs/readme/ The translations below can keep up with the English version of the warehouse home page README.md:
- *  - 每份译文开头有 `<!-- translated-from: README.md @ <指纹> -->`,指纹是翻译时 README.md 的 [fingerprint];
+ *  - Each translation begins with `<!-- translated-from: README.md @ <fingerprint> -->`, where the fingerprint is the [fingerprint] of README.md at translation time;
  * README.md has been changed but the translation has not been changed accordingly. This fails and lists the expired copies;
  * - The translation has the same number of sections as README.md and `## `, and the local images used are the same (each is parsed into the path in the warehouse according to the directory where it is located and then compared); the badge images on the Internet are written in their own languages, so there is no comparison.
  * Generated paragraphs are only in README.md and Simplified Chinese [ReadmeSections.README_ZH], guarded by [ReadmeSectionsTest]; other translations are not allowed.
@@ -81,7 +81,7 @@ class ReadmeTranslationsTest {
 
         private val IMAGE = Regex("""<img\s[^>]*\bsrc="([^"]+)"|!\[[^\]]*]\(([^)\s]+)""")
 
-        /** [text] 里的本地图片,按所在文件 [path](相对仓库根目录)的目录解析成仓库里的路径,各语言的相对写法不同也能比。 */
+        /** Local images in [text] are resolved to repository paths using the directory of the containing file [path] (relative to the repository root), so different languages' relative forms can still be compared. */
         private fun localImages(text: String, path: String): Set<String> {
             val dir = File(path).parentFile
             return IMAGE.findAll(prose(text).joinToString("\n")).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }

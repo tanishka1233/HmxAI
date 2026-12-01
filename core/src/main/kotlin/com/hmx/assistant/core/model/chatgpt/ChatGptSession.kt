@@ -46,7 +46,7 @@ data class ChatGptSession(
 /**
  * The access token used when calling: If it is about to expire (less than [refreshAheadMs]) or is rejected ([BearerToken.get] of fresh), use the refresh token to exchange for a new one.
  * The new refresh token is saved together with the access token ([save]). Only one is being exchanged at the same time (the refresh token is invalidated once it is exchanged, and concurrent exchanges will override each other).
- * The refresh token is no longer available: clear the token and throw [ModelError.SignInExpired](要重新登录); if there is a network or server error, throw it away as usual and keep the token.
+ * The refresh token is no longer available: clear the token and throw [ModelError.SignInExpired](requires signing in again); if there is a network or server error, throw it away as usual and keep the token.
  */
 class ChatGptTokens(
     private val auth: ChatGptAuth,

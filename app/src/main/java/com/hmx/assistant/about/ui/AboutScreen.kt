@@ -82,7 +82,7 @@ private enum class AboutSheet { Update, Changelog, Feedback, Group, Diagnostics 
 /**
  * About MAX: The top icon, name, one-sentence introduction, version (Beta tag, build number); below is the check for updates and update records,
  * Feedback questions, open source warehouse and usage instructions; a data description; the bottom license and author.
- * External links are handed over to [onOpenUrl](系统浏览器); the manual check result is not prompted until the result ([UpdateState.manualRounds] has changed.
+ * External links are handed over to [onOpenUrl](system browser); the manual check result is not prompted until the result ([UpdateState.manualRounds] has changed.
  * [diagnostics] Write diagnostic information (called in the background thread when "Copy Diagnostic Information" in the feedback panel is clicked to open the preview).
  */
 @Composable

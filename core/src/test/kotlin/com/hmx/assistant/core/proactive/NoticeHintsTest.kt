@@ -27,7 +27,7 @@ class NoticeHintsTest {
         val marks = mapOf(
             "a" to done(1, TriageDecision.Surface, "r-a"),
             "b" to done(1, TriageDecision.Remember),
-            "c" to done(4, TriageDecision.Surface), // 判的是更早那次
+            "c" to done(4, TriageDecision.Surface), // judged against the earlier occurrence
             "d" to TriageMark.Failed(1),
         )
         h.sync(listOf(a, b, c, d), marks, triageOn = true)
@@ -87,7 +87,7 @@ class NoticeHintsTest {
         val h = NoticeHints()
         val a = rec("a"); val b = rec("b")
         h.sync(listOf(a, b), surface(a, b), true)
-        h.sync(listOf(b), surface(a, b), true) // 不再勾选、被挤掉
+        h.sync(listOf(b), surface(a, b), true) // no longer checked, evicted
         assertEquals(listOf("b"), h.state.value.list.map { it.key })
         assertEquals(0, h.state.value.dismissedUnseenTotal)
     }

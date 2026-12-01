@@ -94,7 +94,7 @@ sealed interface PairingNotice {
 /** There is already a matching channel in the system; [userSet] is the importance of the user changing it himself. */
 data class ChannelSnapshot(val id: String, val importance: Int, val userSet: Boolean)
 
-/** How to deal with paired channels: [Create] Create new [id](高优先级); [Use] Use existing [id], [health] is what it looks like now. */
+/** How to deal with paired channels: [Create] Create new [id](high priority); [Use] Use existing [id], [health] is what it looks like now. */
 sealed interface ChannelPlan {
     val id: String
     val health: PairingChannelHealth

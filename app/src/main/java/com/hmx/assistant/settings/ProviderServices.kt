@@ -77,7 +77,7 @@ internal fun ProviderStore.proactiveConfig(): Pair<ModelRole, ProviderConfig>? =
 
 internal fun ProviderStore.targetOf(cfg: ProviderConfig) = TriageTarget(cfg.providerId, provider(cfg.providerId)?.name ?: cfg.name, cfg.model)
 
-/** Use [cfg](已按 [role] 取出的那条配置) to build a model and set up the measurement. [effortOverride] is the thinking position of each member of the group. */
+/** Use [cfg](the config already fetched for [role]) to build a model and set up the measurement. [effortOverride] is the thinking position of each member of the group. */
 internal fun ProviderStore.meteredWith(
     cfg: ProviderConfig, role: ModelRole, session: ModelSession, purpose: UsagePurpose, beforeCall: (UsageSource) -> Unit,
     call: ProactiveCall = ProactiveCall.Triage,

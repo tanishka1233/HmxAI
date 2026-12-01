@@ -9,7 +9,7 @@ interface PipInput {
     /** Click (fx, fy) on the preview screen. */
     suspend fun tap(fx: Float, fy: Float)
 
-    /** Slide a finger along [points](0..1 坐标), and it takes about [durationMs] milliseconds from pressing to lifting; at least two points. */
+    /** Slide a finger along [points](0..1 coordinates), and it takes about [durationMs] milliseconds from pressing to lifting; at least two points. */
     suspend fun swipe(points: List<Pair<Float, Float>>, durationMs: Long)
 
     /** Press the return key once on the virtual screen. */

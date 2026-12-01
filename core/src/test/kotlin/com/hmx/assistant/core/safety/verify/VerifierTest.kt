@@ -101,7 +101,7 @@ class VerifierTest {
         val v = Verifier(m, null).verify("查余额", CRITERIA, "余额 10 元\n依据: 「10 元」", evidence(fresh = "", protected = true))
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertTrue(v.reason, "防截屏" in v.reason)
-        assertTrue(m.requests.isEmpty()) // 没有可看的东西,不调模型
+        assertTrue(m.requests.isEmpty()) // nothing to look at, so the model is not called
         // If there is text in the first few screens, check as usual.
         val m2 = FakeModel(text(PASS))
         val v2 = Verifier(m2, null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence(fresh = "", recent = listOf("86%"), protected = true))

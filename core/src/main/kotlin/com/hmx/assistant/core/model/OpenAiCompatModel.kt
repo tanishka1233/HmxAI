@@ -158,7 +158,7 @@ class OpenAiCompatModel(
             put("name", t.name)
             put("description", t.description)
             put("parameters", try { json.parseToJsonElement(t.parametersJsonSchema) } catch (e: Exception) {
-                throw IllegalArgumentException("工具 ${t.name} 的参数 schema 不是合法 JSON", e)
+                throw IllegalArgumentException("Tool ${t.name} has an invalid JSON parameter schema", e)
             })
         }
     }
@@ -268,8 +268,8 @@ class OpenAiCompatModel(
         try {
             val root = json.parseToJsonElement(text).jsonObject
             val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject
-                ?: throw ModelError.BadResponse("缺少 choices")
-            val msg = choice["message"]?.jsonObject ?: throw ModelError.BadResponse("缺少 message")
+                ?: throw ModelError.BadResponse("Missing choices")
+            val msg = choice["message"]?.jsonObject ?: throw ModelError.BadResponse("Missing message")
             val parts = mutableListOf<Part>()
             ReasoningVia.fields.firstNotNullOfOrNull { via ->
                 (msg[via.field!!] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { it to via }
@@ -346,7 +346,7 @@ private class OpenAiStream(
     fun accept(data: String): Boolean {
         if (data == "[DONE]") { done = true; return true }
         val root = try { json.parseToJsonElement(data).jsonObject }
-        catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e) }
+        catch (e: Exception) { throw ModelError.BadResponse("Streaming response is not valid JSON", e) }
         // Some service streaming requests will return 200 when an error occurs at the beginning. Retry and backup must also be implemented based on the error type.
         ModelHttp.streamError(root)?.let { throw it }
         chunks++
@@ -395,12 +395,12 @@ private class OpenAiStream(
     fun finish(): ModelReply {
         // Receiving finish_reason is considered a complete reply: some compatible endpoints do not send [DONE]. Neither is possible. The connection was disconnected midway.
         if (!done && reason == null) throw ModelError.StreamCut()
-        if (chunks == 0) throw ModelError.BadResponse("流式响应没有内容")
+        if (chunks == 0) throw ModelError.BadResponse("Streaming response has no content")
         val parts = buildList<Part> {
             thinkingVia?.takeIf { thinking.isNotEmpty() }?.let { add(thinkingOf(thinking.toString(), it)) }
             if (visible.isNotEmpty()) add(Part.Text(visible.toString()))
             calls.values.forEach { c ->
-                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("工具调用流缺少名称或编号")
+                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("Tool call stream is missing a name or ID")
                 add(Part.ToolCall(c.id.toString(), c.name.toString(), c.args.toString().ifEmpty { "{}" }))
             }
         }

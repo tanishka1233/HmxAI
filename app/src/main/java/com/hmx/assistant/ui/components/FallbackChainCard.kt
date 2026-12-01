@@ -45,7 +45,7 @@ data class FallbackChainItem(val name: String, val detail: String = "", val miss
 /**
  * "Main Model ➔ Backup 1 ➔ Backup 2..." This foldable card: The backup chain of the dialogue model and the backup chain of the voice are shared.
  * Click a row to change the model, move up/down/remove on the right (click area 48dp), there are these three actions on the row when reading the screen; confirm before removing.
- * The test tags are `[tagPrefix]-<位>`, `-up`, `-down`, `-remove`, and the "add" at the end is `[tagPrefix]-<链长>`.
+ * The test tags are `[tagPrefix]-<position>`, `-up`, `-down`, `-remove`, and the "add" at the end is `[tagPrefix]-<chain length>`.
  *
  * @param title Card title (usually `model_fallback_chain_title` followed by the character name).
  * @param removeBody Confirm the text to be removed, and the parameter is the name of the model to be removed.

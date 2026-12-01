@@ -37,7 +37,7 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
     val writtenPaths = mutableSetOf<String>()
 
     /**
-     * 记一条观察:用户说的进 [userFacts](按头尾截短),其余进账本(脱敏、截短、去掉回显,见 [EvidenceLedger.add])。
+     * Record an observation: what the user said goes into [userFacts](truncated at head and tail), the rest into the ledger (masked, truncated, echo removed; see [EvidenceLedger.add]).
      * Returns the entry recorded in the ledger; the entry that is not included in the ledger (what the user said and is empty after truncation) is null.
      */
     fun observe(o: Observation): Observation? {
@@ -56,7 +56,7 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
     fun noteTyped(text: String) = ledger.noteTyped(text)
 
     private fun noteUserFact(text: String) {
-        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.take(USER_FACT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + text.takeLast(USER_FACT_CHARS / 4))
+        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.take(USER_FACT_CHARS * 3 / 4) + "\n...(middle omitted)...\n" + text.takeLast(USER_FACT_CHARS / 4))
         while (userFacts.size > USER_FACTS) userFacts.removeFirst()
     }
 
@@ -74,9 +74,9 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
     fun logAction(label: String, name: String, target: String?, typed: String?, r: ToolExecution, wide: Boolean) {
         val effect = when {
             r.content["ok"] != JsonPrimitive(true) -> (r.content["error"] as? JsonPrimitive)?.content
-                ?: (r.content["exitCode"] as? JsonPrimitive)?.let { "退出码 ${it.content}" } ?: "失败"
-            r.changed == false -> "画面没变化"
-            else -> "生效"
+                ?: (r.content["exitCode"] as? JsonPrimitive)?.let { "Exit code ${it.content}" } ?: "Failed"
+            r.changed == false -> "No visible change"
+            else -> "Applied"
         }
         val what = listOfNotNull(target?.take(if (wide) 120 else 40), typed).joinToString(" ")
         actionLog.addLast("$label $name($what) $effect")

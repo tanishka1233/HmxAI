@@ -18,7 +18,7 @@ object RootShell {
     fun su(): String? = SuProbe.find(System.getenv("PATH")) { runCatching { File(it).exists() }.getOrDefault(false) }
 
     /**
-     * Ask su once: run `id` with [uid](0 是 root,2000 是 shell), wait at most [timeoutMs](第一次会弹授权框,要给用户时间).
+     * Ask su once: run `id` with [uid](0 is root, 2000 is shell), wait at most [timeoutMs](an authorization dialog pops up the first time, so give the user time).
      * Cannot find su for null.
      */
     fun ask(uid: Int, timeoutMs: Long): SuAnswer? {
@@ -36,7 +36,7 @@ object RootShell {
     fun start(args: List<String>): Process = ProcessBuilder(args).redirectErrorStream(true).start()
 
     /**
-     * Read process output until a line uid is read (return to it), the stream ends (null:su exits without running a command), or [timeoutMs](抛 java.util.concurrent.TimeoutException) is reached.
+     * Read process output until a line uid is read (return to it), the stream ends (null:su exits without running a command), or [timeoutMs](throws java.util.concurrent.TimeoutException) is reached.
      * The timeout ends the process by the caller.
      */
     fun readUid(p: Process, timeoutMs: Long): Int? {

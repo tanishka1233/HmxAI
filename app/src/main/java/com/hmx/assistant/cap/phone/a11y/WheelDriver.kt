@@ -40,7 +40,7 @@ internal class WheelDriver(
 ) {
     private var attempts = 0
 
-    /** One-time reading value: the selected item [current](读不出为 null) and the several items visible in this column (from top to bottom), [selected] is the subscript of the selected item. */
+    /** One-time reading value: the selected item [current](null when it cannot be read) and the several items visible in this column (from top to bottom), [selected] is the subscript of the selected item. */
     private class Reading(val current: String?, val items: List<WheelMath.Item>, val selected: Int) {
         val texts get() = items.map { it.text }
     }

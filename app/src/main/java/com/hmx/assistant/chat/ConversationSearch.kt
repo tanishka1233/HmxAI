@@ -30,7 +30,7 @@ data class SearchResult(val hits: List<ConversationHit>, val truncated: Boolean 
 /**
  * Sidebar search: Check the conversation title and visible text in the conversation (the user's words and comments are taken as displayed on the bubble, see [shown]; assistant's answer).
  *
- * The text is cached according to the modification time of the conversation file: the file will not be parsed if it does not change. To read the file go [turnsOf](就是 [ConversationStore] 的解析),
+ * The text is cached according to the modification time of the conversation file: the file will not be parsed if it does not change. To read the file go [turnsOf](that is, [ConversationStore]'s parsing),
  * Without taking the store lock, the background task will not be blocked by the search when it is finished and added to the dialogue.
  */
 class ConversationSearch(

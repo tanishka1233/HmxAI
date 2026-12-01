@@ -118,7 +118,7 @@ fun MaxCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.cur
 }
 
 /**
- * Group cards: a group of [ListRow]. The following comes with a 12dp spacing, which together with the [GroupLabel](上 8) of the next group is 20 between groups.
+ * Group cards: a group of [ListRow]. The following comes with a 12dp spacing, which together with the [GroupLabel](top 8) of the next group is 20 between groups.
  * The lines separating lines are drawn by the lines themselves, starting from the text.
  */
 @Composable

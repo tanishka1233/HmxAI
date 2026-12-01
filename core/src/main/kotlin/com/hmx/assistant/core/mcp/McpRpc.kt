@@ -22,7 +22,7 @@ import java.util.Base64
  * MCP's JSON-RPC processing (Streamable HTTP transmission, only returns a single JSON, does not open SSE stream). Both generations of agreements recognize:
  * Each request of the new generation comes with its own version and client capabilities (`io.modelcontextprotocol/…` in `_meta`, and repeat it in the HTTP header, both sides must be consistent),
  * There is no handshake or session; the old generation shakes hands `initialize` first. The server does not send requests, notifications, or session numbers, so the old generation is also stateless.
- * The request coming here has passed [RemoteAccess](令牌、来源、限流、路径).
+ * The request coming here has passed [RemoteAccess](token, origin, rate limit, path).
  */
 class McpRpc(
     private val tools: McpTaskTools,

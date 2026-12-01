@@ -95,7 +95,7 @@ class VoiceHoldTest {
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitNoTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
-    /** How far up does the finger in the middle of the input box have to move to reach the "Listening" card y = top edge of the card + [intoCard](负数是卡片上沿以上). */
+    /** How far up does the finger in the middle of the input box have to move to reach the "Listening" card y = top edge of the card + [intoCard](negative means above the top edge of the card). */
     private fun liftTo(intoCard: Float): Float {
         val card = compose.onNodeWithTag("voice-listen").fetchSemanticsNode().boundsInRoot
         val field = compose.onNodeWithTag("composer-field").fetchSemanticsNode().boundsInRoot

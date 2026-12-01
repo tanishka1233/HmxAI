@@ -210,7 +210,7 @@ class VoiceCallSession(
             attempt = failed.attempt
         }
         val job = scope.launch {
-            oldJob?.join() // 等上一次尝试的收尾跑完再重新占音频设备
+            oldJob?.join() // wait for the previous attempt's cleanup to finish before reacquiring the audio device
             runAttempt(attempt + 1)
         }
         synchronized(lock) { runJob = job }
@@ -261,7 +261,7 @@ class VoiceCallSession(
             live = realtime
             runActive(realtime)
         } catch (cancelled: CancellationException) {
-            throw cancelled // 外部取消不是失败,终态由取消方决定
+            throw cancelled // external cancellation is not a failure; the canceller decides the final state
         } catch (failure: VoiceCallFailure) {
             fail(failure.error, attempt)
         } catch (error: VolcRealtimeException) {
@@ -329,7 +329,7 @@ class VoiceCallSession(
     private fun greetOnce(realtime: CallRealtimeSession) {
         if (greeted || greeting.isBlank()) return
         if (!realtime.sendGreeting(greeting)) throw VoiceCallFailure(VoiceCallError.Provider)
-        echoWindow.append(greeting) // 问候语也是助手已说内容,进回声窗
+        echoWindow.append(greeting) // the greeting is also content the assistant has spoken, so it goes into the echo window
         greeted = true
     }
 

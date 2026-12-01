@@ -72,7 +72,7 @@ class ScriptStepsTest {
         val sid = snap["snapshotId"]!!.jsonPrimitive.content
         val tap = s.run(Part.ToolCall("c1.2", "web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")).content
         assertEquals(JsonPrimitive(true), tap["ok"])
-        assertEquals(1, gates) // 只有写操作过锁屏关卡
+        assertEquals(1, gates) // only write operations pass the lock-screen gate
         assertTrue(web.calls.any { it.startsWith("tapRef @e1") })
         val results = events.filterIsInstance<RunEvent.ToolResult>()
         assertEquals(listOf("script", "script"), results.map { it.source })
@@ -89,9 +89,9 @@ class ScriptStepsTest {
         assertEquals("confirmation_required", r["error"]!!.jsonPrimitive.content)
         assertEquals(JsonPrimitive(false), r["executed"])
         assertFalse(web.calls.any { it.startsWith("tapRef") })
-        assertEquals(1, gates) // 先过关卡再按此刻的屏幕判
+        assertEquals(1, gates) // pass the gate first, then judge against the current screen
         assertEquals("required", events.filterIsInstance<RunEvent.Confirmation>().single().decision)
-        assertEquals(1, events.filterIsInstance<RunEvent.ToolResult>().size) // 没执行的不记成工具结果
+        assertEquals(1, events.filterIsInstance<RunEvent.ToolResult>().size) // unexecuted actions are not recorded as tool results
     }
 
     @Test fun startedActionFinishesAndIsRecordedEvenIfCancelled() = runTest {
@@ -107,7 +107,7 @@ class ScriptStepsTest {
         val sid = s.run(Part.ToolCall("c1.1", "web_list_elements", "{}")).content["snapshotId"]!!.jsonPrimitive.content
         val job = launch { s.run(Part.ToolCall("c1.2", "web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")) }
         kotlinx.coroutines.delay(1_000)
-        job.cancel() // 脚本超时、任务取消:动作已经开始
+        job.cancel() // script timeout, task cancellation: the action has already started
         job.join()
         assertTrue(web.calls.any { it.startsWith("tapRef @e1") })
         assertEquals(listOf("c1.1", "c1.2"), events.filterIsInstance<RunEvent.ToolResult>().map { it.callId })

@@ -228,7 +228,7 @@ class PhoneAutomationToolsTest {
         val json = """{"commands":[{"op":"tap","ref":"@e1","snapshotId":"p1"}]}"""
         val result = PhoneRun.execute(Args(PhoneRun.def, Json.parseToJsonElement(json).jsonObject), dispatcher.ctx).content
         assertEquals("true", result["ok"]!!.jsonPrimitive.content)
-        assertEquals(0, calls.count { it == "phone_query" })  // 直接给 ref,不按字重找
+        assertEquals(0, calls.count { it == "phone_query" })  // supply the ref directly, do not search again by text
         assertEquals(1, calls.count { it == "phone_tap" })
     }
 

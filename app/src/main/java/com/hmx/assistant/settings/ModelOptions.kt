@@ -100,7 +100,7 @@ object ModelOptions {
 
     /**
      * Whether a model can be used to view pictures when working with it: What the user has said about this model ([userSaid]) shall prevail; if not mentioned, it can also be used when viewing pictures ([usedForVision]:
-     * Select it as a model for viewing pictures, or "use the main model" for viewing pictures) (that is, the user has said it can be viewed; if not, click [stored](列表写明的,没写的是预设初值).
+     * Select it as a model for viewing pictures, or "use the main model" for viewing pictures) (that is, the user has said it can be viewed; if not, click [stored](what the list states; if unspecified it is the preset initial value).
      */
     fun seesImages(stored: Boolean, userSaid: Boolean?, usedForVision: Boolean): Boolean = userSaid ?: (usedForVision || stored)
 

@@ -27,11 +27,11 @@ import org.junit.runner.RunWith
  * Real machine acceptance measurement: Record the loading time, 5-second speech recognition time, memory, and sentence-by-sentence recognition results for each installed voice package (scoring is done on the computer).
  * The accuracy is not asserted, only the data is output; it is skipped when there is no audio test, and the entire set of instrument tests will not be affected.
  *
- * The audio is placed in the cache directory `cache/stt-eval/` of App (the debug package can be copied into `adb shell run-as <包名>` from `/data/local/tmp`;
+ * The audio is placed in the cache directory `cache/stt-eval/` of App (the debug package can be copied into `adb shell run-as <package name>` from `/data/local/tmp`;
  * shell Push files in external file directory App cannot be read):
- * - `utt/<界面语言>/<语言>/<序号>.wav`: sentence-by-sentence audio, `<语言>` is the language part that identifies the language tag (such as `zh`);
- * - `5s/<语言>.wav`: A period of about 5 seconds, used for speed measurement.
- * The results are written to `results-<包 id>.json` in the same directory, and the summary is printed in logcat (label `OnDeviceAcceptance`).
+ * - `utt/<UI language>/<language>/<index>.wav`: sentence-by-sentence audio, `<language>` is the language part that identifies the language tag (such as `zh`);
+ * - `5s/<language>.wav`: A period of about 5 seconds, used for speed measurement.
+ * The results are written to `results-<package id>.json` in the same directory, and the summary is printed in logcat (label `OnDeviceAcceptance`).
  *
  * Parameters (`am instrument -e`): `packs` Comma-separated packages id (all installed by default); `holdMs` How long to continue to recognize after the test is completed,
  * For the computer, `dumpsys meminfo` retrieves the memory being recognized (default 0); `runs` performs voice recognition several times for each segment of 5 seconds (default 3).

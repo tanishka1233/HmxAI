@@ -19,11 +19,11 @@ internal class EachCursor {
 
     /** A matched entry: elements visible to the model + positioning information. */
     data class Item(
-        val contentKey: String, // role|name —— 跨快照、跨滚动稳定的身份
-        val ordinal: Int,       // 本快照里同名条目的序号(0,1,…)，只在本快照内区分同名，不跨屏用
+        val contentKey: String, // role|name — identity stable across snapshots and scrolling
+        val ordinal: Int,       // index of same-named entries within this snapshot (0,1,…); distinguishes duplicates only within this snapshot, not across screens
         val role: String,
         val name: String,
-        val ref: String,        // 本轮点按用的 ref(可点祖先的 actionRef,没有才用自身 ref;本次快照内有效)
+        val ref: String,        // ref for tapping in this round (actionRef of a clickable ancestor; own ref only if none; valid within this snapshot)
     )
 
     /** Press pattern (role? / text?) to match [elements], and calculate contentKey and ordinal for each line. */
@@ -73,8 +73,8 @@ internal class ScrollCursor(
     private val text: String?,
 ) {
     private val each = EachCursor()
-    val seen = mutableSetOf<String>()   // 见过的 contentKey（跨滚动）
-    val done = mutableSetOf<String>()   // 已处理的 contentKey
+    val seen = mutableSetOf<String>()   // contentKeys seen (across scrolling)
+    val done = mutableSetOf<String>()   // contentKeys already processed
 
     sealed class Step {
         data class DoNext(val item: EachCursor.Item) : Step()

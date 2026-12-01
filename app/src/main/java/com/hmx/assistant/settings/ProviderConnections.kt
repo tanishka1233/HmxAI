@@ -106,7 +106,7 @@ fun ProviderStore.markVerified(providerId: String, model: String) {
     }
 }
 
-/** Note down the [model](见 [Provider.typedModels]) that the user filled in manually here. */
+/** Note down the [model](see [Provider.typedModels]) that the user filled in manually here. */
 fun ProviderStore.markTyped(providerId: String, model: String) {
     synchronized(this) {
         val p = provider(providerId) ?: return

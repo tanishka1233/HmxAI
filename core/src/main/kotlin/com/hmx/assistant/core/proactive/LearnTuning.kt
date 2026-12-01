@@ -125,7 +125,7 @@ object LearnTuning {
     /**
      * When today is not over yet, when will the summary of the day "so far" be automatically done (the user does not have to click on it): the newly written sentences after the last one will be at least
      * [TODAY_AUTO_MIN_NOTES] sentences, and either there are already [TODAY_AUTO_READY_NOTES] sentences, or the earliest one among them, etc.
-     * [TODAY_AUTO_WAIT_MS]; at least [TODAY_AUTO_INTERVAL_MS](一天也就做三四次,不把预算花在反复重写上) away from the previous one.
+     * [TODAY_AUTO_WAIT_MS]; at least [TODAY_AUTO_INTERVAL_MS](only three or four times a day, so as not to spend budget on repeated rewrites) away from the previous one.
      * Like everything else, I only look at it when something happens, there is no timer.
      */
     const val TODAY_AUTO_MIN_NOTES = 2

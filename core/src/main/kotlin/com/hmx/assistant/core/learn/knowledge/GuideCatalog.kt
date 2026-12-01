@@ -118,7 +118,7 @@ class GuideCatalog private constructor(
         }.sum()
     }
 
-    /** [name] can be written as `app:meituan` / `site:jd.com` / `skill:documents` / `personal:xxx` / `plugin:<插件 id>/<技能>`, or just the name (ambiguity in case of duplicate names). */
+    /** [name] can be written as `app:meituan` / `site:jd.com` / `skill:documents` / `personal:xxx` / `plugin:<plugin id>/<skill>`, or just the name (ambiguity in case of duplicate names). */
     /** [note] is a note placed before the text (see [toolsNote]). [among] When given, only read these types. When the name is from another group, please indicate which tool should be used to read. */
     fun view(name: String, file: String? = null, note: String = UNAVAILABLE_TOOLS_NOTE, among: Set<String>? = null): GuideView {
         val n = name.trim()
@@ -203,7 +203,7 @@ class GuideCatalog private constructor(
         return out
     }
 
-    /** Scripts marked as runnable (and of a runnable script type) in the list are `目录/文件`, such as `skills/documents/scripts/extract_pdf.py`. */
+    /** Scripts marked as runnable (and of a runnable script type) in the list are `<directory>/<file>`, such as `skills/documents/scripts/extract_pdf.py`. */
     fun runnableScripts(): Set<String> {
         val out = sortedSetOf<String>()
         for (info in bundledItems) {

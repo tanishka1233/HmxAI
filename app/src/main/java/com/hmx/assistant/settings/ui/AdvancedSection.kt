@@ -107,7 +107,7 @@ object SandboxCopy {
 
 /**
  * Connected to the real status of the "File and Computing Environment" page content: Network switch read and write [SandboxState]; the agent is modified in the advanced and other pages, and is not repeated here;
- * Read the used space in the background when entering the page, clean it up [SandboxUsageReader](有任务在跑的对话不清); reset it and prepare it again in the background immediately.
+ * Read the used space in the background when entering the page, clean it up [SandboxUsageReader](don't clean conversations with running tasks); reset it and prepare it again in the background immediately.
  */
 @Composable
 fun AdvancedSettings() {

@@ -21,7 +21,7 @@ import java.io.IOException
 import kotlin.coroutines.coroutineContext
 
 /**
- * A file in the task: download to [target] in the order of [sources], and download each source first through [verify](大小、摘要等),
+ * A file in the task: download to [target] in the order of [sources], and download each source first through [verify](size, digest, etc.),
  * If it does not pass, the source will be deemed to have failed. [size] is the number of bytes known in advance (written in the list), which is used to calculate the progress of the entire task; if it is not known, it is -1.
  */
 data class DownloadFile(
@@ -43,7 +43,7 @@ data class DownloadProgress(
  * A universal downloader with verification, App updates (`about/`) and offline voice packages (`voice/`) are shared, so they are separated into a top-level package.
  *
  * - A task downloads a group of files in order; each file is tried in the order of source, and the entire group is not required to be downloaded from the same source.
- * - Each file is first written to `<目标>.part`, and then renamed to the target after it is completed, and then it passes the verification; files that have the target at the beginning and pass the verification are skipped directly.
+ * - Each file is first written to `<target>.part`, and then renamed to the target after it is completed, and then it passes the verification; files that have the target at the beginning and pass the verification are skipped directly.
  * - The existence of the target file with the final name does not mean that it has been verified: the verification is in progress, the verification failed and has not been deleted, or it was interrupted last time.
  * The caller (such as voice package installation) can only use these files in [start] in `onComplete`, or after re-verifying it by itself.
  * - If all sources of a certain file fail (or `onComplete` fails), the entire task fails, and none of the target files of this task are left.
@@ -73,7 +73,7 @@ class VerifiedDownload(
 
     /**
      * Start downloading [files];[key] Do nothing while there is already a task running and return to false.
-     * When [client] is empty, use [http](走应用代理) given during construction; run [onComplete](比如把文件挪到安装位置) first after all passes,
+     * When [client] is empty, use [http](goes through the app proxy) given during construction; run [onComplete](e.g. moving the file to the install location) first after all passes,
      * It also counts as [DownloadPhase.Ready] if it succeeds, and fails if it throws an error.
      *
      * [prepare] When running in a task before downloading the first file (such as creating an empty target directory on a background thread), an error calculation will fail.

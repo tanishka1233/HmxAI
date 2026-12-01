@@ -9,7 +9,7 @@ import kotlinx.serialization.json.doubleOrNull
 import java.util.Base64
 
 /**
- * A XHR/fetch request issued by the page and its response. [id] is requestId in the protocol (the sub-session is prefixed with `会话:`);
+ * A XHR/fetch request issued by the page and its response. [id] is requestId in the protocol (the sub-session is prefixed with `session:`);
  * [size] is the number of decoded bytes (if not available, it is null); [body] is only available after fetching the text, [bodyNote] explains why there is no text.
  */
 data class CapturedResponse(

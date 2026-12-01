@@ -22,7 +22,7 @@ class ModelJsonTest {
             verdict,
             "```json\n$verdict\n```",
             "好的,核对结果如下:\n$verdict\n以上。",
-            // 对象后面又跟一段带花括号的说明:不能从第一个 { 取到最后一个 }
+            // an explanatory section with braces follows the object: must not extract from the first { to the last }
             "$verdict\n注:引用格式为 {原文}。",
             // There is a brace in front of it that is not JSON
             "按 {checks, verdict} 的格式回答:$verdict",

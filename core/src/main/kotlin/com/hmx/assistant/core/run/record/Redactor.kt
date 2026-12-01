@@ -36,7 +36,7 @@ object Redactor {
             Json.parseToJsonElement(argsJson) as? JsonObject
         } catch (e: SerializationException) {
             null
-        } ?: return MASK // 解析不了就整段不记,宁可丢信息
+        } ?: return MASK // if it cannot be parsed, do not record the whole segment; better to lose information
         val masked = if ("text" in o) JsonObject(o + ("text" to JsonPrimitive(MASK))) else o
         return text(masked.toString())
     }

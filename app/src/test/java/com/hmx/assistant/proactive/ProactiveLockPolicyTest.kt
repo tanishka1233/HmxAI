@@ -37,7 +37,7 @@ class ProactiveLockPolicyTest {
         p.startOk(locked = false, connected = true)
         p.locked(1_000, connected = true)
         assertEquals(listOf(Action.Rebind), p.unlockedOk(connected = false))
-        assertEquals(emptyList<Action>(), p.unlockedOk(connected = false)) // 已经解锁,不重复
+        assertEquals(emptyList<Action>(), p.unlockedOk(connected = false)) // Already unlocked, no repeat
         p.locked(2_000, connected = true)
         // Unbinding failed and remains connected: there will be no more "connection", and it will be repaid directly.
         assertEquals(listOf(Action.CatchUp), p.unlockedOk(connected = true))

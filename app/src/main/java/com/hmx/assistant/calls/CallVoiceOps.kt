@@ -107,7 +107,7 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
 }
 
 /**
- * After migration, select the real-time voice for the phone: [ref] is null followed by "Voice Call", otherwise the phone is used alone [ref](可带电话专用音色 [speaker]).
+ * After migration, select the real-time voice for the phone: [ref] is null followed by "Voice Call", otherwise the phone is used alone [ref](optionally with a phone-specific voice [speaker]).
  * If the actual model used changes, auto-answering is turned off and the user is required to reconfirm on the new model; the credentials and verification image are synchronized by the directory.
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {

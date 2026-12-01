@@ -19,7 +19,7 @@ import java.util.Base64
  * Switches and tokens connected to a computer via USB (the kind that the computer opens with adb). Like the local area network ([McpSettings]), each has its own business, and each uses its own token.
  *
  * - A new token is generated when it is opened; if it is already opened and opened again, the original one will be used (the computer reruns the command, and the configured one will not be invalidated).
- * - After monitoring, [publish] writes the connection information to [infoFile](外部文件目录,安卓 11 起只有 MAX 和 shell 读得到).
+ * - After monitoring, [publish] writes the connection information to [infoFile](external file directory; on Android 11+ only MAX and the shell can read it).
  * - Forget the token when shutting down (replace it with a new one next time you open it) and delete the connection information file.
  * - No cross-reboot: The switch remembers which time it was turned on ([bootId]). It will be turned off after another boot, and the files left last time can be cleared easily.
  *

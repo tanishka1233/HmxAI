@@ -50,7 +50,7 @@ private data class PersonaFile(
 )
 
 /**
- * Personality settings: `files/settings/personas.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<时间>` and use it as an empty list.
+ * Personality settings: `files/settings/personas.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<time>` and use it as an empty list.
  * In addition to the personality list, also remember the "current set" selected in the settings ([activeId]); it is dropped together with the list in the same disk write.
  * Therefore, it will not appear that the current use refers to a personality that is no longer there.
  * Does not contain a key and is not encrypted; a copy of the same process is given by [com.hmx.assistant.MaxApp].

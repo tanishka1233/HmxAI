@@ -151,7 +151,7 @@ class ParallelDeviceTest {
      * Review Focus 5: Two tasks are in progress MAX The process was killed. The PLAY_AUDIO of both packages will be restored next time, and the virtual screens of MAX are no longer there.
      * The test runs in the MAX process. Killing the process will end the test together, so it is run in two times, with the process killed from outside:
      * Set it up for the first time, leave a record in files/parallel-kill-test.json (two packages of the original PLAY_AUDIO and the switch before starting), and then wait;
-     * After seeing the record appear, run `adb shell am force-stop <MAX 包名>` on the development machine (this time it reports a crash).
+     * After seeing the record appear, run `adb shell am force-stop <MAX package name>` on the development machine (this time it reports a crash).
      * The second time (the process is restarted and restored during startup), press the record check and restore the switch to the one in the record (the ending was not run when it was killed for the first time).
      * Note: force-stop will remove MAX from the enabled accessibility service (system behavior), and must be re-enabled before running it for the second time.
      */

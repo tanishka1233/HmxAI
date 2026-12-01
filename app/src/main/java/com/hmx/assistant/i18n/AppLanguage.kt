@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * App Interface language: follow the system, or select one of the following. In the resources, English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
- * Arabic is in `values-ar/`, and other languages ​​are in `values-<语言>/` (Indonesian follows Android’s old code `values-in/`). Android selects resources according to language and writing system,
+ * Arabic is in `values-ar/`, and other languages ​​are in `values-<language>/` (Indonesian follows Android’s old code `values-in/`). Android selects resources according to language and writing system,
  * Therefore, when "following the system", if the system language has a translation, it will be displayed, if not, it will be displayed in English; if a certain language is missing, that one will also be displayed in English.
  *
  * Starting from Android 13, it is managed by the system's "application language" (LocaleManager): the system remembers the selection, applies it to the entire process, and rebuilds the interface.

@@ -28,7 +28,7 @@ import com.hmx.assistant.shell.IMikaShell
 /**
  * Real machine test: The built-in assistant is debugged wirelessly, handed over Binder, and injects clicks on your own virtual screen. After unbinding, the assistant remains and can be used directly after rebinding.
  * Prerequisite: Android 12+, wireless debugging is on. Choose one of two pairs:
- * - With `-e pairingCode <6 位码>` (can add `-e pairingPort <端口>`), at this time the system's "Pair using pairing code" window should be open;
+ * - With `-e pairingCode <6-digit code>` (can add `-e pairingPort <port>`), at this time the system's "Pair using pairing code" window should be open;
  * - Already paired with a key of MAX: with `-e assumePaired true`.
  */
 @RunWith(AndroidJUnit4::class)

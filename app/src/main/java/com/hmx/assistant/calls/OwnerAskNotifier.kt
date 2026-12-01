@@ -12,7 +12,7 @@ import com.hmx.assistant.task.TaskService
 import com.hmx.assistant.ui.MainActivity
 
 /**
- * Ask the owner for instructions on the phone: the problem is registered in [questions](写进这通电话所属的会话 [conversationId]),
+ * Ask the owner for instructions on the phone: the problem is registered in [questions](written into the session [conversationId] this call belongs to),
  * At the same time, a notification with a direct reply (RemoteInput, standard API) is sent to the request channel ([CallNotifications.OWNER_ASK_CHANNEL], high importance, will pop up).
  * The owner replies in the session or in the notification, whichever comes first counts; the other side is immediately invalidated (the notification is removed).
  * The channel is closed: the question still enters the conversation (the line reminds you to open it), and the caller tells the other party to reply back; it is not sent even if there is no conversation.

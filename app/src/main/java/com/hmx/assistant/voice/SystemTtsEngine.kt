@@ -15,7 +15,7 @@ enum class SystemVoiceResult { Applied, NotOffered, Failed }
  * The interface only uses the JVM type (Locale/File/ function), the callback is an ordinary lambda, and no Android listener appears in the interface.
  */
 interface SystemTtsEngine {
-    /** Asynchronous initialization; callback once [onInit](TextToSpeech.SUCCESS 或 TextToSpeech.ERROR) after completion. */
+    /** Asynchronous initialization; callback once [onInit](TextToSpeech.SUCCESS or TextToSpeech.ERROR) after completion. */
     fun init(onInit: (status: Int) -> Unit)
 
     /** Returns TextToSpeech.LANG_AVAILABLE / LANG_MISSING_DATA / LANG_NOT_SUPPORTED. */

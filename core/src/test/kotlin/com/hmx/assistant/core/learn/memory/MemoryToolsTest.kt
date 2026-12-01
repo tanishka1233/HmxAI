@@ -195,7 +195,7 @@ class MemoryToolsTest {
         assertEquals(2, store.items.value.size)
         val tools = events.filter { it is RunEvent.ModelReply || it is RunEvent.ToolResult }.joinToString("\n") { RunEvent.encode(it) }
         for (secret in listOf("不要香菜", "漕河泾", "老婆的手机号")) assertFalse(secret, tools.contains(secret))
-        assertTrue(tools.contains("preference")) // 编号、种类照记
+        assertTrue(tools.contains("preference")) // number and kind are still recorded
     }
 
     @Test fun sourceCarriesConversationAndStoreClock() {

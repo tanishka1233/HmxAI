@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 
 /**
  * Real machine: When there is another user (available, work profile), open the App installed there to the screen of MAX. The top task belongs to that user and the main screen remains unchanged.
- * Which one to test is determined by the parameters: `-Pandroid.testInstrumentationRunnerArguments.copyPackage=<包名>` (you can give copyUser=<user number>);
+ * Which one to test is determined by the parameters: `-Pandroid.testInstrumentationRunnerArguments.copyPackage=<package name>` (you can give copyUser=<user number>);
  * If not, use the first one listed. When the system first asks which one to open, you click on the option to identify the one you want.
  * Skip if there is no other user, or there is no requested App. Only open, do not do any operations in App.
  */

@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Depends on which period of time. [Last24Hours] is the rolling last 24 hours (including the current hour), in hours;
- * [LastDays] is the last few local calendar days including today, [Custom] is the local date [from]..[to](含两头), all based on days,
+ * [LastDays] is the last few local calendar days including today, [Custom] is the local date [from]..[to](inclusive of both ends), all based on days,
  * Hours exceeding [UsageQuery.MAX_DAILY_BARS] days are divided into weeks.
  */
 sealed interface UsageRange {

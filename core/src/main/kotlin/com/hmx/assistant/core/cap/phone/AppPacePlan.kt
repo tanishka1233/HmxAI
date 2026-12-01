@@ -2,7 +2,7 @@ package com.hmx.assistant.core.cap.phone
 
 /**
  * The "operation rhythm" parsed at the beginning of a task: global gear + list covered by application in settings (uncovered App follows the global).
- * The App of the built-in App knowledge mark careful is preset to [OperatingPace.HUMAN](见 app 设置侧) when the list is first initialized, and only this parsing is looked at during runtime.
+ * The App of the built-in App knowledge mark careful is preset to [OperatingPace.HUMAN](see the app settings side) when the list is first initialized, and only this parsing is looked at during runtime.
  */
 class AppPacePlan(
     /** Global gear (Settings › Working › Operation rhythm; when the evaluation hook is set to a gear, it is the hook value and the coverage is empty). */

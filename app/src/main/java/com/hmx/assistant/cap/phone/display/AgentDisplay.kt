@@ -47,8 +47,8 @@ class AgentDisplay(
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
 
     private val frameLock = Any()
-    private var fullFrame: Bitmap? = null // 带行填充的整帧,宽 = rowStride / pixelStride
-    private var scratch: ByteBuffer? = null // 缓冲比整帧短时垫用,只在帧线程上动
+    private var fullFrame: Bitmap? = null // Full frame with row padding; width = rowStride / pixelStride
+    private var scratch: ByteBuffer? = null // Padding used when the buffer is shorter than a full frame; only touched on the frame thread
     private var hasFrame = false
     private var frameGeometry = DisplayFrameGeometry(bufferWidth, bufferHeight, Surface.ROTATION_0)
     private var lastProcessedAt = 0L

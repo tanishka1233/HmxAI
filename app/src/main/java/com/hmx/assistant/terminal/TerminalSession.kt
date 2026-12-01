@@ -60,7 +60,7 @@ class TerminalRingBuffer(private val cap: Int) {
 
 /**
  * A user terminal session: shell processes, output buffers, input, and history.
- * Output goes to both the ring buffer (for reattached interfaces) and [output](给正在看的界面).
+ * Output goes to both the ring buffer (for reattached interfaces) and [output](to the interface currently watching).
  */
 class TerminalSession internal constructor(
     val conversationId: String,

@@ -19,7 +19,7 @@ sealed interface TriageMark {
 /** Should I send out a batch now? */
 sealed interface TriagePlan {
     data class Send(val packageName: String) : TriagePlan
-    /** Those who have yet to be judged are waiting for this App to gather together, or the notifications that have been judged are cooling down and have new content; go to [atMs](最早的那个) to see again. */
+    /** Those who have yet to be judged are waiting for this App to gather together, or the notifications that have been judged are cooling down and have new content; go to [atMs](the earliest one) to see again. */
     data class WaitUntil(val atMs: Long) : TriagePlan
     data class Idle(val why: Why) : TriagePlan
 

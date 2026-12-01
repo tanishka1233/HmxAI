@@ -56,7 +56,7 @@ class ContextCompressor(
      */
     internal val scale: Double get() = observed?.coerceAtLeast(UNCALIBRATED_SCALE) ?: UNCALIBRATED_SCALE
 
-    /** The last compression: it covers the beginning of the complete history [covered], and is compressed into [base](粗估 [estimate]); [aggressive]: compressed according to the model to report the super long file. */
+    /** The last compression: it covers the beginning of the complete history [covered], and is compressed into [base](roughly estimated as [estimate]); [aggressive]: compressed according to the model to report the super long file. */
     private class View(val covered: List<Message>, val base: List<Message>, val folded: Int, val aggressive: Boolean) {
         val estimate = TokenEstimate.of(base)
     }
@@ -133,7 +133,7 @@ class ContextCompressor(
      * One compression, from lightest to heaviest, choose the first one so that the entire request is compressed to [ContextLimits.target] or below (the heaviest one cannot be compressed):
      * Only shorten the old results before the most recent [keepRecent] round trip → fold them into the summary → leave only the most recent round trip as is, and shorten the rest before folding them.
      * The round-trips left as they are are [keepRecent], [AGGRESSIVE_KEEP], and 1 time. When the model reports an excessive length, it starts from [AGGRESSIVE_KEEP].
-     * When the heaviest level of the entire request still exceeds [ContextLimits.usable](最近的结果本身太大), the large results will be shortened starting from the latest until they can be accommodated.
+     * When the heaviest level of the entire request still exceeds [ContextLimits.usable](the latest results themselves are too large), the large results will be shortened starting from the latest until they can be accommodated.
      * The comparison is the estimation of the message: the target and available windows are first deducted from the fixed overhead (the same ratio), and the fixed overhead is only calculated this time.
      */
     private fun compact(history: List<Message>, limits: ContextLimits, fixedOverhead: Int, aggressive: Boolean): View {

@@ -40,7 +40,7 @@ class TaskSetTest {
         }
     }
 
-    /** 第三方 App 要写 installed:;手机自带的写 {app:<能力>},不要求 installed:。 */
+    /** Third-party apps must write installed:; built-in phone apps write {app:<capability>} and do not require installed:. */
     private fun pinnedOk(t: EvalTask, app: String) = APP_TOKEN.matches(app) || "installed:$app" in t.requires
 
     @Test fun idsUniqueAndMatchFileNames() {

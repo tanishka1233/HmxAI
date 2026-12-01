@@ -90,9 +90,9 @@ import org.junit.runner.RunWith
  * reopenedSameUrl(This page was opened again, it shouldn’t be there), userTabUrlAtEnd, pausedByTouch, resumed, pauses (various number of pauses), userPauses,
  * conversationId, pageOrigin, listedAsWeb (this conversation in the sidebar is labeled "Web Page"). Take a screenshot of the home screen for each step, pause, resume, end, and sidebar (step-NN.png, etc.).
  *
- * - Chat at the front desk for multiple rounds: `-e deskScript "<步>||<步>…" -e deskRun <记录目录名> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
- * Run [runDesk]. The steps are: `say:<一句>` (sent through the input box, wait until the front desk cycle is completed), `wait:running|queued|needsyou|idle|report|tasks=N`
- * (Wait for the task board/report to reach that point), `sleep:<秒>`, `home` (retreat to the desktop, and follow up with the report), `notifications` (note down the notification at this moment MAX).
+ * - Chat at the front desk for multiple rounds: `-e deskScript "<step>||<step>…" -e deskRun <record dir name> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
+ * Run [runDesk]. The steps are: `say:<one sentence>` (sent through the input box, wait until the front desk cycle is completed), `wait:running|queued|needsyou|idle|report|tasks=N`
+ * (Wait for the task board/report to reach that point), `sleep:<seconds>`, `home` (retreat to the desktop, and follow up with the report), `notifications` (note down the notification at this moment MAX).
  * deskParallelMax Only temporarily change the parallel limit during this run, and change it back when it is finished. Each sentence in result.txt has one line turnN (first word/first task/milliseconds after finishing speaking, dispatched task, tool label, reply),
  * The front desk reports a line of reportN, the final task board, tools and notifications adjusted in the background.
  *

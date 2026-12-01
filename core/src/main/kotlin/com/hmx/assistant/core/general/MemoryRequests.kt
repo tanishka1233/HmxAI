@@ -103,7 +103,7 @@ internal object MemoryRequests {
         askingHow = ASKING_HOW,
     )
 
-    // Japanese: 覚えておいて, 覚えといて, 覚えて, memory して, save して, forget れないで. "覚えてる?" "覚えてない" means asking it if it remembers or saying that it doesn't remember.
+    // Japanese: "remember it" forms, "do a memory", "do a save", "don't forget". "Do you remember?" / "I don't remember" means asking it whether it remembers or saying that it doesn't remember.
     private val ja = Phrases(
         languages = listOf("ja"),
         save = Regex(
@@ -144,7 +144,7 @@ internal object MemoryRequests {
                 "何(?:を)?(?:しますか|をする|するんですか|するつもり|する予定)|(?:どういう|どんな)(?:風|ふう)に(?:する|します|対応|反応|答え|考え)",
         ),
     )
-    // 한국어:기억해 줘, 기억해 두세요, 기억해, 저장해 줘, 잊지 마세요. "기억나?" "기억해요?" are asking it if it remembers
+    // Korean: "remember it", "keep it in memory", "remember", "save it", "don't forget". "Do you remember?" / "Do you remember it?" are asking it if it remembers
     private val ko = Phrases(
         languages = listOf("ko"),
         save = Regex(
@@ -184,7 +184,7 @@ internal object MemoryRequests {
                 "어떻게\\s*되|어떻게\\s*돼|어떻게\\s*될까|무엇이\\s*(?:일어나|벌어지|발생|생기)|뭐가\\s*(?:일어나|벌어지|발생|생기)",
         ),
     )
-    // Русский: запомни, сохрани, не забудь, возьми на заметку. "ты помнишь?" "вы помните?" is to ask if it remembers
+    // Russian: "remember", "save", "don't forget", "take note". "Do you remember?" / "Do you remember it?" is to ask if it remembers
     private val ru = Phrases(
         languages = listOf("ru"),
         prepare = { it.lowercase() },

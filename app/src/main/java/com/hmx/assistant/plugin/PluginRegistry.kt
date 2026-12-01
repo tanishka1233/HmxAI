@@ -57,7 +57,7 @@ class PluginRegistry(
             .getOrNull()
     }
 
-    /** Tool specification for enabling plug-ins (name spelled `plugin_<id去点>_<工具名>`); the script directory is the plug-in directory. */
+    /** Tool specification for enabling plug-ins (name spelled `plugin_<id without dots>_<tool name>`); the script directory is the plug-in directory. */
     fun toolSpecs(): List<PluginToolSpec> = enabledPlugins().flatMap { record ->
         val m = manifest(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
         val dir = pluginDir(record.id) ?: return@flatMap emptyList<PluginToolSpec>()

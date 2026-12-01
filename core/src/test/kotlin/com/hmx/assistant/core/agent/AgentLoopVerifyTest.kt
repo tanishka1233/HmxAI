@@ -271,7 +271,7 @@ class AgentLoopVerifyTest {
         }
         val l = AgentLoop(FakeModel(observe(), text(UNGROUNDED)), toolDispatcher(FakeScreen()), "BASE", verifier = Verifier(stuck, null))
         val run = async { l.run("t") }
-        runCurrent() // 停在核查调用里(不推进虚拟时间,免得走到超时)
+        runCurrent() // stops inside the verification call (no virtual time advance, to avoid hitting the timeout)
         assertEquals(AgentLoop.VERIFYING_NOTE, (l.state.value as TaskState.Running).note)
         l.cancel()
         assertEquals(TaskState.Cancelled, run.await())

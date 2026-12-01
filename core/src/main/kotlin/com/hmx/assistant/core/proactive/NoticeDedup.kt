@@ -68,7 +68,7 @@ class NoticeDedup(private val capacity: Int = DEFAULT_CAPACITY) {
 
     @Synchronized fun size(): Int = seen.size
 
-    /** `{"v":2,"seen":[[键的 id, 发出时间, 最新消息时间], …]}`, from old to new. */
+    /** `{"v":2,"seen":[[key id, sent time, latest message time], …]}`, from old to new. */
     @Synchronized fun encode(): String = JsonObject(mapOf(
         "v" to JsonPrimitive(FORMAT),
         "seen" to JsonArray(seen.map { (id, v) ->

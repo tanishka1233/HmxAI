@@ -32,7 +32,7 @@ internal fun LearnRunner.deleteTopic(id: String) {
 }
 
 /**
- * Merge the topic [fromId] into [intoId](用户在话题页上做的;规则见 [TopicPool.merge]): change the event and contact pointing to [fromId] to [intoId].
+ * Merge the topic [fromId] into [intoId](done by the user on the topic page; rules in [TopicPool.merge]): change the event and contact pointing to [fromId] to [intoId].
  * Do not take the deletion route: the merged names will not be entered into "no longer recorded", and the connection will not be lost.
  *
  * Just like deleting, write it down first and then save it (see [LearnPurges]). Cross it out after it has been saved. If it is not saved or the process is gone, do it in the same order as you wrote down the next time you read it out:

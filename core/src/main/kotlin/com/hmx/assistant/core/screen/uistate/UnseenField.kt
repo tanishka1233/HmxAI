@@ -35,7 +35,7 @@ object UnseenField {
         else -> r.copy(hint = Feedback["clear.unseen_cleared"])
     }
 
-    /** Click that point and it will change to [pkg](点到了链接、按钮): No typing, please go back and find the frame again. */
+    /** Click that point and it will change to [pkg](tapped a link or button): No typing, please go back and find the frame again. */
     fun tapSwitched(pkg: String): ActionResult = ActionResult.Failed(POINT_NOT_TYPED, Feedback.format("type.point_switched", "pkg" to pkg))
 
     /** When the words to be checked (after removing blanks and punctuation) exceed this length, only look at [PROBE] words at the beginning and end: long sentences OCR often misunderstand the middle words. */
@@ -57,7 +57,7 @@ object UnseenField {
         return Verification.UNKNOWN
     }
 
-    /** Remove rows whose center falls within [box](0–999 的 [l,t,r,b],如输入法窗口): words on the keyboard and candidate words are not counted in the box. */
+    /** Remove rows whose center falls within [box](0–999 [l,t,r,b], e.g. the IME window): words on the keyboard and candidate words are not counted in the box. */
     fun outside(lines: List<VisibleTextLine>, box: List<Int>?): List<VisibleTextLine> {
         if (box == null || box.size != 4) return lines
         return lines.filterNot { l ->

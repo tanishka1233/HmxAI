@@ -59,7 +59,7 @@ class VoiceCallAudioRoute(context: Context) {
 
     private val lock = Any()
     private var active = false
-    private var speakerRequested: Boolean? = null // 没表态:自动——插着的耳机接管,否则外放(见 chooseRoute)
+    private var speakerRequested: Boolean? = null // unset: automatic — a plugged-in headset takes over, otherwise speaker (see chooseRoute)
     private var legacySpeakerBefore = false
 
     private val hotPlug = object : AudioDeviceCallback() {

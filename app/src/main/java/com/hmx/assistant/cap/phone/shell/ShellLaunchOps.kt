@@ -33,7 +33,7 @@ import com.hmx.assistant.cap.phone.shell.ShellService.Companion.sameCopy
 
 // Assistant services: starting applications, linking and sharing, system actions, clones and multi-users, and own pages
 /**
- * To shell package name is called IActivityTaskManager.startActivityAsUser([ShellService.startActivityAsUser]), with [options](落在哪块屏).
+ * To shell package name is called IActivityTaskManager.startActivityAsUser([ShellService.startActivityAsUser]), with [options](which display it lands on).
  * The system accepted (result >= 0) as true; when rejected, record the result code ([what] indicates which time it was started) and return false. Thrown when the interface is unavailable, the caller will fall back to another way.
  */
 internal fun ShellService.startAsShell(intent: Intent, resolvedType: String?, options: Bundle, userId: Int, what: String): Boolean {
@@ -68,7 +68,7 @@ internal fun ShellService.linkInUseOnMain(packages: List<String>): Boolean =
     ShellLinks.inUse(packages, tasksOn(Display.DEFAULT_DISPLAY).flatMap(::packagesOf).toSet())
 
 /**
- * Start [packageName](见 [startApp]) in the user share of [userId]; only look at this share (package name + user) for occupation.
+ * Start [packageName](see [startApp]) in the user share of [userId]; only look at this share (package name + user) for occupation.
  * [userId] is the MAX own user, start it in the original way (USER_CURRENT, the entry given by the package manager); other users first check the startup entry in that user,
  * Then start with that user, and return `am start --user` when the interface is unavailable.
  */
@@ -96,7 +96,7 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
 
 /**
  * Open the startup page in another user [userId] like a desktop [component]:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
- * interface behind), with the same [options](启动到 MAX 的屏). On the system side, press the caller to check whether that user can be accessed: shell has cross-user permissions.
+ * interface behind), with the same [options](started on MAX's display). On the system side, press the caller to check whether that user can be accessed: shell has cross-user permissions.
  * The package name also matches your own uid. If the interface does not exist or is rejected (error thrown), false is returned, and the caller changes to startActivityAsUser.
  */
 internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int, options: Bundle): Boolean = try {

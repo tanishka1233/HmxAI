@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * The built-in Android system TTS: synthesizes a complete WAV at a time, non-streaming, and the capability statement is not handed over to the cloud or a second set of playback paths.
- * Which engine to use to see [com.hmx.assistant.voice.model.TtsBinding.engine](空 = 手机默认引擎) in the binding.
+ * Which engine to use to see [com.hmx.assistant.voice.model.TtsBinding.engine](empty = the phone's default engine) in the binding.
  */
 class AndroidSystemTtsAdapter(
     private val engineFactory: (context: Context, enginePackage: String?) -> SystemTtsEngine =

@@ -84,7 +84,7 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** Press the input box to whomever you want to give it to at the moment ([kind]) to pronounce [text]; start saying Shijin [conversationId](为 null 时新开一个). */
+/** Press the input box to whomever you want to give it to at the moment ([kind]) to pronounce [text]; start saying Shijin [conversationId](starts a new one when null). */
 internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: String, conversationId: String?, mode: FollowUpMode = FollowUpMode.Steer) {
     val run = when (c) {
         is CardView.Detail -> c.run.run

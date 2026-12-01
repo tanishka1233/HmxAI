@@ -42,7 +42,7 @@ object ConfirmationCopy {
 
     fun title(r: ConfirmationRequest) = tr(R.string.confirm_title, if (root(r)) tr(R.string.confirm_root) else actionLabel(r.action))
 
-    /** The collapsed line: "In <App 名> · Object: <to whom> · Content: <first 60 words> · Amount: <how much>"; do not write empty fields. */
+    /** The collapsed line: "In <App name> · Object: <to whom> · Content: <first 60 words> · Amount: <how much>"; do not write empty fields. */
     fun body(r: ConfirmationRequest, appName: String): String = fields(r, appName, CONTENT_MAX).joinToString(" · ")
 
     /** Expanded card and notification large text: one field per line, with complete content displayed (up to 200 words). */

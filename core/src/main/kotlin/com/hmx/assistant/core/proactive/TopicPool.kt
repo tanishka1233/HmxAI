@@ -130,7 +130,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     operator fun get(id: String): ObservedTopic? = topics[id]
 
     /**
-     * There are [limit] existing topics for the model to see, and they are all selected from high to low according to strength × retention: first, those confirmed by [packageName](这一批的 App) will occupy up to two-thirds of the positions;
+     * There are [limit] existing topics for the model to see, and they are all selected from high to low according to strength × retention: first, those confirmed by [packageName](this batch's App) will occupy up to two-thirds of the positions;
      * The remaining positions are given to the strongest one among the others (no matter which App; even if its own position is not full, it will also go to this side).
      * The model can only reference what it can see: when there are many more topics in the pool than [limit], if you select only by intensity, the topic introduced before by App is probably not in it.
      * If it pushes the same thing again, the model will have to say something similar. The same App most likely recommends those themes, so give it its own first;

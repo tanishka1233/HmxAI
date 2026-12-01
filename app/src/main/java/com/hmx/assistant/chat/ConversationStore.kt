@@ -621,7 +621,7 @@ class ConversationStore(
     }
 
     /**
-     * Copy the turns of [sourceId] into a new conversation [targetId], up to [throughTurn](0 起,含在内).
+     * Copy the turns of [sourceId] into a new conversation [targetId], up to [throughTurn](0-based, inclusive).
      * If the source does not exist, the source file is damaged, [throughTurn] is out of bounds, or the target already has a conversation file, it returns false and writes nothing.
      * [title] is written as the new conversation title when it is not empty; [origin] is written as `<targetId>.branch` when it is not empty.
      * The title, web page source, and branch source are all side files. If you cannot write them in, it will not affect the conversation itself, which has been copied.

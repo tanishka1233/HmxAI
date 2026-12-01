@@ -76,7 +76,7 @@ object HelperHandoff {
         "adb shell sh " + (if (scriptPath.startsWith(PRIMARY_STORAGE)) "/sdcard/" + scriptPath.removePrefix(PRIMARY_STORAGE) else scriptPath)
 
     /**
-     * The startup script run by the computer after being debugged by USB starts with the same assistant and the same parameters as [command], and the password is changed to [nonce](写在脚本里,见 [HandoffNonces.usbNonce]).
+     * The startup script run by the computer after being debugged by USB starts with the same assistant and the same parameters as [command], and the password is changed to [nonce](written in the script, see [HandoffNonces.usbNonce]).
      * As soon as the session of adb shell ends (the command is run and the connection is unplugged), adbd kills its group of processes: the assistant uses nohup to ignore the hang-up signal, and then uses setsid to start a new session, and put it in the background child shell
      * (After the child shell exits, it will be managed by init), the standard output and error are lost, and the stream of adb is no longer connected; the script waits for a while for setsid to take effect,
      * If the assistant process is still there, say "Starting". If it is not there (mostly because the password has expired or MAX does not recognize it), ask the user to open MAX and run it again.

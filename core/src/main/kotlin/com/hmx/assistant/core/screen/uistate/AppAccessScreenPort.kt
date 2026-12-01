@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
  * Check the ownership of the foreground window once before and after reading the screen and taking action; open by target (App, share, specify the link of App and only view the target.
  * Window probes [packages] are read-only owned and do not capture content or create screens for inspection. Do nothing when the disabled list is empty.
  *
- * Ask less about windows: [snapshot], [peek] Directly use the window ownership in the screen you read to check without asking any questions; when [windowToken](窗口一变就变的计数) is given,
+ * Ask less about windows: [snapshot], [peek] Directly use the window ownership in the screen you read to check without asking any questions; when [windowToken](a counter that changes whenever the window changes) is given,
  * The checked results will be used directly if the window has not changed, the list has not changed, and does not exceed [CHECK_TTL_MS] (screenshots following the same screen reading, frame-by-frame preview).
  */
 class AppAccessScreenPort(

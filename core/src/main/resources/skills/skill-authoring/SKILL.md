@@ -28,21 +28,21 @@ The entire document is a document: add five sections to the header, write the ti
 ```
 ---
 name: order-coffee
-display: 点咖啡
-description: 用户要点一杯咖啡外送或自取时用
-aliases: ["点咖啡", "买杯咖啡"]
+display: Order coffee
+description: Use when the user wants a coffee delivered or picked up
+aliases: ["order coffee", "buy a coffee"]
 ---
-## 入口
-## 步骤
-## 容易出错的地方
-## 怎样算办成
-## 什么时候停下交给用户
+## entrance
+## steps
+## What's easy to make mistakes
+## How to calculate it (verify evidence)
+## When to stop and hand it over to the user
 ```
 
-- name Use lowercase English, numbers and hyphens to tell what kind of thing it is; display is a short Chinese name.
+- name: use lowercase English letters, numbers and hyphens to say what kind of thing it is; display is a short English name.
 - description Write "when to use" in one sentence, and write what the user may say in aliases: Whether it will be used in the future depends on these two things.
 - For the entry, write where to start (which App, website or search); for the steps, write numbered short sentences, one action at a time, and write the names of buttons and pages, but do not write coordinates.
-- 每次会变的东西(人名、金额、地址、要发的文字)写成 `<参数>` 或「用户指定的联系人」,不写死。
+- Anything that changes each time (names, amounts, addresses, text to send) must be written as `<argument>` or "the contact specified by the user"; do not hard-code it.
 - Where it is easy to make mistakes, write down the points that will go astray and how to bypass them; how to calculate and where can you see the results after writing; when to stop writing when the user needs to log in, pay, confirm or make a choice.
 - Backticks are only used to enclose tool names. Do not use backticks for App names and button text. Do not write passwords, verification codes, card numbers and other people's private information.
 - It’s better to be short than long: you don’t need to write about the model yourself, just write about the unique practices and pitfalls of this kind of thing.

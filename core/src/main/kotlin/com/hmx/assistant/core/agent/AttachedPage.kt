@@ -6,7 +6,7 @@ package com.hmx.assistant.core.agent
  * ```
  * [Web page I'm viewing in MAX's browser. It is attached to this task as your current web tab.]
  * Title: Noise Canceling Headphones - Search Results
- * URL: https://shop.example.com/s?k=降噪耳机
+ * URL: https://shop.example.com/s?k=%E9%99%8D%E5%99%AA%E8%80%B3%E6%9C%BA
  * Selected text:
  * | In-ear noise-canceling headphones B2 Pro
  * [End of page]

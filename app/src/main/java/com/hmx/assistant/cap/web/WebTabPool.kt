@@ -464,7 +464,7 @@ class WebTabPool(
         }
     }
 
-    /** Close a tag; do not close a tag that is being taken over (locked), unless [force](渲染进程已经没了、还回借来的标签). Borrowed items will only be taken away, not destroyed. */
+    /** Close a tag; do not close a tag that is being taken over (locked), unless [force](the render process is already gone; return the borrowed tab). Borrowed items will only be taken away, not destroyed. */
     private fun remove(tabId: String, event: PoolEvent, force: Boolean = false) {
         checkMain()
         val (entry, next) = synchronized(this) {

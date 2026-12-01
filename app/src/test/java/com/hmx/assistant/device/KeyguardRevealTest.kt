@@ -20,8 +20,8 @@ class KeyguardRevealTest {
 
     @Test fun digitsAndNonClickableAreExcluded() {
         val candidates = listOf(
-            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = true, digit = true), // 数字键,排除
-            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = false, digit = false), // 不可点,排除
+            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = true, digit = true), // digit key, excluded
+            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = false, digit = false), // not clickable, excluded
         )
         assertNull(KeyguardReveal.fallbackTarget(candidates, window, 0.08f))
     }

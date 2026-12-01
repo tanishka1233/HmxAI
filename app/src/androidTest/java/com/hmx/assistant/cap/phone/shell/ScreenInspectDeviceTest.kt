@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 /** When true AccessibilityNodeInfo is written through the adaptation layer, the text and description of the password box do not appear; ordinary text remains as usual. */
 @RunWith(AndroidJUnit4::class)
 class ScreenInspectDeviceTest {
-    @Suppress("DEPRECATION") // obtain() 在 API 30 起有构造方法替代,最低 API 29 仍用它
+    @Suppress("DEPRECATION") // obtain() has a constructor replacement since API 30; it is still used at the minimum API 29
     private fun node(): AccessibilityNodeInfo = AccessibilityNodeInfo.obtain()
 
     @Test fun passwordFieldTextNeverLeavesTheAdapter() {

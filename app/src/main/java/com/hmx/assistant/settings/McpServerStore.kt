@@ -338,7 +338,7 @@ class McpServerStore(
     }
 
     /**
-     * At the beginning of the task, use: connect the return [owner](任务的 [ResourceScope]), and when the task ends and close the scope, it will be closed together;
+     * At the beginning of the task, use: connect the return [owner](the task's [ResourceScope]), and when the task ends and close the scope, it will be closed together;
      * It will not be missed even if the cancellation is in the middle of the connection or has just been connected and has not been handed back (stdio server's process and sandbox lease will be released accordingly).
      */
     suspend fun connectionsFor(

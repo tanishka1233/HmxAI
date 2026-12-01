@@ -140,7 +140,7 @@ data class SkipScan(val packageName: String?, val nodes: List<SkipNode>, val wid
 data class SkipNode(val key: Int, val text: String, val id: String?, val bounds: List<Int>, val centerX: Int, val centerY: Int)
 
 /**
- * Remember every App clicked "skip" button control id (complete `包名:id/名字`), click it to check next time you open it, and you will hit it once.
+ * Remember every App clicked "skip" button control id (complete `packageName:id/name`), click it to check next time you open it, and you will hit it once.
  * It is just a small table used by the program, and does not include App knowledge and prompt words; the nearest point is ranked first.
  */
 interface SplashMemory {
@@ -264,13 +264,13 @@ interface ScreenPort {
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**
-     * Open the copy [packageName](分身、工作资料,见 [appCopies]) installed in another user's [userId]; the rest is the same as [openApp].
+     * Open the copy [packageName](clone or work profile, see [appCopies]) installed in another user's [userId]; the rest is the same as [openApp].
      * It fails copy_not_found when the user cannot use it or it is not installed there App. Unsupported ports return unsupported.
      */
     suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean = false): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * When [packageName](另一份用户 [userId] 里的那份;null 是本来那份) is being used by another task ([APP_IN_USE_BY_OTHER_TASK]),
+     * When [packageName](the copy in the other user [userId]; null means the original copy) is being used by another task ([APP_IN_USE_BY_OTHER_TASK]),
      * Wait at most [timeoutMs] until it lets go. Just wait, don't open: wait until the caller arrives and open it again. Occupying its task, I am waiting for this task in my hand
      * App (wait for each other, no one can wait). If no time comes, return [AppWait.WouldDeadlock] on the spot. Return [AppWait.Unsupported] for ports that do not compete with other tasks App.
      */
@@ -292,7 +292,7 @@ interface ScreenPort {
     val canShareAudio: Boolean get() = false
 
     /**
-     * Share an audio piece in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取) and open its sharing page on the screen of Agent;
+     * Share an audio piece in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM; content URI readable by the recipient) and open its sharing page on the screen of Agent;
      * Only open, not emitted. This App fails when there is no audio sharing page cannot_share; the unsupported port returns unsupported.
      */
     suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
@@ -300,7 +300,7 @@ interface ScreenPort {
     val canShareImage: Boolean get() = false
 
     /**
-     * Share a picture in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取) and open its sharing page on the screen of Agent;
+     * Share a picture in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM; content URI readable by the recipient) and open its sharing page on the screen of Agent;
      * Only open, not emitted. This App fails when there is no page for image sharing cannot_share; the unsupported port returns unsupported.
      */
     suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
@@ -309,7 +309,7 @@ interface ScreenPort {
     val canShareVideo: Boolean get() = false
 
     /**
-     * Share a video in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM,content URI 允许对方读取) and open the sharing page on the screen of Agent;
+     * Share a video in the workspace to [packageName](ACTION_SEND + EXTRA_STREAM; content URI readable by the recipient) and open the sharing page on the screen of Agent;
      * Only open, not emitted. This App fails when there is no video sharing page cannot_share; the unsupported port returns unsupported.
      */
     suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
@@ -348,7 +348,7 @@ interface ScreenPort {
         listOfNotNull(nextEvent(kind, packageName, durationMs))
     /** Execute commands directly via the shell helper held by the task. */
     suspend fun systemCommand(command: String): SystemCommandResult? = null
-    suspend fun listApps(): List<Pair<String, String>> // 包名, 显示名
+    suspend fun listApps(): List<Pair<String, String>> // package name, display name
 
     /** App: package names that are also installed in other users of this phone (avatar, work information, etc.) → the names of those users. Empty if not found or not supported. */
     suspend fun otherProfiles(): Map<String, List<String>> = emptyMap()

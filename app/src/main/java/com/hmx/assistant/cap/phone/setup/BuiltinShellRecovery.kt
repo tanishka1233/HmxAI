@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Built-in assistant's automatic recovery and several capabilities. To run the shell command use [runner](经助手或已配对的连接;两样都没有时不给);
+ * Built-in assistant's automatic recovery and several capabilities. To run the shell command use [runner](through the helper or an already paired connection; not provided when neither exists);
  * The capabilities and boot results are recorded in [settings]; [control] is the built-in assistant itself. Create a copy from [com.hmx.assistant.cap.phone.PhoneServices],
  * App Watch connections starting from [start] on startup.
  */
@@ -160,7 +160,7 @@ class BuiltinShellRecovery(
             val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             else app.registerReceiver(receiver, filter)
-            trySend(read()) // 注册前后之间的变化
+            trySend(read()) // Changes between before and after registration
             awaitClose { runCatching { app.unregisterReceiver(receiver) } }
         }.stateIn(scope, SharingStarted.Eagerly, read())
     }

@@ -123,7 +123,7 @@ object CapsuleCopy {
  * [CapsuleView.Shown.pill] expands into a line of capsules (you need to process it, just finished), the width slowly changes, and the icon does not move against the side where it is docked ([side]);
  * App When it is handed over to you, it is the one at the top "You handle it·Don't do it·It's done".
  * The capsule has only one line of text, and the maximum width is 60% of the screen, beyond truncation; the same [CapsuleView.Shown.widthEpoch] only becomes wider but not narrower.
- * Click one or the capsule and give it to [onTap](展开卡片), which is called [tapLabel] when reading the screen; give the two buttons on that bar to [onStop] and [onHandBack].
+ * Click one or the capsule and give it to [onTap](expand the card), which is called [tapLabel] when reading the screen; give the two buttons on that bar to [onStop] and [onHandBack].
  * [onSwapSide] Added a "move to the other side of the screen" function to screen reading software instead of dragging. [alpha] Only the background and icons are lightened, while the outer ring and corner markers remain solid colors.
  * A double-click is recognized by the caller from two [onTap]; the double-click of the screen reading software is a click, so when [onSendScreen] is given, there is another screenshot operation.
  * Both screenshot entrances only put the screen into the card preview, and only enter the conversation after explicitly pressing send.
@@ -402,7 +402,7 @@ private fun Modifier.morphGlass(m: Morph, end: Boolean, c: MaxColors, need: Bool
             if (need) c.warnSolid.copy(alpha = 0.5f) else c.glassEdge, style = Stroke(stroke))
     }
 
-/** A capsule shape that is [width](0 或超出时按整块) wide and close to one side ([end] is the logical end); [inset] is drawn inward (used for drawing strokes). */
+/** A capsule shape that is [width](the whole block when 0 or exceeding) wide and close to one side ([end] is the logical end); [inset] is drawn inward (used for drawing strokes). */
 private class EdgePill(private val width: Float, private val end: Boolean, private val inset: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val w = if (width > 0f) width.coerceAtMost(size.width) else size.width

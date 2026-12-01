@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The tool name before the name change → the current name, generated from the registered tool according to the rules (no handwritten comparison table):
- * 能力的工具名是 `<能力>_<其余>`;几块屏都有的动词以前只有一个不带前缀的名字(`tap`),现在每块屏一个;
+ * A capability's tool name is `<capability>_<rest>`; verbs shared by several screens used to have a single unprefixed name (`tap`), now there is one per screen;
  * There is only one screen, and the previous name is the old prefix of the capability in [formerPrefix] plus the rest (the mobile phone has no prefix, `launch_app`; the web page is `browser_`);
  * The rest of the part is also changed and written in [renamed] (current name → previous name);
  * [retired] is the old name that has been removed and there is no replacement tool (old name → what to do now), rewritten into that sentence.

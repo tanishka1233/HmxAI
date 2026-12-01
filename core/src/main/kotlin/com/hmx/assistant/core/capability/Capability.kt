@@ -34,7 +34,7 @@ class PromptEnv(
     fun isOpen(id: String): Boolean = open == null || id in open
 
     /**
-     * A line in a paragraph that is only true when certain tools are provided, starting with `<!-- needs: 工具名, … -->`: Those tools are only left in the tool list for this task (remove the mark),
+     * A line in a paragraph that is only true when certain tools are provided, starting with `<!-- needs: tool names, … -->`: Those tools are only left in the tool list for this task (remove the mark),
      * Otherwise, the entire row is omitted. Unmarked rows are left as is.
      */
     fun gate(text: String): String = text.lines().mapNotNull { line ->
@@ -94,7 +94,7 @@ internal interface Capability : PromptSections {
 
     /**
      * To perform an external action (send, submit, see [com.hmx.assistant.core.action.OutwardPacing]) on the screen of this ability; [site] is the website where it is located or App.
-     * After finishing, be sure to follow [onOutwardEnd]([done]:做成了).
+     * After finishing, be sure to follow [onOutwardEnd]([done]: whether it succeeded).
      */
     fun onOutwardStart(ctx: ToolContext, site: String) {}
 
@@ -119,7 +119,7 @@ internal interface Capability : PromptSections {
 }
 
 /**
- * The result of stopping according to the rhythm of the ability before changing the screen action: stopped [waitMs](算进这次调用的等待), and gently rolled [idleScrolls] while staying (only enter the running record);
+ * The result of stopping according to the rhythm of the ability before changing the screen action: stopped [waitMs](the wait counted into this call), and gently rolled [idleScrolls] while staying (only enter the running record);
  * This action is not performed when [stop] is not null. It is the result of this call (the upper limit of the number of screens has been reached, and the user interrupted while staying).
  */
 internal class Paced(val waitMs: Long = 0, val idleScrolls: Int = 0, val stop: ToolExecution? = null) {

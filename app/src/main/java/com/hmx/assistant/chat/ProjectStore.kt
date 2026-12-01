@@ -30,7 +30,7 @@ data class Project(
 private data class ProjectFile(val version: Int = 1, val projects: List<Project> = emptyList())
 
 /**
- * Project list:`files/projects/projects-v1.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<时间>` and use it as an empty list.
+ * Project list:`files/projects/projects-v1.json`. Atomic writing, with version number. If it cannot be read, save the original file as `.bad-<timestamp>` and use it as an empty list.
  * One copy for the same process, given by [com.hmx.assistant.MaxApp].
  */
 class ProjectStore(

@@ -14,7 +14,7 @@ class ScreenMapRenderTest {
     }
 
     @Test fun renderPositionShowsCurrentScreen() {
-        assertEquals("你现在在「主页、设置」屏", ScreenMapRender.renderPosition(graph(), "A"))
+        assertEquals("You are on the \"主页、设置\" screen", ScreenMapRender.renderPosition(graph(), "A"))
     }
 
     @Test fun renderPositionUnknownIsEmpty() {
@@ -24,7 +24,7 @@ class ScreenMapRenderTest {
 
     @Test fun renderMapListsScreensAndOutgoingEdges() {
         val s = ScreenMapRender.renderMap(graph(), "A")
-        assertTrue(s.contains("屏（2）"))
+        assertTrue(s.contains("Screens (2):"))
         assertTrue(s.contains("主页、设置"))
         assertTrue(s.contains("关于本机"))
         assertTrue(s.contains("现在在「主页、设置」屏"))
@@ -42,8 +42,8 @@ class ScreenMapRenderTest {
         }
         val g = ScreenGraph("x", nodes)
         val s = ScreenMapRender.renderMap(g, "s1", maxScreens = 12)
-        assertTrue(s.contains("屏（15）")) // 总数仍报 15
-        assertFalse(s.contains("页15")) // 但清单截到 12，第 15 个不在
+        assertTrue(s.contains("Screens (15):")) // the total still reports 15
+        assertFalse(s.contains("页15")) // but the list is truncated to 12, so item 15 is absent
     }
 
     @Test fun renderMapEmptyGraphIsEmpty() {

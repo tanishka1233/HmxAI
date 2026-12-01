@@ -33,7 +33,7 @@ data class IndexEntry(
 )
 
 /**
- * Directory conventions and construction-time indexes of built-in knowledge: `knowledge/apps/<id>/APP.md`, `knowledge/sites/<域名>/SITE.md`, `skills/<id>/SKILL.md`.
+ * Directory conventions and construction-time indexes of built-in knowledge: `knowledge/apps/<id>/APP.md`, `knowledge/sites/<domain>/SITE.md`, `skills/<id>/SKILL.md`.
  * The resource directory cannot be listed during runtime, so when building, scan and verify the header, writing [RESOURCE]; the verification fails and the build fails.
  */
 object KnowledgeIndex {
@@ -66,7 +66,7 @@ object KnowledgeIndex {
 
     class Result(val entries: List<IndexEntry>, val errors: List<String>)
 
-    /** Scan [root](资源根目录) to download Sankeshu; the license file LICENSE.md does not check the local path. */
+    /** Scan [root](resource root directory) to download Sankeshu; the license file LICENSE.md does not check the local path. */
     fun build(root: File): Result {
         val errors = mutableListOf<String>()
         val entries = mutableListOf<IndexEntry>()
@@ -76,7 +76,7 @@ object KnowledgeIndex {
             for (sub in dir.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }) {
                 val where = "${dirOf(kind)}/${sub.name}"
                 val f = File(sub, fileOf(kind))
-                if (!f.isFile) { errors += "$where: 缺少 ${fileOf(kind)}"; continue }
+                if (!f.isFile) { errors += "$where: missing ${fileOf(kind)}"; continue }
                 val (meta, body) = FrontMatter.parse(f.readText())
                 val e = parse(kind, sub, meta, body) { errors += "$where/${fileOf(kind)}: $it" } ?: continue
                 entries += e
@@ -89,7 +89,7 @@ object KnowledgeIndex {
                 sub.walkTopDown().filter { it.isFile && it.name != "LICENSE.md" }.forEach { file ->
                     val text = file.readText()
                     val rel = file.relativeTo(root).invariantSeparatorsPath
-                    if (text.contains("/Users/")) errors += "$rel: 出现了本机路径"
+                    if (text.contains("/Users/")) errors += "$rel: contains a local machine path"
                 }
             }
         }
@@ -216,7 +216,7 @@ object KnowledgeIndex {
         }
     }
 
-    /** Build task entry: `<资源根目录> <输出的 index.json>`. Failure to verify prints the reason and exits with non-zero value. */
+    /** Build task entry: `<resource root directory> <output index.json>`. Failure to verify prints the reason and exits with non-zero value. */
     @JvmStatic
     fun main(args: Array<String>) {
         val r = build(File(args[0]))

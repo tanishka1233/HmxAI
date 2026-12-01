@@ -56,7 +56,7 @@ object RunRecordExport {
         return Payload(json, jsonl)
     }
 
-    /** All strings are preceded by [Redactor.text]; nested JSON text is preceded by [Redactor.pageData](含 Key、JWT、凭据字段). */
+    /** All strings are preceded by [Redactor.text]; nested JSON text is preceded by [Redactor.pageData](including Key, JWT, credential fields). */
     fun redact(element: JsonElement): JsonElement = when (element) {
         is JsonObject -> JsonObject(element.mapValues { (key, value) ->
             if (key in JSON_TEXT && value is JsonPrimitive && value.isString) JsonPrimitive(Redactor.pageData(value.content))

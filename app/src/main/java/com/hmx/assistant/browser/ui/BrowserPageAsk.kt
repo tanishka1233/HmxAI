@@ -375,7 +375,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun dropScreen() = Unit
     }
 
-    /** For interface testing: without any tasks, directly display [card] and [thread](对话 [id]). */
+    /** For interface testing: without any tasks, directly display [card] and [thread](conversation [id]). */
     @androidx.annotation.VisibleForTesting
     internal fun show(id: String?, card: CardRun?, thread: ChatThread?) {
         watching?.cancel()

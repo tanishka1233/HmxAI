@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
- * Execute front-end tool calls. All four tools carry the user’s original words (words), go through [words](代码核对这段确实是用户说过的) first, and reject if they don’t match;
+ * Execute front-end tool calls. All four tools carry the user’s original words (words), go through [words](the code checks that this really was said by the user) first, and reject if they don’t match;
  * What is handed over to the backend and recorded in the ledger is the entire sentence in which this paragraph is located, not the fragment picked up by the frontend. Cancel only recognizes the user's original words for this round.
  * The task number only recognizes those sent in this conversation in [ledger]. The dispatched tasks are hung under [conversationId] and handed over to [onDispatched] after being started or queued. [DeskTools.ASK_OWNER] is handled by the phone adaptation layer itself and will not be answered here;
  * All other unknown tool names (including deleted query tools) will return unsupported.

@@ -68,7 +68,7 @@ class ToolDispatcherStableRefTest {
         assertEquals(listOf("tapRef @e3 p2"), s.calls)
         assertEquals("true", r.content.s("ok"))
         assertNull(r.content["relocated"])
-        assertNull(r.content["portRef"]) // 端口编号不给模型
+        assertNull(r.content["portRef"]) // port numbers are not given to the model
         assertEquals("@e3", r.record.s("portRef"))
         assertEquals("p2", r.record.s("portSnapshotId"))
         d.execute(call("phone_type_text", """{"ref":"@e1","snapshotId":"p2","text":"x"}"""))

@@ -185,14 +185,14 @@ class ToolDispatcherFrameTest {
         val d = toolDispatcher(s, visionEnabled = true, adaptiveVision = true, recordFrames = true, inlineScreen = true)
         val observed = d.execute(call("phone_observe"))
         assertTrue(observed.images.isEmpty())
-        assertEquals(1, s.shots) // 运行记录仍有画面，不等于发给模型
+        assertEquals(1, s.shots) // the run record still has a frame, which does not mean it was sent to the model
         val action = d.execute(call("phone_back"))
         assertTrue(action.images.isEmpty())
         assertTrue("snapshotId" in action.content["screen"]!!.jsonObject)
-        assertEquals(3, s.shots) // 新增操作前回放帧；操作后复用已有记录帧，不重复截图
+        assertEquals(3, s.shots) // replays a frame before a new action; after an action it reuses the existing recorded frame without taking another screenshot
         assertTrue(action.playback?.before != null)
         assertTrue(action.playback?.after === action.frame)
-        assertEquals(1, d.execute(call("phone_screenshot")).images.size) // 模型发现歧义时仍可主动补图
+        assertEquals(1, d.execute(call("phone_screenshot")).images.size) // the model can still request an extra image proactively when it detects ambiguity
     }
 
     @Test fun adaptiveVisionEscalatesUnreadableControlsButExplicitElementReadStaysTextOnly() = runTest {

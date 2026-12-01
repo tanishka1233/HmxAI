@@ -27,7 +27,7 @@ object ModelJson {
         return null
     }
 
-    /** From [start] to { 起,配平的 } position; imbalance is -1. */
+    /** Position from [start] to where the `{` is balanced; -1 if unbalanced. */
     private fun balancedEnd(s: String, start: Int): Int {
         var depth = 0
         var inString = false
@@ -65,7 +65,7 @@ object ModelJson {
     }
 
     /** I made up a sentence when I couldn't read it the first time. */
-    const val JSON_ONLY = "上一条回复读不出 JSON。请只输出一个 JSON 对象,不要代码块标记,不要任何其他文字,格式照系统提示。"
+    const val JSON_ONLY = "The previous reply could not be parsed as JSON. Output only one JSON object: no code fences, no other text, and follow the format in the system prompt."
 
     /**
      * Adjust the model once and use [parse] to read the reply; if you can’t read it out, just follow that reply with [JSON_ONLY] and ask again. Neither time behaves null.
@@ -75,7 +75,7 @@ object ModelJson {
         val first = model.complete(system, messages, emptyList())
         val firstText = first.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         parse(firstText)?.let { return it }
-        val retry = messages + Message(Role.Assistant, listOf(Part.Text(firstText.ifBlank { "(空)" })), Author.MAX) +
+        val retry = messages + Message(Role.Assistant, listOf(Part.Text(firstText.ifBlank { "(empty)" })), Author.MAX) +
             Message(Role.User, listOf(Part.Text(JSON_ONLY)), Author.MAX)
         val second = model.complete(system, retry, emptyList())
         return parse(second.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })

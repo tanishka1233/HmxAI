@@ -7,7 +7,7 @@ import kotlin.random.Random
  * "Operation rhythm" in settings: Is the operation fast or human-like in App? The gesture itself (finger-drop pause, hold duration, landing point deviation, arc) are all human-like, see [GesturePacing].
  *
  * - [FAST]: No stopping between actions, typing once to write the full text, no upper limit on the number of screens (previous practice);
- * - [STANDARD](默认): Type one paragraph at a time, pausing for a short time between actions (about 0.5–1.2 seconds for the same screen, about 1–2 seconds for a new screen),
+ * - [STANDARD](default): Type one paragraph at a time, pausing for a short time between actions (about 0.5–1.2 seconds for the same screen, about 1–2 seconds for a new screen),
  * Limit browsing speed App The slow one (pause longer, read by the number of words, have an upper limit on the number of screens, and type slower);
  * - [HUMAN]: All App stay and type according to the slow one; the upper limit on the number of screens is still only limited to App which limits the browsing speed.
  *

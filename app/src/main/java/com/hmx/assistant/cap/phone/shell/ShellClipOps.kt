@@ -72,7 +72,7 @@ internal fun ShellService.savedClipTextNow(): String? = synchronized(clipLock) {
     runCatching { savedClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
 }
 
-/** Implementation of [ShellService.restoreClipText]: Restore to [original](空串表示原来是空的) written down by the caller. */
+/** Implementation of [ShellService.restoreClipText]: Restore to [original](an empty string means it was originally empty) written down by the caller. */
 internal fun ShellService.restoreClipTextTo(original: String, ours: String): Boolean = synchronized(clipLock) {
     applyRestore("restoreClipText", ours, original.takeIf { it.isNotEmpty() }?.let { { ClipData.newPlainText("", it) } })
 }

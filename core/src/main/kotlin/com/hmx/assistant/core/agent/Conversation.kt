@@ -72,7 +72,7 @@ object Conversation {
         t.outcome.trim().takeIf { t.status == "cancelled" && it.isNotEmpty() && it != CANCELLED_OUTCOME }
 
     /**
-     * Make the previous rounds into a reference message for the user role, with the latest one at the end; if the entire message exceeds [maxTokens](按 [TokenEstimate]), the earlier rounds will be discarded.
+     * Make the previous rounds into a reference message for the user role, with the latest one at the end; if the entire message exceeds [maxTokens](according to [TokenEstimate]), the earlier rounds will be discarded.
      * If there is only one round left and it is too long, each field will be truncated separately (one paragraph will be left for the user's original words and the ending). If it is still too long, the entire paragraph will be truncated. No rounds return null.
      */
     fun context(turns: List<Turn>, maxTurns: Int = 5, maxTokens: Int = 2_500): Message? {

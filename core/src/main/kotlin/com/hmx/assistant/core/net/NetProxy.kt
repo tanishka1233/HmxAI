@@ -95,7 +95,7 @@ class NetProxy(private val source: () -> String) {
         return PasswordAuthentication(proxy.user, proxy.password.toCharArray())
     }
 
-    /** Install [socksAuthenticator](全进程一个);App and call it once at startup. */
+    /** Install [socksAuthenticator](one per process);App and call it once at startup. */
     fun installSocksAuth() = JavaAuthenticator.setDefault(socksAuthenticator)
 
     private inner class Selector : ProxySelector() {

@@ -33,7 +33,7 @@ class Transcriber(
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * Transfer a piece of audio; if failed, throw [ModelError](和对话模型同一套). The text returned may be an empty string (no words were heard).
+     * Transfer a piece of audio; if failed, throw [ModelError](the same set as the conversation models). The text returned may be an empty string (no words were heard).
      * [mime]/[[filename] Show the service provider the file type; by default, press WAV for recording, and the file will be transcribed to the original file type.
      */
     suspend fun transcribe(

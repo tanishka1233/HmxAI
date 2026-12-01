@@ -258,7 +258,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
     private var scanForward = true
     private var scanReversed = false
 
-    /** After the batch just now: the value selected at the moment [current] and the several items visible [visible](从上到下). It didn’t roll over the first time I adjusted it. */
+    /** After the batch just now: the value selected at the moment [current] and the several items visible [visible](top to bottom). It didn’t roll over the first time I adjusted it. */
     fun next(current: String?, visible: List<String> = emptyList()): Step {
         if (WheelMath.matches(current, target)) return Step.Done
         if (current == null) return Step.Stop("unknown_value")
@@ -338,8 +338,8 @@ class WheelDrags(private val target: String, rowHeight: Int, private val maxMove
     private var still = 0
 
     /**
-     * After the drag just now: the items in this column from top to bottom [items], the ordinate of each center [centers], the selected item subscript [selected](找不到为 -1),
-     * and the pixels that the finger actually walked over [dragged](往上为正;第一次调时还没拖过,给 0).
+     * After the drag just now: the items in this column from top to bottom [items], the ordinate of each center [centers], the selected item subscript [selected](-1 if not found),
+     * and the pixels that the finger actually walked over [dragged](positive upward; 0 on the first adjustment before any drag).
      */
     fun next(items: List<String>, selected: Int, centers: List<Int> = emptyList(), dragged: Int = 0): Step {
         val current = items.getOrNull(selected)

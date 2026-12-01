@@ -22,7 +22,7 @@ class ContactPoolFile(dir: File, private val cipher: KeyCipher, private val cloc
     @Synchronized
     override fun load(): ContactPoolData {
         if (!file.exists()) return ContactPoolData()
-        val bytes = file.readBytes() // 读不了是 IO 故障,照常抛出
+        val bytes = file.readBytes() // failure to read is an IO fault; throw as usual
         return StoreCodec.read(bytes, cipher, ContactPoolData.serializer(), VERSION) ?: run {
             moveAside()
             ContactPoolData()

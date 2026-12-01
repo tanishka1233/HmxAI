@@ -100,6 +100,6 @@ class PersonalSkillFilesTest {
     @Test fun missingSkillFileStillListed() {
         files().put(skill("lao-ma-msg"))
         File(tmp.root, "skills/personal/lao-ma-msg/SKILL.md").delete()
-        assertEquals("", files().get("lao-ma-msg")!!.markdown) // 技能目录据此报「坏了」
+        assertEquals("", files().get("lao-ma-msg")!!.markdown) // The skill directory reports "broken" based on this
     }
 }

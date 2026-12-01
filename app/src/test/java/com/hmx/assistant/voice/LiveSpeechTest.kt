@@ -66,7 +66,7 @@ class LiveSpeechTest {
         socket.incoming.send("""{"event": "started"}""")
         val first = socket.audio()
         assertEquals(LiveSpeech.PACKET_SAMPLES * 2, first.size)
-        assertEquals(7.toByte(), first[0]); assertEquals(0.toByte(), first[1]) // 小端
+        assertEquals(7.toByte(), first[0]); assertEquals(0.toByte(), first[1]) // little-endian
         socket.incoming.send("""{"sentences": [], "partial": "你好", "is_final": false}""")
         assertEquals(SpeechEvent.Partial("", "你好"), events.receive())
         // The same snapshot will not be sent repeatedly
@@ -81,7 +81,7 @@ class LiveSpeechTest {
         assertEquals("STOP", socket.text())
         socket.incoming.send("""{"sentences": [{"text": "你好。"}, {"text": "打开微信。"}], "partial": "", "is_final": true}""")
         assertEquals(SpeechEvent.Partial("你好。打开微信。", ""), events.receive())
-        assertTrue(events.tryReceive().isFailure) // 终结果到了还要等 stopped
+        assertTrue(events.tryReceive().isFailure) // The final result has arrived but still needs to wait for stopped
         socket.incoming.send("""{"event": "stopped"}""")
         assertEquals(SpeechEvent.Final("你好。打开微信。"), events.receive())
         assertTrue(events.receiveCatching().isClosed)

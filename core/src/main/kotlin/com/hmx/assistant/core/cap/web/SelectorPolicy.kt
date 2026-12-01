@@ -71,7 +71,7 @@ object SelectorPolicy {
 
     private fun Char.isHex() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
-    /** JS version: Define `selectsByValue(选择器字符串)` in the page, corresponding to the above line by line. */
+    /** JS version: Define `selectsByValue(selector string)` in the page, corresponding to the above line by line. */
     val JS: String = """
   const selectsByValue = (() => {
     const HEX = /^[0-9a-fA-F]${'$'}/;

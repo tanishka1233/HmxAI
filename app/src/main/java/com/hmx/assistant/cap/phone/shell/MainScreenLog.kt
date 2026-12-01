@@ -58,7 +58,7 @@ internal class MainScreenLog(private val keepMs: Long = KEEP_MS) {
     /** The topmost task on the home screen at the moment; it is -1 if it has not been viewed or there is no task on the home screen. */
     val topTaskId: Int get() = top?.taskId ?: -1
 
-    /** Records after [since](含) are arranged in order. */
+    /** Records after [since](inclusive) are arranged in order. */
     fun since(since: Long): List<Arrival> = arrivals.filter { it.at >= since }
 
     /** The screen on which this task was last seen; -1 when it is no longer visible. */

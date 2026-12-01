@@ -23,8 +23,8 @@ enum class VoicePackStatus {
 }
 
 /**
- * The storage of voice packets on this machine: `<root>/<包id>/<版本>/<文件名>`, root is `filesDir/voice-models` (the backup does not include this directory).
- * When downloading and importing, write `<root>/.staging/<包id>-<版本>/` first. After all are passed, [commit] will change the name once and take effect, and then delete the old version;
+ * The storage of voice packets on this machine: `<root>/<pack id>/<version>/<file name>`, root is `filesDir/voice-models` (the backup does not include this directory).
+ * When downloading and importing, write `<root>/.staging/<pack id>-<version>/` first. After all are passed, [commit] will change the name once and take effect, and then delete the old version;
  * If it fails midway, only staging will be lost, and the installed version will not be affected.
  *
  * Only the file size is checked when loading, and the hash is not recalculated (a few hundred MB is too slow); the hash is verified when the download and import are completed.
@@ -84,10 +84,10 @@ class VoicePackStore(
     }
 
     /**
-     * Rename the downloaded [stagingDir] to `<id>/<版本>/` to take effect, and then delete other versions of this package.
+     * Rename the downloaded [stagingDir] to `<id>/<version>/` to take effect, and then delete other versions of this package.
      * If the file in staging is incomplete or the size is wrong, throw [IOException] and nothing will happen. If the name change fails, throw [IOException] and keep the original version.
      *
-     * When re-downloading the same version, move the installed copy to `<id>/<版本>.previous` first, and then delete the new one after the rename is successful. Move it to the package directory instead of
+     * When re-downloading the same version, move the installed copy to `<id>/<version>.previous` first, and then delete the new one after the rename is successful. Move it to the package directory instead of
      * staging: Whichever step of the process is killed, a usable copy can be found next time [cleanup] (the old one will be moved back before the new one comes in).
      */
     fun commit(entry: VoicePackEntry, stagingDir: File): InstalledVoicePack = synchronized(lock) {
@@ -145,7 +145,7 @@ class VoicePackStore(
 
     private fun asideFor(target: File) = File(target.parentFile, target.name + ASIDE)
 
-    /** The original place of `<版本>.previous` is gone (commit was killed after moving the old one): Move it back. */
+    /** The original place of `<version>.previous` is gone (commit was killed after moving the old one): Move it back. */
     private fun restoreAside(idDir: File) {
         idDir.listFiles()?.filter { it.name.endsWith(ASIDE) && !isLink(it) }?.forEach { aside ->
             val target = File(idDir, aside.name.removeSuffix(ASIDE))

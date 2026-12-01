@@ -56,9 +56,9 @@ object ApiKeyText {
         '\u180E', // MONGOLIAN VOWEL SEPARATOR
         '\uFEFF', // BOM / ZERO WIDTH NO-BREAK SPACE
         -> true
-        in '\u200B'..'\u200F', // ZWSP、ZWNJ、ZWJ、LRM、RLM
-        in '\u202A'..'\u202E', // 双向嵌入 / 覆盖
-        in '\u2060'..'\u2069', // 词连接符、不可见运算符、双向隔离
+        in '\u200B'..'\u200F', // ZWSP, ZWNJ, ZWJ, LRM, RLM
+        in '\u202A'..'\u202E', // bidirectional embedding / override
+        in '\u2060'..'\u2069', // word joiner, invisible operators, bidirectional isolates
         -> true
         else -> false
     }

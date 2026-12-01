@@ -57,7 +57,7 @@ object PipPhysics {
         return at(safeTop, collapsedTop) to at(safeBottom, collapsedBottom)
     }
 
-    /** After throwing it out with [velocity](像素/秒), it will decelerate to 0.998 times per millisecond to determine how far it can slide. */
+    /** After throwing it out with [velocity](pixels/second), it will decelerate to 0.998 times per millisecond to determine how far it can slide. */
     fun project(velocity: Float): Float = (velocity / 1000f) * DECELERATION / (1f - DECELERATION)
 
     /** The corner that should snap when released from ([x],[y]) at speed ([vx],[vy]). */

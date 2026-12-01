@@ -89,7 +89,7 @@ class TakeoverTest {
     private fun attentionActions(): List<String>? = attention()?.actions?.map { it.title.toString() }
 
     /**
-     * Click the notification button: The button should open [TakeoverActivity](这样通知栏会收起) without displaying the interface, which will transfer it to the task service.
+     * Click the notification button: The button should open [TakeoverActivity](so the notification shade collapses) without displaying the interface, which will transfer it to the task service.
      * The PendingIntent of the test process's own send button will be blocked by the background startup Activity restriction (clicking from the notification bar is not restricted),
      * So here after checking the target of the button, use the same Intent to directly launch it.
      */
@@ -129,7 +129,7 @@ class TakeoverTest {
         assertEquals(priorAudio, pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == priorAudio } })
         assertEquals(listOf("处理好了", "我自己做完了", "取消任务"),
             pollUntil(5_000) { attentionActions()?.takeIf { it.size == 3 } })
-        Thread.sleep(1_500) // 让「被挪走」的轮询至少跑两轮
+        Thread.sleep(1_500) // Let the "moved away" polling run at least two rounds
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value is TaskState.WaitingTakeover)
         assertEquals(Takeover.Stage.HandedOver, DeviceTaskState.takeoverStage.value)
 

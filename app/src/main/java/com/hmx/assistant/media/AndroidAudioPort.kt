@@ -19,7 +19,7 @@ import java.io.File
 
 /**
  * Mobile phone implementation of audio capabilities: model call directly using [model]; synthesis results are written into `out/audio/` through the workspace file gate;
- * To save music library go to [AudioExporter](MediaStore Music/MAX,不需要存储权限).
+ * To save music library go to [AudioExporter](MediaStore Music/MAX, no storage permission needed).
  */
 class AndroidAudioPort(
     private val context: Context,

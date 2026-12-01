@@ -35,7 +35,7 @@ interface TriggerOutcomes {
  * App starts up before any service in the process, so no new runs of this process will be misjudged when called for the first time),
  * And [settleInterrupted] when the task service is destroyed and the process is still there. **Never continue running from the middle**: The screen state cannot be restored.
  *
- * There is no additional field for "Notified". Please refer to the delivery ledger: If there is no reply, the prompt of `interrupted:<运行>` will be recorded. If the status is unknown or the delivery fails, the corresponding prompt will be recorded.
+ * There is no additional field for "Notified". Please refer to the delivery ledger: If there is no reply, the prompt of `interrupted:<run>` will be recorded. If the status is unknown or the delivery fails, the corresponding prompt will be recorded.
  * If there is a record, it will not be processed again. The operation when the reply is delivered is directly converted to Ended. Therefore, both entrances and multiple calls are only notified once.
  */
 class RunRecovery(

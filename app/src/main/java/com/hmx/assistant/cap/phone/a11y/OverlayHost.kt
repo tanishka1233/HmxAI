@@ -85,7 +85,7 @@ interface OverlayHold {
 }
 
 /**
- * Whether a series of touches counts as clicks, drags or long presses (pure logic, the clock is controlled by the calling party): [down] followed by [Kind.Tap](还可能是点按);
+ * Whether a series of touches counts as clicks, drags or long presses (pure logic, the clock is controlled by the calling party): [down] followed by [Kind.Tap](which may also be a tap);
  * When the finger is farther than [slopPx] from the pressing point, it is [Kind.Drag]; when it is Tap, it reaches the point ([timeout]), which is [Kind.Hold]. It will not change after dragging or long-pressing it, and it will start again next time [down].
  */
 class HoldGesture(private val slopPx: Float) {
@@ -356,7 +356,7 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * Hide the things in the window first, wait until it really goes off the screen, then do [block](例如截用户的屏幕), and then display it after it is done.
+     * Hide the things in the window first, wait until it really goes off the screen, then do [block](e.g. capturing the user's screen), and then display it after it is done.
      * "It's really gone": After the hidden frame is drawn and handed over to the system (frame submission callback), wait for [GONE_FRAMES] refreshes before the synthesizer replaces this frame;
      * If the frame submission callback does not come (the window is not drawn at this time), the maximum wait is [GONE_WAIT_MS]. The window itself remains (the position and status remain unchanged), but it is transparent during this period.
      */
@@ -403,7 +403,7 @@ class OverlayWindow internal constructor(
 /**
  * The root of the floating window contains the contents of Compose. Press to close the window ([onOutside]); when dragging ([drag]), press the finger inside the handle ([handle], if not, the entire window),
  * If you move past the touch threshold, the series of touches will be intercepted, and the buttons inside will be cancelled. Dragging is calculated according to screen coordinates.
- * When you can press and hold ([hold], press and start timing. If you don't move until the time limit is reached, cut off the series of touches and give them to [hold](点按和拖动都不再成立).
+ * When you can press and hold ([hold], press and start timing. If you don't move until the time limit is reached, cut off the series of touches and give them to [hold](neither tap nor drag applies any more).
  */
 internal class OverlayFrame(context: Context) : FrameLayout(context) {
     var onOutside: (() -> Unit)? = null
@@ -488,7 +488,7 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
     override fun onInterceptTouchEvent(e: MotionEvent): Boolean = track(e) && (dragging || holding)
 
     /** You can drag even if there is nothing in the content to connect to. */
-    @SuppressLint("ClickableViewAccessibility") // 拖动只是挪位置;读屏时用胶囊上的「移到另一边」
+    @SuppressLint("ClickableViewAccessibility") // Dragging only moves the position; when reading the screen, use "Move to the other side" on the capsule
     override fun onTouchEvent(e: MotionEvent): Boolean = track(e)
 
     /** Follow this string of touches; return to true to indicate that you want to continue to close (when you can drag or long press). */

@@ -79,7 +79,7 @@ class RootfsExtractorTest {
                 Dir("./bin/"),
                 Reg("./bin/tool", "#!/bin/sh\necho hi\n", mode = 0x1ed /* 0755 */),
                 Dir("./etc/", mode = 0x1c0 /* 0700 */),
-                Reg("./etc/motd", "hello", mode = 0x9a4 /* 04644: setuid 位必须丢掉 */),
+                Reg("./etc/motd", "hello", mode = 0x9a4 /* 04644: the setuid bit must be dropped */),
             ),
             d,
         )

@@ -103,7 +103,7 @@ object RootCommandClass {
         while (i < args.size) {
             val arg = args[i++]
             when {
-                arg == "--" -> return true // 后面是过滤表达式，getopt 不再解析选项。
+                arg == "--" -> return true // Everything after this is a filter expression; getopt no longer parses options.
                 arg in LOGCAT_READ_FLAGS || LOGCAT_FILTER.matches(arg) -> Unit
                 arg in LOGCAT_READ_VALUES -> {
                     val value = args.getOrNull(i++) ?: return false
@@ -230,7 +230,7 @@ object RootCommandClass {
         }
         if (single || double) return null
         endCommand()
-        // { 和 } Just enclose a few items
+        // { and } merely enclose a few items
         return commands.map { w -> w.filter { it != "{" && it != "}" } }.filter { it.isNotEmpty() }
     }
 }

@@ -28,11 +28,11 @@ class EachRunnerTest {
 
         val summary = runner.run(
             read = { list.mapIndexed { i, n -> el("@e$i", "ViewGroup", n) } },
-            scroll = { /* 就地循环没有滚动 */ },
+            scroll = { /* in-place loop performs no scrolling */ },
             doItem = { item -> processed += item.name; list.remove(item.name); true },
         )
 
-        assertEquals(listOf("A", "B", "C"), processed)  // 每条恰好一次，尽管列表逐条上移
+        assertEquals(listOf("A", "B", "C"), processed)  // each item exactly once, even though the list shifts up item by item
         assertEquals(3, summary.done)
         assertEquals(0, summary.failed)
         assertNull(summary.stoppedAt)
@@ -46,11 +46,11 @@ class EachRunnerTest {
         val summary = runner.run(
             read = { items.mapIndexed { i, n -> el("@e$i", "ViewGroup", n) } },
             scroll = { },
-            doItem = { it.name != "B" },   // B 失败
+            doItem = { it.name != "B" },   // B fails
         )
-        assertEquals(1, summary.done)                    // 只有 A
+        assertEquals(1, summary.done)                    // only A
         assertEquals(1, summary.failed)                  // B
-        assertEquals("ViewGroup|B", summary.stoppedAt)   // 停在 B
+        assertEquals("ViewGroup|B", summary.stoppedAt)   // stopped at B
         assertEquals(listOf("ViewGroup|A", "ViewGroup|B"), summary.perItem.map { it.contentKey })
     }
 
@@ -66,7 +66,7 @@ class EachRunnerTest {
         )
         assertEquals(4, summary.done)                    // A,C,D,E
         assertEquals(1, summary.failed)                  // B
-        assertNull(summary.stoppedAt)                    // 跑完，没停
+        assertNull(summary.stoppedAt)                    // ran to completion, did not stop
         assertEquals(5, summary.perItem.size)
         assertEquals(
             listOf(true, false, true, true, true),

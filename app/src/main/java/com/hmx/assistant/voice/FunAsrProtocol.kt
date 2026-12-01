@@ -15,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * The server returns the full text of the current moment approximately every half second `{"sentences":[{"text",...}],"partial":"...","is_final":false}`,
  * Each copy is a complete replacement (`sentences` is the final sentence, `partial` is the sentence that is still changing);
  * Text `STOP` ends: first return `is_final` as the final result of true, and then return `{"event":"stopped"}`.
- * When specifying the recognition language, first send `LANGUAGE:<中文语言名>` (the server returns `language_set`), then `START`, and the response to confirm the language is ranked before "Start".
+ * When specifying the recognition language, first send `LANGUAGE:<Chinese language name>` (the server returns `language_set`), then `START`, and the response to confirm the language is ranked before "Start".
  * When a sentence is long (there is no pause in the middle, VAD has not yet been cut into sentences), the server only uses the last 15 seconds (`--partial-window-sec`) to solve `partial`,
  * The previous words fell out of `partial`, and you have to wait until the paragraph is finished before putting the whole paragraph into `sentences`. So when the window is moved back
  * (`partial_start_ms` has become larger, `sentences` has not changed), here is the full text of `partial` up to this moment ([PartialStitch]):
@@ -40,7 +40,7 @@ internal class FunAsrProtocol(private val language: AsrLanguage = AsrLanguage.Au
             // If no audio has been sent, the server will not give the final result and will directly reply stopped: as if it was not heard clearly.
             "stopped" -> return LiveAsrUpdate.Ended(final ?: "")
             null -> Unit
-            else -> return LiveAsrUpdate.None // hotwords_set、language_set 等确认
+            else -> return LiveAsrUpdate.None // Confirmations such as hotwords_set and language_set
         }
         val sentences = (root["sentences"] as? JsonArray).orEmpty()
             .mapNotNull { (it as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull?.trim() }

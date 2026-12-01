@@ -7,7 +7,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 object ScreenJson {
-    /** The element array of observe; center is replaced with the same 0-999 coordinates as tap (pixels are only used inside the port); bounds is replaced with size=[宽,高](同一网格,省两个冗余角坐标); returns the array and the number of truncated elements. */
+    /** The element array of observe; center is replaced with the same 0-999 coordinates as tap (pixels are only used inside the port); bounds is replaced with size=[width,height](same grid; saves two redundant corner coordinates); returns the array and the number of truncated elements. */
     fun elements(s: ScreenSnapshot, maxElements: Int): Pair<JsonArray, Int> {
         val all = s.elements.filter { it.meaningful }
         val arr = buildJsonArray {

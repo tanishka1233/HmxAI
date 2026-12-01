@@ -21,7 +21,7 @@ class SandboxTreeLeaseTest {
         assertEquals(42, r)
         assertEquals(1, stopped.get())
         assertTrue(lease.revoked)
-        lease.close() // 收回后持有者照常关,不出错
+        lease.close() // after revocation the holder closes as usual without error
         assertEquals(1, stopped.get())
     }
 

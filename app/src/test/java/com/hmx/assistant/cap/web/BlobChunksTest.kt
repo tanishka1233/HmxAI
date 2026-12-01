@@ -16,10 +16,10 @@ class BlobChunksTest {
 
     @Test fun chunksAreCappedAndCannotExceedTheDeclaredLength() {
         val c = BlobChunks(8, 100, chunk = 4)
-        assertEquals("unreadable", c.add("12345")) // 一段超长
+        assertEquals("unreadable", c.add("12345")) // one oversized chunk
         assertNull(c.add("aGVs"))
         assertNull(c.add("bG8="))
-        assertEquals("unreadable", c.add("x")) // 超出报的长度
+        assertEquals("unreadable", c.add("x")) // exceeds the declared length
         assertArrayEquals("hello".toByteArray(), (c.finish() as BlobChunks.Outcome.Ok).bytes)
     }
 

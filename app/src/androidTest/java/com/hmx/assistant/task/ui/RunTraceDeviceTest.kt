@@ -84,7 +84,7 @@ class RunTraceDeviceTest {
                 compose.onNodeWithContentDescription("菜单").performClick()
                 compose.onNodeWithText("设置").performClick()
                 compose.onNodeWithText("记录详细 Trace").assertDoesNotExist()
-                compose.onNode(hasText("高级") and hasClickAction()).performScrollTo().performClick() // 开发者选项归在「高级」里
+                compose.onNode(hasText("高级") and hasClickAction()).performScrollTo().performClick() // Developer options live under "Advanced"
                 compose.onNodeWithText("开发者选项").performScrollTo().performClick()
                 compose.onNodeWithText("Trace 存储上限").performScrollTo().performClick()
                 compose.onNode(hasSetTextAction()).performTextReplacement("0")
@@ -95,7 +95,7 @@ class RunTraceDeviceTest {
                 assertTrue(com.hmx.assistant.record.DetailedTraces(app).limitMiB == 37)
                 compose.onNodeWithText("记录详细 Trace").performScrollTo().performClick()
                 assertTrue(app.detailedTraces.enabled)
-                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } // 回「高级」
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } // Back to "Advanced"
                 compose.awaitOne("开发者选项").assertExists()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.awaitOne("设置").assertExists()

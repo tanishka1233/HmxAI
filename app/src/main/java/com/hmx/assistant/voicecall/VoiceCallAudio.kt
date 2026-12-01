@@ -71,7 +71,7 @@ interface VoiceCallAudio {
 }
 
 /** Production implementation: direct encapsulation of AudioRecord (via [PcmRecorder]), AudioTrack and AudioManager without any strategy. */
-@SuppressLint("MissingPermission") // RECORD_AUDIO 由通话面板在启动会话前请求
+@SuppressLint("MissingPermission") // RECORD_AUDIO is requested by the call panel before starting the session
 class AndroidVoiceCallAudio(context: Context) : VoiceCallAudio {
     private val manager = context.applicationContext.getSystemService(AudioManager::class.java)
     private val _micSilenced = MutableStateFlow(false)

@@ -559,7 +559,7 @@ internal class ScreenSession(
 
     /**
      * Take another look before checking: read the screen again at this moment (without registering the number, the ref in the model's hand will not be affected), and take another picture when [withImage] (the anti-screenshot page will not be taken);
-     * When you read it, add the [extra](网页正文的开头:读屏只有视口里的元素) given by the ability. If it cannot be read, it will still be returned (no observation).
+     * When you read it, add the [extra](the beginning of the web page body: screen reading only returns elements in the viewport) given by the ability. If it cannot be read, it will still be returned (no observation).
      */
     suspend fun freshLook(withImage: Boolean, extra: (suspend () -> Observation?)? = null): Look {
         val s = screenAttempt { screen.snapshot() }

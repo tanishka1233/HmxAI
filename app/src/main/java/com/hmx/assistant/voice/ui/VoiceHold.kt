@@ -143,7 +143,7 @@ private val SendLift = 32.dp
 internal enum class VoiceAim { Fill, Send, Cancel }
 
 /**
- * Press where your finger rests when you speak. [finger] and [card](「在听」卡片) are both root layout coordinates, and [upPx] is how much it has moved up from where it was pressed.
+ * Press where your finger rests when you speak. [finger] and [card](the "Listening" card) are both root layout coordinates, and [upPx] is how much it has moved up from where it was pressed.
  * When the card has not been arranged (empty), it still only looks at the upward sliding distance: after [cancelLiftPx], it is cancelled.
  * After arranging the layout: swipe your finger above the top edge of the card to cancel (the small capsule of "Swipe up to send/cancel" is there); swipe up [sendLiftPx] in the card to send directly;
  * The rest (still on the input field, or between the card and the input field) is filled in the input box. Looking only in portrait orientation, the card is almost as wide as the screen.
@@ -620,7 +620,7 @@ private fun CancelHint(armed: Boolean, modifier: Modifier = Modifier) {
 /**
  * "Listening" card: a red dot on the top (recording), who it is addressed to, which text to use, and when; the real-time words in the middle (a few words at the end may become lighter);
  * It says what will happen after you release it, and the last ten seconds count down. When you slide up to cancel, the word is crossed out and the border turns red; when you slide into the card to send it directly, the border turns green.
- * After layout, give your position in the root layout to [onPlaced](手指落在卡片里就是直接发送).
+ * After layout, give your position in the root layout to [onPlaced](a finger landing inside the card means direct send).
  */
 @Composable
 private fun ListenCard(

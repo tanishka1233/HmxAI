@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Drop disk [gate]: Create a new file in downloads/ (never overwrite the existing name), verify by handle and write on the same handle; if it fails, just delete the file itself.
  * downloads/ is rejected when being replaced by a link (commands in the sandbox can do this), marked unsafe_path.
  * - The request brings the Cookie, UA and source page of the URL (each jump is taken according to the address after the jump); only http/https is taken.
- * Each jump goes through [addressRefusal](与 web_navigate 同一条规则,另外不许本机与局域网) and jumps to the forbidden address mark blocked_redirect;
+ * Each jump goes through [addressRefusal](the same rule as web_navigate; localhost and LAN are additionally not allowed) and jumps to the forbidden address mark blocked_redirect;
  * Domain name resolution to the intranet is also rejected ([dns]).
  * - The upper limit of a single file is [maxBytes], and the content limit of [maxBlobBytes] is exceeded when aborting, deleting half of the file, and marking too_large;blob:/data:.
  * - One task can contain at most [maxFiles] files, totaling [maxTotalBytes](download_limit); one download (including all jumps) can contain at most [timeoutMs](timed_out).

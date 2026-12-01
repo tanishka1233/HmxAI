@@ -248,7 +248,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = shizuku.launchHelper()
 
         /**
-         * The same assistant as shell was created by su as shell: `su 2000 -c '<id -u; 和无线调试同样的命令>'`. Read 2000 first (su agreed, and also cut to shell)
+         * The same assistant as shell was created by su as shell: `su 2000 -c '<id -u; same command as wireless debugging>'`. Read 2000 first (su agreed, and also cut to shell)
          * The password is written into the standard input; the handover check is exactly the same as the wireless debugging (shell identity, APK, password, signature fingerprint).
          * When the handover is reached (or times out) and then the standard input is closed, sh will exit after reading to the end; the assistant is in a separate session setsid and will not be affected.
          */

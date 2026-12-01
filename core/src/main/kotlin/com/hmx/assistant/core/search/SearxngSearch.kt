@@ -8,7 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * 自建的 SearXNG 实例:`GET {实例地址}/search?q=&format=json`,结果在 `results[]`,摘要取 content。
+ * Self-hosted SearXNG instance: `GET {instance URL}/search?q=&format=json`, results in `results[]`, summary taken from content.
  * The instance does not enable JSON output by default. If it is not enabled, it will return 403. You must add json to `search.formats` in settings.yml; this has nothing to do with the key and will be explained separately.
  * SearXNG does not return according to the number of items, only the first count items are taken here.
  */

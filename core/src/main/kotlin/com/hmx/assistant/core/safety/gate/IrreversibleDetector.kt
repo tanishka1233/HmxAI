@@ -639,7 +639,7 @@ object IrreversibleDetector {
     private fun area(e: UiElement): Long =
         if (e.bounds.size != 4) Long.MAX_VALUE else (e.bounds[2] - e.bounds[0]).toLong() * (e.bounds[3] - e.bounds[1])
 
-    /** [a,b](取中点) is tolerated as well as tap. */
+    /** [a,b](takes the midpoint) is tolerated as well as tap. */
     private fun num(o: JsonObject, k: String): Int? {
         fun d(e: JsonElement?) = (e as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
         val v = o[k]

@@ -48,7 +48,7 @@ object CapsuleDocking {
 
     /**
      * During this round of input method pop-up, the top is used to place the cards: the smaller the top, the higher the keyboard (one extra line for Pinyin candidate rows and toolbars).
-     * When it becomes taller, it will follow immediately, and the lower edge of the card will not be covered by the input method; when it becomes shorter, it will only follow when it is shorter than [jump](换了表情面板这类).
+     * When it becomes taller, it will follow immediately, and the lower edge of the card will not be covered by the input method; when it becomes shorter, it will only follow when it is shorter than [jump](e.g. switching to an emoji panel).
      * If there is one more candidate line and one less line, the card will not change repeatedly. Clear it when the input method is closed ([top] is null, and remember it again next time.
      */
     fun tallestImeTop(seen: Int?, top: Int?, jump: Int): Int? = when {
@@ -117,7 +117,7 @@ object CardDocking {
 
     /**
      * According to the proportion of [fraction], the top of the card window with a height of [h]: first click the highest card (window height [full]) in the range [base] without input method to set the top,
-     * Then move into the current range [area](往下放不下就往上挪).
+     * Then move into the current range [area](move it up if it does not fit downward).
      */
     fun y(fraction: Float, base: DockArea, area: DockArea, full: Int, h: Int): Int =
         CapsuleDocking.fitY(base.top + (fraction.coerceIn(0f, 1f) * topRange(base, full)).roundToInt(), area, h)

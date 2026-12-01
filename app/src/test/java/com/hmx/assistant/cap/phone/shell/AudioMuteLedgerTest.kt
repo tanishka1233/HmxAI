@@ -48,7 +48,7 @@ class AudioMuteLedgerTest {
         val a = AudioMuteLedger(file())
         a.put("a.app", "default")
         a.put("b.app", "deny")
-        val b = AudioMuteLedger(file()) // 进程被杀后重新启动
+        val b = AudioMuteLedger(file()) // Restart after the process was killed
         assertEquals(listOf("a.app", "b.app"), b.packages())
         assertEquals("deny", b["b.app"])
         b.remove("a.app")

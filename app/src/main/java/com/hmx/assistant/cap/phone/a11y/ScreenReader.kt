@@ -331,7 +331,7 @@ internal object ScreenReader {
 
     /** Text is mixed character by character; null is distinguished from the empty string. */
     private fun mix(h0: Long, s: CharSequence?): Long {
-        if (s == null) return end(h0 * FNV_PRIME) // 等于混入一个 0 字符
+        if (s == null) return end(h0 * FNV_PRIME) // Equivalent to mixing in a single 0 character
         var h = h0
         for (i in 0 until s.length) h = (h xor s[i].code.toLong()) * FNV_PRIME
         return end(h)

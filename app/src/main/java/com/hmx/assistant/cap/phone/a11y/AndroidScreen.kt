@@ -81,7 +81,7 @@ class AndroidScreen(
     internal val pacing: GesturePacing = GesturePacing.human(),
     /** The rhythm of typing in App of this package name (see [TypingPacing]); the default is to write the entire text at once. */
     internal val typing: (String?) -> TypingPacing = { TypingPacing.Instant },
-    /** Before issuing a start: What is to be opened is [packageName](装在 [user] 那份用户里的;null 为本来那份). Accordingly, the task service starts quietly and is silent at the beginning. */
+    /** Before issuing a start: What is to be opened is [packageName](installed in that [user]'s profile; null means the original one). Accordingly, the task service starts quietly and is silent at the beginning. */
     internal val beforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
     /** Startup refused, not launched: withdraw [beforeOpen] done in advance. */
     internal val notOpened: (packageName: String, user: Int?) -> Unit = { _, _ -> },

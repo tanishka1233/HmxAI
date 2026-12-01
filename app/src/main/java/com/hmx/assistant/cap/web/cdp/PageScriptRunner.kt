@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Create an isolated world and run the page script (web_script) in the main frame of a label.
  * The outbox is only in this isolated world, and the page's own scripts cannot see it; the model code cannot get any page objects in it (see [PageScriptProtocol]),
- * Each `mika.*` call of the script is put into the outbox, handed back by the hanging fetch evaluation ([PageScriptProtocol.TAKE]), one at a time to [ScriptBridge](MAX 的动作路径), and the result is returned in the same world as `Runtime.evaluate`.
+ * Each `mika.*` call of the script is put into the outbox, handed back by the hanging fetch evaluation ([PageScriptProtocol.TAKE]), one at a time to [ScriptBridge](MAX's action path), and the result is returned in the same world as `Runtime.evaluate`.
  * Bottom line: network requests initiated by the script, and the jump of the main frame when there is no mika action (the latter starts with `Page.stopLoading`) will cause the script to end with an error.
  * A full page jump will destroy the isolated world and the script will stop there (returning [ScriptRun.Navigated]).
  * The time limit only counts the script's own time: mika The clock does not run while the action is being performed (including waiting for the lock screen level); when the time limit is reached, wait until the action in hand is completed before finishing.

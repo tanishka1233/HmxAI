@@ -76,7 +76,7 @@ class AppsAfterTaskDeviceTest {
         assertFalse("kept task is visible on the main screen", shell.visibleOnMainScreen(TEST_PACKAGE, AppCopyReader.myUser))
         assertEquals("main screen focus changed", before, mainFocus())
         // In recent tasks: There is also it in the system’s task list
-        // Each task in the recent task record is written as Task{… #<编号> …}
+        // Each task in the recent task record is written as Task{… #<number> …}
         assertTrue("kept task is gone from recents", Regex("#$task\\b").containsMatchIn(sh("dumpsys activity recents")))
 
         // Open next time: Move the same task back to the new screen of MAX

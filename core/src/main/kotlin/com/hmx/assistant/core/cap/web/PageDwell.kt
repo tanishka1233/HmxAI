@@ -11,7 +11,7 @@ import com.hmx.assistant.core.screen.uistate.PlacePace
 
 /**
  * Press [PagePacing] to stay in a task: Looking at the address of the page ([seen]), I recognized a new page, and when I scrolled down, the page itself pulled in a batch of content ([loadedMore])
- * It is also counted as one page; before the action of changing the page, [before] makes up for the time that the page has not been paused for, how long it has been paused and handed it to [onWait](记成这次调用的等待).
+ * It is also counted as one page; before the action of changing the page, [before] makes up for the time that the page has not been paused for, how long it has been paused and handed it to [onWait](recorded as this call's wait).
  * [pace] Gives site knowledge by host name on how fast this site is viewed.
  * When [idle] is given and the action is not performed according to the screen coordinates (the port is handed over), the page is gently scrolled a few times according to its arrangement during the stay ([WebPort.idleScroll]), and then handed over to [onIdleScroll] after a few scrolls.
  * The number of pages coming from this task on the same website has reached the upper limit. [before] no longer waits and throws [PageLimitReached]: The caller does not perform this action;
@@ -63,10 +63,10 @@ internal class PageDwell(
     /** The website where the external action is being performed (registerable domain name); not null. */
     @Volatile private var outwardNow: String? = null
 
-    /** Make an external action on [site](网站主机名): this time it is not subject to the page limit. */
+    /** Make an external action on [site](website host name): this time it is not subject to the page limit. */
     fun outwardStart(site: String) { outwardNow = siteKey(site) }
 
-    /** When the external action is completed; [done](做成了), this website will no longer have a page limit. */
+    /** When the external action is completed; [done](succeeded), this website will no longer have a page limit. */
     fun outwardEnd(site: String, done: Boolean) {
         outwardNow = null
         if (done) pacing.outwardDone(site)

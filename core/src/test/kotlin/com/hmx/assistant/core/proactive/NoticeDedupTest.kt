@@ -29,8 +29,8 @@ class NoticeDedupTest {
     @Test fun boundedLeastRecentlyUsed() {
         val d = NoticeDedup(capacity = 3)
         d.accept(rec("a", 1)); d.accept(rec("b", 1)); d.accept(rec("c", 1))
-        assertFalse(d.accept(rec("a", 1))) // 用过一次,a 变成最近的
-        d.accept(rec("d", 1)) // 挤掉最久没用的 b
+        assertFalse(d.accept(rec("a", 1))) // used once, so a becomes the most recent
+        d.accept(rec("d", 1)) // evicts b, the least recently used
         assertEquals(3, d.size())
         assertTrue(d.accept(rec("b", 1)))
     }
@@ -50,8 +50,8 @@ class NoticeDedupTest {
     @Test fun garbageDecodesToEmpty() {
         for (s in listOf(
             null, "", "not json", "[[1]]", "{\"a\":1}", "[[\"k\",\"x\",1]]",
-            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // id 不像 id
-            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // id 不是字符串
+            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // id does not look like an id
+            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // id is not a string
             "{\"v\":3,\"seen\":[]}",
         )) assertEquals(s, 0, NoticeDedup.decode(s).size())
     }

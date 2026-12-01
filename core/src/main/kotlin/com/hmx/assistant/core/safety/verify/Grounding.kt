@@ -48,7 +48,7 @@ internal object Grounding {
     )
     private val CURRENCY_BEFORE = Regex("[¥$€£]\\s*$")
     private val ZERO_WIDTH = Regex("[\\u200B\\u200C\\u200D\\uFEFF\\u2060]")
-    /** The emphasis and code marks (**bold**, __bold__, ~~delete~~, `码`) in the answer are just layout, not the content; a single * may be a multiplication sign and does not move. */
+    /** The emphasis and code marks (**bold**, __bold__, ~~delete~~, `code`) in the answer are just layout, not the content; a single * may be a multiplication sign and does not move. */
     private val MARKUP = Regex("\\*\\*|__|~~|`")
     private val FRAGMENT_BREAK = Regex("[^\\p{L}]+")
     private val PIECE_BREAK = Regex("[^\\p{L}\\p{N}]+")
@@ -172,7 +172,7 @@ internal object Grounding {
     private fun Char.isAsciiAlnum() = isAsciiLetter() || this in '0'..'9'
 
     /**
-     * Is the number between [s] on the screen [start] to [end](不含) a complete word: the first word cannot be an English letter or number; when it is followed by an English letter,
+     * Is the number between [s] on the screen [start] to [end](exclusive) a complete word: the first word cannot be an English letter or number; when it is followed by an English letter,
      * It can only end with a string of letters (unit, such as 128GB), and no more numbers can be added. Hashes, numbers in URLs, a3f899c and id are not counted as numbers on the screen.
      * The decimal point and thousandth place in the number are not affected.
      */

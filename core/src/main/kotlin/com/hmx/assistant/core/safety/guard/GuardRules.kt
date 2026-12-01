@@ -59,11 +59,11 @@ internal object GuardRules {
     /** The number of actions that have not reached a new state in a row. */
     fun noNewStateLadder(budget: Int?) = listOf(8, 16, lateStop(budget, 2, 24))
 
-    /** Safety net threshold: 1/[divisor] of the upper limit of steps, at least [floor](要远在提醒之后). */
+    /** Safety net threshold: 1/[divisor] of the upper limit of steps, at least [floor](must be well after the reminder). */
     fun lateStop(budget: Int?, divisor: Int, floor: Int): Int = maxOf(floor, (budget ?: DEFAULT_BUDGET) / divisor)
 
     /**
-     * Counts which level [count] has reached on the ladder [ladder](升序,最后一级叫停). It has not reached the first level, or this level ([warnedAt] is the threshold that has been reminded) has been reminded as null;
+     * Counts which level [count] has reached on the ladder [ladder](ascending; the last level stops). It has not reached the first level, or this level ([warnedAt] is the threshold that has been reminded) has been reminded as null;
      * Stop when it reaches the highest level and [canStop], otherwise it will remind you.
      */
     fun climb(count: Int, ladder: List<Int>, warnedAt: Int, canStop: Boolean): Rung? {

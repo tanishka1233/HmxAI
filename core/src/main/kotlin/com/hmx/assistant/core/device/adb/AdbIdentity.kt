@@ -26,7 +26,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * MAX own adb identity: a RSA-2048 key + self-signed certificate. Give [adbPublicKey] to the device when pairing,
- * Every subsequent TLS connection displays [certificate](设备只比对证书里的公钥).
+ * Every subsequent TLS connection displays [certificate](the device only compares the public key in the certificate).
  */
 class AdbIdentity(val keyPair: KeyPair, val name: String) {
     val publicKey: RSAPublicKey get() = keyPair.public as RSAPublicKey
@@ -178,7 +178,7 @@ class AdbIdentitySource(
 
 /**
  * Access to key(PKCS#8). App is wrapped with Android Keystore for a layer of encryption and storage.
- * [read] Returns null if it has not been saved; throws [AdbKeyUnreadableException](两者要分开,后者不能当作没有) if it is saved but cannot be read.
+ * [read] Returns null if it has not been saved; throws [AdbKeyUnreadableException](the two must be distinguished; the latter must not be treated as absent) if it is saved but cannot be read.
  */
 interface AdbKeyStore {
     fun read(): ByteArray?

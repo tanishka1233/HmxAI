@@ -11,7 +11,7 @@ import com.hmx.assistant.core.model.ModelError
  * At that time, the Token number was always 0, and just pressing Token meant that there was no upper limit; no one was watching the background call, so there could be no upper limit.
  *
  * Judgment (sorting notifications) only uses [TRIAGE_SHARE_PERCENT]% of the upper limit of each item. Stop first ([triageExhausted]) and leave the rest to the active ability.
- * Other low-frequency applications; the hard upper limit that cannot be exceeded for each application is [check](整份).
+ * Other low-frequency applications; the hard upper limit that cannot be exceeded for each application is [check](the whole set).
  */
 object ProactiveBudget {
     // On the real machine (local model without thinking), a batch of judgments including prompt words were measured 470–700 Token; the model with thinking will be several times more.

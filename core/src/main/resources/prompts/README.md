@@ -1,7 +1,7 @@
 # prompts/:Ticket words posted with App
 
 The fixed text seen by the model is all here, and is no longer written as a string in the code; it is read uniformly through `core.prompt.Prompts` / `core.prompt.Feedback`.
-文字里的 `{{名字}}` 由读取它的代码填(上限、可选值、屏上的名字等),漏填直接报错。
+Placeholders such as `{{name}}` are filled in by the code that reads the text (limits, allowed values, on-screen names, and so on); a missing value is an error.
 
 ## layered
 
@@ -14,7 +14,7 @@ The fixed text seen by the model is all here, and is no longer written as a stri
 | `capabilities/` | P2 Ability description, one paragraph for each ability; `general.md` It is a general tool (failure reporting, questioning, confirmation) and the general rules for how the task ends. The general tools are always there, so they are always spelled after the guidelines; `groups.md` Say which entrance the several groups of tools come from (only the entrance given by this task is listed); `handover.md` It is handed over to the user after the screened group is expanded and checked before placing an order; the mobile phone, web page, and sandbox segments are only assembled after that group is expanded; `app-access.md` is the rule for application access, and is only followed by the mobile phone segment when the user has disabled App | System prompt word | `SystemPrompt.assemble()` |
 | `tools/` | P3 A description for each tool (description in the tool definition): how to use, parameters, and how to process the results; when several tools share a template, write it in the tool `promptFile` | Tool definition | Tool itself |
 | `entries/` | A short description of the entry tool when it is closed in its group (one or two sentences: what it does, what tools will be available after calling it); after expansion, it returns to the full text of `tools/`, the parameters remain unchanged | Tool definition | `ToolRegistry` |
-| `feedback/` | 工具结果和主循环给模型的反馈:提示、错误说明(`failure.<错误码>`)、提醒、参考资料的来源标签;每条一个键 | 工具结果、上下文消息 | 工具、`AgentLoop` |
+| `feedback/` | Feedback from tool results and the main loop to the model: hints, error explanations (`failure.<code>`), reminders, and source labels for reference material; one key per entry | Tool results, context messages | Tools, `AgentLoop` |
 | `roles/` | Prompt words for internal characters: verification, description screen, positioning, memory retrieval, route matching, skill draft, demonstration organized into skills, App knowledge supplement, ending judgment after handing in the answer | Each character's own request | Each character |
 
 App, site knowledge and skills are not here, see `knowledge/`, `skills/`.
@@ -22,18 +22,18 @@ App, site knowledge and skills are not here, see `knowledge/`, `skills/`.
 ## where to put
 
 - The higher you go, the more general and neutral it becomes: system/ Do not mention specific tools, App or techniques; only write that ability description if it is established for a certain ability.
-- 和某个工具绑在一起的话(怎么用、参数含义、结果怎么处理)写进 `tools/<工具>.md`,不要写进 system/。
-- 只在有某种能力时才成立的规则写进 `capabilities/<能力>.md`,和那组工具同一个开关。
-  段落里有一行要用到别的能力的工具时,行首写 `<!-- needs: 工具名 -->`:那个工具提供了才留下这一行。
+- Text tied to a specific tool (how to use it, what its parameters mean, how to handle results) goes in `tools/<tool>.md`, not `system/`.
+- Rules that only apply when a capability is present go in `capabilities/<capability>.md`, with the same switch as that tool group.
+  If a line in the section needs a tool from another capability, start the line with `<!-- needs: tool-name -->`; the line is kept only when that tool is offered.
 - `system/` Do not click on any tool name (checked by testing; tap, back and back are not counted if they are English words.
 - The description text in the tool result is written in `feedback/tools.md`, and the text sent by the main loop itself is written in `feedback/loop.md`; the key is unique in the two files, and each key must have a code in use.
-- 每条反馈自成一体:首尾不留空白,代码不拿它和别的字拼(`+` 或字符串模板);要组合就在模板里写好分隔,用 `{{占位符}}` 把另一条填进去。
+- Each feedback entry is self-contained: no leading or trailing whitespace, and code must not concatenate it with other text (`+` or string templates); to combine entries, write the separator in the template and insert the other entry with `{{placeholder}}`.
 - The system prompt words within a task only change when a group of tools is expanded (cached, so each group is invalidated at most once); things that change in each round (number of steps, time, which App) do not enter the fixed text here.
 
 ## Format
 
 - `tools/`, `system/`, `capabilities/`, `roles/`: A file is a piece of original text, and the leading and trailing blanks are removed when reading.
-- `feedback/*.md`:开头可以有一段 `<!-- 说明 -->`;每条以单独一行 `## 键` 开头(键只用小写字母、数字、`_`、`.`),
+- `feedback/*.md`: an optional `<!-- description -->` may appear at the start; each entry begins with a single `## key` line (keys use only lowercase letters, digits, `_`, and `.`),
   From the bottom to the next one is the original text, which can be multiple lines. Blank lines at the beginning and end are not counted (so the line breaks used for separation should be written in the middle of the template).
 
 ## size
@@ -50,8 +50,8 @@ When comparing the evaluation results, differentiate the prompt word versions ac
 
 ## Tool name
 
-- 手机、网页各一套屏幕工具(`phone_*`、`web_*`,动词与参数一样);同名动词共用 `tools/<动词>.md` 模板,模板里的 `{{动词}}` 换成本套的工具名;
-  某块屏要自己的说明时写 `tools/<屏>_<动词>.md`。
+- Phone and web each have their own set of screen tools (`phone_*`, `web_*`, with the same verbs and parameters); verbs with the same name share a `tools/<verb>.md` template, where `{{verb}}` is replaced with that set's tool name;
+  When a screen needs its own description, write `tools/<screen>_<verb>.md`.
 - `capabilities/general.md` does not name any tool with capabilities (checked by testing); "Which channel to choose" is written in `channels.md`, only spelled in when there are more than two screens.
 - The knowledge, skills, and tool names mentioned in the prompt words must all be currently registered (checked by the test). The old name before the name change is changed from `LegacyNames` to the new name according to the rules.
   It is only used to read old things (saved routes, running records, personal skills and practices). When the model calls the old name, it only prompts for the new name and does not execute it for it.

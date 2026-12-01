@@ -29,7 +29,7 @@ internal object ReplyJson {
         data object GaveUp : Ending
     }
 
-    /** Remove the leading and trailing whitespace, the first line of code block mark (``` 或 ```json) and the ending ```, and remove the whitespace again. Look at both ends (think of a paragraph first and then give the code block when there is no mark at the beginning). */
+    /** Remove the leading and trailing whitespace, the first line of code block mark (``` or ```json) and the ending ```, and remove the whitespace again. Look at both ends (think of a paragraph first and then give the code block when there is no mark at the beginning). */
     fun normalise(raw: String): String {
         var s = raw.trim()
         if (s.startsWith(FENCE)) {
@@ -43,7 +43,7 @@ internal object ReplyJson {
     }
 
     /**
-     * The JSON value that ends with [text](已 [normalise]): When it ends with `}`, it looks for the outermost object that ends right at the end. When it ends with `]`, it looks for the outermost array.
+     * The JSON value that ends with [text](already [normalise]d): When it ends with `}`, it looks for the outermost object that ends right at the end. When it ends with `]`, it looks for the outermost array.
      * Try every `{` / `[` from left to right, the first one that "has exactly this value from it to the end" is; try at most [MAX_STARTS].
      */
     fun ending(text: String): Ending {

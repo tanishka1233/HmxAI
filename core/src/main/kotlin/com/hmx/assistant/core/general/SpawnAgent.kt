@@ -68,7 +68,7 @@ internal object SpawnAgent : AgentTool {
         val limit = (a.int("maxResultChars", Int.MIN_VALUE, Int.MAX_VALUE) ?: DEFAULT_RESULT_CHARS).coerceIn(MIN_RESULT_CHARS, MAX_RESULT_CHARS)
         val goals = a.strList("tasks", min = 1, max = MAX_BATCH, itemMax = 4000)
             ?: listOfNotNull(a.str("goal", max = 4000)).takeIf { it.isNotEmpty() }
-            ?: return failure("给一个 goal,或用 tasks 一次派几个")
+            ?: return failure("Provide a goal, or pass tasks to start several at once")
         if (goals.size == 1) return runOne(goals[0], parent, host, format, steps, limit)
         // Multiple: start running at the same time, wait until all are completed before returning; any failure will not affect the others, and the results of each will be reported separately
         val results = coroutineScope {
@@ -79,7 +79,7 @@ internal object SpawnAgent : AgentTool {
                     }
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) {
-                        val message = Redactor.text("子任务起不来: ${e.message ?: e::class.simpleName}").take(limit)
+                        val message = Redactor.text("Subtask failed to start: ${e.message ?: e::class.simpleName}").take(limit)
                         ToolExecution(buildJsonObject {
                             put("ok", false)
                             put("goal", goal.take(200))

@@ -19,7 +19,7 @@ import java.net.URI
 /**
  * The status read at the moment of "copying diagnostic information". Only include those needed for troubleshooting: version, model, status of each step of mobile phone operation, model interface type and address,
  * Endings of recent runs; leave out Key, logins, chat content, mission objectives, and screen content, as well as IP, ports, and Wi-Fi names.
- * Several items on the boot page are directly the input of the boot page itself [setup](同一份状态机算出步骤), and will not be counted again.
+ * Several items on the boot page are directly the input of the boot page itself [setup](the same state machine computes the steps), and will not be counted again.
  */
 data class DiagnosticsSnapshot(
     val generatedAtMs: Long,
@@ -318,7 +318,7 @@ object Diagnostics {
     private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
     private val SECRET_PAIR = Regex("""(?i)\b(api[_-]?key|key|token|secret|password|passwd|authorization|cookie)\b(\s*[=:]\s*)\S+""")
 
-    /** The last pass: IP (with port), IPv6, port number, email, "name=value" like credentials, and then give it to [Redactor](Key、JWT、又长又杂的串). */
+    /** The last pass: IP (with port), IPv6, port number, email, "name=value" like credentials, and then give it to [Redactor](Key, JWT, long and messy strings). */
     fun sanitize(text: String): String {
         var out = IP.replace(text, "<ip>")
         out = IPV6.replace(out, "<ip>")

@@ -220,7 +220,7 @@ class UpdateProbeTest {
             UpdateProbe.fetch(client, "", api, releases, emptyList(), "MAX/test")
         }
         assertTrue(withContext(Dispatchers.IO) { headersReceived.await(2, TimeUnit.SECONDS) })
-        delay(200) // 响应头已到,响应体仍在等待,让读取进入阻塞状态。
+        delay(200) // Response headers have arrived but the response body is still pending; make the read enter a blocking state.
         withTimeout(1_000) { job.cancelAndJoin() }
         assertTrue(job.isCancelled)
     }

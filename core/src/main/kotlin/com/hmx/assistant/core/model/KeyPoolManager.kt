@@ -152,7 +152,7 @@ class KeyPoolManager(
     }
 
     /**
-     * Pool-side processing after the upstream rejects the key (429/401/403): 429 is a temporary current limit, press [retryAfterMs](或默认) to cool down;
+     * Pool-side processing after the upstream rejects the key (429/401/403): 429 is a temporary current limit, press [retryAfterMs](or the default) to cool down;
      * 401/403 means that the key is invalid or blocked, marked [KeyStatus.Exhausted] and will not be resurrected, so that the bad key will not be polled again after each round of cooling period.
      */
     @Synchronized

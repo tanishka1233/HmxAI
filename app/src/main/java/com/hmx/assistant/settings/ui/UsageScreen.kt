@@ -109,7 +109,7 @@ enum class UsagePreset(private val labelRes: Int) {
 
     val label: String get() = tr(labelRes)
 
-    /** The corresponding range of this paragraph; [Custom] should be given as [from]..[to](本地日期). */
+    /** The corresponding range of this paragraph; [Custom] should be given as [from]..[to](local date). */
     fun range(from: LocalDate?, to: LocalDate?): UsageRange = when (this) {
         Day -> UsageRange.Last24Hours
         Week -> UsageRange.LastDays(7)

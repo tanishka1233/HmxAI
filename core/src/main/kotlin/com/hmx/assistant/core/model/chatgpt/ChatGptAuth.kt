@@ -42,7 +42,7 @@ sealed interface TokenResult {
     data class Ok(val tokens: TokenSet) : TokenResult
     /**
      * [detail] is the error description (error_description or error.message) given by the server. It is only for people to see and does not contain tokens.
-     * If [nonJson] is true, it means that the returned value is not JSON (mostly HTML on the protection page). In this case, [code] is `http_<状态码>`.
+     * If [nonJson] is true, it means that the returned value is not JSON (mostly HTML on the protection page). In this case, [code] is `http_<status code>`.
      */
     data class Rejected(val code: String, val terminal: Boolean, val detail: String? = null, val nonJson: Boolean = false) : TokenResult
     data class Failed(val error: ModelError) : TokenResult
@@ -54,7 +54,7 @@ data class IdClaims(val sub: String, val email: String)
 /**
  * Why the login failed? Click on the interface to tell the reason (see [ChatGptAuth.failureOf]). [CodeExpired] The authorization code is expired, used or incorrect;
  * [Region] means that the region is not supported; [Blocked] means that the request was blocked by protection (the web page returned is not JSON); [NoPlanScope] is only on the server side
- * It is used when packages and permissions are mentioned, or there is no package item in the granted permissions; other rejections are [Exchange](带上错误代码).
+ * It is used when packages and permissions are mentioned, or there is no package item in the granted permissions; other rejections are [Exchange](carries the error code).
  */
 enum class SignInFailure { Denied, StateMismatch, ClientMismatch, NoClientId, TimedOut, Exchange, CodeExpired, Region, Blocked, IdToken, NoPlanScope, Network }
 
@@ -66,7 +66,7 @@ class SignInException(val reason: SignInFailure, detail: String = "", cause: Thr
  * "Log in with ChatGPT" and use the user's ChatGPT package quota to call the model (OpenAI provides this path for open source, natively running App):
  * Public client, no key, authorization code + PKCE(S256). The first time you register with `dynamic_agent_client`, the callback will give the account’s unique
  * client_id, use it to change tokens, refresh, and log in again. The local identification ([hostId], `urn:uuid:…`) is generated once for each device and used forever.
- * The callback address can only be `http://127.0.0.1:<端口>/auth/callback` (the port is variable).
+ * The callback address can only be `http://127.0.0.1:<port>/auth/callback` (the port is variable).
  *
  * ID The token is verified according to the published JWKS (RS256), and the issuer, audience (= client_id), expiration time and this time nonce are checked;
  * The granted permissions must have [PLAN_SCOPE] to use the package quota.

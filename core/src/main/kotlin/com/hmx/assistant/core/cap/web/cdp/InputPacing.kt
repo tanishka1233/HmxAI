@@ -74,7 +74,7 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * Divide the scrolling distance [distance](正为向下) into wheel increments one by one. The total is exactly [distance]: each grid [Limits.wheelNotchPx],
+     * Divide the scrolling distance [distance](positive is downward) into wheel increments one by one. The total is exactly [distance]: each grid [Limits.wheelNotchPx],
      * The last square is the remaining fraction; when the number of squares exceeds [Limits.maxNotches], it is changed to [Limits.maxNotches] and the squares are divided equally (each square is larger, so the total time is bounded).
      * [Instant] is completed in one roll. 0 is an empty table.
      */

@@ -867,7 +867,7 @@ class ChatViewModelTest {
         vm.send("电量多少", ok)
         emit(TaskState.Running(1, "phone_observe", "phone_observe"))
         did(1, "observe", "phone_observe", "com.chat")
-        emit(TaskState.Running(2, "phone_observe")) // 下一步还在等模型就结束了:这一行不留
+        emit(TaskState.Running(2, "phone_observe")) // Ends while the next step is still waiting for the model: this row is not kept
         emit(TaskState.Succeeded("电量 86%,正在充电。来源:设置 › 电池"))
         val ex = vm.ui.value.exchanges.single()
         assertEquals(ExchangeStatus.Done("电量 86%,正在充电。来源:设置 › 电池", null), ex.status)
@@ -1110,7 +1110,7 @@ class ChatViewModelTest {
         assertFalse(vm.ui.value.pip.visible)
         emit(TaskState.Running(2, "phone_launch_app", "phone_launch_app"))
 
-        screen.value = true // 第一次 phone_launch_app 建了屏
+        screen.value = true // The first phone_launch_app created the screen
         runCurrent()
         assertTrue(vm.ui.value.pip.visible)
         assertEquals(PipMode.Running, vm.ui.value.pip.mode)
@@ -1184,7 +1184,7 @@ class ChatViewModelTest {
         assertFalse(vm.ui.value.pip.expanded)
         stage.value = Takeover.Stage.HandedOver
         runCurrent()
-        assertFalse(vm.ui.value.pip.expanded) // 同一次等待里不反复弹开
+        assertFalse(vm.ui.value.pip.expanded) // Do not pop open repeatedly within the same wait
         assertEquals(Takeover.Stage.HandedOver, vm.ui.value.takeoverStage)
 
         emit(TaskState.Running(2, "", null))
@@ -1740,7 +1740,7 @@ class ChatViewModelTest {
 
         vm.send("查电量", ok)
         emit(TaskState.Running(1, "看看", "phone_observe"))
-        assertNull(vm.ui.value.exchanges.last().runId) // 还在跑时不给入口
+        assertNull(vm.ui.value.exchanges.last().runId) // No entry point while still running
         // The service will first record the number this time and then report it to the end.
         endedRunId.value = "r-new"
         emit(TaskState.Succeeded("85%"))

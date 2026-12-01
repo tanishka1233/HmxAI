@@ -249,15 +249,15 @@ fun teachLine(step: TeachStep): String {
     val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "unknown screen" }
     val target = step.nodeName ?: step.viewId
     val observed = when (step.kind) {
-        TeachKind.Click -> if (target != null) "tapped \"$target\"" else "tapped once, with no reliable UI node"
-        TeachKind.LongClick -> if (target != null) "long-pressed \"$target\"" else "long-pressed once, with no reliable UI node"
+        TeachKind.Click -> if (target != null) "Tapped \"$target\"" else "Tapped once, with no reliable UI node"
+        TeachKind.LongClick -> if (target != null) "Long-pressed \"$target\"" else "Long-pressed once, with no reliable UI node"
         TeachKind.Type -> when {
-            step.sensitiveOmitted -> "entered content in a protected input field (not saved)"
-            target != null -> "entered text in \"$target\" (text not saved)"
-            else -> "entered text in an unnamed input field (text not saved)"
+            step.sensitiveOmitted -> "Entered content in a protected input field (not saved)"
+            target != null -> "Entered text in \"$target\" (text not saved)"
+            else -> "Entered text in an unnamed input field (text not saved)"
         }
-        TeachKind.Scroll -> "scrolled"
-        TeachKind.Window -> if (step.window != null) "switched to \"${step.window}\"" else "switched screens, with no reliable window info"
+        TeachKind.Scroll -> "Scrolled"
+        TeachKind.Window -> if (step.window != null) "Switched to \"${step.window}\"" else "Switched screens, with no reliable window info"
     }
     val place = if (step.kind == TeachKind.Window) step.packageName.orEmpty() else where
     return buildString {

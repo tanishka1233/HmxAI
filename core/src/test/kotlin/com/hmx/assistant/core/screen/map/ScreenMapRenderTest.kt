@@ -27,8 +27,8 @@ class ScreenMapRenderTest {
         assertTrue(s.contains("Screens (2):"))
         assertTrue(s.contains("主页、设置"))
         assertTrue(s.contains("关于本机"))
-        assertTrue(s.contains("现在在「主页、设置」屏"))
-        assertTrue(s.contains("点「设置」→ 关于本机"))
+        assertTrue(s.contains("Now on the \"主页、设置\" screen"))
+        assertTrue(s.contains("Tap \"设置\" -> 关于本机"))
     }
 
     @Test fun renderMapTruncatesToMaxChars() {
@@ -52,13 +52,13 @@ class ScreenMapRenderTest {
 
     @Test fun renderMapForRecognizesCurrentScreen() {
         val s = ScreenMapRender.renderMapFor(graph(), setOf("主页", "设置"))
-        assertTrue(s!!.contains("现在在「主页、设置」屏"))
-        assertTrue(s.contains("点「设置」→ 关于本机"))
+        assertTrue(s!!.contains("Now on the \"主页、设置\" screen"))
+        assertTrue(s.contains("Tap \"设置\" -> 关于本机"))
     }
 
     @Test fun renderMapForUnrecognizedGivesListOnly() {
         val s = ScreenMapRender.renderMapFor(graph(), setOf("别的字"))
-        assertTrue(s!!.contains("屏（2）"))
+        assertTrue(s!!.contains("Screens (2):"))
         assertFalse(s.contains("现在在"))
     }
 

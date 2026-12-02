@@ -26,12 +26,36 @@ class PersonalAgentTest {
         override fun memory() = ""
     }
     private class Model(contextTokens: Int = 128_000, val block: suspend (List<Message>) -> ModelReply) : ChatModel {
+        val systems = mutableListOf<String>()
         override val capabilities = Capabilities(true, false, contextTokens, false)
-        override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = block(messages)
+        override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
+            systems += system
+            return block(messages)
+        }
     }
     private fun text(value: String) = ModelReply(listOf(Part.Text(value)), StopReason.EndTurn, null)
     private fun call(id: String, name: String, args: String) = ModelReply(listOf(Part.ToolCall(id, name, args)), StopReason.ToolUse, null)
     private fun flatten(messages: List<Message>) = messages.flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+
+    @Test fun systemPromptUsesEnglishBaseAndSelectedLanguageDirective() = runTest {
+        val english = Model { text("ok") }
+        val englishAgent = PersonalAgent(Store(), backgroundScope, { english }, Actions(), languageTag = { "en" })
+        englishAgent.send("hello")
+        runCurrent()
+        val englishPrompt = english.systems.single()
+        assertTrue(englishPrompt.contains("You are MAX"))
+        assertTrue(englishPrompt.contains("Communication & Reasoning Language"))
+        assertFalse(englishPrompt.contains("你是 MAX"))
+
+        val chinese = Model { text("好") }
+        val chineseAgent = PersonalAgent(Store(), backgroundScope, { chinese }, Actions(), languageTag = { "zh-Hans" })
+        chineseAgent.send("你好")
+        runCurrent()
+        val chinesePrompt = chinese.systems.single()
+        assertTrue(chinesePrompt.contains("You are MAX"))
+        assertTrue(chinesePrompt.contains("语言设定"))
+        assertFalse(chinesePrompt.contains("你是 MAX"))
+    }
 
     @Test fun chatDoesNotCreateWorkAndLaterTurnReceivesHistory() = runTest {
         val store = Store()

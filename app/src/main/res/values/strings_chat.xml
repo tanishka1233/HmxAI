@@ -8,7 +8,7 @@
     <string name="chat_greeting_evening">Good evening</string>
     <string name="chat_greeting_night">Up late</string>
     <string name="chat_empty_prompt">What should MAX do?</string>
-    <string name="chat_example_github_star">Open https://github.com/wangzan101/mika and star the project.</string>
+    <string name="chat_example_github_star">Open https://github.com/tanishka1233/HmxAI and star the project.</string>
     <string name="chat_example_follow">Open X, search for Wang Zan (@wangzan101), and follow the account.</string>
     <string name="chat_example_group_summary">Open WhatsApp and summarize today\'s unread messages, highlighting anything that needs my reply.</string>
     <string name="chat_example_alarms">Set alarms for 9:40, 9:50 and 10:00 tomorrow morning.</string>
@@ -319,7 +319,7 @@
     <string name="chat_example_group_summary_blurb">Catch up on today\'s unread in one line</string>
     <string name="chat_example_share_title">Share HMXPANEL with a friend</string>
     <string name="chat_example_share_blurb">Tell a friend who could use it</string>
-    <string name="chat_example_share">Share the HMXPANEL project link https://github.com/wangzan101/mika with a friend, and tell them it can operate the phone for them.</string>
+    <string name="chat_example_share">Share the HMXPANEL project link https://github.com/tanishka1233/HmxAI with a friend, and tell them it can operate the phone for them.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Play</string>
 </resources>

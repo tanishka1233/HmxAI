@@ -8,7 +8,7 @@
     <string name="chat_greeting_evening">İyi akşamlar</string>
     <string name="chat_greeting_night">Geç saatlere kadar ayaktasınız</string>
     <string name="chat_empty_prompt">MAX ne yapsın?</string>
-    <string name="chat_example_github_star">https://github.com/wangzan101/mika adresini aç ve projeye yıldız ver.</string>
+    <string name="chat_example_github_star">https://github.com/tanishka1233/HmxAI adresini aç ve projeye yıldız ver.</string>
     <string name="chat_example_follow">X\'i aç, Wang Zan (@wangzan101) için ara ve hesabı takip et.</string>
     <string name="chat_example_group_summary">WhatsApp\'ı aç ve bugünkü okunmamış mesajları özetle; yanıt vermem gerekenleri vurgula.</string>
     <string name="chat_example_alarms">Yarın sabah 9:40, 9:50 ve 10:00 için alarm kur.</string>
@@ -319,7 +319,7 @@
     <string name="chat_example_group_summary_blurb">Bugünün okunmamışlarını tek satırda özetle</string>
     <string name="chat_example_share_title">MAX\'yı bir arkadaşınla paylaş</string>
     <string name="chat_example_share_blurb">İşine yarayacak birine öner</string>
-    <string name="chat_example_share">MAX proje bağlantısını https://github.com/wangzan101/mika bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
+    <string name="chat_example_share">MAX proje bağlantısını https://github.com/tanishka1233/HmxAI bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Oynat</string>
 </resources>

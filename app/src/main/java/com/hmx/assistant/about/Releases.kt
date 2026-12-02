@@ -69,7 +69,7 @@ object Releases {
 
     /**
      * The version found from the bottom of the release page: only tag, and the update description is empty (the description is only in API).
-     * If [assets] is null, it means that the attachment page cannot be read. In this case, the full architecture package address is inferred according to the fixed naming of MAX.
+     * If [assets] is null, it means that the attachment page cannot be read. In this case, the full architecture package address is inferred from the fixed artifact naming of the active release channel (currently `Mika-$tag.apk` on the verified upstream channel).
      * When the attachment page has been read, only packages in the list that are compatible with the device are provided.
      */
     internal fun fromPage(tag: String, assets: List<ReleaseAsset>?, deviceAbis: List<String>, releasesUrl: String): ReleaseInfo {

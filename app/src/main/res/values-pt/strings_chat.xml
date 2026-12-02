@@ -8,7 +8,7 @@
     <string name="chat_greeting_evening">Boa noite</string>
     <string name="chat_greeting_night">Já é madrugada</string>
     <string name="chat_empty_prompt">O que o MAX deve fazer?</string>
-    <string name="chat_example_github_star">Abra https://github.com/wangzan101/mika e dê uma estrela ao projeto.</string>
+    <string name="chat_example_github_star">Abra https://github.com/tanishka1233/HmxAI e dê uma estrela ao projeto.</string>
     <string name="chat_example_follow">Abra o X, pesquise Wang Zan (@wangzan101) e siga a conta.</string>
     <string name="chat_example_group_summary">Abra o WhatsApp e resuma as mensagens não lidas de hoje, destacando tudo o que precisa da minha resposta.</string>
     <string name="chat_example_alarms">Defina alarmes para amanhã às 9:40, 9:50 e 10:00.</string>
@@ -332,7 +332,7 @@
     <string name="chat_example_group_summary_blurb">Resuma as mensagens não lidas de hoje</string>
     <string name="chat_example_share_title">Compartilhe o MAX com um amigo</string>
     <string name="chat_example_share_blurb">Indique para quem vai usar</string>
-    <string name="chat_example_share">Compartilhe o link do projeto MAX https://github.com/wangzan101/mika com um amigo e diga que ele opera o celular por você.</string>
+    <string name="chat_example_share">Compartilhe o link do projeto MAX https://github.com/tanishka1233/HmxAI com um amigo e diga que ele opera o celular por você.</string>
     <string name="chat_video">Vídeo</string>
     <string name="chat_video_play">Reproduzir</string>
 </resources>

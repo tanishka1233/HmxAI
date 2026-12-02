@@ -6,9 +6,15 @@ import java.net.URLEncoder
 
 /** MAX The external addresses are all here: warehouse, issues, and two sources for checking and updating. When changing the address, only change this part. */
 object MaxLinks {
+    /** Canonical source repository and issue tracker. */
     const val REPO = "https://github.com/tanishka1233/HmxAI"
     const val REPO_LABEL = "github.com/tanishka1233/HmxAI"
     const val README = "$REPO#readme"
+    /**
+     * Distribution channel for update checks and APK downloads. The canonical repository does not publish
+     * GitHub Releases yet, so this intentionally points at the verified upstream release channel that has the
+     * actual APK and voice-model assets. Move it to [REPO] only after that repository publishes equivalent releases.
+     */
     const val RELEASES = "https://github.com/wangzan101/Mika/releases"
     const val NEW_ISSUE = "$REPO/issues/new"
     const val X = REPO

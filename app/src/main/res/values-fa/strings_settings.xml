@@ -42,7 +42,7 @@
     <string name="settings_recovery">بازیابی و تعمیر</string>
     <string name="settings_developer_group">توسعه‌دهنده</string>
     <string name="settings_developer">گزینه‌های توسعه‌دهنده</string>
-    <string name="settings_about">دربارهٔ میکا</string>
+    <string name="settings_about">دربارهٔ MAX</string>
     <string name="pill_unsupported">پشتیبانی نمی‌شود</string>
     <string name="pill_available">آماده</string>
     <string name="pill_needs_attention">نیازمند توجه</string>
@@ -86,14 +86,14 @@
     </plurals>
     <string name="capsule_settings_title">کپسول شناور</string>
     <string name="capsule_settings_sub">هنگام استفاده از برنامه‌های دیگر، پیشرفت کار را روی صفحه ببینید</string>
-    <string name="capsule_settings_foot">کپسول با سرویس دسترس‌پذیری فعال میکا نمایش داده می‌شود و به مجوز اضافی نیاز ندارد. اگر سرویس خاموش باشد یا نتواند کپسول را نمایش دهد، همچنان اعلان دریافت می‌کنید.</string>
-    <string name="capsule_settings_background">بعضی گوشی‌ها برنامه‌ها را در پس‌زمینه می‌بندند. اگر کپسول ناپدید شد، در تنظیمات سیستم اجازهٔ اجرا در پس‌زمینه و شروع خودکار را به میکا بدهید.</string>
+    <string name="capsule_settings_foot">کپسول با سرویس دسترس‌پذیری فعال MAX نمایش داده می‌شود و به مجوز اضافی نیاز ندارد. اگر سرویس خاموش باشد یا نتواند کپسول را نمایش دهد، همچنان اعلان دریافت می‌کنید.</string>
+    <string name="capsule_settings_background">بعضی گوشی‌ها برنامه‌ها را در پس‌زمینه می‌بندند. اگر کپسول ناپدید شد، در تنظیمات سیستم اجازهٔ اجرا در پس‌زمینه و شروع خودکار را به MAX بدهید.</string>
     <string name="capsule_mode_off">خاموش</string>
     <string name="capsule_mode_tasks">هنگام انجام کار</string>
     <string name="capsule_mode_always">همیشه</string>
     <string name="capsule_mode_off_detail">فقط اعلان‌ها</string>
     <string name="capsule_mode_tasks_detail">هنگام اجرای کار یا انتظار برای شما ظاهر می‌شود و چند ثانیه پس از آن ناپدید می‌شود</string>
-    <string name="capsule_mode_always_detail">حتی بدون کار، نماد میکا را روی صفحه نگه می‌دارد</string>
+    <string name="capsule_mode_always_detail">حتی بدون کار، نماد MAX را روی صفحه نگه می‌دارد</string>
     <string name="capsule_idle_opacity">میزان وضوح در حالت غیرفعال</string>
     <string name="capsule_idle_opacity_detail">پس از چند ثانیه بدون لمس اعمال می‌شود؛ موارد نیازمند توجه شما کاملاً قابل مشاهده می‌مانند</string>
     <string name="capsule_card_size">اندازهٔ کارت</string>
@@ -110,15 +110,15 @@
     </plurals>
     <string name="routes_clear_all">پاک کردن همه</string>
     <string name="routes_clear_title">همهٔ مسیرهای ذخیره‌شده پاک شوند؟</string>
-    <string name="routes_clear_body">پس از پاک کردن، میکا دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
+    <string name="routes_clear_body">پس از پاک کردن، MAX دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
     <string name="net_proxy_row_sub">برای درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورها</string>
-    <string name="net_proxy_hint">برای درخواست‌های مدل میکا (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط فایل‌ها و پردازش، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
+    <string name="net_proxy_hint">برای درخواست‌های مدل MAX (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط فایل‌ها و پردازش، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
     <string name="net_proxy_summary">درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورهای محیط فایل از این پروکسی می‌گذرند.</string>
     <string name="details">جزئیات</string>
     <string name="net_proxy_invalid">به شکل http://host:port وارد کنید (socks5، socks5h و https نیز پشتیبانی می‌شوند). در صورت نیاز می‌توانید user:password@ را پیش از نام میزبان قرار دهید.</string>
-    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط فایل‌ها و پردازش استفاده می‌شوند و اتصال‌های خود میکا مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
+    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط فایل‌ها و پردازش استفاده می‌شوند و اتصال‌های خود MAX مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
     <string name="net_proxy_browser_unsupported">WebView این گوشی نمی‌تواند از پروکسی جداگانه استفاده کند، بنابراین مرورگر داخلی مستقیم متصل می‌شود.</string>
     <string name="net_proxy_browser_socks_auth">مرورگر داخلی نمی‌تواند از پروکسی SOCKS نیازمند نام کاربری و گذرواژه استفاده کند، بنابراین مستقیم متصل می‌شود.</string>
     <string name="net_proxy_unreachable">اتصال به پروکسی شبکه ممکن نشد یا پروکسی درخواست را منتقل نکرد. بررسی کنید پروکسی فعال باشد و نشانی آن در تنظیمات › پروکسی شبکه درست باشد.</string>
@@ -164,7 +164,7 @@
     <string name="skin_blur_strong">زیاد</string>
     <string name="skin_accent_follow">رنگ تأکیدی از تصویر</string>
     <string name="skin_accent_follow_sub">اگر تصویر رنگ غالبی داشته باشد، به جای رنگ تأکیدی بالا از آن استفاده می‌شود</string>
-    <string name="settings_self_config">اجازه به میکا برای تغییر تنظیمات خودش</string>
+    <string name="settings_self_config">اجازه به MAX برای تغییر تنظیمات خودش</string>
     <string name="settings_self_config_sub">فقط ترجیحات فهرست‌شده را تغییر می‌دهد؛ هرگز مدل‌ها، کلیدها، شبکه یا حذف داده را لمس نمی‌کند.</string>
     <string name="settings_step_limit">محدودیت مراحل هر کار</string>
     <string name="settings_step_limit_sub">خاموش یعنی بدون محدودیت. با رسیدن به محدودیت، کار متوقف می‌شود و محل توقف را اعلام می‌کند.</string>
@@ -174,7 +174,7 @@
     <string name="settings_step_limit_invalid">یک عدد صحیح از ۱ تا ۵۰۰ وارد کنید.</string>
     <string name="mcp_servers_title">سرورهای MCP</string>
     <string name="mcp_servers_empty">سرور MCP اضافه نشده است</string>
-    <string name="mcp_servers_empty_sub">یک سرور MCP خارجی اضافه کنید تا ابزارهای آن در اختیار میکا قرار گیرند.</string>
+    <string name="mcp_servers_empty_sub">یک سرور MCP خارجی اضافه کنید تا ابزارهای آن در اختیار MAX قرار گیرند.</string>
     <string name="mcp_servers_add">افزودن سرور</string>
     <string name="mcp_servers_name">نام</string>
     <string name="mcp_servers_url">نشانی سرور</string>
@@ -255,9 +255,9 @@
     <string name="mcp_custom_timeout">مهلت اتصال (ثانیه)</string>
     <string name="mcp_custom_preview">طول پیش‌نمایش نتیجه</string>
     <string name="mcp_custom_budget">بودجه هزینه هر کار</string>
-    <string name="quit_title">خروج کامل از میکا</string>
+    <string name="quit_title">خروج کامل از MAX</string>
     <string name="quit_row_sub">کارهای پس‌زمینه را متوقف و کپسول شناور را پنهان می‌کند</string>
-    <string name="quit_confirm_body">کارهای در حال اجرا متوقف می‌شوند و کپسول شناور و اعلان‌ها ناپدید می‌شوند. با باز کردن دوبارهٔ میکا همه‌چیز برمی‌گردد.</string>
+    <string name="quit_confirm_body">کارهای در حال اجرا متوقف می‌شوند و کپسول شناور و اعلان‌ها ناپدید می‌شوند. با باز کردن دوبارهٔ MAX همه‌چیز برمی‌گردد.</string>
     <string name="quit_confirm_action">خروج</string>
     <string name="settings_task_token_budget">سقف توکن برای هر کار</string>
     <string name="settings_task_token_budget_sub">فقط توکن‌های ورودی و خروجی گزارش‌شده توسط ارائه‌دهنده حساب می‌شوند. با رسیدن به سقف، درخواست دیگری ارسال نمی‌شود. درخواست در حال اجرا ممکن است مصرف را از سقف بگذراند؛ تماس‌های بدون مصرف گزارش‌شده صفر حساب می‌شوند.</string>

@@ -11,6 +11,7 @@ import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.core.model.ModelSession
 import com.hmx.assistant.core.personal.*
 import com.hmx.assistant.core.run.RunPhase
+import com.hmx.assistant.i18n.AppLanguage
 import com.hmx.assistant.takeover.Takeover
 import com.hmx.assistant.task.TaskRun
 import com.hmx.assistant.task.TaskService
@@ -96,7 +97,10 @@ class PersonalRuntime(private val app: MaxApp) {
             return personalMemoryText(app.memory.store().items.value)
         }
     }
-    val agent = PersonalAgent(store, scope, { app.tasks.modelFactory(app, ModelSession.of("personal-main")) }, actions)
+    val agent = PersonalAgent(
+        store, scope, { app.tasks.modelFactory(app, ModelSession.of("personal-main")) }, actions,
+        languageTag = { AppLanguage.resolved(app).tag },
+    )
     private val _error = MutableStateFlow<Throwable?>(null)
     val error = _error.asStateFlow()
     fun clearError() { _error.value = null }

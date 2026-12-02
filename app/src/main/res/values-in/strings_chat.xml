@@ -8,7 +8,7 @@
     <string name="chat_greeting_evening">Selamat malam</string>
     <string name="chat_greeting_night">Belum tidur?</string>
     <string name="chat_empty_prompt">Apa yang harus dikerjakan MAX?</string>
-    <string name="chat_example_github_star">Buka https://github.com/wangzan101/mika dan beri bintang pada proyek ini.</string>
+    <string name="chat_example_github_star">Buka https://github.com/tanishka1233/HmxAI dan beri bintang pada proyek ini.</string>
     <string name="chat_example_follow">Buka X, cari Wang Zan (@wangzan101), lalu ikuti akun tersebut.</string>
     <string name="chat_example_group_summary">Buka WhatsApp dan rangkum pesan yang belum dibaca hari ini, dengan menandai semua yang perlu saya balas.</string>
     <string name="chat_example_alarms">Pasang alarm pukul 9.40, 9.50, dan 10.00 besok pagi.</string>
@@ -306,7 +306,7 @@
     <string name="chat_example_group_summary_blurb">Ringkas pesan belum dibaca hari ini</string>
     <string name="chat_example_share_title">Bagikan MAX ke teman</string>
     <string name="chat_example_share_blurb">Rekomendasikan ke yang butuh</string>
-    <string name="chat_example_share">Bagikan tautan proyek MAX https://github.com/wangzan101/mika ke seorang teman, dan bilang MAX bisa mengoperasikan ponsel untuknya.</string>
+    <string name="chat_example_share">Bagikan tautan proyek MAX https://github.com/tanishka1233/HmxAI ke seorang teman, dan bilang MAX bisa mengoperasikan ponsel untuknya.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Putar</string>
 </resources>

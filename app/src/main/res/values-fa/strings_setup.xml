@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">سلام، من میکا هستم</string>
+    <string name="welcome_title">سلام، من MAX هستم</string>
     <string name="welcome_lead">دستیار شخصی شما در گوشی.\nبگویید چه کاری انجام دهم تا آن را در پس‌زمینه انجام دهم.</string>
     <string name="welcome_note">پیش از شروع، یک مدل تنظیم کنید و کنترل گوشی را روشن کنید. حدود ۳ دقیقه طول می‌کشد.</string>
     <string name="welcome_start">شروع</string>
@@ -16,7 +16,7 @@
     <string name="hide">پنهان کردن</string>
     <string name="show">نمایش</string>
     <string name="model_setup_title">تنظیم مدل</string>
-    <string name="model_setup_lead">میکا با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید، سپس برای هر نقش یک مدل انتخاب کنید.</string>
+    <string name="model_setup_lead">MAX با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید، سپس برای هر نقش یک مدل انتخاب کنید.</string>
     <string name="model_setup_onboarding_note">فقط مدل اصلی لازم است؛ دو مدل دیگر را می‌توانید بعداً تنظیم کنید.</string>
     <string name="model_kind">نوع API</string>
     <string name="model_base_url">نشانی پایه</string>
@@ -64,7 +64,7 @@
     <string name="model_manual_catalog_note">شناسهٔ مدل را از مستندات ارائه‌دهنده وارد کنید. پس از ذخیره، نقش آن را در جزئیات ارائه‌دهنده مشخص کنید.</string>
     <string name="model_save_untested">ذخیره بدون آزمون</string>
     <string name="model_save_untested_title">بدون آزمون ذخیره شود؟</string>
-    <string name="model_save_untested_body">میکا این ارائه‌دهنده را با نشانی و کلید واردشده، بدون دریافت فهرست مدل‌ها یا اجرای درخواست آزمایشی ذخیره می‌کند. میکا به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل آزمایش‌نشده ممکن است متصل نشود یا ابزارها را فراخوانی نکند. می‌توانید بعداً آن را از صفحهٔ ارائه‌دهنده آزمایش کنید.</string>
+    <string name="model_save_untested_body">MAX این ارائه‌دهنده را با نشانی و کلید واردشده، بدون دریافت فهرست مدل‌ها یا اجرای درخواست آزمایشی ذخیره می‌کند. MAX به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل آزمایش‌نشده ممکن است متصل نشود یا ابزارها را فراخوانی نکند. می‌توانید بعداً آن را از صفحهٔ ارائه‌دهنده آزمایش کنید.</string>
     <string name="model_save_untested_confirm">با این حال ذخیره کن</string>
     <string name="model_saved_untested">%1$s بدون آزمون ذخیره شد. می‌توانید فهرست مدل‌ها را در صفحهٔ ارائه‌دهنده تازه‌سازی کنید.</string>
     <string name="cap_typed">دستی واردشده</string>
@@ -74,7 +74,7 @@
     <string name="model_example_compat">مثلاً deepseek-chat</string>
     <string name="model_example_grok">مثلاً grok-4</string>
     <string name="model_probe_not_found">مدل «%1$s» وجود ندارد. شناسهٔ کامل مدل را از مستندات ارائه‌دهنده وارد کنید (%2$s).</string>
-    <string name="model_probe_no_tools_pick">%1$s ابزار را فراخوانی نکرد. میکا برای انجام کارها به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل اصلی دیگری انتخاب کنید.</string>
+    <string name="model_probe_no_tools_pick">%1$s ابزار را فراخوانی نکرد. MAX برای انجام کارها به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل اصلی دیگری انتخاب کنید.</string>
     <string name="model_preset_match">این نشانی رسمی %1$s است. تنظیم آمادهٔ آن، نشانی و نوع رابط را برای شما وارد می‌کند.</string>
     <string name="model_preset_kind_mismatch">نوع رابط نیز مطابقت ندارد: %1$s از رابط %2$s استفاده می‌کند، اما %3$s انتخاب شده است.</string>
     <string name="model_use_preset">استفاده از تنظیم آمادهٔ %1$s</string>

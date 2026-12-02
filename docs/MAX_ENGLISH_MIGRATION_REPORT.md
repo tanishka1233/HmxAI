@@ -12,7 +12,7 @@ Target: English-first AI instructions, prompts and source comments while keeping
 
 ## Source comment translation results
 - 638 non-English comment lines across 372 files translated to English.
-- Verified with `verify_comments.py`: `REMAINING COMMENT LINES: 0`.
+- Verified by re-scanning the source tree after translation: `REMAINING COMMENT LINES: 0`.
 
 ## Recognition preservation results
 - All multilingual button/OCR/accessibility matching data preserved.

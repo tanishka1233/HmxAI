@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-click application: Check whether persona.conf can be used, and try it out on the spot (just view it, without changing any files).
-# 参数:没有必填项;可选 {"model":"模型名"} 指定按哪个模型试跑。
+# Args: none required; optional {"model":"model name"} selects which model to try.
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"
 

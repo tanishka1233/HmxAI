@@ -82,7 +82,7 @@
     try {
       new I.MutationObserver(function (records) { mutations += records.length; })
         .observe(D, { subtree: true, childList: true, attributes: true, characterData: true });
-    } catch (e) { /* 没有 MutationObserver 时计数恒为 0 */ }
+    } catch (e) { /* without MutationObserver the count stays 0 */ }
     return true;
   }
   // When the document starts documentElement may not be built yet, wait until it appears before hanging up.
@@ -127,7 +127,7 @@
           else for (var j = 0; j < r.addedNodes.length; j++) markPasswords(r.addedNodes[j]);
         }
       }).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['type', 'autocomplete'] });
-    } catch (e) { /* 没有 MutationObserver 时只靠每次读屏时补记 */ }
+    } catch (e) { /* without MutationObserver, only record during each screen read */ }
     markPasswords(doc);
   }
   watchDoc(D);
@@ -611,7 +611,7 @@
         if (inner && inner.documentElement) scan(inner, depth + 1);
         else {
           var src = fs[j].src || fs[j].getAttribute('src') || '';
-          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* 坏地址跳过 */ } }
+          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* skip malformed URLs */ } }
         }
       }
     }
@@ -986,7 +986,7 @@
       if (o['@graph']) ld(o['@graph'], depth + 1);
     }
     var ss = I.docQuerySelectorAll(D, 'script[type="application/ld+json"]');
-    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* 坏 JSON 跳过 */ } }
+    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* skip malformed JSON */ } }
     var ts = contentRoot().el.querySelectorAll('time[datetime]');
     for (var t = 0; t < ts.length && t < 5; t++) add(ts[t].hasAttribute('pubdate') ? 'time:pubdate' : 'time', ts[t].getAttribute('datetime'));
     return out;
@@ -1137,9 +1137,9 @@
           if (a) { noteDownloadName(a); return; }
           if (!path.length) t = t.parentNode;
         }
-      } catch (x) { /* 读不到就不记,下载照样走,用别的名字 */ }
+      } catch (x) { /* if unreadable, do not record it; the download still proceeds under another name */ }
     }, true);
-  } catch (x) { /* 没有事件接口时只靠在文档里找 */ }
+  } catch (x) { /* without the event API, rely on searching the document */ }
 
   function downloadName(url) {
     url = I.String(url);

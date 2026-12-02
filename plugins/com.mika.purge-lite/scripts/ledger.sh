@@ -1,6 +1,6 @@
 #!/bin/sh
 # Public information ledger: only do two things - write down an item (must bring the source) and list it.
-# 参数:{"action":"add","text":"...","source":"https://...","tag":"可选"}
+# Args: {"action":"add","text":"...","source":"https://...","tag":"optional"}
 #       {"action":"list","limit":20}
 args="$1"
 [ -n "$args" ] || args="$MIKA_ARGS_FILE"

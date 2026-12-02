@@ -73,7 +73,7 @@ def main():
         if secret:
             body = body.replace(secret, "***")
         fail("HTTP {}: {}".format(e.code, body[:500]), 1)
-    except Exception as e:  # 网络失败按普通错误返回，不重试
+    except Exception as e:  # Network failures are returned as ordinary errors; do not retry.
         fail("request failed: {}".format(type(e).__name__), 1)
 
     try:

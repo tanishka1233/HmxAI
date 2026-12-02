@@ -464,7 +464,7 @@ phone_set_timer #af4b216664f5
 phone_show_alarms #e751fa4ec7c8
 phone_add_calendar_event #b888e527321e
 phone_calendar_bulk_insert #ae1734f60217
-run_command #480b23d9a9d6
+run_command #54fe27dfbd69
 run_bundled_script #6fc6cb7ddb4d
 read_file #dc04ce8509ed
 write_file #0f5b87687a38

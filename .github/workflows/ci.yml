@@ -44,45 +44,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # TEMPORARY: regenerate prompt/loop goldens from sources on CI (no local Gradle available).
-  # Remove this job after the regenerated snapshots are committed.
-  snapshots:
-    name: snapshots (regen)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-      - name: Regenerate prompt and loop goldens
-        env:
-          UPDATE_GOLDEN: "1"
-        run: >-
-          ./gradlew :core:test
-          --tests '*PromptSurface*'
-          --tests '*PromptLayout*'
-          --tests '*LoopScenario*'
-          --tests '*ReplayNoticeSurface*'
-          --tests '*SystemPromptAssembly*'
-          -PupdateSnapshots --stacktrace
-      - name: Upload regenerated goldens
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: prompt-snapshots
-          path: |
-            core/src/test/resources/prompt-surface
-            core/src/test/resources/loop-snapshots
-            core/src/test/resources/prompts/golden
-          retention-days: 7
-          if-no-files-found: error
-
   cli:
     name: cli (Python)
     runs-on: ubuntu-latest

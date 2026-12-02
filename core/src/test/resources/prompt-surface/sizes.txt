@@ -1,6 +1,6 @@
 system: 15076 bytes, 2 files
 capabilities: 47128 bytes, 17 files
 tools: 69435 bytes, 128 files
-entries: 3096 bytes, 16 files
+entries: 3095 bytes, 16 files
 feedback: 53584 bytes, 2 files
 roles: 56389 bytes, 27 files

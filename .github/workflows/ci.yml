@@ -61,12 +61,15 @@ jobs:
         with:
           cache-provider: basic
       - name: Regenerate prompt and loop goldens
+        env:
+          UPDATE_GOLDEN: "1"
         run: >-
           ./gradlew :core:test
           --tests '*PromptSurface*'
           --tests '*PromptLayout*'
           --tests '*LoopScenario*'
           --tests '*ReplayNoticeSurface*'
+          --tests '*SystemPromptAssembly*'
           -PupdateSnapshots --stacktrace
       - name: Upload regenerated goldens
         if: always()
@@ -76,6 +79,7 @@ jobs:
           path: |
             core/src/test/resources/prompt-surface
             core/src/test/resources/loop-snapshots
+            core/src/test/resources/prompts/golden
           retention-days: 7
           if-no-files-found: error
 

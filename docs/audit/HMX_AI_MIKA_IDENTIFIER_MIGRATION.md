@@ -1,0 +1,290 @@
+# HMX-AI — Internal Mika Identifier Classification & Migration Plan
+
+Status: P1.2 / P1.3 analysis only. **No identifier was renamed in P1.** This document classifies every
+remaining first-party `Mika` / `mika` identifier into one of five migration classes (A–E) and records the
+compatibility work that a rename would require.
+
+Scope: first-party source under `app/`, `core/`, `companions/`, `plugins/`, `tools/`, `relay/`, and CI.
+Historical audit/design documents, upstream attribution, and third-party content are listed only under
+class E. This file lives under `docs/audit/` and starts with `HMX_AI_`, so it is intentionally outside the
+identifier-link checks in `DocsConsistencyTest`.
+
+Related documents:
+
+- `docs/HMX_AI_IDENTITY_TRANSFORMATION_REPORT.md` — package/namespace migration and retained exceptions.
+- `docs/audit/HMX_AI_ENGLISH_ONLY_AUDIT.md` — retained Chinese/multilingual rationale.
+- `docs/audit/HMX_AI_IDENTITY_MIGRATION_REPORT.md` — `com.wangzan101.mika` → `com.hmx.assistant` history.
+
+## 1. Classification scheme
+
+| Class | Meaning | Rename risk | Recommended action |
+| --- | --- | --- | --- |
+| **A** | User-facing branding / natural-language text | None once replaced; no machine contract | Rename to **MAX** (app/assistant) or **HMXPANEL** (project/legal/CLI). Completed for the approved P0 surface. |
+| **B** | Internal-only identifier with no persistence and no external consumer | Low; code + first-party tests only | Safe to rename in a later mechanical pass (`mika-` → `max-` / `hmx-`), with coordinated test updates. |
+| **C** | Persisted on-device state (prefs, backup entries, keystore aliases, notification channels, encrypted files) | High; renaming loses user data or silently resets settings | Do **not** rename without a dual-read + one-time migration. Prefer keeping the existing name. |
+| **D** | Cross-process / wire / extension contract (env vars, tool IDs, web-script API, HTTP headers, relay cookies, plugin IDs, AIDL/native ABI, sandbox CLI/paths, deep links, JSON aliases, release artifacts) | High; breaks plugins, CLI, MCP clients, saved scripts, or installed integrations | Do **not** rename without a versioned alias / dual-support window. |
+| **E** | Legal, upstream, third-party, or historical reference | None (must not change) | Retain permanently. |
+
+`Mika` as a **proper noun for the upstream project** is class E. `MAX` is the product name. The distinction is
+deliberate: the repository is a fork/continuation and must keep upstream attribution.
+
+## 2. Class A — user-facing branding (completed)
+
+The approved P0 surface was migrated on `feature/max-english-ai`:
+
+- Persian `میکا` → `MAX` across all 33 `app/src/main/res/values-fa/*.xml` files, including attached-suffix
+  grammar (`نسخهٔ نصبشدهٔ MAX`, `MAX است`).
+- Chat-example repository links → `https://github.com/tanishka1233/HmxAI` across 13 locale
+  `strings_chat.xml` files; `ChatCopyTest` expectations updated.
+- `Movies/Mika` → `Movies/MAX` in `core/src/main/resources/prompts/entries/video_frames.md`.
+- Sandbox helper wording → MAX / `Download/MAX`; the command name `mika` is class D and was **not** changed.
+- `PersonalAgent` Chinese base prompt → English base prompt plus `SystemPrompt.withLanguage(...)`;
+  `PersonalRuntime` passes `AppLanguage.resolved(app).tag`.
+- App name `MAX`, package `com.hmx.assistant`, project/legal/CLI branding `HMXPANEL`.
+
+Remaining user-facing `Mika` in `app/src/main/res/values*` is **0** (verified by scan). Historical documents
+retain `Mika` as class E.
+
+## 3. Class B — safe internal identifiers
+
+These have no persistence and no external consumer. They are candidates for a later mechanical rename, but
+the rename is **not** part of P1.
+
+| Family | Examples | Location |
+| --- | --- | --- |
+| Thread names | `mika-sandbox-launcher`, `mika-terminal-wait`, `mika-sandbox-output`, `mika-sandbox-reaper`, `mika-sandbox-stdio-reaper`, `mika-terminal-reaper`, `mika-bridge-accept`, `mika-bridge-conn`, `mika-web-frames`, `mika-web-desktop`, `mika-display-orientation`, `mika-main-watch`, `mika-screen-inspect`, `mika-screen-inspect-watchdog`, `mika-agent`, `mika-display-awake`, `mika-cellular-pcm`, `mika-login-probe`, `mika-elements`, `mika-script-*`, `mika-reader-*`, `mika-read-*`, `mika-alerts-*` | `app/src/main/java/com/hmx/assistant/**`, `core/src/main/kotlin/com/hmx/assistant/core/cap/web/**` |
+| Internal process/session labels | `mika-su`, `mika-root`, `mika-device-test`, `mika-parity`, `mika-web`, `mika-test-*` | phone/shell, root, androidTest |
+| Test-only identifiers | `mika-other.test`, `mika-no-such-scheme`, `mika.example.com`, `mika-0.2.0.apk`, `mika-test-apk` fixture names | `app/src/test`, `app/src/androidTest` |
+| Test/class/file names | `MikarunDeviceTest.kt`, `OneMikaWordingTest.kt` | `app/src/androidTest`, `core/src/test` |
+| Stale generated profile entries | `MikaApp` in `app/src/main/baseline-prof.txt` | generated profile; regenerated by tooling |
+| Internal resource names | `mika_launcher_art`, `mika_bg` | `app/src/main/res` |
+| Internal CI filename | `.github/workflows/mika-test-apk.yml` (display name is already **MAX test APK**) | `.github/workflows` |
+
+Migration note: rename thread names and test-only strings freely; update the corresponding tests in the same
+commit. Do not touch `mika_launcher_art` until the About/Welcome screens are updated together.
+
+## 4. Class C — persisted / on-device state
+
+Renaming any of these without a migration silently loses user state. **Keep the existing names** unless a
+dedicated migration is funded.
+
+### 4.1 SharedPreferences files
+
+`mika_call_history`, `mika_call_access`, `mika_call_voice_profiles`, `mika_call_instructions`,
+`mika_call_settings`, `mika_voice_model_accounts`, `mika_voice_model_catalog`, `mika_pause`,
+`mika_self_file_name`, `mika-web`, `mika_package`, `mika_notifications`.
+
+Representative locations: `calls/CallHistory.kt`, `calls/CallTelecomAccess.kt`, `calls/CallVoiceProfiles.kt`,
+`calls/instructions/CallInstructionStore.kt`, `calls/CallSettings.kt`, `voice/model/VoiceCredentials.kt`,
+`voice/model/VoiceModelEnvironment.kt`, `settings/MaxPause.kt`, `self/SelfUi.kt`, `cap/web/WebHost.kt`,
+`companions/mika/scripts/mika_cli.py`, `companions/mika/scripts/mika_notifications.py`.
+
+### 4.2 Backup entries (`BackupEngine.kt`, `BackupPrefs.kt`)
+
+`mika-memory`, `mika-workflows`, `mika-wechat-account`, `mika-mcp-token`, `mika-remote-relay`,
+`mika-mcp-servers`, `mika-saved-checklists`, `mika-net-proxy`, `mika-container-proxy`,
+`mika-device-access`, `mika-decision-key`, `mika-sms-login-profiles`, `mika-provider-keys`,
+`mika-volc-realtime-calls`, `mika-voice-model-accounts`, `mika-call-voice-profiles`,
+`mika-call-instructions`, `mika-clip-backup`, `mika-call-history`, `mika-speech-keys`,
+`mika-web-search-key`, `mika-web-fetch-key`, `mika-proactive-topics`, `mika-proactive-contacts`,
+`mika-proactive-digest`, `mika-proactive-journal`, plus the `.xml` prefs entries
+`mika_call_settings.xml`, `mika_voice_model_accounts.xml`, `mika_call_voice_profiles.xml`,
+`mika_call_instructions.xml`, `mika_call_history.xml`.
+
+### 4.3 Keystore / crypto aliases
+
+`mika-memory`, `mika-proactive-contacts`, `mika-proactive-digest`, `mika-proactive-journal`,
+`mika-proactive-topics`, `mika-net-proxy`, `mika-container-proxy`, `mika-clip-backup`,
+`mika_adb_key_wrap`, `mika-provider-keys`.
+
+Renaming a keystore alias makes existing ciphertext undecryptable. This is the highest-risk class-C family.
+
+### 4.4 Notification channels
+
+`mika_ai_calls`, `mika_ai_call_completed`, `mika_ai_call_owner_ask`, `mika_call_standby`,
+`mika_self`, `mika_voice_call`.
+
+Users may have customised importance/sound per channel. A new ID creates a duplicate channel and resets the
+user's choice.
+
+### 4.5 Migration recipe if C is ever renamed
+
+1. Keep the old name as the canonical store for at least two releases.
+2. On first read, if the new store is empty and the old store exists, copy old → new once.
+3. Dual-write during the transition; read new first, fall back to old.
+4. For keystore aliases, re-encrypt under the new alias only after a successful decrypt with the old alias.
+5. Add a test that starts from an old-named fixture and asserts the data survives.
+
+## 5. Class D — protocol / extension / cross-process contract
+
+These are consumed outside the immediate call site (plugins, CLI, MCP clients, saved web scripts, relay,
+external tools, or the Android binder ABI). **Keep the old name and add a new alias** if migration is desired.
+
+### 5.1 Plugin / sandbox environment variables (`MIKA_*`)
+
+`MIKA_ARGS_FILE`, `MIKA_BRIDGE`, `MIKA_CONVERSATION`, `MIKA_DISPLAY_ID`, `MIKA_DOMAIN`, `MIKA_MODEL`,
+`MIKA_PLUGIN_ARGS`, `MIKA_PLUGIN_SECRETS`, `MIKA_TOKEN`, `MIKA_TRANSLATE_BASE`, `MIKA_TRANSLATE_KEY`,
+`MIKA_TRANSLATE_MODEL`, `MIKA_TRANSLATE_TARGET`.
+
+Producers/consumers: `app/src/main/java/com/hmx/assistant/plugin/**`, `app/src/main/java/com/hmx/assistant/cap/sandbox/**`,
+`core/src/main/kotlin/com/hmx/assistant/core/tool/PluginTool.kt`, `plugins/**`, `app/src/main/assets/sandbox/mika`.
+A rename breaks every installed plugin script and every user-authored plugin. Recommendation: accept both
+`MIKA_*` and a future `HMX_*` prefix for at least two releases; emit both during the transition.
+
+### 5.2 Model/MCP tool IDs (`mika_*`)
+
+Self tools: `mika_status`, `mika_copy`, `mika_notify`, `mika_open_file`, `mika_open_screen`,
+`mika_open_in_browser`, `mika_search_in_browser`, `mika_sites`, `mika_user_page`, `mika_login_site`,
+`mika_confirm_login`, `mika_favorites`.
+
+MCP device/task/call tools: `mika_run_task`, `mika_task_status`, `mika_wait_task`, `mika_answer`,
+`mika_steer_task`, `mika_cancel_task`, `mika_list_tasks`, `mika_device_state`, `mika_wake_device`,
+`mika_unlock_device`, `mika_call_state`, `mika_call_dial`, `mika_call_answer`, `mika_call_hangup`,
+`mika_call_takeover`.
+
+Also `mika_paused` (run-state flag) and the legacy `mika_request`.
+
+These names are in prompts, docs, MCP clients, and possibly saved user automations. Recommendation: register
+the new name as an alias in the tool registry and keep the old name as a deprecated synonym; do not remove
+the old name in the same release.
+
+### 5.3 `web_script` API namespace (`mika.*`)
+
+`mika.tap`, `mika.navigate`, `mika.query`, `mika.queryAll`, `mika.type`, `mika.text`, `mika.wait`,
+`mika.scroll`, `mika.read`, `mika.log`, `mika.snapshot`.
+
+Consumed by model-generated scripts and saved scripts. The namespace is documented in
+`core/src/main/resources/prompts/capabilities/web.md` and `prompts/tools/web_script.md`. Recommendation: support
+both `mika.*` and `max.*` in the parser for a deprecation window; never break an in-flight or saved script.
+
+### 5.4 Trace / export JSON keys (`mika.*`)
+
+`mika.status`, `mika.attempt`, `mika.sequence`, `mika.step.index`, `mika.run.outcome`,
+`mika.trace.format_version`, `mika.trace.stop_reason`, `mika.trace.reply_truncation`,
+`mika.trace.partial_reasons`, `mika.trace.stopped_step`, `mika.trace.stopped_block`,
+`mika.trace.truncated`, `mika.request.captured`, `mika.context.change`,
+`mika.context.first_changed_block`, `mika.tool.duration_ms`, `mika.block.path`,
+`mika.truncation.reason`, `mika.harness`, and `mika.conversation-export`.
+
+Trace files are read by `tools/` and may be consumed by external analysis. Recommendation: keep the keys,
+bump `mika.trace.format_version` if the schema changes, and add new keys rather than renaming existing ones.
+
+### 5.5 Relay / HTTP contract
+
+- Header `x-mika-client` (`core/.../remote/RelayClient.kt`, `RemoteEndpoints.kt`).
+- Protocol versions `mika-relay.v1`, `mika-relay.v2` (`companions/relay/gateway.go`, `RelayClient.kt`).
+- Cookies `mika_console`, `mika_language` (`companions/relay/console.go`, `web.go`).
+- Relay fields `mika_request`, `mika_answer`, `mika_notice_id`.
+
+Recommendation: accept both old and new header/cookie names server-side; keep the protocol version string
+until a negotiated bump.
+
+### 5.6 Plugin IDs and packaging
+
+- `com.mika.purge-lite` (`plugins/com.mika.purge-lite/manifest.json`).
+- `mika.translate` (`plugins/mika.translate/manifest.json`).
+- Python distributions / entry points: `mika-phone-cli`, `mika` console script, `mika-feishu`,
+  `mika-feishu` entry point, modules `mika_cli`, `mika_notifications`, `mika_feishu`.
+
+Renaming a plugin ID breaks installed plugins and saved plugin configuration. Recommendation: ship a new ID
+only with a migration that copies the old plugin's settings, and keep the old ID resolvable for at least one
+release. The CLI/package names are user-invoked commands; add `max`/`hmx` aliases rather than removing `mika`.
+
+### 5.7 Android / native ABI
+
+- AIDL interface `IMikaShell` (`app/src/main/aidl/com/hmx/assistant/shell/IMikaShell.aidl`) — binder descriptor
+  is part of the shell-process ABI used by device tests and the wireless-debugging shell.
+- Native library `libmikarun.so` / source `mikarun.c` — loaded by exact file name at runtime.
+- `mika@sandbox` kernel version string (`RootfsInstaller.kt`) — visible to processes inside the sandbox.
+- `mika-confirm://request/<key>/approve|decline` deep link (`ConfirmationNotifier.kt`) — embedded in
+  notification `PendingIntent`s; a rename breaks notifications already posted and any external handler.
+
+Recommendation: keep the AIDL interface name and native library name unless a full ABI migration is planned.
+For the deep link, register both schemes and keep emitting the old one for existing notifications.
+
+### 5.8 Sandbox CLI and paths
+
+- Command `mika` (`app/src/main/assets/sandbox/mika`) — used by the model and by user scripts inside the
+  sandbox. Keep the command; add a `max` symlink/alias if desired.
+- Paths `/opt/mika/skills`, `/opt/mika/mcp-cache` (`SandboxPaths.kt`), `/workspace/.mika`.
+- `Download/MAX` is already the user-facing share target; the sandbox path contract is separate.
+
+Renaming the paths requires bind-mount/symlink compatibility for existing workspaces.
+
+### 5.9 Serialization alias
+
+- `enum class Author { User, @JsonNames("Mika") MAX }` (`core/.../model/Messages.kt`).
+
+This alias keeps older serialized conversations and exports readable after the enum constant was renamed to
+`MAX`. **Retain it**; it is a deliberate compatibility shim, not stale branding.
+
+### 5.10 Release artifact naming
+
+- `Mika-$tag.apk` fallback in `app/src/main/java/com/hmx/assistant/about/Releases.kt`.
+
+This matches the verified upstream release channel (`wangzan101/Mika`). Changing it would break update
+discovery for existing installs. Retain until the release host and artifact naming are migrated together.
+
+### 5.11 Legacy ADB pairing key prefix
+
+- New pairings use `hmx@${Build.MODEL}` (`cap/phone/shell/adb/AndroidAdb.kt`).
+- The migration help text still names the old `mika@…` entry that users may see in Android's "Paired
+  devices" list (`app/src/main/res/values*/strings_phone.xml`).
+
+The old prefix must remain readable by `AdbIdentity` so already-paired keys keep working. Do not rewrite the
+help text to claim `mika@…` never existed; it is a real legacy identifier users can still see. Remove the
+mention only after a deliberate re-pair migration retires the old keys.
+
+## 6. Class E — retain permanently
+
+| Item | Reason |
+| --- | --- |
+| `wangzan101/Mika`, `@wangzan101`, `x.com/wangzan101`, upstream release URLs, `voice-models-v1` host | Upstream attribution and the only verified release/voice-model channel with real assets. |
+| `Copyright (c) 2026 Mika authors`, `NOTICE`, `LICENSE`, `Apache-2.0`, `licenses/` | Legal attribution; must not be rewritten. |
+| `com.wangzan101.mika` in historical docs/audit/openspec | Historical package name; the installed package is `com.hmx.assistant`. |
+| `docs/design/plans/2026-11-24-one-mika.md`, `docs/dev/teach-mika.md`, design/prototype HTML | Historical design records; not runtime identifiers. |
+| Persian `میکا` in historical audit/design docs | Historical record; the shipped `values-fa` resources are already `MAX`. |
+| Third-party/vendored content and provider names | Not first-party branding. |
+
+## 7. Migration recommendations (summary)
+
+1. **Do now (already done):** class A user-facing branding.
+2. **Optional mechanical pass (B):** rename thread names, test-only strings, and internal CI filename. Low
+   risk, no user impact; update tests in the same commit.
+3. **Do not rename without migration (C):** prefs, backup entries, keystore aliases, notification channels.
+   If ever required, use dual-read + one-time copy and re-encrypt only after a successful old-alias decrypt.
+4. **Do not rename without versioned dual-support (D):** env vars, tool IDs, `mika.*` web API, trace keys,
+   relay header/cookies, plugin IDs, AIDL/native names, sandbox CLI/paths, deep link, release artifact.
+   Prefer additive aliases and a deprecation window; never break saved scripts, installed plugins, or
+   existing notifications in the same release.
+5. **Never rename (E):** upstream/legal/historical/third-party references.
+
+## 8. What P1 actually changed
+
+P1.1 translated **comments only** in first-party source:
+
+- `app/src/main/cpp/mikarun/mikarun.c` — 59 comment blocks (file header, seccomp filter, `/proc` scanning,
+  process-tree cleanup, PTY loop, PRoot loader check).
+- `app/src/main/assets/web/page.js` — 6 inline comments.
+- `app/src/main/res/**/strings_*.xml` — 46 localized XML comment segments across 32 files.
+- `plugins/com.mika.purge-lite/scripts/apply.sh`, `ledger.sh`,
+  `plugins/examples/com.example.feishu/scripts/send.py` — 3 comments.
+
+Verification: comment-stripped sources are byte-identical to the previous revision; no string literal,
+resource value, recognition/matching data, prompt, test, or eval corpus was changed. XML still parses; the
+sandbox Python still parses; `git diff --check` is clean.
+
+P1.2/P1.3 added this classification document only. P1.4 required no test changes because P1.1 changed no
+behavior and no golden snapshot. Prompt goldens were **not** regenerated.
+
+## 9. Residual risks
+
+- **Hidden external consumers.** `mika_*` tool IDs, `mika.*` web-script calls, and `MIKA_*` env vars may be
+  embedded in user-authored plugins or saved scripts outside the repository. This is why class D is treated
+  as high risk even where the in-repo consumer set is small.
+- **User state.** Class C identifiers are invisible in the UI; a well-meaning rename would look harmless and
+  silently reset call history, voice credentials, notification preferences, or decryptable memory.
+- **Upstream divergence.** Class E references are the only link to the verified APK/voice-model channel; they
+  must not be "cleaned up" as stale branding.
+- **Generated files.** `baseline-prof.txt` and prompt-surface goldens contain `Mika` tokens from generated
+  output; regenerate them only through their reviewed tooling, never by blanket text replacement.

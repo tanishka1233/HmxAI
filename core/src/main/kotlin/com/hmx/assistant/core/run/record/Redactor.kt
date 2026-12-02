@@ -115,7 +115,8 @@ object Redactor {
     private val MEMORY_ARGS = setOf("content", "quote", "keywords")
 
     /** Words such as one-time codes. */
-    private val CODE_WORD = Regex("""验证|校验码|动态码|动态密码|确认码|安全码|短信|口令|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""")
+    // "Exit code N:" is an exit status, not a one-time code: the word "code" directly after "exit " must not mask the number.
+    private val CODE_WORD = Regex("""验证|校验码|动态码|动态密码|确认码|安全码|短信|口令|(?i:(?<!exit )\b(?:code|otp|passcode|pin|2fa)\b)""")
     /** 4–8 digits, separated by a single space or hyphen ("4 8 2 9 1 3" "482-913"). */
     private val CODE_DIGITS = Regex(
         """(?<![\d.¥$€£])(?<!\d,)(?<![¥$€£] )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +

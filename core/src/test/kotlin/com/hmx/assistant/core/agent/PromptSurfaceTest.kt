@@ -21,6 +21,7 @@ import com.hmx.assistant.core.screen.vision.VisionService
 import com.hmx.assistant.core.screen.vision.says
 import com.hmx.assistant.core.cap.web.FakeWebPort
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import com.hmx.assistant.core.assembly.toolDispatcher
 import com.hmx.assistant.core.learn.knowledge.KnowledgeStore

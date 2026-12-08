@@ -85,7 +85,7 @@ class ContextBuilderTest {
         val bodies = s.messages.mapNotNull { m -> ContextBuilder.bodyOf(m)?.takeIf { ContextBuilder.kindOf(m) == ContextKind.AppKnowledge } }
         assertEquals(3, bodies.size)
         assertTrue(bodies.all { it.endsWith(KNOWLEDGE_TRUNCATED_HINT) })
-        val sizes = bodies.map(TokenEstimate::of)
+        val sizes = bodies.map { TokenEstimate.of(it) }
         assertTrue("knowledge clipping must not depend on selection order: $sizes", sizes.max() - sizes.min() <= 2)
         assertEquals(listOf("k1", "k2", "k3"), s.knowledge.map { it.name })
         assertNull(b.knowledge(app("k4"), "", withLinks = false))
@@ -99,7 +99,7 @@ class ContextBuilderTest {
         assertEquals(3, bodies.size)
         assertTrue("total knowledge injection must stay within its request budget",
             result.messages.filter { ContextBuilder.kindOf(it) == ContextKind.AppKnowledge }
-                .sumOf { TokenEstimate.of(it) } <= ContextBudget().layers.getValue(ContextLayer.Knowledge))
+                .sumOf { TokenEstimate.of(listOf(it)) } <= ContextBudget().layers.getValue(ContextLayer.Knowledge))
     }
 
     @Test fun totalBudgetTrimsLowPriorityLayersFirst() {

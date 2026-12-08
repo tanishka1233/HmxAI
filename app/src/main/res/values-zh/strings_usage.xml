@@ -52,7 +52,7 @@
     <string name="chat_cache_coverage">已报告缓存的 %2$s 个输入 Token 中，命中 %1$s 个</string>
     <string name="chat_request_context">最近一次主模型请求</string>
     <string name="chat_no_context">还没有记录到请求的上下文构成。</string>
-    <string name="chat_request_size">%1$s · 第 %2$d 步 · 估算占用 %3$s / %4$s Token</string>
+    <string name="chat_request_size">%2$s · 第 %3$d 步 · 估算占用 %4$s / %5$s Token (%1$s)</string>
     <string name="chat_context_instructions">系统提示与工具定义</string>
     <string name="chat_context_dialogue">对话历史</string>
     <string name="chat_context_references">记忆、知识与技能</string>

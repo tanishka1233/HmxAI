@@ -52,7 +52,7 @@
     <string name="chat_cache_coverage">%1$s hit dari %2$s token input yang memiliki laporan cache</string>
     <string name="chat_request_context">Permintaan terakhir ke model utama</string>
     <string name="chat_no_context">Rincian konteks belum tercatat.</string>
-    <string name="chat_request_size">%1$s · Langkah %2$d · Perkiraan %3$s / %4$s token</string>
+    <string name="chat_request_size">%2$s · Langkah %3$d · Perkiraan %4$s / %5$s token (%1$s)</string>
     <string name="chat_context_instructions">Prompt sistem dan definisi alat</string>
     <string name="chat_context_dialogue">Riwayat percakapan</string>
     <string name="chat_context_references">Memori, pengetahuan, dan keterampilan</string>

@@ -79,17 +79,27 @@ class ContextBuilderTest {
     }
 
     @Test fun layerBudgetClipsThenDrops() {
-        // L2 Upper limit 5000 token: The first tranche of 3000 will be given in full (4000 Chinese characters), the second tranche will be reduced to the remaining 2000, and the third tranche will not be given if there is no limit
+        // Per-request knowledge budget is divided evenly across the selected documents.
         val b = ContextBuilder(ContextBudget(layers = mapOf(ContextLayer.Knowledge to 5_000), knowledgeItem = 10_000))
         val s = b.start("t", knowledge = (1..3).map { app("k$it", body = "字".repeat(4_000)) })
         val bodies = s.messages.mapNotNull { m -> ContextBuilder.bodyOf(m)?.takeIf { ContextBuilder.kindOf(m) == ContextKind.AppKnowledge } }
-        assertEquals(2, bodies.size)
-        assertEquals(4_000, bodies[0].length)
-        assertTrue("${TokenEstimate.of(bodies[1])}", TokenEstimate.of(bodies[1]) in 1_995..2_000)
-        assertTrue(bodies[1].endsWith(KNOWLEDGE_TRUNCATED_HINT))
-        assertEquals(listOf("k1", "k2"), s.knowledge.map { it.name })
-        // Another one on the way: L2 is full and will not be given.
+        assertEquals(3, bodies.size)
+        assertTrue(bodies.all { it.endsWith(KNOWLEDGE_TRUNCATED_HINT) })
+        val sizes = bodies.map(TokenEstimate::of)
+        assertTrue("knowledge clipping must not depend on selection order: $sizes", sizes.max() - sizes.min() <= 2)
+        assertEquals(listOf("k1", "k2", "k3"), s.knowledge.map { it.name })
         assertNull(b.knowledge(app("k4"), "", withLinks = false))
+    }
+
+    @Test fun multipleKnowledgeDocumentsShareThePerRequestAllowance() {
+        val entries = listOf(app("small", "短文"), app("large", "长".repeat(8_000)), app("medium", "中".repeat(4_000)))
+        val result = ContextBuilder().start("t", knowledge = entries)
+        val bodies = result.messages.filter { ContextBuilder.kindOf(it) == ContextKind.AppKnowledge }
+            .map { ContextBuilder.bodyOf(it)!! }
+        assertEquals(3, bodies.size)
+        assertTrue("total knowledge injection must stay within its request budget",
+            result.messages.filter { ContextBuilder.kindOf(it) == ContextKind.AppKnowledge }
+                .sumOf { TokenEstimate.of(it) } <= ContextBudget().layers.getValue(ContextLayer.Knowledge))
     }
 
     @Test fun totalBudgetTrimsLowPriorityLayersFirst() {

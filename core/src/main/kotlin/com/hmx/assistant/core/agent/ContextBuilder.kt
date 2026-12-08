@@ -2,6 +2,7 @@ package com.hmx.assistant.core.agent
 
 import com.hmx.assistant.core.model.TokenEstimate
 import com.hmx.assistant.core.learn.knowledge.KnowledgeEntry
+import com.hmx.assistant.core.learn.knowledge.KnowledgeIndex
 import com.hmx.assistant.core.learn.knowledge.SiteCommandFile
 import com.hmx.assistant.core.learn.knowledge.Surface
 import com.hmx.assistant.core.model.Author
@@ -14,7 +15,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-internal const val KNOWLEDGE_BODY_LIMIT = 2_000
+internal const val KNOWLEDGE_BODY_LIMIT = KnowledgeIndex.BODY_LIMIT
 internal const val KNOWLEDGE_TRUNCATED_HINT = "…(truncated; use knowledge_read for the full text)"
 
 internal fun clipBody(body: String, limit: Int, hint: String): String =
@@ -132,7 +133,9 @@ class ContextBuilder(
         deskNote?.let { pieces += Piece(ContextKind.DeskNote, "MAX's notes", body = it) }
         channel?.let { pieces += Piece(ContextKind.Channel, "installed apps and websites", body = it) }
         val fresh = knowledge.filter { it.body != null && injected.size < budget.maxKnowledge && injected.add(it.name to it.surface) }
-        fresh.forEach { pieces += knowledgePiece(it, knowledgeNote, withLinks) }
+        val knowledgeShare = if (fresh.isEmpty()) budget.knowledgeItem else
+            ((budget.layers[ContextLayer.Knowledge] ?: Int.MAX_VALUE) / fresh.size - CONTEXT_ENVELOPE_RESERVE).coerceAtLeast(0)
+        fresh.forEach { pieces += knowledgePiece(it, knowledgeNote, withLinks, knowledgeShare) }
         skillsIndex?.let { pieces += Piece(ContextKind.SkillsIndex, "knowledge and skills index", body = it) }
 
         val kept = fit(pieces)
@@ -150,7 +153,10 @@ class ContextBuilder(
     fun knowledge(e: KnowledgeEntry?, note: String, withLinks: Boolean): Message? {
         e?.body ?: return null
         if (injected.size >= budget.maxKnowledge || !injected.add(e.name to e.surface)) return null
-        return fit(listOf(knowledgePiece(e, note, withLinks))).firstOrNull()?.message()
+        val slotsLeft = (budget.maxKnowledge - injected.size + 1).coerceAtLeast(1)
+        val share = minOf(budget.knowledgeItem,
+            (budget.layers[ContextLayer.Knowledge] ?: Int.MAX_VALUE) / slotsLeft)
+        return fit(listOf(knowledgePiece(e, note, withLinks, share))).firstOrNull()?.message()
     }
 
     /** Is this App the first time you try to note the screen image? Write it down and return true for the first time, and then return false (remove duplicates first, don’t read the screen and disk every step). */
@@ -192,14 +198,15 @@ class ContextBuilder(
         return Part.Text(envelope(ContextKind.RuntimeState, "runtime", "Current place: $surface\nStep: $steps\nLocal time: $time$goals$language"))
     }
 
-    private fun knowledgePiece(e: KnowledgeEntry, note: String, withLinks: Boolean): Piece {
+    private fun knowledgePiece(e: KnowledgeEntry, note: String, withLinks: Boolean, share: Int): Piece {
         val links = e.links.takeIf { withLinks && it.isNotEmpty() }?.joinToString("\n", "\n\n$LINKS_HEADER\n") { l ->
             "- ${l.name}: ${l.uri}" + (l.packageName?.let { " (package $it)" } ?: "")
         }.orEmpty() + e.commands.takeIf { it.isNotEmpty() }?.joinToString("\n", "\n\n$COMMANDS_HEADER\n") { SiteCommandFile.line(it) }.orEmpty()
         val where = (e.packages.firstOrNull() ?: e.domains.firstOrNull())?.let { " · $it" }.orEmpty()
         val kind = if (e.surface == Surface.Web) ContextKind.SiteKnowledge else ContextKind.AppKnowledge
         return Piece(kind, e.display + where, head = note.takeIf { it.isNotEmpty() }?.let { "$it\n" }.orEmpty(), body = e.body.orEmpty(),
-            tail = links, clip = budget.knowledgeItem, hint = KNOWLEDGE_TRUNCATED_HINT, entry = e)
+            tail = links, clip = minOf(budget.knowledgeItem, (share - TokenEstimate.of(note.takeIf { it.isNotEmpty() }?.let { "$it\n" }.orEmpty()) - TokenEstimate.of(links)).coerceAtLeast(0)),
+            hint = KNOWLEDGE_TRUNCATED_HINT, entry = e)
     }
 
     /**
@@ -264,6 +271,7 @@ class ContextBuilder(
             ContextKind.AppKnowledge, ContextKind.SiteKnowledge, ContextKind.SkillsIndex)
         private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
         private const val EXCERPT_CHARS = 60
+        private const val CONTEXT_ENVELOPE_RESERVE = 100
 
         /** The beginning of the user's original words: blanks are merged into one space, words beyond [EXCERPT_CHARS] are truncated and ellipses are added; no words are null. */
         internal fun excerpt(words: String): String? {

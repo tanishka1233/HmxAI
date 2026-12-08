@@ -182,7 +182,7 @@ private fun RequestContextDetails(usage: ConversationUsage) {
         Text(stringResource(R.string.chat_no_context), style = MaxType.Caption, color = c.ink2)
         return
     }
-    Text(stringResource(R.string.chat_request_size, snapshot.model, snapshot.step, UsageCopy.compactTokens(snapshot.total),
+    Text(stringResource(R.string.chat_request_size, snapshot.profile, snapshot.model, snapshot.step, UsageCopy.compactTokens(snapshot.total),
         UsageCopy.compactTokens(snapshot.window.toLong())), style = MaxType.Caption, color = c.ink2)
     val parts = listOf(R.string.chat_context_instructions to snapshot.instructions, R.string.chat_context_dialogue to snapshot.dialogue,
         R.string.chat_context_references to snapshot.references, R.string.chat_context_tools to snapshot.toolsAndMedia,

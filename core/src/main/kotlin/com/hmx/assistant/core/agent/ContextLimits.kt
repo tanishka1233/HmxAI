@@ -38,3 +38,18 @@ class ContextLimits private constructor(
         }
     }
 }
+
+/** Prevents requests whose irreducible system/tool prefix cannot fit the selected model's compression target. */
+object ContextRequestGuard {
+    fun check(window: Int, fixedTokens: Long, totalTokens: Long) {
+        val limits = ContextLimits.of(window)
+        require(fixedTokens <= limits.trigger) {
+            "This model's context window is too small for the required instructions and tools " +
+                "($fixedTokens estimated tokens; safe limit ${limits.trigger}). Choose a model with a larger context window."
+        }
+        require(totalTokens <= limits.usable) {
+            "This request is larger than the safe context limit (${totalTokens} estimated tokens; limit ${limits.usable}). " +
+                "Shorten the task or choose a model with a larger context window."
+        }
+    }
+}

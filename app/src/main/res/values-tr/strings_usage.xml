@@ -50,7 +50,7 @@
     <string name="usage_allowance_unsupported">Bu bağlantı için ödenek sorgusu kullanılamıyor</string>
     <string name="chat_usage_title">Sohbet kullanımı ve bağlamı</string>
     <string name="chat_request_context">Son ana model isteği</string>
-    <string name="chat_request_size">%1$s · Adım %2$d · Tahmini %3$s / %4$s token</string>
+    <string name="chat_request_size">%2$s · Adım %3$d · Tahmini %4$s / %5$s token (%1$s)</string>
     <string name="chat_cache_rate">Girdi önbelleği isabet oranı</string>
     <string name="chat_cache_coverage">%2$s girdi tokenından %1$s kadarı önbellek raporlarıyla önbelleğe alındı</string>
     <string name="chat_no_context">Henüz bağlam dökümü kaydedilmedi.</string>

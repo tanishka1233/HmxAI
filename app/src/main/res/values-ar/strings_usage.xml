@@ -57,7 +57,7 @@
     <string name="chat_cache_coverage">تمت قراءة %1$s من الذاكرة المؤقتة من أصل %2$s رمز إدخال تتوفر عنه بيانات التخزين المؤقت</string>
     <string name="chat_request_context">آخر طلب إلى النموذج الرئيسي</string>
     <string name="chat_no_context">لم يُسجَّل توزيع السياق بعد.</string>
-    <string name="chat_request_size">%1$s · الخطوة %2$d · تقدير %3$s / %4$s رمزًا</string>
+    <string name="chat_request_size">%2$s · الخطوة %3$d · تقدير %4$s / %5$s رمزًا (%1$s)</string>
     <string name="chat_context_instructions">تعليمات النظام وتعريفات الأدوات</string>
     <string name="chat_context_dialogue">سجل المحادثة</string>
     <string name="chat_context_references">الذاكرة والمعرفة والمهارات</string>

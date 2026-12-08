@@ -52,7 +52,7 @@
     <string name="chat_cache_coverage">キャッシュ情報のある入力 %2$s トークンのうち %1$s がヒット</string>
     <string name="chat_request_context">メインモデルへの直近のリクエスト</string>
     <string name="chat_no_context">コンテキストの内訳はまだ記録されていません。</string>
-    <string name="chat_request_size">%1$s · ステップ %2$d · 推定 %3$s / %4$s トークン</string>
+    <string name="chat_request_size">%2$s · ステップ %3$d · 推定 %4$s / %5$s トークン (%1$s)</string>
     <string name="chat_context_instructions">システムプロンプトとツール定義</string>
     <string name="chat_context_dialogue">会話履歴</string>
     <string name="chat_context_references">メモリ、知識、スキル</string>

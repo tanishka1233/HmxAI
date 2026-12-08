@@ -7,6 +7,7 @@ import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.core.model.StreamingChatModel
 import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.model.Usage
+import com.hmx.assistant.core.agent.ContextRequestGuard
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -83,7 +84,9 @@ private open class MeteredModel(
         beforeCall(source)
         val step = context[ConversationMeter.MainRequest]?.step
         if (step != null && conversation != null) {
-            runCatching { conversation.request(RequestComposition.estimate(name, step, capabilities.contextTokens, system, tools, messages)) }
+            val composition = RequestComposition.estimate(name, step, capabilities.contextTokens, system, tools, messages)
+            runCatching { conversation.request(composition) }
+            ContextRequestGuard.check(capabilities.contextTokens, composition.instructions, composition.total)
         }
         val attempts = ModelHttpAttempts { started -> beforeRetry(source, started) }
         val startedAt = tally?.deepSeekCost?.let { Instant.now() }

@@ -20,6 +20,24 @@ internal fun windowFor(trigger: Int): Int {
 internal fun uncalibrated(ms: List<Message>, overhead: Int = 0) = UsageMeter.of(ms, overhead, ContextCompressor.UNCALIBRATED_SCALE)
 
 class ContextLimitsTest {
+    @Test fun requestGuardRejectsIrreduciblePhonePrefixOn32kButAllowsItOn48k() {
+        try {
+            ContextRequestGuard.check(32_000, 25_088, 25_088)
+            throw AssertionError("32K must reject the irreducible phone prompt")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message.orEmpty().contains("instructions and tools"))
+        }
+        ContextRequestGuard.check(48_000, 25_088, 25_088)
+    }
+
+    @Test fun requestGuardRejectsRequestAboveUsableWindow() {
+        try {
+            ContextRequestGuard.check(48_000, 20_000, 40_000)
+            throw AssertionError("request above usable context must be rejected")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message.orEmpty().contains("safe context limit"))
+        }
+    }
     @Test fun smallLocalWindow32k() {
         val l = ContextLimits.of(32_000)
         // Output reserve 8K (a quarter of the window), margin 6K (a quarter of the available)

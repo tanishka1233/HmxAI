@@ -38,7 +38,7 @@ data class IndexEntry(
  */
 object KnowledgeIndex {
     const val RESOURCE = "knowledge/index.json"
-    const val BODY_LIMIT = 2500
+    const val BODY_LIMIT = 2_500
     const val DESCRIPTION_LIMIT = 60
     const val APP = "app"
     const val SITE = "site"

@@ -110,10 +110,18 @@ class PromptSurfaceTest {
             val tools = m.tools.sumOf { (it.name + it.description + it.parametersJsonSchema).toByteArray().size }
             val tokens = TokenEstimate.of(listOf(com.hmx.assistant.core.model.Message(com.hmx.assistant.core.model.Role.User,
                 listOf(Part.Text(m.system!! + m.tools.joinToString("") { it.name + it.description + it.parametersJsonSchema })), com.hmx.assistant.core.model.Author.MAX)))
+            if (name in LAYERS) PromptBudgetGate.check(name, tokens)
             sizes.appendLine("$name: system $system bytes, ${m.tools.size} tools $tools bytes, total ${system + tools} bytes, ~$tokens tokens")
         }
         print(sizes)
         PromptSurface.check("layers/sizes", sizes.toString())
+    }
+
+    @Test fun proposedPromptTargetsAreTrackedWithoutMaskingCurrentBaseline() {
+        assertEquals(
+            mapOf("chat" to false, "phone" to false, "web" to false, "all" to false),
+            PromptBudgetGate.targetCompatibility(),
+        )
     }
 
     @Test fun rolePrompts() {

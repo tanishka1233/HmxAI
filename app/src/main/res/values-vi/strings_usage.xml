@@ -52,7 +52,7 @@
     <string name="chat_cache_coverage">Đã đệm %1$s trong số %2$s token đầu vào có báo cáo bộ nhớ đệm</string>
     <string name="chat_request_context">Yêu cầu gần nhất tới mô hình chính</string>
     <string name="chat_no_context">Chưa ghi lại phân tích ngữ cảnh nào.</string>
-    <string name="chat_request_size">%1$s · Bước %2$d · Ước tính %3$s / %4$s token</string>
+    <string name="chat_request_size">%2$s · Bước %3$d · Ước tính %4$s / %5$s token (%1$s)</string>
     <string name="chat_context_instructions">Prompt hệ thống và định nghĩa công cụ</string>
     <string name="chat_context_dialogue">Lịch sử cuộc trò chuyện</string>
     <string name="chat_context_references">Bộ nhớ, kiến thức và kỹ năng</string>

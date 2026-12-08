@@ -53,7 +53,7 @@
     <string name="chat_cache_coverage">از %2$s توکن ورودی دارای گزارش، %1$s توکن از حافظهٔ نهان خوانده شد</string>
     <string name="chat_request_context">آخرین درخواست به مدل اصلی</string>
     <string name="chat_no_context">هنوز ترکیب زمینه ثبت نشده است.</string>
-    <string name="chat_request_size">%1$s · گام %2$d · برآورد %3$s / %4$s توکن</string>
+    <string name="chat_request_size">%2$s · گام %3$d · برآورد %4$s / %5$s توکن (%1$s)</string>
     <string name="chat_context_instructions">دستورهای سیستم و تعریف ابزارها</string>
     <string name="chat_context_dialogue">تاریخچهٔ گفتگو</string>
     <string name="chat_context_references">حافظه، دانش و مهارت‌ها</string>

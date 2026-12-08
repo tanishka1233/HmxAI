@@ -20,6 +20,8 @@ import kotlin.coroutines.CoroutineContext
 data class RequestComposition(
     val model: String, val step: Int, val window: Int,
     val instructions: Long, val dialogue: Long, val references: Long, val toolsAndMedia: Long, val runtime: Long,
+    /** A privacy-safe profile inferred only from enabled tool names. */
+    val profile: String = "chat",
 ) {
     val total get() = instructions + dialogue + references + toolsAndMedia + runtime
 
@@ -74,7 +76,17 @@ data class RequestComposition(
                     }
                 }
             }
-            return RequestComposition(model, step, window, instructions, dialogue, references, toolsAndMedia, runtime)
+            val names = tools.map { it.name }.toSet()
+            val hasPhone = names.any { it.startsWith("phone_") || it.startsWith("screen_") }
+            val hasWeb = names.any { it.startsWith("web_") }
+            val hasSandbox = names.any { it.startsWith("sandbox_") || it.startsWith("workspace_") }
+            val profile = when {
+                hasPhone && hasWeb && hasSandbox -> "all"
+                hasPhone && !hasWeb && !hasSandbox -> "phone"
+                hasWeb && !hasPhone && !hasSandbox -> "web"
+                else -> "chat"
+            }
+            return RequestComposition(model, step, window, instructions, dialogue, references, toolsAndMedia, runtime, profile)
         }
     }
 }

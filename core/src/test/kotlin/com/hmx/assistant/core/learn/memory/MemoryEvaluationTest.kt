@@ -80,7 +80,8 @@ class MemoryEvaluationTest {
 
     @Test fun updateForgetAndRetrievalAreCoveredByDeterministicScenarios() {
         val store = memStore()
-        val initial = store.add(MemoryKind.preference, "用户喝茶不加糖", listOf("茶"), MemorySource("manual", atMs = 1)).getOrThrow()
+        val initial = store.add(MemoryKind.preference, "用户喝茶不加糖", listOf("茶"), MemorySource("manual", atMs = 1))
+            .getOrThrow().item
         val updateText = "我现在喝茶要加蜂蜜，请更新之前的记忆。"
         val updateReply = """{"ops":[{"op":"update","target":"${initial.id}","kind":"preference","content":"用户喝茶加蜂蜜","keywords":["茶","蜂蜜"],"quote":"我现在喝茶要加蜂蜜"}]}"""
         val update = runBlocking {

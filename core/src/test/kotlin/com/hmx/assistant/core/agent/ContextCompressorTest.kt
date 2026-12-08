@@ -103,10 +103,15 @@ class ContextCompressorTest {
     }
 
     @Test fun softPruneRetainsEvidenceReferencesAndToolPairing() {
+        val pageResult = Part.ToolResult(
+            callId = "page-1",
+            content = """{"text":"${"x".repeat(4_000)}","ok":true}""",
+            isError = false,
+            reads = listOf(ReadTag(42, ObsForm.Page)),
+        )
         val evidenceRound = listOf(
             Message(Role.Assistant, listOf(Part.ToolCall("page-1", "web_read_page", """{"url":"https://example.com"}""")), Author.MAX),
-            Message(Role.Tool, listOf(Part.ToolResult("page-1", """{"text":"${"x".repeat(4_000)}","ok":true}""",
-                isError = false, reads = listOf(ReadTag(42, ObsForm.Page))), Author.MAX),
+            Message(Role.Tool, listOf(pageResult), Author.MAX),
         )
         val history = head + evidenceRound + (2..20).flatMap {
             round("web_read_page", result = """{"text":"${"x".repeat(4_000)}","ok":true}""")

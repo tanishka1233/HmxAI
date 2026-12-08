@@ -138,7 +138,7 @@ class DeskBrainTest {
     @Test
     fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
         val model = FakeModel()
-        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 10_000)
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 20_000)
         val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
         val latest = "新".repeat(DESK_SEED_LATEST_MAX_CHARS - "第八条".length) + "第八条"
         brain.seed(listOf(
@@ -158,7 +158,7 @@ class DeskBrainTest {
     @Test
     fun seedClipsEvenTheLatestResultAtItsOwnCap() = runBlocking {
         val model = FakeModel()
-        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 10_000)
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 20_000)
         brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
         brain.reply("还有吗？", Recorder())
         assertTrue("seeded messages did not retain capped latest result: ${model.seen.single().map { it.text().takeLast(80) }}",

@@ -40,7 +40,7 @@ class UserUtterances {
 
     /**
      * The specific values ​​in [content] cannot be found in [quote] or in what the user said this time: the values ​​copied from the screen when the model is paraphrasing.
-     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), English letters/numbers of more than 3 letters,
+     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), or Latin identifiers (for example, versioned names and codes),
      * Address fragment (the place name symbol plus the first two characters, such as "Zhangjiang Road" and "Yipinyuan"; only two characters are taken, so that the model will add an extra district name so that it will not be mistakenly rejected).
      * The single characters in sign characters (road, li, garden, city, number...) are also the end or beginning of many common words: "know", "park", "city" are not addresses,
      * Paraphrasing them to bring them out does not add up to the specific value ([ordinaryWord]).
@@ -68,7 +68,7 @@ class UserUtterances {
         val c = comparable(content)
         val said = (sources + quote).map(::comparable)
         val specifics = QUOTED.findAll(c).map { it.groupValues[1] } + DIGITS.findAll(c).map { it.value } +
-            LATIN.findAll(c).map { it.value } + PLACE.findAll(c).filterNot { ordinaryWord(c, it) }.map { it.value }
+            LATIN_IDENTIFIER.findAll(c).map { it.value } + PLACE.findAll(c).filterNot { ordinaryWord(c, it) }.map { it.value }
         return specifics.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             .filter { v -> said.none { it.contains(v, ignoreCase = true) } }.toList()
     }
@@ -143,7 +143,8 @@ class UserUtterances {
         val PROPOSAL = Regex("""建议|推荐|可以叫|叫我|命名为|起名|名字|要不要|不如|我可以|你觉得|怎么样|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE)
         val QUOTED = Regex("[「『“\"]([^「」『』“”\"\n]+)[」』”\"]")
         val DIGITS = Regex("\\d+")
-        val LATIN = Regex("[A-Za-z][A-Za-z0-9._-]{2,}")
+        // Plain Latin words are ordinary language and may be paraphrased across inflections. Protect identifiers instead.
+        val LATIN_IDENTIFIER = Regex("""\b(?=[A-Za-z0-9._-]*[0-9._-])[A-Za-z][A-Za-z0-9._-]{2,}\b""")
         val PLACE = Regex("\\p{IsHan}{2}(?:小区|大厦|广场|公寓|花园|单元|路|街|巷|弄|镇|村|号|楼|栋|室|区|县|市|省|园|苑|城|道|里|湾)")
         val PERSON = Regex("用户的|用户|我的|我")
         // A common word that ends with a single sign character in [PLACE] but is not a place name. Only the signs whose words clearly belong to the word itself will be accepted: "street", "home", "building", "community"

@@ -62,7 +62,9 @@ class AgentLoopSkillTest {
 
     // Skills are bounded and task-relevant ones rank first; the complete catalog remains searchable on demand.
     @Test fun skillIndexIsBoundedAndKeepsSearchFallback() {
-        val r = run("知乎上我一共建了几个收藏夹？哪个收藏夹里的内容最多？", zhihu, personalSkill("a-trip", display = "我的出行"))
+        val additional = (1..14).map { personalSkill("extra-$it") }.toTypedArray()
+        val r = run("知乎上我一共建了几个收藏夹？哪个收藏夹里的内容最多？",
+            zhihu, personalSkill("a-trip", display = "我的出行"), *additional)
         val lines = r.requests.first().skillLines()
         val listed = lines.filterNot { "More skills are available" in it }
         assertTrue(listed.size <= 12)

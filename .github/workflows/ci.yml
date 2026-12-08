@@ -41,6 +41,8 @@ jobs:
           path: |
             core/build/test-results/test
             core/build/reports/tests/test
+            core/build/test-results/repoTest
+            core/build/reports/tests/repoTest
           retention-days: 7
           if-no-files-found: ignore
 

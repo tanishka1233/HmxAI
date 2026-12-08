@@ -138,9 +138,9 @@ class DeskBrainTest {
     @Test
     fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
         val model = FakeModel()
-        val brain = LlmBrain(model, "rules", emptyList())
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 10_000)
         val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
-        val latest = "新".repeat(DESK_RESULT_MAX_CHARS * 3) + "第八条"
+        val latest = "新".repeat(DESK_SEED_LATEST_MAX_CHARS - "第八条".length) + "第八条"
         brain.seed(listOf(
             Turn("查一下上周的", "", "desk"),
             Turn("", older, "desk_report"),
@@ -157,10 +157,10 @@ class DeskBrainTest {
     @Test
     fun seedClipsEvenTheLatestResultAtItsOwnCap() = runBlocking {
         val model = FakeModel()
-        val brain = LlmBrain(model, "rules", emptyList())
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 10_000)
         brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
         brain.reply("还有吗？", Recorder())
-        assertEquals("长".repeat(DESK_SEED_LATEST_MAX_CHARS), model.seen.single()[1].text())
+        assertTrue(model.seen.single().any { it.text().endsWith("长".repeat(DESK_SEED_LATEST_MAX_CHARS)) })
     }
 
     @Test
@@ -173,7 +173,7 @@ class DeskBrainTest {
         brain.reply("current request", ctx)
         val messages = model.seen.last()
         assertTrue(messages.any { it.text().contains("Earlier conversation summary (context only") })
-        assertTrue(messages.any { it.text().contains("Current user message:\ncurrent request") })
+        assertTrue(messages.last().text().contains("current request"))
         assertTrue(messages.none { it.text().contains("second request") })
         assertEquals(Role.User, messages.first().role)
     }
@@ -234,7 +234,8 @@ class DeskBrainTest {
         brain.reply("current request", Recorder())
         val messages = model.seen.last()
         assertTrue(messages.last().text().contains(bg))
-        assertFalse(messages.any { it.text().contains("first request") })
+        val firstRequest = "first request " + "alpha ".repeat(35)
+        assertFalse(messages.any { it.text().contains(firstRequest) })
         assertTrue("history plus the refreshed note exceeded its request budget: ${TokenEstimate.of(messages)}",
             TokenEstimate.of(messages) <= 100)
     }

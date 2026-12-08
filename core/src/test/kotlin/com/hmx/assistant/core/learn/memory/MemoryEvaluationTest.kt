@@ -83,7 +83,7 @@ class MemoryEvaluationTest {
         val initial = store.add(MemoryKind.preference, "用户喝茶不加糖", listOf("茶"), MemorySource("manual", atMs = 1))
             .getOrThrow().item
         val updateText = "我现在喝茶要加蜂蜜，请更新之前的记忆。"
-        val updateReply = """{"ops":[{"op":"update","target":"${initial.id}","kind":"preference","content":"用户喝茶加蜂蜜","keywords":["茶","蜂蜜"],"quote":"我现在喝茶要加蜂蜜"}]}"""
+        val updateReply = """{"ops":[{"op":"update","target":"#1","kind":"preference","content":"用户喝茶加蜂蜜","keywords":["茶","蜂蜜"],"quote":"我现在喝茶要加蜂蜜"}]}"""
         val update = runBlocking {
             MemoryExtractor(FakeModel(ModelReply(listOf(Part.Text(updateReply)), StopReason.EndTurn, null)))
                 .extract(listOf(updateText), MemoryExtractor.related(listOf(updateText), store.items.value), store) {
@@ -94,7 +94,7 @@ class MemoryEvaluationTest {
         assertTrue(MemoryContext.build(store.items.value, "茶 蜂蜜", null).message.orEmpty().contains("用户喝茶加蜂蜜"))
 
         val forgetText = "请忘掉我喝茶加蜂蜜这件事。"
-        val forgetReply = """{"ops":[{"op":"forget","target":"${initial.id}","quote":"忘掉我喝茶加蜂蜜这件事"}]}"""
+        val forgetReply = """{"ops":[{"op":"forget","target":"#1","quote":"忘掉我喝茶加蜂蜜这件事"}]}"""
         val forgotten = runBlocking {
             MemoryExtractor(FakeModel(ModelReply(listOf(Part.Text(forgetReply)), StopReason.EndTurn, null)))
                 .extract(listOf(forgetText), MemoryExtractor.related(listOf(forgetText), store.items.value), store) {

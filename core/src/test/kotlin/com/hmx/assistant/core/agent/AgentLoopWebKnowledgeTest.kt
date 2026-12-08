@@ -95,10 +95,12 @@ class AgentLoopWebKnowledgeTest {
         // Both groups are collected: only the entrance section and the selection channel section
         val collapsed = run("t", KnowledgeStore(emptyList()), finish)
         val entries = groups(setOf("phone_launch_app", "phone_set_alarm", "web_read_page", "web_navigate"))
-        assertEquals("BASE\n\n$entries\n\n" + SystemPrompt.read("channels"), collapsed.system)
+        assertEquals("BASE\n\n$entries", collapsed.system)
         // Open the web page, then open App: Both groups will be expanded, and the paragraphs will be in a fixed order.
         val withWeb = run("t", KnowledgeStore(emptyList()), go("https://shop.example.com/a"), reply(call("phone_launch_app", """{"package":"com.x"}""")), finish)
         assertEquals("BASE\n\n$entries\n\n" + SystemPrompt.read("channels") + "\n\n" + SystemPrompt.read("handover") + "\n\n" + phone + "\n\n" + web, withWeb.system)
+        assertTrue(withWeb.system!!.contains("## Web page or app"))
+        assertFalse(collapsed.system!!.contains("## Web page or app"))
         val phoneOnly = run("t", KnowledgeStore(emptyList()), reply(call("phone_launch_app", """{"package":"com.x"}""")), finish, web = null)
         assertEquals("BASE\n\n" + groups(setOf("phone_launch_app", "phone_set_alarm")) + "\n\n" + SystemPrompt.read("handover") + "\n\n" + phone, phoneOnly.system)
     }

@@ -240,7 +240,7 @@ class PrefixStabilityTest {
         assertTrue(bodies.any { ContextCompressor.HEADER in it.toString() })
         // Compress once (rewrite once) when the trigger point is crossed, then only append, and then compress again when a margin is exceeded: rewrite twice in 30 steps
         // (80K window: about 20K prompt words and expanded tools, trigger point 47K, reduced to less than 30K; adding tool descriptions will make subsequent crossing of trigger points earlier)
-        assertEquals(listOf(12, 21, 30), r.changed)
+        assertEquals(listOf(15, 25), r.changed)
         assertTrue("${r.share}", r.share > 0.85)
     }
 

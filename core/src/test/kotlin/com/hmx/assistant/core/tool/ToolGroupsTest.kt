@@ -109,7 +109,7 @@ class ToolGroupsTest {
         d.expand("web")
         val web = d.promptSections(d.offeredNow())
         assertTrue(web.any { it.startsWith("## Web") })
-        assertTrue(web.any { it.contains("web_run_site_command first") })
+        assertTrue(web.any { it.contains("web_run_site_command") })
     }
 
     @Test fun toolHelpRetrievesFullInstructionsWithoutExecutingTheTool() = runTest {

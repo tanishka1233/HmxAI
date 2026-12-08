@@ -73,11 +73,13 @@ class AgentLoopMemoryTest {
     @Test fun usedIdsRecordedAndMarked() {
         val s = store()
         val events = mutableListOf<RunEvent>()
-        val loop = AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = s)
+        val loop = AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = s,
+            memoryMode = com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Full)
         runBlocking { loop.run("帮我点个外卖") }
         val ids = loop.usedMemoryIds
         assertEquals(ids, loop.usedMemoryIds)
-        assertTrue(s.items.value.all { it.useCount == 1 })
+        assertTrue(ids.isNotEmpty())
+        assertEquals(ids.toSet(), s.items.value.filter { it.useCount == 1 }.map { it.id }.toSet())
         assertEquals(listOf(ids), events.filterIsInstance<RunEvent.MemoryUsed>().map { it.ids })
     }
 

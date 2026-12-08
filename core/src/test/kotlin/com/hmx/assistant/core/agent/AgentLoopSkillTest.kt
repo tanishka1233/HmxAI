@@ -67,9 +67,11 @@ class AgentLoopSkillTest {
         val listed = lines.filterNot { "More skills are available" in it }
         assertTrue(listed.size <= 12)
         assertTrue(listed.any { it.startsWith("- personal:zhihu-collections(") })
+        val relevant = lines.indexOfFirst { it.startsWith("- personal:zhihu-collections(") }
+        val unrelated = lines.indexOfFirst { it.startsWith("- personal:a-trip(") }
+        assertTrue("relevant skill must be present", relevant >= 0)
         assertTrue("relevant skill should precede unrelated skills",
-            lines.indexOfFirst { it.startsWith("- personal:zhihu-collections(") } <
-                lines.indexOfFirst { it.startsWith("- personal:a-trip(") })
+            unrelated < 0 || relevant < unrelated)
         assertTrue(lines.any { "More skills are available" in it })
         assertTrue(lines.contains("- personal:zhihu-collections(查看知乎收藏夹列表):打开知乎我的收藏,数收藏夹和条数"))
         val index = r.requests.first().userTexts().single { it.startsWith(SKILL_INDEX_HEADER) }

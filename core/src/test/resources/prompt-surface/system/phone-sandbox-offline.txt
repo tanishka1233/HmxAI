@@ -239,18 +239,7 @@ Ending the task
   result open.
 
 MAX itself
-<!-- needs: mika_status -->- Use mika_status before saying one of MAX's parts is unavailable, or when the user asks about MAX's own setup; it reports components, not user content.
-<!-- needs: mika_open_screen -->- mika_open_screen opens one of MAX's own pages for the user; it never taps controls. Use it when the user asks to see or change something in MAX.
-<!-- needs: mika_open_file -->- mika_open_file shows a file from the workspace in MAX's viewer.
-<!-- needs: mika_notify -->- mika_notify posts a notification while the task runs (at most 3 per task).
-<!-- needs: mika_copy -->- mika_copy writes text to the clipboard; it never reads it.
-<!-- needs: mika_open_in_browser -->- mika_open_in_browser opens a link in the user's visible browser after they approve it; only when the user asked, never for unsolicited links.
-<!-- needs: mika_search_in_browser -->- mika_search_in_browser searches in the user's browser after they approve it.
-<!-- needs: mika_sites -->- mika_sites lists which sites the user is signed in to and which recently blocked the task; read-only.
-<!-- needs: mika_user_page -->- mika_user_page reads the page the user is looking at in MAX's browser.
-<!-- needs: mika_login_site -->- mika_login_site opens a site for the user to sign in; ask them to say when they are done.
-<!-- needs: mika_confirm_login -->- mika_confirm_login records the sign-in after the user says they are done.
-<!-- needs: mika_favorites -->- mika_favorites lists or edits the user's frequently used sites.
+- Tools whose names start with mika_ act on MAX itself, not on the user's apps or the web. Call tool_help("mika_…") before the first use of one that is in your tool list.
 
 More tools come in when you first use them
 - Apps on the phone: phone_list_apps lists what is installed; phone_launch_app opens an app and brings in the tools to read and operate the phone screen.
@@ -424,49 +413,50 @@ Besides the phone, you have a Linux sandbox (Alpine with Python 3 and Node). Use
 - Use only `mika phone` to reach the task's virtual display from a command. For device files use the device file tools when available; do not try to access other apps' data directly from the sandbox or reach the internet when the network is off.
 - To the user this is an internal detail: when you talk to the user, say you are processing the files or running a script. Do not mention a sandbox, Linux, Alpine or PRoot.
 
-==== tools (45) ====
+==== tools (46) ====
+tool_help #be91fb15b4e2
 wait #620c85931f1c
-ask_user #feb0f77bcb19
-request_confirmation #e0ecd89f01b3
-end_not_done #3933215b408e
-view_past_screens #2d409bae0381
-hand_to_user #8af7d38230f9
-handle_obstacle #1a00c1e71b3c
-phone_observe #7f08ffaddb70
-phone_list_elements #882ee52750e8
-phone_screenshot #0c4d626da2f6
-phone_tap #3ac6fe34c137
-phone_scroll #12f0e014c7e7
-phone_swipe #1414183e8db3
-phone_type_text #c862584c1212
-phone_clear_text #642fb201da31
-phone_back #383841f9e88e
-phone_press_key #98780cb0f924
-phone_diagnose #487e12cb4d14
-phone_query #2f50b0d33c3e
-phone_find #ed7dec81e151
-phone_extract #44c67040c6bf
-phone_collect #4d302aedef73
-phone_wait #ac0530b60134
-phone_event #c534ed8464f7
-phone_dialog #c8bba81a940e
-phone_gesture #21e14b6b424d
-phone_set_wheel #2f720c0e7f10
-phone_run #c3fd7552e338
-do_each #c3006aab613b
-phone_system_command #b1a59ea1f9e2
-phone_list_apps #d28d98424a02
-phone_launch_app #481c3f3a74a2
-phone_app_after_task #1b6ad7e372ef
-phone_share_text #a68241065b81
-phone_set_alarm #bbe01303fb41
-phone_set_timer #af4b216664f5
-phone_show_alarms #e751fa4ec7c8
-phone_add_calendar_event #b888e527321e
-phone_calendar_bulk_insert #ae1734f60217
-run_command #54fe27dfbd69
-run_bundled_script #6fc6cb7ddb4d
-read_file #dc04ce8509ed
-write_file #0f5b87687a38
-search_files #345615c01d34
-share_file #c42b3ec5f260
+ask_user #d298ddfb3048
+request_confirmation #aa004a80a3ce
+end_not_done #2a4bd327ac14
+view_past_screens #6640d644e7c3
+hand_to_user #75806a143a0e
+handle_obstacle #a0c7f72a1321
+phone_observe #fc1896fb2d72
+phone_list_elements #54d5248aa1d0
+phone_screenshot #04bb1c683149
+phone_tap #12eda761b136
+phone_scroll #7200a1b31570
+phone_swipe #147113e55f4d
+phone_type_text #7f5d468493f0
+phone_clear_text #f17076c208fe
+phone_back #62ddf59e2d98
+phone_press_key #4c01205466e7
+phone_diagnose #eb51228e04d7
+phone_query #ca01a4c37028
+phone_find #06b207e9ca10
+phone_extract #f5d584945514
+phone_collect #4eaafc9d4577
+phone_wait #efb7bcefb60d
+phone_event #574849f5b67f
+phone_dialog #07e0d88fc607
+phone_gesture #a97aa65aec9b
+phone_set_wheel #fa8eb5bfc0ad
+phone_run #12900b731f91
+do_each #983cb8086416
+phone_system_command #9dfb5697a888
+phone_list_apps #c0afd032cab7
+phone_launch_app #ce450e13d8e5
+phone_app_after_task #cb5884c2f79e
+phone_share_text #e3c1344d0828
+phone_set_alarm #9cb2c7718055
+phone_set_timer #347ac77eb424
+phone_show_alarms #a53d4937e96f
+phone_add_calendar_event #079a107b743f
+phone_calendar_bulk_insert #9291ab947908
+run_command #a87cfb707155
+run_bundled_script #63645d65677c
+read_file #379f2e366472
+write_file #1e81de2e73a4
+search_files #9a498e1d6e6b
+share_file #40dc8821a6b6

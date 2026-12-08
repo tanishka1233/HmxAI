@@ -239,18 +239,7 @@ Ending the task
   result open.
 
 MAX itself
-<!-- needs: mika_status -->- Use mika_status before saying one of MAX's parts is unavailable, or when the user asks about MAX's own setup; it reports components, not user content.
-<!-- needs: mika_open_screen -->- mika_open_screen opens one of MAX's own pages for the user; it never taps controls. Use it when the user asks to see or change something in MAX.
-<!-- needs: mika_open_file -->- mika_open_file shows a file from the workspace in MAX's viewer.
-<!-- needs: mika_notify -->- mika_notify posts a notification while the task runs (at most 3 per task).
-<!-- needs: mika_copy -->- mika_copy writes text to the clipboard; it never reads it.
-<!-- needs: mika_open_in_browser -->- mika_open_in_browser opens a link in the user's visible browser after they approve it; only when the user asked, never for unsolicited links.
-<!-- needs: mika_search_in_browser -->- mika_search_in_browser searches in the user's browser after they approve it.
-<!-- needs: mika_sites -->- mika_sites lists which sites the user is signed in to and which recently blocked the task; read-only.
-<!-- needs: mika_user_page -->- mika_user_page reads the page the user is looking at in MAX's browser.
-<!-- needs: mika_login_site -->- mika_login_site opens a site for the user to sign in; ask them to say when they are done.
-<!-- needs: mika_confirm_login -->- mika_confirm_login records the sign-in after the user says they are done.
-<!-- needs: mika_favorites -->- mika_favorites lists or edits the user's frequently used sites.
+- Tools whose names start with mika_ act on MAX itself, not on the user's apps or the web. Call tool_help("mika_…") before the first use of one that is in your tool list.
 
 More tools come in when you first use them
 - Apps on the phone: phone_list_apps lists what is installed; phone_launch_app opens an app and brings in the tools to read and operate the phone screen.
@@ -437,17 +426,7 @@ MAX has its own built-in browser, in which you can get things done on websites. 
 ### How to work on a web page
 - First read the whole page's text with web_read_page (not limited to what fits on screen; continue a long page with nextOffset). When you need to tap something, use web_observe to get the element's ref.
 - web_navigate accepts only http/https URLs. loaded=false means the page is still loading: wait a moment, then web_observe. When the page cannot be opened the result is ok:false and netError is the browser's error code (e.g. net::ERR_NAME_NOT_RESOLVED): use it to tell whether the URL is wrong, the network is down or the site refused, and do not treat the page as opened. When the URL is really a file, it becomes a download and the result gives the download's status.
-- web_evaluate_js runs read-only JS in the current page. Use it to shape the page's data: take fields from each list item, turn a table into an array, count items. It sees the real page but can only read: changing the page, tapping, submitting and navigating fail (read_only); to operate, use web_tap and web_type_text. It has no network (fetch returns blocked_network) and only reads what the page has; for data behind the page, use web_capture to read the responses the page received. When it returns devtools_unavailable, use web_read_page or web_observe instead.
-- To only read data or compute a result, use web_evaluate_js; to do several steps in a row on the page (read an item, tap an item, turn pages, fill several fields), use web_script.
-- web_script runs a JS program you write. It suits repeated multi-step page work: reading a long list item by item, turning page after page, filling several fields in a row. Do not use it for a single action; call web_tap / web_type_text directly.
-  - The script has no DOM: document, window, location, fetch and the other browser globals are undefined. There is only plain JavaScript (Math, JSON, Array and so on) and mika. Reading and changing the page go only through mika, and everything that comes back is plain data.
-  - The script is the body of an async function; hand back the result with return. Await every mika call:
-    - Read: mika.queryAll(CSS selector, {fields: ['text','attrs','value','box'], limit}) gives {items, total}; mika.query(selector) gives the first match or null (with fields ['count'] only, it gives the count); mika.text(selector) gives the visible text; mika.snapshot() takes the tappable elements (ref, role, name, center); mika.read() reads the main text. The value of a password, verification code, bank card or similar field reads as ***.
-    - Act: mika.tap(ref), mika.type(ref, text), mika.scroll('down'), mika.navigate(url); mika.wait(milliseconds or {text}) waits a while or until the text appears; mika.log() writes a log line.
-  - The ref for tap / type comes from the latest mika.snapshot() in the script; after tapping or typing, snapshot again.
-  - Each action runs and is recorded just as when you call the tool yourself. The script may send, submit an order, delete and pay; afterwards read the page to check the result.
-  - Limits per run: 20 actions (tap, type, scroll, open URL), 40 reads (snapshot, read, query, queryAll, text, waiting for text), 3 mika.navigate calls; the time limit is 30 seconds by default and timeoutMs is at most 60 seconds (time spent inside mika actions does not count). A full-page navigation ends the script (endedBy=navigation); on the new page, web_observe or run another script. When it returns devtools_unavailable, this phone cannot run scripts: do the work step by step with web_observe, web_tap and web_type_text.
-  - The page may have changed after the script ends: web_observe before your next action.
+- To read data with JavaScript, use web_evaluate_js; for repeated multi-step page work, use web_script. Call tool_help with either name before first use for its exact API, limits and failure handling.
 - Pages this task opened are closed when the task ends. When the user needs a page to keep running after your reply (keep a video or course playing, leave the page open), call web_keep_open on that page before you answer. In the answer, say plainly whether the page stays open in the background or is closed; do not guess other reasons.
 - When you know the URL of the target list or detail page, open it directly with web_navigate. To return to an earlier list, open its URL again; that keeps conditions such as dates and filters better than web_back. Close only the tabs you opened yourself in this task and no longer need.
 - When content has not appeared yet, wait as the page needs (web_wait_for) or read again. Reading only menus, footers or summaries is not reading the main text; content inside images, maps or canvases cannot be inferred from element text.
@@ -494,72 +473,73 @@ Besides the phone, you have a Linux sandbox (Alpine with Python 3 and Node). Use
 - Use only `mika phone` to reach the task's virtual display from a command. For device files use the device file tools when available; do not try to access other apps' data directly from the sandbox or reach the internet when the network is off.
 - To the user this is an internal detail: when you talk to the user, say you are processing the files or running a script. Do not mention a sandbox, Linux, Alpine or PRoot.
 
-==== tools (68) ====
+==== tools (69) ====
+tool_help #be91fb15b4e2
 wait #620c85931f1c
-ask_user #feb0f77bcb19
-request_confirmation #bb3dc29ee4ed
-end_not_done #3933215b408e
-view_past_screens #2d409bae0381
-hand_to_user #26582d67eb46
-handle_obstacle #31695598de59
-phone_observe #7f08ffaddb70
-phone_list_elements #882ee52750e8
-phone_screenshot #0c4d626da2f6
-phone_tap #3ac6fe34c137
-phone_scroll #12f0e014c7e7
-phone_swipe #1414183e8db3
-phone_type_text #c862584c1212
-phone_clear_text #642fb201da31
-phone_back #383841f9e88e
-phone_press_key #98780cb0f924
-phone_diagnose #487e12cb4d14
-phone_query #2f50b0d33c3e
-phone_find #ed7dec81e151
-phone_extract #44c67040c6bf
-phone_collect #4d302aedef73
-phone_wait #ac0530b60134
-phone_event #c534ed8464f7
-phone_dialog #c8bba81a940e
-phone_gesture #21e14b6b424d
-phone_set_wheel #2f720c0e7f10
-phone_run #c3fd7552e338
-do_each #c3006aab613b
-phone_system_command #b1a59ea1f9e2
-phone_list_apps #d28d98424a02
-phone_launch_app #481c3f3a74a2
-phone_app_after_task #1b6ad7e372ef
-phone_share_text #a68241065b81
-phone_set_alarm #bbe01303fb41
-phone_set_timer #af4b216664f5
-phone_show_alarms #e751fa4ec7c8
-phone_add_calendar_event #b888e527321e
-phone_calendar_bulk_insert #ae1734f60217
-web_observe #f143964e72d8
-web_list_elements #1dbb87dad0e8
-web_screenshot #74284da40819
-web_tap #a9046df3f2ce
-web_scroll #76e32ddd38c2
-web_swipe #5208b3e54b7d
-web_type_text #86998cbc7a89
-web_clear_text #19920824f677
-web_back #3eeb1b48a03d
-web_press_key #2137e3e907bf
-web_diagnose #c78552f60aa3
-web_navigate #c51b06750ffb
-web_read_page #c71d21b5826b
-web_evaluate_js #a2ffea873caf
-web_tabs #c89f283c1c08
-web_downloads #10f44fbffef7
-web_upload #f2a143008dc4
-web_site_mode #49b3fe127045
-web_script #602bdbcc0f62
-web_interact #f4fabda816ae
-web_capture #edec2ccf49c9
-web_wait_for #55d33ba28c11
-web_keep_open #7198fca21323
-run_command #54fe27dfbd69
-run_bundled_script #6fc6cb7ddb4d
-read_file #dc04ce8509ed
-write_file #0f5b87687a38
-search_files #345615c01d34
-share_file #c42b3ec5f260
+ask_user #d298ddfb3048
+request_confirmation #c275eae897f1
+end_not_done #2a4bd327ac14
+view_past_screens #6640d644e7c3
+hand_to_user #109562f03de0
+handle_obstacle #47d31d581c96
+phone_observe #fc1896fb2d72
+phone_list_elements #54d5248aa1d0
+phone_screenshot #04bb1c683149
+phone_tap #12eda761b136
+phone_scroll #7200a1b31570
+phone_swipe #147113e55f4d
+phone_type_text #7f5d468493f0
+phone_clear_text #f17076c208fe
+phone_back #62ddf59e2d98
+phone_press_key #4c01205466e7
+phone_diagnose #eb51228e04d7
+phone_query #ca01a4c37028
+phone_find #06b207e9ca10
+phone_extract #f5d584945514
+phone_collect #4eaafc9d4577
+phone_wait #efb7bcefb60d
+phone_event #574849f5b67f
+phone_dialog #07e0d88fc607
+phone_gesture #a97aa65aec9b
+phone_set_wheel #fa8eb5bfc0ad
+phone_run #12900b731f91
+do_each #983cb8086416
+phone_system_command #9dfb5697a888
+phone_list_apps #c0afd032cab7
+phone_launch_app #ce450e13d8e5
+phone_app_after_task #cb5884c2f79e
+phone_share_text #e3c1344d0828
+phone_set_alarm #9cb2c7718055
+phone_set_timer #347ac77eb424
+phone_show_alarms #a53d4937e96f
+phone_add_calendar_event #079a107b743f
+phone_calendar_bulk_insert #9291ab947908
+web_observe #b546e301955f
+web_list_elements #f1413924a7f6
+web_screenshot #93565b668b42
+web_tap #c37517939519
+web_scroll #c6c9705122ed
+web_swipe #dc58cd238f54
+web_type_text #64b0b97faeef
+web_clear_text #a580374c657e
+web_back #5c65c68bc5a0
+web_press_key #c965141252dd
+web_diagnose #40cc5fa37504
+web_navigate #3909a39b460d
+web_read_page #55e3bd2cf0ba
+web_evaluate_js #bb37b343dd1c
+web_tabs #9bd6862d28c5
+web_downloads #fad8c4b73185
+web_upload #e916e8189c5a
+web_site_mode #ed90a4386f07
+web_script #e7b126369e2d
+web_interact #b5c1c7c1fbbc
+web_capture #338215d966e8
+web_wait_for #1d57925643db
+web_keep_open #6aea927c3d28
+run_command #a87cfb707155
+run_bundled_script #63645d65677c
+read_file #379f2e366472
+write_file #1e81de2e73a4
+search_files #9a498e1d6e6b
+share_file #40dc8821a6b6

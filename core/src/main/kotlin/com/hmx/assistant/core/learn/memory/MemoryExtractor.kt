@@ -67,13 +67,14 @@ class MemoryExtractor(private val model: ChatModel) {
         return when (str("op")) {
             "add" -> {
                 val kind = MemoryKind.entries.find { it.name == str("kind") } ?: return null
+                if (HYPOTHETICAL.containsMatchIn(quote)) return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
                 store.add(kind, content, keywords, source(quote)).getOrNull()
             }
             "update" -> {
                 val t = target ?: return null
                 // One-time parameters cannot change long-term preferences
-                if (ONE_OFF.containsMatchIn(quote)) return null
+                if (ONE_OFF.containsMatchIn(quote) || HYPOTHETICAL.containsMatchIn(quote)) return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
                 store.update(t.id, content, keywords.takeIf { it.isNotEmpty() }, source(quote)).getOrNull()
             }
@@ -102,6 +103,10 @@ class MemoryExtractor(private val model: ChatModel) {
         const val MAX_RELATED = 10
         private val FORGET = Regex("忘|别记|删|不用记|forget", RegexOption.IGNORE_CASE)
         private val ONE_OFF = Regex("这次|这一次|今天先|this time", RegexOption.IGNORE_CASE)
+        private val HYPOTHETICAL = Regex(
+            "如果|假如|要是|万一|倘若|假设|\\b(?:if\\s+(?:i|we|the user)|suppose|assuming)\\b",
+            RegexOption.IGNORE_CASE,
+        )
 
         val PROMPT: String by lazy { Prompts.role("memory_extract") }
 

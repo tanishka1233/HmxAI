@@ -76,7 +76,10 @@ class DocsConsistencyTest {
     private val pathExtensions = setOf("kt", "kts", "java", "md", "json", "xml", "txt", "yml", "yaml", "gradle", "toml", "properties", "py", "sh", "js", "html", "pro", "aidl", "cpp", "h")
     private val tool = Regex("""[a-z][a-z0-9]*(_[a-z0-9]+)+""")
     // The status code is not the model tool name, even if its prefix is ​​the same as the tool; the field name in the WeChat message is the same (not the tool sent to the model).
-    private val nonToolNames = setOf("copy_not_found", "copy_not_opened", "task_progress", "image_item")
+    private val nonToolNames = setOf(
+        "copy_not_found", "copy_not_opened", "task_progress", "image_item",
+        "tool_call_as_text", "tool_result",
+    )
 
     /**
      * Tools registered to the model in the frontend (chat, call): defined in [DeskTools], not in the tool list of Agent, click "Exists" when the document mentions them.

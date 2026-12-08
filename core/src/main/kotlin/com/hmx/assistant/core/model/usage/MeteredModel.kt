@@ -86,7 +86,8 @@ private open class MeteredModel(
         if (step != null && conversation != null) {
             val composition = RequestComposition.estimate(name, step, capabilities.contextTokens, system, tools, messages)
             runCatching { conversation.request(composition) }
-            ContextRequestGuard.check(capabilities.contextTokens, composition.instructions, composition.total)
+            ContextRequestGuard.check(capabilities.contextTokens, composition.instructions, composition.total,
+                capabilities.compactionTriggerTokens)
         }
         val attempts = ModelHttpAttempts { started -> beforeRetry(source, started) }
         val startedAt = tally?.deepSeekCost?.let { Instant.now() }

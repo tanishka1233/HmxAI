@@ -28,6 +28,12 @@ class ContextLimitsTest {
             assertTrue(e.message.orEmpty().contains("instructions and tools"))
         }
         ContextRequestGuard.check(48_000, 25_088, 25_088)
+        try {
+            ContextRequestGuard.check(48_000, 25_088, 25_088, triggerOverride = 20_000)
+            throw AssertionError("model-specific trigger must be honored")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message.orEmpty().contains("instructions and tools"))
+        }
     }
 
     @Test fun requestGuardRejectsRequestAboveUsableWindow() {

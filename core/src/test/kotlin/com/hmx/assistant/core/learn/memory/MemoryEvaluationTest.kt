@@ -71,7 +71,7 @@ class MemoryEvaluationTest {
         val precision = truePositiveWrites.toDouble() / (truePositiveWrites + falsePositiveWrites).coerceAtLeast(1)
         assertTrue("write precision=$precision across ${cases.size} cases", precision >= 0.90)
         assertEquals(
-            "accepted cases: ${accepted.map { it.language + \":\" + it.utterance }}",
+            "accepted cases: ${accepted.map { it.language + ":" + it.utterance }}",
             cases.count { it.shouldRemember },
             accepted.size,
         )

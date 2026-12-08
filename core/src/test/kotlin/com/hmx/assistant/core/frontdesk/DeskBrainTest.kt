@@ -32,8 +32,8 @@ import org.junit.Test
 
 class DeskBrainTest {
     /** Fake streaming model: record every messages received and reply with a fixed sentence. */
-    private class FakeModel(val answer: String = "好的") : StreamingChatModel {
-        override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
+    private class FakeModel(val answer: String = "好的", contextTokens: Int = 8_000) : StreamingChatModel {
+        override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = contextTokens, reasoning = false)
         val seen = mutableListOf<List<Message>>()
         val systems = mutableListOf<String>()
         override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("unused")
@@ -137,7 +137,7 @@ class DeskBrainTest {
     // The long result of the conversation has just been written. The user is looking at it and asking: the latest one has the full text, and the earlier one is still truncated.
     @Test
     fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
-        val model = FakeModel()
+        val model = FakeModel(contextTokens = 32_000)
         val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 20_000)
         val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
         val latest = "新".repeat(DESK_SEED_LATEST_MAX_CHARS - "第八条".length) + "第八条"
@@ -157,7 +157,7 @@ class DeskBrainTest {
 
     @Test
     fun seedClipsEvenTheLatestResultAtItsOwnCap() = runBlocking {
-        val model = FakeModel()
+        val model = FakeModel(contextTokens = 32_000)
         val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 20_000)
         brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
         brain.reply("还有吗？", Recorder())

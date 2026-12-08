@@ -76,7 +76,8 @@ class AgentLoopSkillTest {
             unrelated < 0 || relevant < unrelated)
         assertTrue(lines.any { "More skills are available" in it })
         assertTrue(lines.contains("- personal:zhihu-collections(查看知乎收藏夹列表):打开知乎我的收藏,数收藏夹和条数"))
-        val index = r.requests.first().userTexts().single { it.startsWith(SKILL_INDEX_HEADER) }
+        val index = r.requests.first().userTexts().single { SKILL_INDEX_HEADER in it }
+            .substringAfter(SKILL_INDEX_HEADER)
         assertTrue(com.hmx.assistant.core.model.TokenEstimate.of(index) <= 1_000)
     }
 

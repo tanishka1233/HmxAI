@@ -278,14 +278,14 @@ class LlmBrain(
                 if (current >= 0) {
                     val message = history[current]
                     val text = message.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
-                    val marker = "\n\nCurrent user message:\n"
+                    val marker = "Current user message:\n"
                     val split = text.indexOf(marker)
                     if (split >= 0) {
                         val userText = text.substring(split + marker.length)
                         val summaryBudget = (historyBudget - TokenEstimate.of(userText) -
                             TokenEstimate.of(history.filterIndexed { i, _ -> i != current })).coerceAtLeast(0)
-                        val summary = TokenEstimate.clip(text.substring(0, split), summaryBudget)
-                        val clipped = if (summary.isBlank()) userText else "$summary$marker$userText"
+                        val summary = TokenEstimate.clip(text.substring(0, split).trimEnd(), summaryBudget)
+                        val clipped = if (summary.isBlank()) userText else "$summary\n\n$marker$userText"
                         history[current] = Message(Role.User, listOf(Part.Text(clipped)), Author.User)
                     }
                 }

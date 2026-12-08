@@ -4,8 +4,8 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * The machine's lexical segmentation: Chinese characters are divided into two adjacent characters (when a single Chinese character is formed into a word, a single character is retained), and English and numbers are divided into words and lowercase.
- * [withUnigrams] In addition, the single word of each Chinese character is given (for query, so that single-word search terms such as "spicy" can be matched).
+ * CJK characters are divided into adjacent pairs (a single character is retained), and English and numbers are divided into lowercase words.
+ * [withUnigrams] In addition, individual CJK characters are added (for query terms that match a single character).
  */
 object Tokenize {
     private val WORD = Regex("[A-Za-z0-9]+")
@@ -24,7 +24,7 @@ object Tokenize {
         var i = 0
         while (i < text.length) {
             val c = text[i]
-            if (isHan(c)) {
+            if (isCjk(c)) {
                 han.append(c); i++; continue
             }
             flushHan()
@@ -35,9 +35,12 @@ object Tokenize {
         return out
     }
 
-    internal fun isHan(c: Char) = Character.UnicodeScript.of(c.code) == Character.UnicodeScript.HAN
+    internal fun isCjk(c: Char) = Character.UnicodeScript.of(c.code) in setOf(
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+        Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL,
+    )
 
-    internal fun isUnigram(term: String) = term.length == 1 && isHan(term[0])
+    internal fun isUnigram(term: String) = term.length == 1 && isCjk(term[0])
 }
 
 /**

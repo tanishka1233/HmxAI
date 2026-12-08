@@ -40,7 +40,7 @@ class UserUtterances {
 
     /**
      * The specific values ​​in [content] cannot be found in [quote] or in what the user said this time: the values ​​copied from the screen when the model is paraphrasing.
-     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), or Latin identifiers (for example, versioned names and codes),
+     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), English letters/numbers of more than 3 letters,
      * Address fragment (the place name symbol plus the first two characters, such as "Zhangjiang Road" and "Yipinyuan"; only two characters are taken, so that the model will add an extra district name so that it will not be mistakenly rejected).
      * The single characters in sign characters (road, li, garden, city, number...) are also the end or beginning of many common words: "know", "park", "city" are not addresses,
      * Paraphrasing them to bring them out does not add up to the specific value ([ordinaryWord]).
@@ -49,26 +49,31 @@ class UserUtterances {
      * Limitations: Chinese names without quotation marks and place names without logo characters cannot be recognized ("Send to Wang Xiaoming"); this type of recognition depends on the user's review of the prompt words and result cards.
      */
     @Synchronized fun unsupportedSpecifics(content: String, quote: String): List<String> =
-        unsupportedSpecifics(content, quote, texts)
+        unsupportedSpecifics(content, quote, texts, includeLatin = true)
+
+    /** Automatic extraction may paraphrase ordinary Latin words; explicit tool saves still use the stricter identifier check. */
+    @Synchronized fun unsupportedParaphraseSpecifics(content: String, quote: String): List<String> =
+        unsupportedSpecifics(content, quote, texts, includeLatin = false)
 
     /**
      * When changing a memory, use: the same as [unsupportedSpecifics], in addition, the contents in [known](the original content and keywords of that entry) also count——
      * The specific values brought over as they are are not newly added. When "make that one more concise", the user will not say the address and numbers in it again.
      */
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
-        unsupportedSpecifics(content, quote, texts + known)
+        unsupportedSpecifics(content, quote, texts + known, includeLatin = true)
 
     /** memory_save Only when the citation itself comes from the previous round of confirmation, the paragraph will be included in the specific value check; for ordinary writing in this round, the original check will be maintained. */
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
         val sources = if (matches(quote, texts)) texts else texts + listOfNotNull(previousConfirmation)
-        return unsupportedSpecifics(content, quote, sources)
+        return unsupportedSpecifics(content, quote, sources, includeLatin = true)
     }
 
-    private fun unsupportedSpecifics(content: String, quote: String, sources: List<String>): List<String> {
+    private fun unsupportedSpecifics(content: String, quote: String, sources: List<String>, includeLatin: Boolean): List<String> {
         val c = comparable(content)
         val said = (sources + quote).map(::comparable)
         val specifics = QUOTED.findAll(c).map { it.groupValues[1] } + DIGITS.findAll(c).map { it.value } +
-            LATIN_IDENTIFIER.findAll(c).map { it.value } + PLACE.findAll(c).filterNot { ordinaryWord(c, it) }.map { it.value }
+            (if (includeLatin) LATIN.findAll(c).map { it.value } else emptySequence()) +
+            PLACE.findAll(c).filterNot { ordinaryWord(c, it) }.map { it.value }
         return specifics.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             .filter { v -> said.none { it.contains(v, ignoreCase = true) } }.toList()
     }
@@ -143,8 +148,7 @@ class UserUtterances {
         val PROPOSAL = Regex("""建议|推荐|可以叫|叫我|命名为|起名|名字|要不要|不如|我可以|你觉得|怎么样|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE)
         val QUOTED = Regex("[「『“\"]([^「」『』“”\"\n]+)[」』”\"]")
         val DIGITS = Regex("\\d+")
-        // Plain Latin words are ordinary language and may be paraphrased across inflections. Protect identifiers instead.
-        val LATIN_IDENTIFIER = Regex("""\b(?=[A-Za-z0-9._-]*[0-9._-])[A-Za-z][A-Za-z0-9._-]{2,}\b""")
+        val LATIN = Regex("[A-Za-z][A-Za-z0-9._-]{2,}")
         val PLACE = Regex("\\p{IsHan}{2}(?:小区|大厦|广场|公寓|花园|单元|路|街|巷|弄|镇|村|号|楼|栋|室|区|县|市|省|园|苑|城|道|里|湾)")
         val PERSON = Regex("用户的|用户|我的|我")
         // A common word that ends with a single sign character in [PLACE] but is not a place name. Only the signs whose words clearly belong to the word itself will be accepted: "street", "home", "building", "community"

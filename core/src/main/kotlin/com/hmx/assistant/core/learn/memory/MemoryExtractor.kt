@@ -63,7 +63,7 @@ class MemoryExtractor(private val model: ChatModel) {
         val quote = str("quote")?.takeIf { said.contains(it) } ?: return null
         val keywords = (o["keywords"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
         val target = str("target")?.let { t -> labels[t] ?: labels["#$t"] }
-        fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedSpecifics(it, quote).isEmpty() }
+        fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedParaphraseSpecifics(it, quote).isEmpty() }
         return when (str("op")) {
             "add" -> {
                 val kind = MemoryKind.entries.find { it.name == str("kind") } ?: return null

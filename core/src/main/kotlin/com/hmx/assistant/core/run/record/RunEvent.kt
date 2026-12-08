@@ -267,6 +267,8 @@ sealed interface RunEvent {
         override val atMs: Long, val calls: Int, val unreported: Int, val inputTokens: Long, val outputTokens: Long, val cachedTokens: Long,
         val httpCalls: Int? = null, val httpUnreported: Int? = null,
         val deepSeekCost: DeepSeekCost? = null,
+        /** Number of calls whose provider explicitly reported a cache counter (including reported zero). */
+        val cacheReportedCalls: Int = 0,
     ) : RunEvent
 
     /**

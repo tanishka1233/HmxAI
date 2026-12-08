@@ -43,6 +43,7 @@ enum class Verb {
     SpawnAgent, SettingsList, SettingsSet,
     SelfStatus, SelfOpenScreen, SelfOpenFile, SelfNotify, SelfCopy,
     SelfOpenBrowser, SelfSearch, SelfSites, SelfLogin, SelfConfirmLogin, SelfFavorites, SelfUserPage,
+    Help,
 }
 
 /** Tool declarations retrieved by name. */
@@ -107,7 +108,7 @@ internal interface AgentTool : ToolInfo {
     /** If you don't move the interface, the actions inside it will be returned one by one through the execution entrance (page script): However, the lock screen level cannot be called as a read-only call. */
     val composite: Boolean get() = false
     /**
-     * The ability group also provides an entrance when closed (see [ToolGroups]): use a short description (prompts/entries/< tool name>.md) when closed, and then return to the full text after expansion.
+     * The ability group also provides an entrance when closed (see [ToolGroups]): use a short description (prompts/entries/< tool name>.md) when closed; full guidance remains available through tool_help after expansion.
      * The entry is not null.
      */
     val entry: Entry? get() = null

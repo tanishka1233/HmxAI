@@ -27,6 +27,7 @@ import com.hmx.assistant.core.learn.knowledge.ChannelFacts
 import com.hmx.assistant.core.learn.knowledge.KnowledgeStore
 import com.hmx.assistant.core.learn.knowledge.GuideCatalog
 import com.hmx.assistant.core.learn.memory.ProfileEntry
+import com.hmx.assistant.core.learn.memory.MemoryContext
 import com.hmx.assistant.core.learn.memory.MemoryStore
 import com.hmx.assistant.core.model.ChatModel
 import com.hmx.assistant.core.model.Message
@@ -158,6 +159,11 @@ class AgentLoop(
     internal val recommendSkills: Boolean = true,
     /** Memory; no retrieval, no injection, no memory_* tools provided when null (or main switch off). */
     internal val memory: MemoryStore? = null,
+    /**
+     * How much stored memory to inject. The product default is [MemoryContext.Mode.Relevant] (pinned + relevant, capped);
+     * callers may explicitly opt into [MemoryContext.Mode.Full] or [MemoryContext.Mode.Auto].
+     */
+    internal val memoryMode: MemoryContext.Mode = MemoryContext.Mode.Relevant,
     /** The local time in the runtime state is written according to this time zone. */
     internal val zone: ZoneId = ZoneId.systemDefault(),
     /** Retry when the model call encounters a temporary failure (current limiting, 5xx, network). */
@@ -586,7 +592,8 @@ class AgentLoop(
             // The reply with the call will be recorded after the execution is completed: it depends on whether the port reports a password box.
             fun recordReply(argsJson: String?) = emit(RunEvent.ModelReply(
                 now(), step, RunEvent.clip(Redactor.text(text)), tool, argsJson,
-                reply.usage?.inputTokens, reply.usage?.outputTokens, reply.usage?.cachedInputTokens, latencyMs,
+                reply.usage?.inputTokens, reply.usage?.outputTokens,
+                reply.usage?.takeIf { it.cacheReported }?.cachedInputTokens, latencyMs,
                 if (caller.recordRoles) used.name else null, if (caller.recordRoles) caller.roleOf(used) else null, retryWaitMs = retryWaitMs,
                 group = caller.groupOf(used),
                 repliedAtMs = repliedAtMs,

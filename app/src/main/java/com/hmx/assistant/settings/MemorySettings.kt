@@ -26,6 +26,8 @@ data class MemorySwitches(
      * Sources are also marked as MAX inductively. Default off: Only what the user says personally will be remembered, and nothing else will be accepted.
      */
     val inferMemories: Boolean = false,
+    /** Inject all available memory (subject to the Full-mode cap) instead of only relevant entries. */
+    val fullMemory: Boolean = false,
 ) {
     val taskMemoryEnabled: Boolean get() = useMemory && rememberTasks
 }
@@ -43,7 +45,7 @@ class MemorySettings(private val file: File) {
         file.parentFile?.mkdirs()
         file.writeText(buildJsonObject {
             put("useMemory", next.useMemory); put("autoRemember", next.autoRemember); put("learnSkills", next.learnSkills)
-            put("rememberTasks", next.rememberTasks); put("inferMemories", next.inferMemories)
+            put("rememberTasks", next.rememberTasks); put("inferMemories", next.inferMemories); put("fullMemory", next.fullMemory)
             put(LEARN_DEFAULT_APPLIED, true)
         }.toString())
         _switches.value = next
@@ -56,7 +58,7 @@ class MemorySettings(private val file: File) {
         val upgraded = b(LEARN_DEFAULT_APPLIED, false)
         return MemorySwitches(b("useMemory", def.useMemory), b("autoRemember", def.autoRemember),
             if (upgraded) b("learnSkills", def.learnSkills) else def.learnSkills,
-            b("rememberTasks", def.rememberTasks), b("inferMemories", def.inferMemories))
+            b("rememberTasks", def.rememberTasks), b("inferMemories", def.inferMemories), b("fullMemory", def.fullMemory))
     }
 
     private companion object {

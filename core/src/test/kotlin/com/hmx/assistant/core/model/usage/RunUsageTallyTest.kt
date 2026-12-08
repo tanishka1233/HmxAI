@@ -3,6 +3,7 @@ package com.hmx.assistant.core.model.usage
 import com.hmx.assistant.core.model.ModelError
 import com.hmx.assistant.core.model.Usage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -39,5 +40,19 @@ class RunUsageTallyTest {
         val tally = RunUsageTally()
         tally.add(Usage(Int.MAX_VALUE, Int.MAX_VALUE), httpAttempts = 1)
         tally.checkBudget()
+    }
+
+    @Test fun cacheAvailabilityIsNotConfusedWithReportedZero() {
+        val tally = RunUsageTally()
+        tally.add(Usage(inputTokens = 10, outputTokens = 1), httpAttempts = 1)
+        assertEquals(0L, tally.event(1).cachedTokens)
+        assertEquals(0, tally.event(1).cacheReportedCalls)
+        tally.add(Usage(inputTokens = 10, outputTokens = 1, cachedInputTokens = 0, cacheReported = true), httpAttempts = 1)
+        assertEquals(0L, tally.event(2).cachedTokens)
+        assertEquals(1, tally.event(2).cacheReportedCalls)
+        val decoded = com.hmx.assistant.core.run.record.RunEvent.decode(
+            com.hmx.assistant.core.run.record.RunEvent.encode(tally.event(2)))
+        assertTrue(decoded is com.hmx.assistant.core.run.record.RunEvent.ModelCalls)
+        assertEquals(1, (decoded as com.hmx.assistant.core.run.record.RunEvent.ModelCalls).cacheReportedCalls)
     }
 }

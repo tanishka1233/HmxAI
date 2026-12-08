@@ -31,6 +31,8 @@
     <string name="memory_learn_sub">学到的技能和 App 知识要你收下才会用</string>
     <string name="memory_tasks">记住办过的任务</string>
     <string name="memory_tasks_sub">每次任务结束记一条摘要，下次同类任务能查到</string>
+    <string name="memory_full">注入全部记忆</string>
+    <string name="memory_full_sub">使用全部模式，仍受 4,000 token 上限限制，不再按相关性筛选</string>
     <string name="memory_tasks_title">办过的任务</string>
     <string name="edit_it">改一改</string>
     <string name="unpin">取消置顶</string>

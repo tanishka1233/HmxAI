@@ -35,14 +35,24 @@ class UsageLedgerTest {
         l.record(main, Usage(100, 10, 40))
         l.record(main, Usage(50, 5))
         l.record(main, null)
-        assertEquals(UsageCounts(150, 15, 40, calls = 3, callsWithoutUsage = 1), l.row(1000, main))
+        assertEquals(UsageCounts(150, 15, 40, calls = 3, callsWithoutUsage = 1, cacheReportedCalls = 1), l.row(1000, main))
     }
 
     @Test fun compatibilityRetriesCountAttemptsWithoutDuplicatingFinalUsage() {
         val l = ledger()
         l.record(main, Usage(100, 10, 40), httpAttempts = 2)
         l.record(main, null, httpAttempts = 0)
-        assertEquals(UsageCounts(100, 10, 40, calls = 2, callsWithoutUsage = 1), l.row(1000, main))
+        assertEquals(UsageCounts(100, 10, 40, calls = 2, callsWithoutUsage = 1, cacheReportedCalls = 1), l.row(1000, main))
+    }
+
+    @Test fun unavailableAndReportedZeroCacheRemainDistinctAfterPersistence() {
+        val l = ledger()
+        l.record(main, Usage(inputTokens = 10, outputTokens = 1))
+        assertEquals(0L, l.row(1000, main)?.cacheReportedCalls)
+        l.record(main, Usage(inputTokens = 10, outputTokens = 1, cachedInputTokens = 0, cacheReported = true))
+        assertEquals(1L, l.row(1000, main)?.cacheReportedCalls)
+        l.flush()
+        assertEquals(1L, ledger().row(1000, main)?.cacheReportedCalls)
     }
 
     @Test fun localFailureWithoutHttpDoesNotCreateAnEmptyUsageRow() {

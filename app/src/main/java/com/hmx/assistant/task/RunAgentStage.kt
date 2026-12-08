@@ -127,6 +127,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         } else null,
         skills = catalog,
         memory = memory,
+        memoryMode = if (switches.fullMemory) com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Full
+            else com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Relevant,
         interaction = service.interaction(conversationId, channelPeer),
         profileSnapshot = profileSnapshot,
         streamReplies = true,

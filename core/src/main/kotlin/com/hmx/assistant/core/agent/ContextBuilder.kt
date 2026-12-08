@@ -72,7 +72,8 @@ enum class ContextKind(val wire: String, val layer: ContextLayer, val trust: Tru
  */
 data class ContextBudget(
     val total: Int = 8_000,
-    val layers: Map<ContextLayer, Int> = mapOf(ContextLayer.Task to 4_000, ContextLayer.Knowledge to 5_000),
+    /** Knowledge references share one per-task allowance; 3 × a 2,000-token item must not overflow it. */
+    val layers: Map<ContextLayer, Int> = mapOf(ContextLayer.Task to 4_000, ContextLayer.Knowledge to 2_500),
     val knowledgeItem: Int = KNOWLEDGE_BODY_LIMIT,
     /** Each task can inject at most a few App/ site references (total at the beginning and midway). */
     val maxKnowledge: Int = 3,

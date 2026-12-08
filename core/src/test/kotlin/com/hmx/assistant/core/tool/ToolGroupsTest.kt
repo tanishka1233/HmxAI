@@ -17,6 +17,8 @@ import com.hmx.assistant.core.run.RunProvenance
 import com.hmx.assistant.core.run.RunSpec
 import com.hmx.assistant.core.testing.fakeModel
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,10 +35,18 @@ class ToolGroupsTest {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("g${++seq}", name, args)
     private fun all() = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" })
     private fun names(specs: List<ToolSpec>) = specs.map { it.name }
+    private fun schemaShape(schema: String): JsonObject {
+        val root = Json.parseToJsonElement(schema) as JsonObject
+        val properties = root.getValue("properties") as JsonObject
+        return JsonObject(root + ("properties" to JsonObject(properties.mapValues { (_, value) ->
+            val property = value as? JsonObject ?: return@mapValues value
+            JsonObject(property - "description")
+        })))
+    }
 
     /** Only sent to the model during chat: general tools (excluding taking over, reporting obstacles, and reviewing the screen) plus entrances to each ability. */
     private val chatOnly = listOf(
-        "wait", "ask_user", "request_confirmation", "end_not_done",
+        "tool_help", "wait", "ask_user", "request_confirmation", "end_not_done",
         "phone_list_apps", "phone_launch_app", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event",
         "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command",
     )
@@ -50,11 +60,80 @@ class ToolGroupsTest {
         val full = d.definitions().associateBy { it.name }
         for (e in listOf("phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command")) {
             assertEquals(Prompts.entry(e), now.getValue(e).description)
-            assertEquals(full.getValue(e).parametersJsonSchema, now.getValue(e).parametersJsonSchema)
+            assertEquals(schemaShape(full.getValue(e).parametersJsonSchema), schemaShape(now.getValue(e).parametersJsonSchema))
             assertTrue(e, now.getValue(e).description.length < full.getValue(e).description.length)
         }
         // All tools (expand each group) one at a time
         assertTrue(names(d.definitions()).containsAll(listOf("phone_tap", "web_tap", "read_file", "hand_to_user", "handle_obstacle", "view_past_screens")))
+    }
+
+    @Test fun expandedToolDescriptionsAreCompactWithoutChangingSchemas() {
+        val d = all()
+        d.expand("phone")
+        d.expand("web")
+        val full = d.definitions().associateBy { it.name }
+        val sent = d.offeredNow().associateBy { it.name }
+        for ((name, spec) in sent) {
+            assertEquals(name, schemaShape(full.getValue(name).parametersJsonSchema), schemaShape(spec.parametersJsonSchema))
+            assertTrue("$name description exceeds compact bound",
+                com.hmx.assistant.core.model.TokenEstimate.of(spec.description) <= COMPACT_TOOL_TOKENS ||
+                    spec.description == Prompts.entry(name))
+        }
+        for (name in listOf("phone_tap", "web_script")) {
+            fun descriptions(spec: ToolSpec) = (Json.parseToJsonElement(spec.parametersJsonSchema)
+                .jsonObject.getValue("properties") as JsonObject).mapValues { (_, raw) ->
+                (raw as? JsonObject)?.get("description")?.jsonPrimitive?.content
+            }
+            fun firstSentence(text: String) = text.replace(Regex("\\s+"), " ").trim().let { flat ->
+                val end = (0 until flat.length - 1).firstOrNull { flat[it] in ".!?。！？" && flat[it + 1].isWhitespace() }
+                if (end == null) flat else flat.substring(0, end + 1)
+            }
+            val original = descriptions(full.getValue(name))
+            val compact = descriptions(sent.getValue(name))
+            for ((parameter, description) in original) {
+                if (description != null) assertEquals("$name.$parameter lost essential guidance",
+                    firstSentence(description), compact[parameter])
+            }
+        }
+    }
+
+    @Test fun capabilityGuidanceAppearsOnlyAfterGroupOpens() {
+        val d = all()
+        assertFalse(d.promptSections(d.offeredNow()).any { it.startsWith("## Phone") || it.startsWith("## Web") })
+        d.expand("phone")
+        val phone = d.promptSections(d.offeredNow())
+        assertTrue(phone.any { it.startsWith("## Phone") })
+        assertFalse(phone.any { it.startsWith("## Web") })
+        assertFalse(phone.any { it.contains("web_run_site_command") })
+        d.expand("web")
+        val web = d.promptSections(d.offeredNow())
+        assertTrue(web.any { it.startsWith("## Web") })
+        assertTrue(web.any { it.contains("web_run_site_command first") })
+    }
+
+    @Test fun toolHelpRetrievesFullInstructionsWithoutExecutingTheTool() = runTest {
+        val d = all()
+        val result = d.execute(call("tool_help", """{"name":"phone_tap"}""")).content
+        assertEquals("true", result["ok"]?.jsonPrimitive?.content)
+        val help = result["help"]?.jsonPrimitive?.content.orEmpty()
+        assertTrue(help.contains("snapshotId"))
+        assertTrue(help.contains("Parameters (JSON schema)"))
+        assertTrue(help.contains("\"required\""))
+        val unknown = d.execute(call("tool_help", """{"name":"not-in-this-task"}""")).content
+        assertEquals("false", unknown["ok"]?.jsonPrimitive?.content)
+        val web = d.execute(call("tool_help", """{"name":"web_script"}""")).content
+        assertEquals("true", web["ok"]?.jsonPrimitive?.content)
+        assertTrue(web["help"]?.jsonPrimitive?.content.orEmpty().contains("timeoutMs"))
+    }
+
+    @Test fun addingANewCapabilityGroupDoesNotReorderExistingGroups() {
+        fun slot(name: String, group: String?) = ToolGroups.Slot(
+            ToolSpec(name, name, "{}"), ToolSpec(name, name, "{}"), null, group,
+        )
+        val before = listOf(slot("base", null), slot("web_a", "web"), slot("phone_a", "phone"))
+        val after = before + slot("audio_a", "audio")
+        assertEquals(listOf(null, ToolGroups.SCREENS, "web", "phone"), ToolGroups.order(before))
+        assertEquals(ToolGroups.order(before), ToolGroups.order(after).take(ToolGroups.order(before).size))
     }
 
     @Test fun entryCallExpandsItsGroup() = runTest {
@@ -65,7 +144,10 @@ class ToolGroupsTest {
         val now = d.offeredNow()
         // The entire set of common tools available only with a screen are here, and the entrance is changed back to the full text
         assertTrue(names(now).containsAll(listOf("phone_observe", "phone_tap", "hand_to_user", "handle_obstacle", "view_past_screens")))
-        assertEquals(d.definitions().single { it.name == "phone_launch_app" }, now.single { it.name == "phone_launch_app" })
+        assertEquals(compactDescription(d.definitions().single { it.name == "phone_launch_app" }.description),
+            now.single { it.name == "phone_launch_app" }.description)
+        assertEquals(schemaShape(d.definitions().single { it.name == "phone_launch_app" }.parametersJsonSchema),
+            schemaShape(now.single { it.name == "phone_launch_app" }.parametersJsonSchema))
         // The web page and sandbox are still stored
         assertFalse("web_tap" in names(now))
         assertEquals(Prompts.entry("web_navigate"), now.single { it.name == "web_navigate" }.description)

@@ -60,15 +60,20 @@ class AgentLoopSkillTest {
         assertTrue(texts.indexOf(idx) > texts.indexOfFirst { it.startsWith("用闲鱼") })
     }
 
-    // The target and skill names do not match each other literally: the skills are all listed as usual, and the model determines based on the description.
-    @Test fun allSkillsListedEvenWithoutSharedWords() {
+    // Skills are bounded and task-relevant ones rank first; the complete catalog remains searchable on demand.
+    @Test fun skillIndexIsBoundedAndKeepsSearchFallback() {
         val r = run("知乎上我一共建了几个收藏夹？哪个收藏夹里的内容最多？", zhihu, personalSkill("a-trip", display = "我的出行"))
         val lines = r.requests.first().skillLines()
-        val builtIn = bundled.items.filter { it.kind == "skill" }.map { it.name }.sorted()
-        assertEquals(builtIn.map { "skill:$it" } + listOf("personal:a-trip", "personal:zhihu-collections"), lines.map { it.removePrefix("- ").substringBefore('(') })
+        val listed = lines.filterNot { "More skills are available" in it }
+        assertTrue(listed.size <= 12)
+        assertTrue(listed.any { it.startsWith("- personal:zhihu-collections(") })
+        assertTrue("relevant skill should precede unrelated skills",
+            lines.indexOfFirst { it.startsWith("- personal:zhihu-collections(") } <
+                lines.indexOfFirst { it.startsWith("- personal:a-trip(") })
+        assertTrue(lines.any { "More skills are available" in it })
         assertTrue(lines.contains("- personal:zhihu-collections(查看知乎收藏夹列表):打开知乎我的收藏,数收藏夹和条数"))
-        // Things that have nothing to do with the task are also listed: do not pick them literally
-        assertTrue(run("把屏幕亮度调高一点", zhihu).requests.first().skillLines().any { it.startsWith("- personal:zhihu-collections(") })
+        val index = r.requests.first().userTexts().single { it.startsWith(SKILL_INDEX_HEADER) }
+        assertTrue(com.hmx.assistant.core.model.TokenEstimate.of(index) <= 1_000)
     }
 
     @Test fun suspendedAndPendingNotListedTrialMarked() {

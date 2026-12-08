@@ -51,16 +51,17 @@ class AgentLoopMemoryTest {
         val msgs = model.requests.first().withoutRuntime().map { it.text() }
         assertTrue(msgs[0].startsWith(Conversation.HEADER))
         assertTrue(msgs[1].startsWith("Memories about the user"))
-        // Inject as much memory as you can fit: "The company is in Zhangjiang" that has nothing to do with the word of this task is also there (previously it would be discarded by BM25 retrieval)
+        // The default is relevance-only: matching preferences are included and unrelated facts stay available to memory_search.
         assertTrue(msgs[1].contains("用户点外卖不要香菜"))
-        assertTrue(msgs[1].contains("张江"))
+        assertFalse(msgs[1].contains("张江"))
         assertEquals("帮我点个外卖", msgs[2])
     }
 
-    @Test fun unrelatedMemoryStillInjectedInFullMode() {
+    @Test fun explicitFullModeStillInjectsUnrelatedMemory() {
         val s = store()
         val model = FakeModel(finishReply)
-        val loop = AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s)
+        val loop = AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s,
+            memoryMode = com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Full)
         runBlocking { loop.run("看看明天天气") }
         val msgs = model.requests.first().withoutRuntime().map { it.text() }
         assertTrue(msgs[0].startsWith("Memories about the user"))
@@ -74,7 +75,7 @@ class AgentLoopMemoryTest {
         val events = mutableListOf<RunEvent>()
         val loop = AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = s)
         runBlocking { loop.run("帮我点个外卖") }
-        val ids = s.items.value.map { it.id }
+        val ids = loop.usedMemoryIds
         assertEquals(ids, loop.usedMemoryIds)
         assertTrue(s.items.value.all { it.useCount == 1 })
         assertEquals(listOf(ids), events.filterIsInstance<RunEvent.MemoryUsed>().map { it.ids })

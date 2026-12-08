@@ -13,6 +13,8 @@ import com.hmx.assistant.core.model.Part
 import com.hmx.assistant.core.model.Role
 import com.hmx.assistant.core.model.StopReason
 import com.hmx.assistant.core.model.Usage
+import com.hmx.assistant.core.screen.observation.ObsForm
+import com.hmx.assistant.core.screen.observation.ReadTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +80,43 @@ class ContextCompressorTest {
         // The trigger point has not been crossed: Send as is, without cutting one line.
         assertEquals(h, c.messages)
         assertEquals(0, c.foldedSteps)
+    }
+
+    @Test fun softPruneShrinksOldLargeResultsBeforeHardCompression() {
+        val history = head + (1..20).flatMap {
+            round("web_read_page", result = """{"text":"${"x".repeat(4_000)}","ok":true}""")
+        }
+        val before = TokenEstimate.of(history)
+        val compressor = ContextCompressor(TOOLS)
+        val soft = compressor.compress(history, contextTokens = 48_000)
+        assertTrue("fixture should be above the 60% soft threshold but below the hard trigger: $before",
+            before in 12_601..21_000)
+        assertTrue(soft.rewritten)
+        assertEquals(0, soft.foldedSteps)
+        assertEquals(20, toolRounds(soft.messages))
+        assertTrue(soft.messages.sumOf { m -> m.parts.filterIsInstance<Part.ToolResult>().count { HistoryPruner.OMITTED_READ in it.content } } > 0)
+        val callIds = soft.messages.flatMap { m -> m.parts.filterIsInstance<Part.ToolCall>().map { it.id } }.toSet()
+        val resultIds = soft.messages.flatMap { m -> m.parts.filterIsInstance<Part.ToolResult>().map { it.callId } }.toSet()
+        assertEquals(callIds, resultIds)
+        assertEquals(head, soft.messages.take(head.size))
+        assertTrue(TokenEstimate.of(soft.messages) < before)
+    }
+
+    @Test fun softPruneRetainsEvidenceReferencesAndToolPairing() {
+        val evidenceRound = listOf(
+            Message(Role.Assistant, listOf(Part.ToolCall("page-1", "web_read_page", """{"url":"https://example.com"}""")), Author.MAX),
+            Message(Role.Tool, listOf(Part.ToolResult("page-1", """{"text":"${"x".repeat(4_000)}","ok":true}""",
+                isError = false, reads = listOf(ReadTag(42, ObsForm.Page))), Author.MAX),
+        )
+        val history = head + evidenceRound + (2..20).flatMap {
+            round("web_read_page", result = """{"text":"${"x".repeat(4_000)}","ok":true}""")
+        }
+        val compressed = ContextCompressor(TOOLS).compress(history, contextTokens = 48_000)
+        val callIds = compressed.messages.flatMap { it.parts.filterIsInstance<Part.ToolCall>().map { call -> call.id } }.toSet()
+        val results = compressed.messages.flatMap { it.parts.filterIsInstance<Part.ToolResult>() }
+        assertTrue(callIds.contains("page-1"))
+        assertTrue(results.any { it.callId == "page-1" && "\"obsIds\":[42]" in it.content })
+        assertEquals(callIds, results.map { it.callId }.toSet())
     }
 
     /** Round number trigger: The size is far from the trigger point (1M window), but 40 rounds > keepRecent(12)+foldEvery(16)=28, still folding to the latest 12 rounds. */

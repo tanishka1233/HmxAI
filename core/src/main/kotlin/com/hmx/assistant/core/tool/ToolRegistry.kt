@@ -19,6 +19,15 @@ internal class ToolRegistry(
 
     init {
         check(declared.size == all.size) { "duplicate tool names" }
+        // Child tasks build their own registry on the same context: keep the parent's help reachable as a fallback.
+        val outer = ctx.toolHelp
+        ctx.toolHelp = { name ->
+            currentSlots().firstOrNull { it.full.name == name }?.let { slot ->
+                val tool = declared.getValue(slot.full.name)
+                val d = tool.def(ctx)
+                d.description + "\n\nParameters (JSON schema):\n" + d.spec().parametersJsonSchema
+            } ?: outer?.invoke(name)
+        }
     }
 
     operator fun get(name: String): AgentTool? = declared[name]?.let { tool ->
@@ -32,7 +41,7 @@ internal class ToolRegistry(
 
     /**
      * Ordinary tools freeze definitions when fetching the directory for the first time; dynamic capabilities also freeze immutable definition text, but filter by the current port each time.
-     * The short description of the entry is in prompts/entries/<Tool name>.md, and the parameters are the same as the full text.
+     * The folded entry uses prompts/entries/<Tool name>.md. Otherwise the compact schema is sent; full descriptions remain available through tool_help.
      */
     private val frozen: List<RegisteredSlot> by lazy {
         all.filter { dynamic(it) || tools.containsKey(it.name) }
@@ -41,6 +50,7 @@ internal class ToolRegistry(
                 val d = t.def(ctx)
                 RegisteredSlot(t, ToolGroups.Slot(
                     d.spec(),
+                    d.sent(),
                     t.entry?.let { ToolDef(d.name, Prompts.entry(d.name), d.props, d.required).spec() },
                     groupOf(t),
                 ))
@@ -51,7 +61,7 @@ internal class ToolRegistry(
         !dynamic(registered.tool) || registered.tool.available(ctx) && registered.tool.offered(ctx)
     }.map { it.slot }
 
-    /** All tools provided for this task at this time (each group is expanded, full text). */
+    /** All full tool definitions provided for this task, used by tool_help and diagnostics. */
     fun definitions(): List<ToolSpec> = currentSlots().map { it.full }
 
     /** Tools sent to the model at the moment: Expand only groups in [expanded] (see [ToolGroups.layout]). */

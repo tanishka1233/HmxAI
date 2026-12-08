@@ -26,6 +26,7 @@ class RunUsageTally(val tokenBudget: Long? = null, val deepSeekCost: DeepSeekRun
     private val input = AtomicLong()
     private val output = AtomicLong()
     private val cached = AtomicLong()
+    private val cacheReportedCalls = AtomicInteger()
 
     /** One logical call and its [httpAttempts] actual requests are recorded; only the final successful reply [usage] can be recorded as token. */
     fun add(usage: Usage?, httpAttempts: Int) {
@@ -37,7 +38,10 @@ class RunUsageTally(val tokenBudget: Long? = null, val deepSeekCost: DeepSeekRun
         if (usage == null) return
         input.addAndGet(usage.inputTokens.toLong())
         output.addAndGet(usage.outputTokens.toLong())
-        cached.addAndGet(usage.cachedInputTokens.toLong())
+        if (usage.cacheReported) {
+            cacheReportedCalls.incrementAndGet()
+            cached.addAndGet(usage.cachedInputTokens.toLong())
+        }
     }
 
     /** Reported input plus output; cache hits are already included in the input and cannot be added again. */
@@ -52,6 +56,7 @@ class RunUsageTally(val tokenBudget: Long? = null, val deepSeekCost: DeepSeekRun
 
     /** The total at this moment is regarded as [RunEvent.ModelCalls] in the running record. */
     fun event(atMs: Long, cost: DeepSeekCost? = null) = RunEvent.ModelCalls(
-        atMs, logicalCalls.get(), unreported.get(), input.get(), output.get(), cached.get(), calls.get(), httpUnreported.get(), deepSeekCost = cost,
+        atMs, logicalCalls.get(), unreported.get(), input.get(), output.get(), cached.get(), calls.get(), httpUnreported.get(),
+        deepSeekCost = cost, cacheReportedCalls = cacheReportedCalls.get(),
     )
 }

@@ -156,7 +156,8 @@ internal suspend fun AgentLoop.finalTurn(
         val latencyMs = repliedAtMs - asked - retryWaitMs
         emit(RunEvent.ModelReply(
             now(), step, RunEvent.clip(Redactor.text(text)), call?.name, call?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = false) },
-            reply.usage?.inputTokens, reply.usage?.outputTokens, reply.usage?.cachedInputTokens, latencyMs, retryWaitMs = retryWaitMs,
+            reply.usage?.inputTokens, reply.usage?.outputTokens,
+            reply.usage?.takeIf { it.cacheReported }?.cachedInputTokens, latencyMs, retryWaitMs = retryWaitMs,
             model = used.name, role = if (caller.recordRoles) caller.roleOf(used) else null,
             group = caller.groupOf(used), repliedAtMs = repliedAtMs,
         ))

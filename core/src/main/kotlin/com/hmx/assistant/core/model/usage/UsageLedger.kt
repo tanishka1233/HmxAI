@@ -38,9 +38,12 @@ data class UsageCounts(
     val cached: Long = 0,
     val calls: Long = 0,
     val callsWithoutUsage: Long = 0,
+    /** Calls with provider-reported cache counters, including an explicitly reported zero. */
+    val cacheReportedCalls: Long = 0,
 ) {
     operator fun plus(o: UsageCounts) =
-        UsageCounts(input + o.input, output + o.output, cached + o.cached, calls + o.calls, callsWithoutUsage + o.callsWithoutUsage)
+        UsageCounts(input + o.input, output + o.output, cached + o.cached, calls + o.calls,
+            callsWithoutUsage + o.callsWithoutUsage, cacheReportedCalls + o.cacheReportedCalls)
 
     companion object {
         fun of(usage: Usage?, httpAttempts: Int = 1): UsageCounts {
@@ -49,9 +52,10 @@ data class UsageCounts(
             return UsageCounts(
                 usage?.inputTokens?.toLong() ?: 0,
                 usage?.outputTokens?.toLong() ?: 0,
-                usage?.cachedInputTokens?.toLong() ?: 0,
+                usage?.takeIf { it.cacheReported }?.cachedInputTokens?.toLong() ?: 0,
                 calls = calls,
                 callsWithoutUsage = withoutUsage,
+                cacheReportedCalls = if (usage?.cacheReported == true) 1 else 0,
             )
         }
     }
@@ -200,7 +204,8 @@ class UsageLedger(
                         add(JsonPrimitive(c.hour)); add(JsonPrimitive(index.getValue(c.key)))
                         add(JsonPrimitive(n.input)); add(JsonPrimitive(n.output)); add(JsonPrimitive(n.cached))
                         add(JsonPrimitive(n.calls)); add(JsonPrimitive(n.callsWithoutUsage))
-                        if (c.offsetMs != 0L) add(JsonPrimitive(c.offsetMs))
+                        add(JsonPrimitive(c.offsetMs))
+                        add(JsonPrimitive(n.cacheReportedCalls))
                     }
                 }
             }
@@ -227,7 +232,8 @@ class UsageLedger(
                 // Older rows have no midnight split; keep their original hour-start timestamp.
                 val offset = r.getOrNull(7)?.longOrNull?.takeIf { it in 0 until HOUR_MS } ?: 0L
                 val cell = Cell(hour, keys[r[1].int], offset)
-                val n = UsageCounts(r[2].long, r[3].long, r[4].long, r[5].long, r[6].long)
+                val n = UsageCounts(r[2].long, r[3].long, r[4].long, r[5].long, r[6].long,
+                    cacheReportedCalls = r.getOrNull(8)?.longOrNull ?: 0)
                 cells[cell] = (cells[cell] ?: UsageCounts()) + n
             }
         }.onFailure {

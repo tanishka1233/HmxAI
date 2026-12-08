@@ -74,6 +74,8 @@ internal class ToolContext(
     val scripts: BundledScripts?,
     val shots: Shots,
 ) {
+    /** Full guidance for a tool name, set by the registry; the compact definitions sent in a request point here. */
+    var toolHelp: ((String) -> String?)? = null
     private val parts = HashMap<CapabilityKey<*>, Any>()
 
     /** The ability is what is put in at the beginning of the mission; not put in as null. */

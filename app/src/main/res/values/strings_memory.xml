@@ -31,6 +31,8 @@
     <string name="memory_learn_sub">What MAX learns is used only after you accept it</string>
     <string name="memory_tasks">Remember past tasks</string>
     <string name="memory_tasks_sub">Keep a short summary of each finished task to recall next time</string>
+    <string name="memory_full">Include all memory</string>
+    <string name="memory_full_sub">Use Full mode, within its 4,000-token limit, instead of relevance filtering</string>
     <string name="memory_tasks_title">Past tasks</string>
     <string name="edit_it">Edit</string>
     <string name="unpin">Unpin</string>

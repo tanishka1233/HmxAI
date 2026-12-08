@@ -101,6 +101,17 @@ class ContextCompressor(
             maxOf(limits.trigger, UsageMeter.estimate(it.estimate + fixedOverhead, scale) + limits.margin).coerceAtMost(limits.usable)
         } ?: limits.trigger
         val compact = (last != null && view == null) || (aggressive && view?.aggressive != true) || size > trigger
+        // At 60% of the trigger, shed only stale screen/result payloads and old images. Keep every user turn,
+        // tool-call/result pair, task-state marker and evidence reference; reserve folding for the hard trigger.
+        val softTrigger = (trigger * SOFT_PRUNE_SHARE).toInt()
+        if (!compact && !aggressive && size > softTrigger) {
+            val pruned = HistoryPruner.prune(history, tools, HistoryPruner.Cut(keepRecent))
+            val soft = HistoryPruner.limitImages(pruned, maxImages)
+            if (TokenEstimate.of(soft) < TokenEstimate.of(sent)) {
+                views[contextTokens] = View(history.toList(), soft.toList(), folded = 0, aggressive = false)
+                return Compressed(soft, 0, rewritten = true)
+            }
+        }
         // Round trigger: only to control the length of history. When the size has not exceeded and the model does not report that it is too long, only the earliest exceeded round trip is folded into the summary (see [foldEvery]);
         // For large/extra long sizes, take the steps below. After compression, the history returns to keepRecent rounds, and then only appends, and will not be folded again until foldEvery rounds have been saved (sawtooth, not pressed at every step).
         val roundOver = foldEvery != null && toolRounds(sent) > keepRecent + foldEvery
@@ -343,6 +354,7 @@ class ContextCompressor(
         private const val FAILED = "failed"
         private const val NO_RESULT = "no result"
         private const val TARGET_LIMIT = 20
+        private const val SOFT_PRUNE_SHARE = 0.60
         private const val GOAL_LIMIT = 120
         private val CODE = Regex("[a-z][a-z0-9_:]{0,63}")
         /** The results of returns, follow-up questions and confirmations (whether the answers are tool results or subsequent user messages) are retained in their entirety. */

@@ -193,6 +193,7 @@ fun MemoryScreen(
             SwitchRow(stringResource(R.string.memory_infer), stringResource(R.string.memory_infer_sub), ui.switches.inferMemories) { on -> vm.setSwitches { it.copy(inferMemories = on) } }
             SwitchRow(stringResource(R.string.memory_learn), stringResource(R.string.memory_learn_sub), ui.switches.learnSkills) { on -> vm.setSwitches { it.copy(learnSkills = on) } }
             SwitchRow(stringResource(R.string.memory_tasks), stringResource(R.string.memory_tasks_sub), ui.switches.rememberTasks) { on -> vm.setSwitches { it.copy(rememberTasks = on) } }
+            SwitchRow(stringResource(R.string.memory_full), stringResource(R.string.memory_full_sub), ui.switches.fullMemory) { on -> vm.setSwitches { it.copy(fullMemory = on) } }
         }
         TaskMemoriesSection(vm)
         if (webSitesCount != null || routes != null) {

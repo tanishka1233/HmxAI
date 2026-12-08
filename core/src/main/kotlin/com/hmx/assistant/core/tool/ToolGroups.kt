@@ -14,8 +14,11 @@ internal object ToolGroups {
     /** The group with the screen shared by several groups. */
     const val SCREENS = "screens"
 
-    /** A frozen tool: full text definition, entry definition when closed (not the entry is null), and the group it belongs to (it is always null). */
-    class Slot(val full: ToolSpec, val entry: ToolSpec?, val group: String?)
+    /**
+     * A frozen tool: [full] keeps the complete guidance (tool_help), [sent] is the compact definition sent in a request,
+     * [entry] is the compact entrance shown while its group is folded (null = not an entrance), and [group] is null for always-on tools.
+     */
+    class Slot(val full: ToolSpec, val sent: ToolSpec, val entry: ToolSpec?, val group: String?)
 
     /**
      * The tools sent to the model at this moment: [expanded] is the expanded group (including [SCREENS]); [extra] is the definition given by the loop itself and belongs to a certain group.
@@ -24,7 +27,7 @@ internal object ToolGroups {
     fun layout(slots: List<Slot>, expanded: Set<String>, extra: Map<String, List<ToolSpec>> = emptyMap()): List<ToolSpec> =
         order(slots).flatMap { g ->
             val members = slots.filter { it.group == g }
-            if (g == null || g in expanded) members.map { it.full } + extra[g].orEmpty()
+            if (g == null || g in expanded) members.map { it.sent } + extra[g].orEmpty()
             else members.mapNotNull { it.entry }
         }
 

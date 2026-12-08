@@ -11,6 +11,7 @@ import com.hmx.assistant.core.model.Role
 import com.hmx.assistant.core.model.StopReason
 import com.hmx.assistant.core.model.StreamingChatModel
 import com.hmx.assistant.core.model.ToolSpec
+import com.hmx.assistant.core.model.TokenEstimate
 import com.hmx.assistant.core.model.Usage
 import com.hmx.assistant.core.model.usage.ConversationMeter
 import com.hmx.assistant.core.model.usage.ConversationUsage
@@ -163,6 +164,21 @@ class DeskBrainTest {
     }
 
     @Test
+    fun historyTrimsByTokensAtWholeUserTurnBoundariesWithSummary() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 80)
+        val ctx = Recorder()
+        brain.reply("first request " + "alpha ".repeat(30), ctx)
+        brain.reply("second request " + "beta ".repeat(30), ctx)
+        brain.reply("current request", ctx)
+        val messages = model.seen.last()
+        assertTrue(messages.any { it.text().contains("Earlier conversation summary (context only") })
+        assertTrue(messages.any { it.text().contains("Current user message:\ncurrent request") })
+        assertTrue(messages.none { it.text().contains("second request") })
+        assertEquals(Role.User, messages.first().role)
+    }
+
+    @Test
     fun backgroundIsTrailingNoteNotSystemNorHistory() = runBlocking {
         val model = FakeModel()
         val asked = mutableListOf<String>()
@@ -205,6 +221,22 @@ class DeskBrainTest {
         val asked = mutableListOf<String>()
         LlmBrain(model, "rules", emptyList(), background = DeskBackground { asked += it; null }).notice("Task A started", Recorder())
         assertEquals(listOf(""), asked)
+    }
+
+    @Test
+    fun refreshedBackgroundConsumesTheHistoryBudgetBeforeRequest() = runBlocking {
+        val model = FakeModel()
+        val bg = "board ".repeat(45)
+        val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 100,
+            background = DeskBackground { bg })
+        brain.reply("first request " + "alpha ".repeat(35), Recorder())
+        brain.reply("second request " + "beta ".repeat(35), Recorder())
+        brain.reply("current request", Recorder())
+        val messages = model.seen.last()
+        assertTrue(messages.last().text().contains(bg))
+        assertFalse(messages.any { it.text().contains("first request") })
+        assertTrue("history plus the refreshed note exceeded its request budget: ${TokenEstimate.of(messages)}",
+            TokenEstimate.of(messages) <= 100)
     }
 
     // The background cannot be drawn (the task board or the memory source throws an error), only this note is missing, and the reply will be finished as usual this time.

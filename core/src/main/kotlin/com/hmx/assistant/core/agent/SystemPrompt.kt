@@ -90,7 +90,8 @@ object SystemPrompt {
 internal object CoreSections : PromptSections {
     override fun sections(env: PromptEnv): List<String> = listOfNotNull(
         env.gate(SystemPrompt.read("groups")).takeIf { it.lines().size > 1 },
-        SystemPrompt.read("channels").takeIf { env.screens >= 2 },
+        // The channel comparison only matters once two screen surfaces are actually open; a folded group keeps its entrance text.
+        SystemPrompt.read("channels").takeIf { env.openScreens >= 2 },
         SystemPrompt.read("handover").takeIf { env.openScreens >= 1 },
         SystemPrompt.read("inline-screen").takeIf { env.inlineScreen && env.openScreens >= 1 },
         SystemPrompt.read("batch").takeIf { DO_STEPS_TOOL in env.offered },

@@ -54,10 +54,10 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     // Memory block: after the dialogue above and before the original task text; the items used are recorded by the code
     usedMemory = emptyList()
     // If the memory file was not read last time (the keystore is temporarily unavailable), read it again; if it still cannot be read, do not use the memory this time.
-    // The product path uses Auto:. If the total amount of memory can fit, it will be injected in full (without missing the search). If it cannot fit, it will be returned to the search.
+    // Product default: only pinned + relevant items, capped at MemoryContext.MAX_TOKENS. Full memory is an explicit opt-in.
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = MemoryContext.Mode.Auto)
+            mode = memoryMode)
     }
     if (block?.message != null) {
         usedMemory = block.usedIds

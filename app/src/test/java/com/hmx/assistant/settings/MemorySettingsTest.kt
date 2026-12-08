@@ -16,7 +16,6 @@ class MemorySettingsTest {
 
     @Test fun olderSettingsUpgradeOnceThenUserChoiceSticks() {
         val file = File(tmp.root, "memory.json")
-        // Saved from the old version: it was turned off by default at that time
         file.writeText("""{"useMemory":true,"autoRemember":false,"learnSkills":false}""")
         val settings = MemorySettings(file)
         assertTrue(settings.switches.value.learnSkills)
@@ -25,25 +24,21 @@ class MemorySettingsTest {
         assertFalse(MemorySettings(file).switches.value.learnSkills)
     }
 
-    // "Let MAX summarize the notes by himself" is off by default; it is also off if there is no such item in the old file; remember to remember it after opening it.
     @Test fun inferMemoriesOffByDefaultAndSticks() {
         val file = File(tmp.root, "memory.json")
         assertFalse(MemorySettings(file).switches.value.inferMemories)
         file.writeText("""{"useMemory":true,"autoRemember":true,"learnSkills":true}""")
+        assertFalse(MemorySettings(file).switches.value.inferMemories)
         val settings = MemorySettings(file)
-        assertFalse(settings.switches.value.inferMemories)
         settings.update { it.copy(inferMemories = true) }
         assertTrue(MemorySettings(file).switches.value.inferMemories)
-        // Other switches are not affected
         assertTrue(MemorySettings(file).switches.value.autoRemember)
     }
 
     @Test fun rememberTasksOnByDefaultAndSticks() {
         val file = File(tmp.root, "memory.json")
-        // Old files that have not been saved rememberTasks: open by default
         file.writeText("""{"useMemory":true,"autoRemember":true,"learnSkills":true}""")
         assertTrue(MemorySettings(file).switches.value.rememberTasks)
-        // Stay off after user turns it off
         val settings = MemorySettings(file)
         settings.update { it.copy(rememberTasks = false) }
         assertFalse(MemorySettings(file).switches.value.rememberTasks)
@@ -55,10 +50,16 @@ class MemorySettingsTest {
         val settings = MemorySettings(file)
         assertTrue(settings.switches.value.rememberTasks)
         assertFalse(settings.switches.value.taskMemoryEnabled)
-
         settings.update { it.copy(useMemory = true) }
         assertTrue(settings.switches.value.taskMemoryEnabled)
         settings.update { it.copy(rememberTasks = false) }
         assertFalse(MemorySettings(file).switches.value.taskMemoryEnabled)
+    }
+
+    @Test fun fullMemoryIsAnExplicitPersistedOptIn() {
+        val file = tmp.root.resolve("memory-settings.json")
+        assertFalse(MemorySettings(file).switches.value.fullMemory)
+        MemorySettings(file).update { it.copy(fullMemory = true) }
+        assertTrue(MemorySettings(file).switches.value.fullMemory)
     }
 }

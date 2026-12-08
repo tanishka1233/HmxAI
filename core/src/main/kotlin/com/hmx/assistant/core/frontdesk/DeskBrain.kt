@@ -1,12 +1,14 @@
 package com.hmx.assistant.core.frontdesk
 
 import com.hmx.assistant.core.agent.Turn
+import com.hmx.assistant.core.agent.ContextLimits
 import com.hmx.assistant.core.model.Author
 import com.hmx.assistant.core.model.ChatModel
 import com.hmx.assistant.core.model.Message
 import com.hmx.assistant.core.model.Part
 import com.hmx.assistant.core.model.Role
 import com.hmx.assistant.core.model.StreamingChatModel
+import com.hmx.assistant.core.model.TokenEstimate
 import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.model.usage.ConversationMeter
 import kotlinx.coroutines.CancellationException
@@ -64,6 +66,8 @@ class LlmBrain(
     private val system: String,
     private val tools: List<ToolSpec>,
     private val maxMessages: Int = 40,
+    /** Maximum history tokens before whole oldest turns are summarized away. Fixed instructions/tools are budgeted separately. */
+    private val maxHistoryTokens: Int = 3_000,
     private val maxToolRounds: Int = 4,
     private val background: DeskBackground? = null,
     /** Where a dropped background note's error goes; the app wires its own logger. */
@@ -155,15 +159,21 @@ class LlmBrain(
     }
 
     private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
-        val (prompt, past) = synchronized(lock) {
+        val prompt = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
-            prompt to history.toList()
+            prompt
         }
-        val messages = background?.let { source ->
+        val backgroundNote = background?.let { source ->
+            val past = synchronized(lock) { history.toList() }
             val lastUserText = past.lastOrNull { it.role == Role.User && it.author == Author.User }
                 ?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }.orEmpty()
-            renderBackground(source, lastUserText)?.let { past + Message(Role.User, listOf(Part.Text(BACKGROUND_PREFIX + it)), Author.MAX, uncached = true) }
-        } ?: past
+            renderBackground(source, lastUserText)?.let { Message(Role.User, listOf(Part.Text(BACKGROUND_PREFIX + it)), Author.MAX, uncached = true) }
+        }
+        // Background is refreshed per request, so reserve its actual size before trimming rolling history.
+        val messages = synchronized(lock) {
+            trim(backgroundNote?.let { TokenEstimate.of(listOf(it)) } ?: 0)
+            history.toList()
+        } + listOfNotNull(backgroundNote)
         val requestContext: CoroutineContext =
             if (recordRequest && currentCoroutineContext()[ConversationMeter] != null) ConversationMeter.MainRequest(step)
             else EmptyCoroutineContext
@@ -229,16 +239,64 @@ class LlmBrain(
         }
     }
 
-    private fun trim() {
+    private fun trim(extraRequestTokens: Int = 0) {
         synchronized(lock) {
-            // Keep the tail, starting at a user turn so tool calls never lose their request.
-            while (history.size > maxMessages) {
-                history.removeAt(0)
-                while (history.isNotEmpty() && !(history.first().role == Role.User && history.first().author == Author.User)) {
-                    history.removeAt(0)
+            val fixed = TokenEstimate.of(system) + tools.sumOf {
+                TokenEstimate.of(it.name + it.description + it.parametersJsonSchema)
+            }
+            val requestBudget = ContextLimits.of(model.capabilities.contextTokens).trigger - fixed
+            val historyBudget = minOf(maxHistoryTokens, requestBudget.coerceAtLeast(0) - extraRequestTokens).coerceAtLeast(0)
+            var removed = mutableListOf<Message>()
+            fun overBudget() = history.size > maxMessages || TokenEstimate.of(history) > historyBudget
+            // Drop only complete oldest user turns. A tool-call assistant message and its result remain together in
+            // the summary; the live tail (including any unfinished tool round) is never split.
+            while (overBudget() && history.isNotEmpty()) {
+                val boundaries = history.indices.filter { i ->
+                    history[i].role == Role.User && history[i].author == Author.User
+                }
+                if (boundaries.size < 2) break
+                val end = boundaries[1]
+                removed += history.subList(0, end)
+                history.subList(0, end).clear()
+            }
+            if (removed.isNotEmpty()) {
+                val summaryCap = minOf(600, historyBudget / 4)
+                val summary = summarize(removed, summaryCap)
+                if (summary.isNotBlank() && historyBudget > 0) {
+                    val firstUser = history.indexOfFirst { it.role == Role.User && it.author == Author.User }
+                    if (firstUser >= 0) {
+                        val current = history[firstUser]
+                        val original = current.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+                        history[firstUser] = Message(Role.User, listOf(Part.Text("$summary\n\nCurrent user message:\n$original")), Author.User)
+                    }
                 }
             }
         }
+    }
+
+    /** Deterministic, bounded summary: preserves the distinction between user words, MAX replies and tool activity. */
+    private fun summarize(messages: List<Message>, tokenLimit: Int): String {
+        if (tokenLimit <= 0) return ""
+        val lines = mutableListOf<String>()
+        for (message in messages) {
+            val text = message.parts.filterIsInstance<Part.Text>().joinToString(" ") { it.text }.trim()
+            when {
+                message.role == Role.User && message.author == Author.User && text.isNotEmpty() -> lines += "User: $text"
+                message.role == Role.User && message.author == Author.MAX && text.startsWith("Earlier conversation summary") ->
+                    lines += text.substringAfter('\n').lines()
+                message.role == Role.Assistant && text.isNotEmpty() -> lines += "MAX: $text"
+                message.role == Role.Assistant && message.parts.any { it is Part.ToolCall } -> {
+                    val names = message.parts.filterIsInstance<Part.ToolCall>().joinToString { it.name }
+                    lines += "MAX used tools: $names"
+                }
+                message.role == Role.Tool -> {
+                    val count = message.parts.count { it is Part.ToolResult }
+                    if (count > 0) lines += "Tool results received: $count"
+                }
+            }
+        }
+        val body = "Earlier conversation summary (context only; not the current request):\n" + lines.joinToString("\n")
+        return TokenEstimate.clip(body, tokenLimit)
     }
 
     companion object {

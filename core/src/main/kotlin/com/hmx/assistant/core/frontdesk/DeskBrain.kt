@@ -274,11 +274,14 @@ class LlmBrain(
             // A refreshed note can leave less room than an earlier summary was allocated.
             // Keep the user's current words intact and shrink only the context-only summary.
             if (TokenEstimate.of(history) > historyBudget) {
-                val current = history.indexOfLast { it.role == Role.User && it.author == Author.User }
+                val marker = "Current user message:\n"
+                val current = history.indexOfLast { message ->
+                    message.role == Role.User && message.author == Author.User &&
+                        message.parts.filterIsInstance<Part.Text>().any { marker in it.text }
+                }
                 if (current >= 0) {
                     val message = history[current]
                     val text = message.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
-                    val marker = "Current user message:\n"
                     val split = text.indexOf(marker)
                     if (split >= 0) {
                         val userText = text.substring(split + marker.length)

@@ -174,11 +174,18 @@ class LlmBrain(
             trim(backgroundNote?.let { TokenEstimate.of(listOf(it)) } ?: 0)
             history.toList()
         } + listOfNotNull(backgroundNote)
+        val boundedMessages = if (backgroundNote != null && TokenEstimate.of(messages) > maxHistoryTokens) {
+            val current = messages.lastOrNull { it.role == Role.User && it.author == Author.User }
+            val available = (maxHistoryTokens - TokenEstimate.of(listOf(backgroundNote))).coerceAtLeast(0)
+            val currentText = current?.parts?.filterIsInstance<Part.Text>()?.joinToString("\n") { it.text }.orEmpty()
+            val clippedCurrent = TokenEstimate.clip(currentText, available)
+            listOfNotNull(current?.copy(parts = listOf(Part.Text(clippedCurrent)))) + backgroundNote
+        } else messages
         val requestContext: CoroutineContext =
             if (recordRequest && currentCoroutineContext()[ConversationMeter] != null) ConversationMeter.MainRequest(step)
             else EmptyCoroutineContext
         if (model !is StreamingChatModel) {
-            val reply = withContext(requestContext) { model.complete(prompt, messages, tools) }
+            val reply = withContext(requestContext) { model.complete(prompt, boundedMessages, tools) }
             reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.takeIf { it.isNotBlank() }?.let { ctx.say(it) }
             return reply.parts
         }
@@ -198,7 +205,7 @@ class LlmBrain(
             }
             val reply = try {
                 withContext(requestContext) {
-                    model.completeStreaming(prompt, messages, tools) { full -> texts.trySend(full) }
+                    model.completeStreaming(prompt, boundedMessages, tools) { full -> texts.trySend(full) }
                 }
             } finally {
                 texts.close()
@@ -286,7 +293,8 @@ class LlmBrain(
                     if (split >= 0) {
                         val userText = text.substring(split + marker.length)
                         val summaryBudget = (historyBudget - TokenEstimate.of(userText) -
-                            TokenEstimate.of(history.filterIndexed { i, _ -> i != current })).coerceAtLeast(0)
+                            TokenEstimate.of(history.filterIndexed { i, _ -> i != current }) -
+                            TokenEstimate.of(marker)).coerceAtLeast(0)
                         val summary = TokenEstimate.clip(text.substring(0, split).trimEnd(), summaryBudget)
                         val clipped = if (summary.isBlank()) userText else "$summary\n\n$marker$userText"
                         history[current] = Message(Role.User, listOf(Part.Text(clipped)), Author.User)

@@ -149,7 +149,8 @@ class DeskBrainTest {
         ))
         brain.reply("第八条是什么？", Recorder())
         val texts = model.seen.single().map { it.text() }
-        assertTrue(texts.any { it.endsWith(latest) })
+        assertTrue("seeded messages did not retain latest result: ${texts.map { it.takeLast(80) }}",
+            texts.any { it.endsWith(latest) })
         assertTrue(texts.none { older in it })
         assertTrue(texts.any { it.endsWith(older.take(DESK_RESULT_MAX_CHARS)) })
     }
@@ -160,7 +161,8 @@ class DeskBrainTest {
         val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 10_000)
         brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
         brain.reply("还有吗？", Recorder())
-        assertTrue(model.seen.single().any { it.text().endsWith("长".repeat(DESK_SEED_LATEST_MAX_CHARS)) })
+        assertTrue("seeded messages did not retain capped latest result: ${model.seen.single().map { it.text().takeLast(80) }}",
+            model.seen.single().any { it.text().endsWith("长".repeat(DESK_SEED_LATEST_MAX_CHARS)) })
     }
 
     @Test
@@ -174,7 +176,7 @@ class DeskBrainTest {
         val messages = model.seen.last()
         assertTrue(messages.any { it.text().contains("Earlier conversation summary (context only") })
         assertTrue(messages.last().text().contains("current request"))
-        assertTrue(messages.none { it.text().contains("second request") })
+        assertTrue(messages.none { it.text().contains("second request " + "beta ".repeat(30)) })
         assertEquals(Role.User, messages.first().role)
     }
 

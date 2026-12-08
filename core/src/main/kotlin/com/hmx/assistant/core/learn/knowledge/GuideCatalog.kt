@@ -91,7 +91,16 @@ class GuideCatalog private constructor(
      * Return only if at least one word hits and the total score is not less than [minScore]. [among] Only check these types when given (see [KNOWLEDGE_KINDS], [SKILL_KINDS]).
      */
     fun find(query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null): List<GuideInfo> {
-        val tokens = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val lower = query.lowercase()
+        val tokens = buildList {
+            addAll(lower.split(Regex("\\s+")).filter { it.isNotEmpty() })
+            Regex("\\p{IsHan}+").findAll(lower).forEach { match ->
+                val run = match.value
+                if (run.length > 1) {
+                    for (i in 0 until run.lastIndex) add(run.substring(i, i + 2))
+                }
+            }
+        }.distinct()
         if (tokens.isEmpty()) return emptyList()
         return items.filter { (kind == null || it.kind == kind) && (among == null || it.kind in among) }
             .mapNotNull { s -> score(s, tokens).takeIf { it > 0 && it >= minScore }?.let { s to it } }

@@ -260,7 +260,7 @@ class LlmBrain(
                 history.subList(0, end).clear()
             }
             if (removed.isNotEmpty()) {
-                val summaryCap = minOf(600, historyBudget / 4)
+                val summaryCap = minOf(600, (historyBudget - TokenEstimate.of(history)).coerceAtLeast(0))
                 val summary = summarize(removed, summaryCap)
                 if (summary.isNotBlank() && historyBudget > 0) {
                     val firstUser = history.indexOfFirst { it.role == Role.User && it.author == Author.User }

@@ -290,6 +290,20 @@ class LlmBrain(
                     }
                 }
             }
+            if (TokenEstimate.of(history) > historyBudget) {
+                val current = history.indexOfLast { it.role == Role.User && it.author == Author.User }
+                if (current >= 0) {
+                    val message = history[current]
+                    val text = message.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
+                    val currentText = text.substringAfter("Current user message:\n", text)
+                    val trailing = history.drop(current + 1)
+                    history.clear()
+                    if (currentText.isNotBlank()) {
+                        history += Message(Role.User, listOf(Part.Text(currentText)), Author.User)
+                    }
+                    history += trailing
+                }
+            }
         }
     }
 

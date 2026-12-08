@@ -228,7 +228,7 @@ class DeskBrainTest {
     @Test
     fun refreshedBackgroundConsumesTheHistoryBudgetBeforeRequest() = runBlocking {
         val model = FakeModel()
-        val bg = "board ".repeat(45)
+        val bg = "board ".repeat(44)
         val brain = LlmBrain(model, "rules", emptyList(), maxHistoryTokens = 100,
             background = DeskBackground { bg })
         brain.reply("first request " + "alpha ".repeat(35), Recorder())

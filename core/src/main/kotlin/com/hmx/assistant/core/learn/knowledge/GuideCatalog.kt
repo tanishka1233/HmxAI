@@ -54,7 +54,7 @@ val SKILL_KINDS = setOf(KnowledgeIndex.SKILL, PERSONAL_KIND, PLUGIN_KIND)
  * Read-only directory: search and read text by name/alias/description. The built-in parts come from the [KnowledgeIndex.RESOURCE] generated at build time and their respective directories,
  * Then merge the user's personal skills (kind = `personal`, only those in use are counted; the same name will cover the built-in as a whole).
  */
-class GuideCatalog private constructor(
+class GuideCatalog internal constructor(
     private val loader: ClassLoader,
     internal val rows: List<IndexEntry>,
     private val personal: PersonalSkills? = null,
@@ -104,7 +104,8 @@ class GuideCatalog private constructor(
         if (tokens.isEmpty()) return emptyList()
         return items.filter { (kind == null || it.kind == kind) && (among == null || it.kind in among) }
             .mapNotNull { s -> score(s, tokens).takeIf { it > 0 && it >= minScore }?.let { s to it } }
-            .sortedByDescending { it.second }
+            // Equal scores are resolved by stable identity, not by the order rows happened to arrive in.
+            .sortedWith(compareByDescending<Pair<GuideInfo, Int>> { it.second }.thenBy { it.first.kind }.thenBy { it.first.name })
             .take(limit).map { it.first }
     }
 

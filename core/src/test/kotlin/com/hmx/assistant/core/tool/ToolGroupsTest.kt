@@ -32,6 +32,8 @@ import org.junit.Test
  * The order is fixed, and the expansion only changes the part starting from that group; at the beginning, the groups used in the previous round and the workspace files brought are pre-expanded.
  */
 class ToolGroupsTest {
+    private companion object { const val ENTRY_SUMMARY_TOKENS = 24 }
+
     private var seq = 0
     private fun call(name: String, args: String = "{}") = Part.ToolCall("g${++seq}", name, args)
     private fun all() = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" })
@@ -94,6 +96,42 @@ class ToolGroupsTest {
             for ((parameter, description) in original) {
                 if (description != null) assertEquals("$name.$parameter lost essential guidance",
                     firstSentence(description), compact[parameter])
+            }
+        }
+    }
+
+    /** Entry summaries are discovery hints only; keep them small so the chat profile can list every capability. */
+    @Test fun entrySummariesStayConcise() {
+        val d = all()
+        for (spec in d.offeredNow()) {
+            assertTrue("${spec.name} sent without a description", spec.description.isNotBlank())
+            assertTrue(
+                "${spec.name} entry summary grew to ${com.hmx.assistant.core.model.TokenEstimate.of(spec.description)} tokens",
+                com.hmx.assistant.core.model.TokenEstimate.of(spec.description) <= ENTRY_SUMMARY_TOKENS,
+            )
+        }
+    }
+
+    /** Representative common and specialised tools keep required fields, types and bounds in the compact schema. */
+    @Test fun representativeCompactSchemasKeepCallingContract() {
+        val d = all()
+        d.expand("phone")
+        d.expand("web")
+        val full = d.definitions().associateBy { it.name }
+        val sent = d.offeredNow().associateBy { it.name }
+        for (name in listOf("phone_type_text", "phone_tap", "phone_observe", "web_navigate", "web_scroll", "run_command", "tool_help")) {
+            val a = Json.parseToJsonElement(full.getValue(name).parametersJsonSchema).jsonObject
+            val b = Json.parseToJsonElement(sent.getValue(name).parametersJsonSchema).jsonObject
+            assertEquals("$name required fields changed", a["required"], b["required"])
+            val ap = a.getValue("properties") as JsonObject
+            val bp = b.getValue("properties") as JsonObject
+            assertEquals("$name property set changed", ap.keys, bp.keys)
+            for (key in ap.keys) {
+                val x = ap.getValue(key) as JsonObject
+                val y = bp.getValue(key) as JsonObject
+                for (constraint in listOf("type", "enum", "minimum", "maximum", "minItems", "maxItems", "minLength", "maxLength")) {
+                    assertEquals("$name.$key $constraint changed", x[constraint], y[constraint])
+                }
             }
         }
     }

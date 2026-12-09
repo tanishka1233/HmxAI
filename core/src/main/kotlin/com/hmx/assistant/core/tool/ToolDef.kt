@@ -71,7 +71,7 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
  * reason (intention description) attached to each tool. The complete semantics (why, showing it to the user, using the user language) has been written once in principles,
  * There is only a short pointer here that connects the field to the "label of this step" to prevent the same paragraph from being repeated in schema in dozens of tools.
  */
-internal const val REASON_NOTE = "Short note shown to the user as the step label."
+internal const val REASON_NOTE = "Step label."
 
 /**
  * Token ceiling for the one-line tool description sent with every request. The full text stays available through tool_help;

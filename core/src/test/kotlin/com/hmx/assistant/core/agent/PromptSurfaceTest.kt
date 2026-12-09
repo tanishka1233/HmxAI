@@ -123,6 +123,15 @@ class PromptSurfaceTest {
             mapOf("chat" to false, "phone" to false, "web" to false, "all" to false),
             PromptBudgetGate.targetCompatibility(),
         )
+        assertEquals(
+            mapOf("chat" to 8_000, "phone" to 18_000, "web" to 16_000, "all" to 28_000),
+            PromptBudgetGate.targets(),
+        )
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun promptBudgetGateFailsAboveTheProposedTarget() {
+        PromptBudgetGate.check("chat", 8_001)
     }
 
     @Test fun rolePrompts() {

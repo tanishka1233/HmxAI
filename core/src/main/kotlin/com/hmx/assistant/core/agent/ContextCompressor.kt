@@ -21,6 +21,8 @@ data class Compressed(
     val foldedSteps: Int,
     val estimate: Int = TokenEstimate.of(messages),
     val rewritten: Boolean = false,
+    /** True when only stale payloads were shed before the hard compression trigger. */
+    val earlyPrune: Boolean = false,
 )
 
 /**
@@ -47,7 +49,11 @@ class ContextCompressor(
     private val triggerOverride: Int? = null,
     /** Triggered by round number: When the round trip of a living tool exceeds [keepRecent] + [foldEvery], the earliest one is folded into the summary (null = not by round number, only by size, that is, the current situation). */
     private val foldEvery: Int? = null,
+    /** Share of the hard trigger at which stale payloads are shed; 1.0 disables early pruning (baseline comparison only). */
+    private val softPruneShare: Double = SOFT_PRUNE_SHARE,
 ) {
+    init { require(softPruneShare > 0.0 && softPruneShare <= 1.0) { "softPruneShare must be in (0, 1]" } }
+
     /** "Real/rough estimate" ratio: Smoothly updated every time the usage comes back ([TokenEstimate.calibrated]); it only determines when to compress and to which level, and does not change the content that has been posted. */
     private var observed: Double? = null
     /**
@@ -103,13 +109,13 @@ class ContextCompressor(
         val compact = (last != null && view == null) || (aggressive && view?.aggressive != true) || size > trigger
         // At 60% of the trigger, shed only stale screen/result payloads and old images. Keep every user turn,
         // tool-call/result pair, task-state marker and evidence reference; reserve folding for the hard trigger.
-        val softTrigger = (trigger * SOFT_PRUNE_SHARE).toInt()
+        val softTrigger = (trigger * softPruneShare).toInt()
         if (!compact && !aggressive && size > softTrigger) {
             val pruned = HistoryPruner.prune(history, tools, HistoryPruner.Cut(keepRecent))
             val soft = HistoryPruner.limitImages(pruned, maxImages)
             if (TokenEstimate.of(soft) < TokenEstimate.of(sent)) {
                 views[contextTokens] = View(history.toList(), soft.toList(), folded = 0, aggressive = false)
-                return Compressed(soft, 0, rewritten = true)
+                return Compressed(soft, 0, rewritten = true, earlyPrune = true)
             }
         }
         // Round trigger: only to control the length of history. When the size has not exceeded and the model does not report that it is too long, only the earliest exceeded round trip is folded into the summary (see [foldEvery]);

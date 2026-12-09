@@ -102,6 +102,43 @@ class ContextCompressorTest {
         assertTrue(TokenEstimate.of(soft.messages) < before)
     }
 
+    /**
+     * Deterministic R12 benchmark: the same 120-round fixture is fed to the Phase 0 baseline (no early pruning) and Phase 1 (60% soft
+     * trigger). A hard compression event is a rewrite on the target-driven compaction path, not the early prune itself.
+     */
+    @Test fun earlyPruneReducesHardCompressionEventsOnTheSameFixture() {
+        val steps = 120
+        fun history(n: Int) = head + (1..n).flatMap {
+            round("web_read_page", result = """{"text":"${"x".repeat(4_000)}","ok":true}""")
+        }
+        fun run(share: Double): Pair<Int, Compressed> {
+            val compressor = ContextCompressor(TOOLS, softPruneShare = share)
+            var events = 0
+            var last = Compressed(emptyList(), 0)
+            for (n in 1..steps) {
+                val h = history(n)
+                val sent = compressor.current(h, 48_000)
+                last = compressor.compress(h, 48_000, currentTokens = TokenEstimate.of(sent))
+                if (last.rewritten && !last.earlyPrune) events++
+            }
+            return events to last
+        }
+        val (baseline, _) = run(1.0)
+        val (phase1, final) = run(0.6)
+        assertTrue("fixture must exercise the baseline: $baseline", baseline >= 3)
+        assertTrue("compression events: baseline=$baseline phase1=$phase1", phase1 * 100 <= baseline * 70)
+
+        // No important context is lost: every call/result pair remains and the newest rounds stay complete.
+        val calls = final.messages.flatMap { it.parts.filterIsInstance<Part.ToolCall>() }
+        val results = final.messages.flatMap { it.parts.filterIsInstance<Part.ToolResult>() }
+        assertEquals(steps, toolRounds(final.messages))
+        assertEquals(calls.map { it.id }.toSet(), results.map { it.callId }.toSet())
+        assertTrue(final.messages.take(head.size) == head)
+        val recent = final.messages.takeLast(12 * 2).flatMap { it.parts.filterIsInstance<Part.ToolResult>() }
+        assertTrue(recent.none { HistoryPruner.OMITTED_READ in it.content })
+        assertTrue(results.any { HistoryPruner.OMITTED_READ in it.content })
+    }
+
     @Test fun softPruneRetainsEvidenceReferencesAndToolPairing() {
         val pageResult = Part.ToolResult(
             callId = "page-1",

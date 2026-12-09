@@ -1,0 +1,36 @@
+name: Regen Prompt Snapshots
+
+# Temporary helper: regenerates prompt/tool goldens on a runner and uploads them for review.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    name: regen (JVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Regenerate snapshots
+        run: ./gradlew :core:test -PupdateSnapshots --stacktrace
+      - name: Upload regenerated snapshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-snapshots-${{ github.sha }}
+          path: |
+            core/src/test/resources/prompt-surface
+            core/src/test/resources/prompts/golden
+            core/src/test/resources/loop-snapshots
+          retention-days: 7
+          if-no-files-found: ignore

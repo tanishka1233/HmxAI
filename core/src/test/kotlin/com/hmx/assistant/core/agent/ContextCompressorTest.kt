@@ -127,6 +127,7 @@ class ContextCompressorTest {
         }
         val (baseline, _) = run(1.0)
         val (phase1, final) = run(0.6)
+        println("R12 compression events: baseline=$baseline phase1=$phase1")
         assertTrue("fixture must exercise the baseline: $baseline", baseline >= 3)
         assertTrue("compression events: baseline=$baseline phase1=$phase1", phase1 * 100 <= baseline * 70)
 

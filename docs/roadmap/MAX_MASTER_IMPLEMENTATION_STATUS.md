@@ -1,0 +1,76 @@
+# MAX Master Implementation Status
+
+Last updated: 2026-12-09
+
+This document is the permanent checkpoint for the MAX roadmap. It records what is
+implemented, what is verified, what is unverified, and where the evidence lives. A
+phase is marked complete only when its acceptance criteria are supported by tests or
+CI evidence. Device-only measurements are reported separately and are never inferred
+from CI.
+
+## Repository state
+
+| Item | Value |
+|---|---|
+| Default branch | `main` |
+| Default branch at Phase 1 merge | `04b5c67e4e9a2a67de6d04d1ac61c59c8c537b24` |
+| Phase 1 branch | `feature/max-phase-0-token-optimization` |
+| Phase 1 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48242746968> |
+| Phase 1 core tests | 4,624 tests, 0 failures, 2 skipped |
+| Phase 2 branch | `feature/max-phase-2-memory` |
+
+The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
+No force-push was used. The pre-existing local reports under `docs/features/` are
+preserved and intentionally not rewritten by roadmap work.
+
+## Phase status
+
+| Phase | Result | Evidence |
+|---|---|---|
+| Phase 0 | Complete (prior work) | Token guardrails and prompt baseline committed before Phase 1 |
+| Phase 1 | Complete | CI run 48242746968; chat 7,553 / phone 17,042 / web 15,352 / all 24,944 tokens; R05 tool reduction 35.96% / 43.55% / 40.70% / 44.47%; R12 hard compactions 7 -> 0 |
+| Phase 2 | In progress | Advanced memory, hybrid retrieval, episodic memory, multilingual memory requests, evaluation |
+| Phase 3 | Not started | Grounding, second-model verification, evaluation, loop detection, tool schema validation |
+| Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
+| Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
+| Phase 6 | Not started | Encrypted backups, remote TLS, device tiering, retention controls |
+
+## Phase 1 acceptance evidence
+
+### Prompt budgets
+
+| Profile | Phase 0 baseline | Target | Measured | Result |
+|---|---:|---:|---:|---|
+| chat | 10,246 | 8,000 | 7,553 | Pass |
+| phone | 25,088 | 18,000 | 17,042 | Pass |
+| web | 22,437 | 16,000 | 15,352 | Pass |
+| all | 37,001 | 28,000 | 24,944 | Pass |
+
+`PromptBudgetGate` enforces `min(product target, baseline x 1.05)`. Full tool
+guidance remains available through `tool_help`; compact schemas preserve required
+fields, types, and bounds.
+
+### Recommendations
+
+* R05: concise tool discovery summaries; full guidance retained on demand.
+* R07: cache aggregation and unknown-cache semantics covered by tests. Live
+  provider cache-hit improvement remains unverified because no provider telemetry is
+  available in CI.
+* R09: deterministic knowledge ranking with a stable tie-break; knowledge layer
+  budget remains 2,500 tokens.
+* R12: deterministic same-fixture benchmark, 7 baseline hard compactions versus 0
+  with early pruning.
+
+## Known limitations carried forward
+
+* Provider cache-hit improvement is not measured.
+* Wake-word latency, false accepts, false rejects, battery use, RAM, thermal
+  behavior, and real-device multilingual accuracy require physical-device testing.
+* No paid services may be created; tests use synthetic data and existing providers.
+* CI cannot prove on-device audio quality or model licensing beyond recorded
+  metadata.
+
+## Update rule
+
+After each milestone: record commits, CI run URLs, tests added, measured values, and
+known gaps here before starting the next milestone.

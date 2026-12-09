@@ -36,6 +36,6 @@ class ConversationUsageCacheTest {
             .add(Usage(inputTokens = 9_000, outputTokens = 10), attempts = 1)
         assertEquals(1_000L, usage.cacheReportedInput)
         assertEquals(0.6, usage.cacheRate!!, 0.0001)
-        assertNull(ConversationUsage().add(Usage(inputTokens = 9_000), attempts = 0).cacheRate)
+        assertNull(ConversationUsage().add(Usage(inputTokens = 9_000, outputTokens = 10), attempts = 0).cacheRate)
     }
 }

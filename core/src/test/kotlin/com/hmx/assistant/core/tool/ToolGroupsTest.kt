@@ -37,6 +37,9 @@ class ToolGroupsTest {
     private var seq = 0
     private fun call(name: String, args: String = "{}") = Part.ToolCall("g${++seq}", name, args)
     private fun all() = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" })
+    /** Entry summary for a tool, or null when the tool is described only by its full prompt. */
+    private fun entryOrNull(name: String): String? =
+        if (ToolGroupsTest::class.java.getResource("/prompts/entries/$name.md") != null) Prompts.entry(name) else null
     private fun names(specs: List<ToolSpec>) = specs.map { it.name }
     private fun schemaShape(schema: String): JsonObject {
         val root = Json.parseToJsonElement(schema) as JsonObject
@@ -80,7 +83,7 @@ class ToolGroupsTest {
             assertEquals(name, schemaShape(full.getValue(name).parametersJsonSchema), schemaShape(spec.parametersJsonSchema))
             assertTrue("$name description exceeds compact bound",
                 com.hmx.assistant.core.model.TokenEstimate.of(spec.description) <= COMPACT_TOOL_TOKENS ||
-                    spec.description == Prompts.entry(name))
+                    spec.description == entryOrNull(name))
         }
         for (name in listOf("phone_tap", "web_script")) {
             fun descriptions(spec: ToolSpec) = (Json.parseToJsonElement(spec.parametersJsonSchema)
@@ -105,7 +108,7 @@ class ToolGroupsTest {
         val d = all()
         for (spec in d.offeredNow()) {
             assertTrue("${spec.name} sent without a description", spec.description.isNotBlank())
-            val limit = if (spec.description == Prompts.entry(spec.name)) ENTRY_SUMMARY_TOKENS else COMPACT_TOOL_TOKENS
+            val limit = if (spec.description == entryOrNull(spec.name)) ENTRY_SUMMARY_TOKENS else COMPACT_TOOL_TOKENS
             assertTrue(
                 "${spec.name} summary grew to ${com.hmx.assistant.core.model.TokenEstimate.of(spec.description)} tokens",
                 com.hmx.assistant.core.model.TokenEstimate.of(spec.description) <= limit,

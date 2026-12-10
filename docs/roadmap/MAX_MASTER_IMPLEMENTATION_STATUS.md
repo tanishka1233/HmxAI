@@ -1,6 +1,6 @@
 # MAX Master Implementation Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 This document is the permanent checkpoint for the MAX roadmap. It records what is
 implemented, what is verified, what is unverified, and where the evidence lives. A
@@ -19,6 +19,8 @@ from CI.
 | Phase 1 core tests | 4,624 tests, 0 failures, 2 skipped |
 | Phase 2 branch | `feature/max-phase-2-memory` |
 | Phase 2 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48535463312> (`40671981bba1aeab808503a78a6ad657ebbf4266`) |
+| Memory recall fix branch | `fix/memory-recall-preferences` |
+| Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
@@ -85,3 +87,33 @@ known gaps here before starting the next milestone.
 - R18: deterministic multilingual golden set now requires >=90% write precision and >=90% recall@3 for accepted cases; update/forget/conflict/decay coverage lives in `MemoryExtractor` scenarios, `MemoryMaintenanceTest` and `MemoryContext` tests.
 - Verification: CI run https://github.com/tanishka1233/HmxAI/actions/runs/48535463312 green on `40671981bba1aeab808503a78a6ad657ebbf4266` (core JVM tests, app debug unit tests + `assembleDebug` + signed release APK, relay Go, cli Python). The follow-up commit is documentation-only.
 - Not proven: live provider embedding cache-hit improvement; real-device voice/wake-word/battery/RAM/thermal measurements; on-device confirmation of the memory-recall and reply-language fixes (no adb device attached during this milestone).
+
+## Memory recall fix after device report (2026-12-10)
+
+Device evidence: "The user likes tea." was stored and visible in Memory, but a new chat asking
+`mujhe kya pasand hai yaad hai` (and `did you know what I like`) answered that nothing was
+remembered. Saying `see in memory` then made the model call `memory_search` and it answered
+"Your memory says you like tea." Root causes: the product path used relevance-only injection,
+the stored fact was English while the question was Hinglish (no shared keywords), the recall-all
+phrase list did not cover the wording, the model was not told that stored memory existed when
+nothing matched, and `memory_search` returned an empty list on zero keyword overlap.
+
+Changes on `fix/memory-recall-preferences`:
+- Product default changed to `MemoryContext.Mode.Auto`: the whole budget-capped memory is
+  injected whenever it fits, so recall no longer depends on the exact wording. Relevance search
+  is only the fallback for very large memories; the explicit full-memory switch still forces full.
+- Recall questions are recognised in more Hinglish/English/Devanagari wordings
+  (`mujhe kya pasand hai yaad hai`, `meri pasand kya hai`, `did you know what I like`,
+  `what's my favourite ...`, `see in memory`, ...). This list is only a fast path, not the
+  general mechanism.
+- When stored memory exists but nothing was injected, the model is told memory exists and must
+  call `memory_search` before claiming it remembers nothing.
+- `memory_search` with no keyword match now returns the most recent stored items with
+  `fallback: true`; those items are never recorded as edit candidates, so accidental edits are
+  still blocked.
+- Tests: recall patterns (including the exact device phrases), loop-level full injection and
+  wording-independent hint, and search fallback.
+
+Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> green on
+`eaf73eeab85cb10227fccde6f73148010a5bb6fc` (all four jobs). On-device re-test with the new APK
+is still required; CI cannot prove the model's reply.

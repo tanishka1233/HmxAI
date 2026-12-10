@@ -218,7 +218,7 @@ class AgentLoopMemoryTest {
         assertTrue(end.toString(), end is com.hmx.assistant.core.agent.TaskState.Succeeded)
         val seen = events.filterIsInstance<RunEvent.Observed>().single { "张江路" in it.text }
         assertEquals("fact", seen.kind)
-        assertTrue("不是用户说的" in seen.text)
+        assertTrue("not the user's words" in seen.text)
         // This section of the tool results seen by the model is marked; the section injected at the beginning is also marked.
         assertTrue(events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "memory_search" }.resultJson.contains("\"inferred\":true"))
         assertTrue(model.requests.first().joinToString("\n") { it.plainText() }.contains("the user did not say this"))

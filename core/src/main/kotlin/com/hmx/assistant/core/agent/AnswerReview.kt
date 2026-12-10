@@ -40,9 +40,22 @@ internal class AnswerReview(
     private val emit: (RunEvent) -> Unit,
     private val now: () -> Long,
 ) {
-    /** The product path will only sort out the sources and will not initiate another round of verification for the final reply. */
-    suspend fun sourcesOnly(goal: String, answer: String, media: Map<Int, List<Int>>): List<AnswerSource> =
-        AnswerSources.of(tools.evidence(fresh = false).ledger, goal, answer, media)
+    /**
+     * Product path (no extra verification-model round): sources are resolved from the ledger and the answer is
+     * always checked literally against what this task actually read. Numbers, dates, quotations and stated
+     * calculations that cannot be found in the evidence become [Review.gaps]; they are shown to the user as
+     * unconfirmed, not sent back to the model. Answers with nothing to check stay unreviewed.
+     */
+    suspend fun literalOnly(goal: String, answer: String, step: Int, media: Map<Int, List<Int>>): Review {
+        val read = tools.evidence(fresh = false)
+        val sources = AnswerSources.of(read.ledger, goal, answer, media)
+        if (read.ledger.isEmpty) return Review(sources = sources, reviewed = false, verified = false)
+        val g = Grounding.check(goal, answer, read.sources(read.ledger.forAnswer(goal, answer)), read.today)
+        if (g.claims.isEmpty()) return Review(sources = sources, reviewed = false, verified = false)
+        val gaps = g.unmatched.map { it.text }.distinct()
+        emit(RunEvent.AnswerCheck(now(), step, g.claims.size, gaps.map(::detail)))
+        return Review(gaps = gaps, sources = sources, reviewed = true, verified = gaps.isEmpty())
+    }
 
     /**
      * [gaps] are the parts in the answer that cannot be found in the materials I read, and [objections] are the reasons why the verification model was not completed; the two together are [unconfirmed].
@@ -91,6 +104,7 @@ internal class AnswerReview(
     private fun detailOf(v: Verification) = buildJsonObject {
         put("reason", v.reason)
         v.groundedBy?.let { put("groundedBy", it) }
+        v.secondOpinion?.let { put("secondOpinion", it) }
         if (v.notFound.isNotEmpty()) put("notFound", JsonArray(v.notFound.map(::JsonPrimitive)))
         put("checks", JsonArray(v.checks.map { c ->
             buildJsonObject { put("criterion", c.criterion); put("status", c.status); c.quote?.let { put("quote", it) } }

@@ -115,6 +115,33 @@ class AgentLoopVerifyTest {
         assertFalse(sink.events.any { it is RunEvent.AnswerCheck || it is RunEvent.Verifier })
     }
 
+    @Test fun productAnswerGroundsFactsAgainstWhatWasRead() = runTest {
+        val main = FakeModel(observe(), text(GROUNDED))
+        val sink = ListSink()
+        val result = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink, reviewFinalAnswer = false)
+            .run("看看屏幕") as TaskState.Succeeded
+        assertEquals(GROUNDED, result.answer)
+        assertTrue("$result", result.reviewed)
+        assertTrue("$result", result.verified)
+        assertTrue(result.unconfirmed.isEmpty())
+        assertTrue(sink.events.any { it is RunEvent.AnswerCheck && it.claims > 0 })
+        assertFalse(sink.events.any { it is RunEvent.Unconfirmed })
+    }
+
+    @Test fun productAnswerMarksFactsNotInReadsAsUnconfirmed() = runTest {
+        val main = FakeModel(observe(), text(UNGROUNDED))
+        val sink = ListSink()
+        val result = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink, reviewFinalAnswer = false)
+            .run("看看屏幕") as TaskState.Succeeded
+        assertEquals(UNGROUNDED, result.answer)
+        assertTrue("$result", result.reviewed)
+        assertFalse("$result", result.verified)
+        assertTrue("$result", result.unconfirmed.isNotEmpty())
+        assertTrue(result.note.orEmpty().startsWith(AgentLoop.UNCONFIRMED_NOTE))
+        assertTrue(sink.events.any { it is RunEvent.AnswerCheck && it.unmatched.isNotEmpty() })
+        assertTrue(sink.events.any { it is RunEvent.Unconfirmed })
+    }
+
     // The action that reported a failure changed nothing to: Do not ask for it to be read again before answering.
     @Test fun failedActionNeedsNoReadBeforeTheAnswer() = runTest {
         val screen = FakeScreen().apply { result = ActionResult.Failed("ref_expired") }

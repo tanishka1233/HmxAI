@@ -96,9 +96,14 @@ internal fun AgentLoop.owedFollowUp(answered: String?): String? {
  */
 internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int, facts: ReviewFacts, history: MutableList<Message>?): TaskState? {
     if (!reviewFinalAnswer) {
-        val sources = review.sourcesOnly(task, answer, media)
-        if (sources.isNotEmpty()) emit(RunEvent.Sources(now(), sources))
-        return TaskState.Succeeded(answer, verified = false, sources = sources, reviewed = false)
+        val r = review.literalOnly(task, answer, step, media)
+        if (r.gaps.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, r.gaps.map(::detail)))
+        if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
+        return TaskState.Succeeded(
+            answer, verified = r.verified,
+            note = r.gaps.takeIf { it.isNotEmpty() }?.let { UNCONFIRMED_NOTE + it.joinToString(", ") },
+            sources = r.sources, unconfirmed = r.gaps, reviewed = r.reviewed,
+        )
     }
     val r = review.review(task, answer, step, facts, earlierGoals, media) {
         _state.value = TaskState.Running(step, VERIFYING_NOTE, reason = VERIFYING_NOTE,

@@ -18,6 +18,7 @@ from CI.
 | Phase 1 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48242746968> |
 | Phase 1 core tests | 4,624 tests, 0 failures, 2 skipped |
 | Phase 2 branch | `feature/max-phase-2-memory` |
+| Phase 2 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48535463312> (`40671981bba1aeab808503a78a6ad657ebbf4266`) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
@@ -29,7 +30,7 @@ preserved locally and intentionally not rewritten by roadmap work.
 |---|---|---|
 | Phase 0 | Complete (prior work) | Token guardrails and prompt baseline committed before Phase 1 |
 | Phase 1 | Complete | CI run 48242746968; chat 7,553 / phone 17,042 / web 15,352 / all 24,944 tokens; R05 tool reduction 35.96% / 43.55% / 40.70% / 44.47%; R12 hard compactions 7 -> 0 |
-| Phase 2 | In progress | Advanced memory, hybrid retrieval, episodic memory, multilingual memory requests, evaluation |
+| Phase 2 | Implemented (BM25-only retrieval; embedding adapter not wired) | CI run 48535463312 green; R14 hybrid interface + BM25 fallback, R15 dedupe/conflict/decay, R16 episodic ranking, R17 multilingual + ambiguous-save confirmation, R18 >=90% write precision and recall@3 |
 | Phase 3 | Not started | Grounding, second-model verification, evaluation, loop detection, tool schema validation |
 | Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
 | Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
@@ -80,7 +81,7 @@ known gaps here before starting the next milestone.
 - R14 (foundation): added hybrid memory retrieval interface in `MemoryIndex` (BM25 + optional semantic cosine via RRF fusion) with BM25-only fallback when embeddings are unavailable. Added optional embedding adapter/cache support (`MemoryEmbeddingSupport`, `MemoryEmbeddingCache`) for cached provider embeddings; no provider wired (no paid/real-provider CI dependency).
 - R15 (foundation): added deterministic maintenance (`MemoryMaintenance`) for dedupe, contradiction demotion (conflicting preference/fact becomes pending), and unused-old-memory decay to pending; hooked into memory search/context prep.
 - R16: improved `TaskMemoryIndex` ranking (token/BM25-style scoring over goal/conclusion/apps/sites/step labels, recency tie-break) for better episodic task-memory retrieval.
-- R17: existing multilingual memory-request gating remains; no new ambiguous-save confirmation flow implemented yet (needs careful UX/agent-loop wiring).
-- R18: extended deterministic memory evaluation to require >=90% write precision on accepted cases and added retrieval/maintenance/embedding-cache tests.
-- Verification: local static inspection only (no local Gradle/Android build). GitHub Actions validation still required before merge/claiming complete.
-- Not proven: live provider embedding cache-hit improvement; real-device voice/wake-word/battery/RAM/thermal measurements.
+- R17: multilingual request detection now covers Hinglish (romanized Hindi) save requests and negations (`yaad rakhna`, `yaad mat rakhna`), plus indirect/ambiguous phrasings (`bear it in mind`, `jot it down`, `dhyaan rakhna`, `ten en cuenta`, `toma nota`, `имей в виду`, `염두에 두`, `留意一下`). For ambiguous wording the loop tells the model to ask once with `ask_user` before `memory_save` instead of saving silently; explicit "keep that in mind" is now recognized as a clear request. "What do you remember about me?" injects the full budget-capped memory instead of relevance search (which shares no words with stored facts), and "나에 대해 뭐 기억해?" is treated as a question, not a save. Explicit save requests get a one-turn `memory_save` hint, and model-facing memory-search observations are English (previously Chinese, which primed Chinese replies).
+- R18: deterministic multilingual golden set now requires >=90% write precision and >=90% recall@3 for accepted cases; update/forget/conflict/decay coverage lives in `MemoryExtractor` scenarios, `MemoryMaintenanceTest` and `MemoryContext` tests.
+- Verification: CI run https://github.com/tanishka1233/HmxAI/actions/runs/48535463312 green on `40671981bba1aeab808503a78a6ad657ebbf4266` (core JVM tests, app debug unit tests + `assembleDebug` + signed release APK, relay Go, cli Python). The follow-up commit is documentation-only.
+- Not proven: live provider embedding cache-hit improvement; real-device voice/wake-word/battery/RAM/thermal measurements; on-device confirmation of the memory-recall and reply-language fixes (no adb device attached during this milestone).

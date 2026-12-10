@@ -172,10 +172,8 @@ class MemoryIndex(private val items: List<MemoryItem>) {
 
         /** Cached semantic key for a memory item. Embeddings should be invalidated when this changes. */
         fun semanticKey(item: MemoryItem): String = buildString {
-            append(item.kind.name); append('
-')
-            append(item.content); append('
-')
+            append(item.kind.name); append('\n')
+            append(item.content); append('\n')
             item.keywords.forEach { append(it.trim().lowercase()); append('|') }
         }
     }

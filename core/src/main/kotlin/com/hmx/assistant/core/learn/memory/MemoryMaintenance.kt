@@ -91,8 +91,8 @@ object MemoryMaintenance {
     private fun polarity(item: MemoryItem): Polarity? {
         val n = normalize(item.content)
         val positive = when {
-            POSITIVE.any { it in n } -> true
             NEGATIVE.any { it in n } -> false
+            POSITIVE.any { it in n } -> true
             else -> return null
         }
         val subject = n

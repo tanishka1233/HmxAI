@@ -36,6 +36,7 @@ class MemoryMaintenanceTest {
         s.maintain(now)
         val old = s.items.value.first { it.id == "old" }
         assertEquals(MemoryStatus.pending, old.status)
+        assertEquals(MemoryStatus.active, s.items.value.first { it.id == "new" }.status)
     }
 
     @Test fun decaysUnusedOldMemoryToPending() {

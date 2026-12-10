@@ -694,6 +694,18 @@ class MemoryRequestsTest {
             "mere baare me kya yaad hai?",
             "tumhe mere bare me kya pata hai",
             "mujhe kya yaad hai",
+            // Observed on device: the question shares no words with the stored English fact, so relevance search alone
+            // returned nothing and the model claimed it had no memory even though "The user likes tea." was saved.
+            "mujhe kya pasand hai yaad hai",
+            "mujhe kya pasand hai",
+            "meri pasand kya hai",
+            "tumhe meri pasand yaad hai",
+            "did you know what I like",
+            "what do I like",
+            "what's my favourite food",
+            "see in memory",
+            "मुझे क्या पसंद है याद है",
+            "मेरी पसंद क्या है",
             "你还记得我什么",
             "关于我你记得什么",
             "나에 대해 뭐 기억해?",

@@ -558,9 +558,24 @@ internal object MemoryRequests {
         "\\bwhat\\s+(?:do|did|have)\\s+you\\s+(?:remember|memorized|memorised|saved|stored)\\b[^?\\n]{0,40}\\babout\\s+me\\b|" +
             "\\bwhat\\s+(?:do|did)\\s+you\\s+know\\s+about\\s+me\\b|" +
             "\\b(?:tell|show|list)\\s+me\\s+what\\s+you\\s+(?:remember|know)\\s+about\\s+me\\b|" +
+            // Personal preference/fact questions: they share no words with stored English facts when asked in Hinglish.
+            "\\bwhat\\s+(?:do|did)\\s+i\\s+(?:like|prefer|love|enjoy)\\b|" +
+            "\\bwhat(?:'s|\\s+is)\\s+my\\s+(?:favourite|favorite|preference|name|birthday)\\b|" +
+            "\\b(?:do|did)\\s+you\\s+(?:know|remember)\\s+what\\s+i\\s+(?:like|prefer|love|enjoy)\\b|" +
+            "\\bwhat\\s+(?:are|were)\\s+my\\s+(?:preferences|likes|favourites|favorites)\\b|" +
+            "\\bwhat\\s+do\\s+you\\s+know\\s+about\\s+my\\s+(?:preferences|likes|taste)\\b|" +
+            "\\b(?:check|see|look)\\s+(?:in\\s+|at\\s+|into\\s+)?(?:your\\s+|the\\s+)?memory\\b|" +
             "(?:mere|meri|mera)\\s+(?:baare|bare|baat|baatein|baaton)?\\s*(?:me|mein)?\\s*(?:kya|kaunsi|kaun\\s+si)\\s*(?:yaad|pata)|" +
             "(?:tumhe|tumko|aapko|tujhe)\\s+(?:mere|meri|mera)\\s+(?:baare|bare|baat|baatein|baaton)?\\s*(?:me|mein)?\\s*(?:kya|kaunsi|kaun\\s+si)\\s*(?:yaad|pata)|" +
-            "(?:mujhe|mujhko)\\s+(?:kya|kaunsi|kaun\\s+si)\\s+(?:yaad|pata)\\s+(?:hai|hain)?|" +
+            "(?:mujhe|mujhko)\\s+(?:kya|kaunsi|kaun\\s*si)\\b[^?\\n]{0,40}(?:yaad|pata)\\b|" +
+            // Hinglish preference questions: "mujhe kya pasand hai (yaad hai)", "meri pasand kya hai".
+            "(?:mujhe|mujhko)\\s+(?:kya|kaunsi|kaun\\s*si)\\b[^?\\n]{0,40}(?:pasand|prefer|favourite|favorite|achha\\s+lagta|accha\\s+lagta)\\b|" +
+            "(?:meri|mera|mere)\\s+[^?\\n]{0,25}(?:pasand|preference|favourite|favorite)\\b[^?\\n]{0,25}(?:kya|kaunsi|kaun\\s*si)\\b|" +
+            "(?:tumhe|tumko|aapko|tujhe)\\s+[^?\\n]{0,30}(?:meri|mera|mere|mujhe|mujhko)\\b[^?\\n]{0,30}(?:yaad|pata)\\b|" +
+            // Devanagari Hindi (no \\b: Java treats Devanagari as non-word characters).
+            "(?:मुझे|मुझको)\\s*(?:क्या|कौन\\s*सी|कौनसी).{0,40}(?:पसंद|पसंदीदा|प्रिय|याद|पता)|" +
+            "(?:मेरी|मेरा|मेरे).{0,25}(?:पसंद|पसंदीदा).{0,25}(?:क्या|कौन\\s*सी|कौनसी)|" +
+            "(?:तुम्हें|तुमको|आपको|तुझे).{0,30}(?:मेरी|मेरा|मेरे|मुझे).{0,30}(?:याद|पता)|" +
             "(?:关于我|關於我).{0,12}(?:记得|記得|记住|記住|知道)|" +
             "(?:你|您).{0,10}(?:记得|記得|记住|記住|知道).{0,10}(?:我|关于我|關於我)|" +
             "(?:私|僕|俺)(?:の)?(?:こと|について).{0,12}(?:覚え|記憶|知って)|" +

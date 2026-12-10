@@ -71,6 +71,22 @@ class AgentLoopMemoryTest {
         assertTrue(msgs.contains("The user is asking what you remember about them"))
     }
 
+    // Device report: "mujhe kya pasand hai yaad hai" and "did you know what I like" are recall questions, but their
+    // words do not overlap the stored English fact. They must still get the full memory and the recall hint.
+    @Test fun preferenceQuestionsInHinglishAndEnglishInjectEveryMemory() {
+        val s = store()
+        listOf("mujhe kya pasand hai yaad hai", "did you know what I like", "what's my favourite food").forEach { q ->
+            val model = FakeModel(finishReply)
+            runBlocking {
+                AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s).run(q)
+            }
+            val msgs = model.requests.first().withoutRuntime().map { it.text() }.joinToString("\n")
+            assertTrue(q, msgs.contains("用户点外卖不要香菜"))
+            assertTrue(q, msgs.contains("用户的公司在张江"))
+            assertTrue(q, msgs.contains("The user is asking what you remember about them"))
+        }
+    }
+
     @Test fun explicitRememberRequestGetsASaveHint() {
         val s = store()
         val model = FakeModel(finishReply)

@@ -10,7 +10,7 @@ data class MemoryBlock(val message: String?, val usedIds: List<String>)
  *
  * Two ways to give:
  * - [Mode.Relevant]: Pinned + search results that exceed the threshold (approved practices are listed separately and have an upper limit), the total length is subject to [MAX_TOKENS]. An old practice with many memories.
- * - [Mode.Full]: Don’t miss out on one item (the method is still subject to [MAX_PROCEDURES], and the total length is subject to [FULL_MAX_TOKENS].
+ * - [Mode.Full]: Don’t miss out on one item (the method is still subject to [MAX_PROCEDURES], and the total length is subject to [FULL_MAX_TOKENS]).
  *
  * The default of the product is [Mode.Auto]: if the total memory does not exceed [FULL_MAX_TOKENS], then the full amount will be injected (all the methods will be given), and it will be returned to the search if it exceeds.
  * The memory is not much (dozens of items, thousands of words), but the current model context often costs hundreds of thousands; full injection will not leak,

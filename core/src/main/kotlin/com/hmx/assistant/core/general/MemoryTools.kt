@@ -4,6 +4,7 @@ import com.hmx.assistant.core.screen.observation.ObsKind
 import com.hmx.assistant.core.screen.observation.Observation
 import com.hmx.assistant.core.learn.memory.Change
 import com.hmx.assistant.core.learn.memory.MemoryContext
+import com.hmx.assistant.core.learn.memory.MemoryEmbeddingSupport
 import com.hmx.assistant.core.learn.memory.MemoryIndex
 import com.hmx.assistant.core.learn.memory.MemoryKind
 import com.hmx.assistant.core.learn.memory.MemoryRejected

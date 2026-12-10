@@ -75,10 +75,10 @@ class TaskMemoryIndex(private val items: List<TaskMemory>) {
         return counts
     }
 
-    fun hit(item: TaskMemory) = Hit(item.id, item.goal, item.conclusion, item.apps, item.sites, item.createdAt, item.steps.size)
-
     companion object {
         /** The upper limit of steps in the second layer (see [detail]). */
         const val TIMELINE_LIMIT = 80
+
+        fun hit(item: TaskMemory) = Hit(item.id, item.goal, item.conclusion, item.apps, item.sites, item.createdAt, item.steps.size)
     }
 }

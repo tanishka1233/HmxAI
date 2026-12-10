@@ -193,6 +193,10 @@ fun toolDispatcher(
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "mika-plugin-args"),
     /** Streams a document from a system-granted folder to this task's workspace. */
     folderFileImporter: FolderFileImporter? = null,
+    /** Optional semantic embedder for hybrid memory retrieval. Null means BM25-only fallback. */
+    memoryEmbedder: com.hmx.assistant.core.learn.memory.MemoryEmbedder? = null,
+    /** Local embedding cache keyed by memory id + semantic key. */
+    memoryEmbeddings: com.hmx.assistant.core.learn.memory.MemoryEmbeddingCache? = null,
 ): ToolDispatcher {
     val attendedUi = runSpec.provenance.origin == RunOrigin.Ui && runSpec.provenance.attendance != Attendance.Unattended
     val helper = deviceFiles?.takeIf { attendedUi && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities) }

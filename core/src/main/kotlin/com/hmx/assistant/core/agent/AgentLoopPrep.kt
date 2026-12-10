@@ -61,8 +61,8 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
         val (qEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(
             listOfNotNull(task, priorTurns.lastOrNull()?.userText).joinToString("\n"),
             it.items.value,
-            tools.config.memoryEmbedder,
-            tools.config.memoryEmbeddings,
+            tools.ctx.config.memoryEmbedder,
+            tools.ctx.config.memoryEmbeddings,
         )
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
             mode = memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)

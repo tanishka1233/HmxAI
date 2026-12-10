@@ -537,6 +537,9 @@ internal object MemoryRequests {
      * Spanish and Portuguese share the verbs guarda and elimina, but the negative words are different.
      */
     fun asksToRemember(clause: String): Boolean {
+        // Some languages use the same verb for the imperative "remember this" and the question "do you remember?" (Korean 기억해).
+        // A request for everything remembered about the user is a question, never a save request.
+        if (asksToRecallAll(clause)) return false
         val c = clause.replace('’', '\'')
         zhEn.asksToRemember(c)?.let { own -> return own && others.none { !it.negationLooksEnglish && it.negatesRemember(c) } }
         return others.any { it.asksToRemember(c) == true } && others.none { it.negatesRemember(c) }

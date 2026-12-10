@@ -20,8 +20,8 @@ from CI.
 | Phase 2 branch | `feature/max-phase-2-memory` |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
-No force-push was used. The pre-existing local reports under `docs/features/` are
-preserved and intentionally not rewritten by roadmap work.
+No force-push was used. The pre-existing local reports under docs/features are
+preserved locally and intentionally not rewritten by roadmap work.
 
 ## Phase status
 

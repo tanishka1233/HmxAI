@@ -65,7 +65,11 @@ internal object MemorySearch : AgentTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val q = a.str("query", max = 100)!!
-        val found = MemoryIndex(ctx.config.memory!!.items.value).search(q, MEMORY_SEARCH_LIMIT)
+        val store = ctx.config.memory!!
+        store.maintain()
+        val items = store.items.value
+        val (queryEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(q, items, ctx.config.memoryEmbedder, ctx.config.memoryEmbeddings)
+        val found = MemoryIndex(items).search(q, MEMORY_SEARCH_LIMIT, queryEmbedding = queryEmb, itemEmbeddings = itemEmbs)
         ctx.noteMemorySearch(found.map { (m, _) -> m.id })
         return ok {
             put("memories", JsonArray(found.map { (m, _) ->

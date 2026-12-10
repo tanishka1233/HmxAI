@@ -165,6 +165,23 @@ class MemoryStore(
         commit(emptyList())
     }
 
+    /**
+     * Replace the full memory list (maintenance/compaction). Keeps undo tokens untouched.
+     */
+    internal fun replaceAll(newItems: List<MemoryItem>) = synchronized(lock) {
+        if (!reloadIfNeeded()) return
+        commit(newItems)
+    }
+
+    internal fun lockForMaintenance(): Any = lock
+
+    /** Run deterministic maintenance (dedupe/decay/conflict demotion). Safe to call occasionally. */
+    fun maintain(now: Long = clock()) = synchronized(lock) {
+        if (!reloadIfNeeded()) return@synchronized
+        val report = MemoryMaintenance.plan(_items.value, now)
+        if (report.changed) commit(report.items)
+    }
+
     private fun check(content: String, keywords: List<String>, source: MemorySource): MemoryRejected? {
         if (content.isEmpty() || content.length > MAX_CONTENT) return MemoryRejected("too_long")
         val texts = listOf(content) + keywords + listOfNotNull(source.quote)

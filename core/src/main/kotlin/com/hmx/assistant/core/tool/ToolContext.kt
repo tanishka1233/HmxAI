@@ -56,6 +56,10 @@ internal class ToolConfig(
     val taskMemory: com.hmx.assistant.core.learn.memory.TaskMemoryStore? = null,
     /** The original notices of these two days and the saved summaries of each day, week, and month (saved by the initiative) will be provided upon request notices_read. */
     val notices: com.hmx.assistant.core.proactive.NoticeSource? = null,
+    /** Optional semantic embedder for hybrid memory retrieval. Null means BM25-only fallback. */
+    val memoryEmbedder: com.hmx.assistant.core.learn.memory.MemoryEmbedder? = null,
+    /** Local embedding cache keyed by memory id + semantic key. */
+    val memoryEmbeddings: com.hmx.assistant.core.learn.memory.MemoryEmbeddingCache? = null,
 )
 
 /** Memory writes that are not accepted according to the rules in a task will not be counted as consecutive failures until this many; any more will be counted as normal (see [ToolContext.noteMemoryRefusal]). */

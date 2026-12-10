@@ -7,6 +7,7 @@ import com.hmx.assistant.core.model.Author
 import com.hmx.assistant.core.learn.knowledge.ChannelAdvisor
 import com.hmx.assistant.core.learn.knowledge.KnowledgeEntry
 import com.hmx.assistant.core.learn.memory.MemoryContext
+import com.hmx.assistant.core.learn.memory.MemoryEmbeddingSupport
 import com.hmx.assistant.core.learn.memory.ProfileContext
 import com.hmx.assistant.core.learn.knowledge.toolsNote
 import com.hmx.assistant.core.model.Message
@@ -56,8 +57,15 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     // If the memory file was not read last time (the keystore is temporarily unavailable), read it again; if it still cannot be read, do not use the memory this time.
     // Product default: only pinned + relevant items, capped at MemoryContext.MAX_TOKENS. Full memory is an explicit opt-in.
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
+        it.maintain()
+        val (qEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(
+            listOfNotNull(task, priorTurns.lastOrNull()?.userText).joinToString("\n"),
+            it.items.value,
+            tools.config.memoryEmbedder,
+            tools.config.memoryEmbeddings,
+        )
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = memoryMode)
+            mode = memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)
     }
     if (block?.message != null) {
         usedMemory = block.usedIds

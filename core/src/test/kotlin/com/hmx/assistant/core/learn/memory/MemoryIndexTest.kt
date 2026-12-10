@@ -74,4 +74,24 @@ class MemoryIndexTest {
         val hits = MemoryIndex(distractors(10) + weak + strong).search("外卖不要香菜", limit = 1)
         assertEquals(listOf(strong), hits.map { it.first })
     }
+
+    @Test fun semanticFallbackFindsParaphraseWhenBm25Misses() {
+        val target = mem("User prefers short answers")
+        val distractor = mem("User likes spicy noodles")
+        val index = MemoryIndex(listOf(distractor, target))
+        val queryEmb = floatArrayOf(1f, 0f)
+        val embs = mapOf(
+            target.id to floatArrayOf(0.9f, 0.1f),
+            distractor.id to floatArrayOf(0f, 1f),
+        )
+        val hit = index.search("brief replies please", 3, queryEmbedding = queryEmb, itemEmbeddings = embs).firstOrNull()?.first
+        assertEquals(target, hit)
+    }
+
+    @Test fun hybridKeepsBm25WhenNoEmbeddings() {
+        val target = mem("外卖不要香菜", keywords = listOf("外卖"))
+        val index = MemoryIndex(distractors(20) + target)
+        val hit = index.search("点外卖", 3, queryEmbedding = null, itemEmbeddings = emptyMap()).firstOrNull()?.first
+        assertEquals(target, hit)
+    }
 }

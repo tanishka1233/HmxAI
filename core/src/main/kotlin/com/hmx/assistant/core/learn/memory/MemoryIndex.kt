@@ -61,8 +61,17 @@ class MemoryIndex(private val items: List<MemoryItem>) {
     private val lengths = docs.map { d -> d.values.sum() }
     private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase()) }.toSet() }
 
-    /** Sort by score from high to low. */
-    fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> {
+    /**
+     * Hybrid retrieval: BM25 lexical score + optional semantic cosine score.
+     * When [queryEmbedding] or [itemEmbeddings] are absent, behaves as BM25-only (fallback).
+     */
+    fun search(
+        query: String,
+        limit: Int,
+        includePending: Boolean = false,
+        queryEmbedding: FloatArray? = null,
+        itemEmbeddings: Map<String, FloatArray> = emptyMap(),
+    ): List<Pair<MemoryItem, Double>> {
         val eligible = items.indices.filter { includePending || items[it].status == MemoryStatus.active }
         if (eligible.isEmpty() || limit <= 0) return emptyList()
         val corpus = max(eligible.size, MIN_CORPUS).toDouble()
@@ -74,7 +83,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         val df = terms.associateWith { t -> eligible.count { t in docs[it] } }
         val idf = df.mapValues { (_, n) -> ln(1 + (corpus - n + 0.5) / (n + 0.5)) }
 
-        return eligible.mapNotNull { i ->
+        val bm25 = eligible.mapNotNull { i ->
             val doc = docs[i]
             val matched = terms.filter { it in doc }
             if (matched.isEmpty()) return@mapNotNull null
@@ -94,18 +103,80 @@ class MemoryIndex(private val items: List<MemoryItem>) {
                 idf.getValue(t) * tf * (K1 + 1) / (tf + norm)
             }
             items[i] to score
-        }.sortedByDescending { it.second }.take(limit)
+        }
+
+        val semantic = semanticScores(queryEmbedding, itemEmbeddings, eligible)
+        if (semantic.isEmpty()) return bm25.sortedByDescending { it.second }.take(limit)
+        if (bm25.isEmpty()) return semantic.sortedByDescending { it.second }.take(limit)
+
+        // Reciprocal-rank fusion keeps BM25 as the lexical anchor and lets semantic matches rescue paraphrases.
+        val fused = HashMap<String, Double>()
+        val byId = HashMap<String, MemoryItem>()
+        fun add(scores: List<Pair<MemoryItem, Double>>, weight: Double) {
+            scores.sortedByDescending { it.second }.forEachIndexed { rank, (item, _) ->
+                byId[item.id] = item
+                fused[item.id] = (fused[item.id] ?: 0.0) + weight / (RRF_K + rank + 1)
+            }
+        }
+        add(bm25, BM25_WEIGHT)
+        add(semantic, SEMANTIC_WEIGHT)
+        return fused.entries.mapNotNull { (id, score) -> byId[id]?.let { it to score } }
+            .sortedByDescending { it.second }.take(limit)
     }
 
-    private companion object {
-        const val K1 = 1.2
-        const val B = 0.75
-        const val KEYWORD_TF = 2
-        const val MIN_CORPUS = 50
+    private fun semanticScores(
+        queryEmbedding: FloatArray?,
+        itemEmbeddings: Map<String, FloatArray>,
+        eligible: List<Int>,
+    ): List<Pair<MemoryItem, Double>> {
+        if (queryEmbedding == null || itemEmbeddings.isEmpty()) return emptyList()
+        return eligible.mapNotNull { i ->
+            val item = items[i]
+            val emb = itemEmbeddings[item.id] ?: return@mapNotNull null
+            val sim = cosine(queryEmbedding, emb)
+            if (sim >= MIN_SEMANTIC) item to sim else null
+        }
+    }
+
+    private fun cosine(a: FloatArray, b: FloatArray): Double {
+        val n = minOf(a.size, b.size)
+        if (n == 0) return 0.0
+        var dot = 0.0
+        var na = 0.0
+        var nb = 0.0
+        for (i in 0 until n) {
+            val x = a[i].toDouble()
+            val y = b[i].toDouble()
+            dot += x * y
+            na += x * x
+            nb += y * y
+        }
+        if (na == 0.0 || nb == 0.0) return 0.0
+        return dot / (kotlin.math.sqrt(na) * kotlin.math.sqrt(nb))
+    }
+
+    companion object {
+        private const val K1 = 1.2
+        private const val B = 0.75
+        private const val KEYWORD_TF = 2
+        private const val MIN_CORPUS = 50
+        private const val RRF_K = 60.0
+        private const val BM25_WEIGHT = 0.7
+        private const val SEMANTIC_WEIGHT = 0.3
+        private const val MIN_SEMANTIC = 0.35
         // Only applies to query words: verbal function word combinations, which are found in almost every sentence. They cannot be considered relevant alone.
-        val STOP_TERMS = setOf(
+        private val STOP_TERMS = setOf(
             "帮我", "给我", "一下", "我的", "不要", "这个", "那个", "可以", "一个", "用户",
             "今天", "这次", "现在", "什么", "怎么", "我们", "一些", "看看",
         )
+
+        /** Cached semantic key for a memory item. Embeddings should be invalidated when this changes. */
+        fun semanticKey(item: MemoryItem): String = buildString {
+            append(item.kind.name); append('
+')
+            append(item.content); append('
+')
+            item.keywords.forEach { append(it.trim().lowercase()); append('|') }
+        }
     }
 }

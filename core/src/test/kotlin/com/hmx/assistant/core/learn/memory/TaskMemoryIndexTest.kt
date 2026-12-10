@@ -18,7 +18,7 @@ class TaskMemoryIndexTest {
             task("d", goal = "订酒店"),
         )
         val idx = TaskMemoryIndex(items)
-        assertEquals(listOf("a", "b", "c"), idx.search("药", null, null, 10).map { it.id })
+        assertEquals(setOf("a", "b", "c"), idx.search("药", null, null, 10).map { it.id }.toSet())
         assertEquals(listOf("d"), idx.search("酒店", null, null, 10).map { it.id })
     }
 

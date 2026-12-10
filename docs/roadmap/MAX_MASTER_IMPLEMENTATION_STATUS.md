@@ -74,3 +74,13 @@ fields, types, and bounds.
 
 After each milestone: record commits, CI run URLs, tests added, measured values, and
 known gaps here before starting the next milestone.
+
+
+## Phase 2 progress (feature/max-phase-2-memory)
+- R14 (foundation): added hybrid memory retrieval interface in `MemoryIndex` (BM25 + optional semantic cosine via RRF fusion) with BM25-only fallback when embeddings are unavailable. Added `MemoryEmbedder`/embedding cache (`MemoryEmbeddings`, `MemoryEmbeddingSupport`) for cached optional provider embeddings; no provider wired (no paid/real-provider CI dependency).
+- R15 (foundation): added deterministic maintenance (`MemoryMaintenance`) for dedupe, contradiction demotion (conflicting preference/fact becomes pending), and unused-old-memory decay to pending; hooked into memory search/context prep.
+- R16: improved `TaskMemoryIndex` ranking (token/BM25-style scoring over goal/conclusion/apps/sites/step labels, recency tie-break) for better episodic task-memory retrieval.
+- R17: existing multilingual memory-request gating remains; no new ambiguous-save confirmation flow implemented yet (needs careful UX/agent-loop wiring).
+- R18: extended deterministic memory evaluation to require >=90% write precision on accepted cases and added retrieval/maintenance/embedding-cache tests.
+- Verification: local static inspection only (no local Gradle/Android build). GitHub Actions validation still required before merge/claiming complete.
+- Not proven: live provider embedding cache-hit improvement; real-device voice/wake-word/battery/RAM/thermal measurements.

@@ -9,26 +9,39 @@ import org.junit.Test
 class MemoryEmbeddingSupportTest {
     private fun item(id: String, content: String): MemoryItem {
         val src = MemorySource("user_said", content, "c", 1L)
-        return MemoryItem(id, MemoryKind.fact, content, emptyList(), src, MemoryStatus.active, 1L, 1L)
+        return MemoryItem(
+            id = id,
+            kind = MemoryKind.fact,
+            content = content,
+            keywords = emptyList(),
+            source = src,
+            status = MemoryStatus.active,
+            createdAt = 1L,
+            updatedAt = 1L,
+        )
     }
 
-    @Test fun fallsBackWhenEmbedderNull() = runBlocking {
-        val (q, items) = MemoryEmbeddingSupport.embeddingsForSearch("hi", listOf(item("1", "hello")), null, null)
+    @Test
+    fun fallsBackWhenEmbedderNull() = runBlocking {
+        val result = MemoryEmbeddingSupport.embeddingsForSearch("hi", listOf(item("1", "hello")), null, null)
+        val q: FloatArray? = result.first
+        val items: Map<String, FloatArray> = result.second
         assertNull(q)
         assertTrue(items.isEmpty())
     }
 
-    @Test fun cachesEmbeddings() = runBlocking {
+    @Test
+    fun cachesEmbeddings() = runBlocking {
         var embedCalls = 0
         var embeddedTexts = 0
-        val embedder = MemoryEmbedder { texts ->
+        val embedder = MemoryEmbedder { texts: List<String> ->
             embedCalls++
             embeddedTexts += texts.size
             texts.map { t -> floatArrayOf(t.length.toFloat(), 1f) }
         }
         val persistence = object : MemoryEmbeddingPersistence {
             var stored: Map<String, MemoryEmbeddingRecord> = emptyMap()
-            override fun load() = stored
+            override fun load(): Map<String, MemoryEmbeddingRecord> = stored
             override fun save(items: Map<String, MemoryEmbeddingRecord>) { stored = items }
         }
         val cache = MemoryEmbeddingCache(persistence)

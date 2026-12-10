@@ -9,6 +9,7 @@ import com.hmx.assistant.core.learn.memory.MemoryIndex
 import com.hmx.assistant.core.learn.memory.MemoryKind
 import com.hmx.assistant.core.learn.memory.MemoryRejected
 import com.hmx.assistant.core.learn.memory.MemorySource
+import com.hmx.assistant.core.learn.memory.MemoryStatus
 import com.hmx.assistant.core.learn.memory.MemoryStore
 import com.hmx.assistant.core.prompt.Feedback
 import com.hmx.assistant.core.prompt.Prompts
@@ -71,9 +72,17 @@ internal object MemorySearch : AgentTool {
         val items = store.items.value
         val (queryEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(q, items, ctx.config.memoryEmbedder, ctx.config.memoryEmbeddings)
         val found = MemoryIndex(items).search(q, MEMORY_SEARCH_LIMIT, queryEmbedding = queryEmb, itemEmbeddings = itemEmbs)
+        // Wording-independent fallback: if the query shares no words with the stored language, an empty result would
+        // make the model say it remembers nothing even though memory exists. Show the most recent items and say so.
+        val fallback = found.isEmpty()
+        val matches = if (!fallback) found else items.filter { it.status == MemoryStatus.active }
+            .sortedByDescending { it.updatedAt }.sortedByDescending { it.pinned }
+            .take(MEMORY_SEARCH_LIMIT).map { it to 0.0 }
+        // Only real keyword matches become edit candidates: a recent-items fallback is for reading, never for editing.
         ctx.noteMemorySearch(found.map { (m, _) -> m.id })
         return ok {
-            put("memories", JsonArray(found.map { (m, _) ->
+            if (fallback && matches.isNotEmpty()) put("fallback", true)
+            put("memories", JsonArray(matches.map { (m, _) ->
                 buildJsonObject {
                     put("id", m.id); put("kind", m.kind.name); put("content", m.content)
                     // MAX Summarized by myself: It is not what the user said, mark it out

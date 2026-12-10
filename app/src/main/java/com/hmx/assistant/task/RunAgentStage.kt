@@ -127,8 +127,10 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         } else null,
         skills = catalog,
         memory = memory,
+        // Product default: inject the whole (budget-capped) memory whenever it fits, so recall does not depend on the
+        // user's exact wording; only large memories fall back to relevance search. "Full memory" forces full even then.
         memoryMode = if (switches.fullMemory) com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Full
-            else com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Relevant,
+            else com.hmx.assistant.core.learn.memory.MemoryContext.Mode.Auto,
         interaction = service.interaction(conversationId, channelPeer),
         profileSnapshot = profileSnapshot,
         streamReplies = true,

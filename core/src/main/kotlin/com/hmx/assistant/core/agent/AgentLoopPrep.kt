@@ -8,6 +8,7 @@ import com.hmx.assistant.core.learn.knowledge.ChannelAdvisor
 import com.hmx.assistant.core.learn.knowledge.KnowledgeEntry
 import com.hmx.assistant.core.learn.memory.MemoryContext
 import com.hmx.assistant.core.learn.memory.MemoryEmbeddingSupport
+import com.hmx.assistant.core.learn.memory.MemoryStatus
 import com.hmx.assistant.core.learn.memory.ProfileContext
 import com.hmx.assistant.core.learn.knowledge.toolsNote
 import com.hmx.assistant.core.model.Message
@@ -60,7 +61,8 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     // "What do you remember about me?" shares no words with the stored facts: relevance search alone can return
     // nothing even though memory exists, so such a question gets the full (budget-capped) memory instead.
     val recallAll = MemoryRequests.asksToRecallAll(task)
-    val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
+    val store = memory?.takeIf { it.reloadIfNeeded() }
+    val block = store?.let {
         it.maintain()
         val (qEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(
             listOfNotNull(task, priorTurns.lastOrNull()?.userText).joinToString("\n"),
@@ -71,6 +73,10 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
             mode = if (recallAll) MemoryContext.Mode.Full else memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)
     }
+    // Phrase matching above is only a fast path. Whenever stored memory exists but nothing was injected, the model
+    // must still know memory is available: otherwise any wording it did not anticipate ("what do I like?") makes it
+    // claim it remembers nothing, even though the fact is stored.
+    val hasStoredMemory = store?.items?.value?.any { it.status == MemoryStatus.active } == true
     if (block?.message != null) {
         usedMemory = block.usedIds
         memory?.markUsed(block.usedIds)
@@ -88,6 +94,10 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
             "The user's wording may be asking you to remember something for later, but it can also be an instruction for this task only. " +
                 "Do not save it on your own: if it would be worth remembering, ask once with ask_user (e.g. whether to remember it) " +
                 "and call memory_save only after they agree, quoting their own words. If ask_user is not available, do not save; just complete the task."
+        hasStoredMemory && block?.message == null ->
+            "Stored memories about the user exist, but none matched this message by keyword. If the user asks about themselves, " +
+                "their preferences, personal details or earlier instructions, call memory_search (translate the words if needed) " +
+                "before answering. Never say you have no memories without searching."
         else -> null
     }
     return LoopOpening(task, priorTurns, opening, context, block?.message, hint)

@@ -159,6 +159,16 @@ class MemoryToolsTest {
         assertEquals(setOf("id", "kind", "content"), found.single().keys)
     }
 
+    // Device report: the stored fact was English while the question was Hinglish, so keyword search returned nothing
+    // and the model claimed it had no memory. An empty match now falls back to the most recent stored items.
+    @Test fun searchWithNoKeywordMatchFallsBackToRecentMemories() {
+        val store = memStore()
+        store.add(MemoryKind.fact, "The user likes tea.", emptyList(), MemorySource("user_said", atMs = 1)).getOrThrow()
+        val r = dispatcher(store, UserUtterances()).run("memory_search", buildJsonObject { put("query", "weather forecast") })
+        assertEquals("true", r["fallback"]!!.jsonPrimitive.content)
+        assertEquals("The user likes tea.", (r["memories"]!!.jsonArray.single() as JsonObject).s("content"))
+    }
+
     @Test fun noStoreNoTools() {
         val d = toolDispatcher(FakeScreen())
         assertFalse(d.definitions().any { it.name.startsWith("memory_") })

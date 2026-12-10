@@ -87,6 +87,20 @@ class AgentLoopMemoryTest {
         }
     }
 
+    // Wording-independent safety net: even when no pattern or keyword matches, a stored memory is announced so the
+    // model searches instead of claiming it remembers nothing.
+    @Test fun unmatchedMessageStillTellsTheModelMemoryExists() {
+        val s = store()
+        val model = FakeModel(finishReply)
+        runBlocking {
+            AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s)
+                .run("帮我看看明天天气")
+        }
+        val msgs = model.requests.first().withoutRuntime().map { it.text() }.joinToString("\n")
+        assertTrue(msgs.contains("Stored memories about the user exist"))
+        assertTrue(msgs.contains("call memory_search"))
+    }
+
     @Test fun explicitRememberRequestGetsASaveHint() {
         val s = store()
         val model = FakeModel(finishReply)

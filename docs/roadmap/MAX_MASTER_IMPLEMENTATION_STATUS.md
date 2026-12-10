@@ -33,7 +33,7 @@ preserved locally and intentionally not rewritten by roadmap work.
 | Phase 0 | Complete (prior work) | Token guardrails and prompt baseline committed before Phase 1 |
 | Phase 1 | Complete | CI run 48242746968; chat 7,553 / phone 17,042 / web 15,352 / all 24,944 tokens; R05 tool reduction 35.96% / 43.55% / 40.70% / 44.47%; R12 hard compactions 7 -> 0 |
 | Phase 2 | Implemented (BM25-only retrieval; embedding adapter not wired) | CI run 48535463312 green; R14 hybrid interface + BM25 fallback, R15 dedupe/conflict/decay, R16 episodic ranking, R17 multilingual + ambiguous-save confirmation, R18 >=90% write precision and recall@3 |
-| Phase 3 | Not started | Grounding, second-model verification, evaluation, loop detection, tool schema validation |
+| Phase 3 | Partial (branch `feature/max-phase-3-trust` at `8ec042f`, not merged) | R19 grounding/citations, R20 second-opinion verifier and R22 nightly golden gate implemented on the branch; R21 confidence UX, R23 global loop detection and R24 tool-result schema validation still pending |
 | Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
 | Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
 | Phase 6 | Not started | Encrypted backups, remote TLS, device tiering, retention controls |
@@ -117,3 +117,102 @@ Changes on `fix/memory-recall-preferences`:
 Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> green on
 `eaf73eeab85cb10227fccde6f73148010a5bb6fc` (all four jobs). On-device re-test with the new APK
 is still required; CI cannot prove the model's reply.
+
+## Coding / polyglot research workstream (2026-12-10)
+
+Research only. No source, Gradle, schema, CI or dependency change was made; no
+implementation phase was started. These documents record the analysis and the
+proposed decisions for user review:
+
+- `docs/roadmap/MAX_POLYGLOT_ARCHITECTURE_ANALYSIS.md` — Kotlin-first decision;
+  C stays the native boundary; Python stays in the sandbox/CI; Rust, TypeScript
+  and an embedded JavaScript runtime are rejected for now.
+- `docs/roadmap/MAX_CODING_AGENT_FEASIBILITY.md` — bounded coding run profile
+  reusing `AgentLoop`, `ToolRegistry`, the sandbox tools, `SpawnAgent` and
+  `EvidenceLog`; read-before-write, diff review, checks, checkpoints.
+- `docs/roadmap/MAX_REFERENCE_REPOSITORY_ANALYSIS.md` — Aether (MIT) is the main
+  coding/workspace reference; DroidAgent (MIT) for plan/action and tool policy;
+  Zero-Assist (MIT) for permission tiers/audit concepts; open-jarvis (MIT)
+  deferred; HandleIT (LGPL-3.0) concepts only, no source copy.
+- `docs/roadmap/MAX_CODING_WORKSPACE_PLAN.md` — in-app hybrid workspace (files,
+  editor, changes, checks, terminal), read-only first, mobile-first.
+- `docs/roadmap/MAX_SECURITY_AND_EXECUTION_ARCHITECTURE.md` — five permission
+  tiers, command risk policy, sandbox isolation, network off by default,
+  redaction, audit, checkpoint/rollback.
+- `docs/roadmap/MAX_UPDATED_MASTER_ROADMAP.md` — now JARVIS-first; coding C1–C8
+  is deferred to a later phase, with dependency graph and implementation order.
+- `docs/roadmap/MAX_FEASIBILITY_EXECUTIVE_SUMMARY.md` — overall verdict
+  "APPROVE WITH MODIFICATIONS" and the ten-question final recommendation.
+
+Important corrections to this checkpoint:
+
+- Phase 3 is **partial**, not "not started": `feature/max-phase-3-trust` at
+  `8ec042f` contains R19, R20 and R22. R21, R23 and R24 remain open, and the
+  branch is not merged.
+- Phase 2 is complete for BM25-only retrieval; provider embeddings are still not
+  wired.
+- None of the coding proposals is implemented or device-verified. The next step
+  is explicit user approval, not code.
+
+Still unverified on device: the memory-recall fix from `45deab4` (new chat
+recalling a stored preference) and all coding-workspace behavior. No adb device
+was attached during this research.
+
+## JARVIS-first roadmap revision (2026-12-10)
+
+Strategic priority changed: MAX is a **JARVIS-like personal assistant first**.
+The coding agent remains a future extension. This revision is documentation-only;
+no source, Gradle, schema, CI or dependency change was made and nothing was
+pushed.
+
+New/updated documents:
+
+- `docs/roadmap/MAX_JARVIS_FIRST_PRODUCT_ARCHITECTURE.md` — one `AgentLoop`, one
+  tool layer, one memory, one permission layer; specialists are run profiles,
+  capability groups, skills and bounded subagents, not separate runtimes.
+- `docs/roadmap/MAX_MOBILE_AUTONOMY_PLAN.md` — setup health, launch verification,
+  action guards, per-app adapters, recovery ladder, run timeline, autonomy tiers.
+- `docs/features/MAX_VOICE_OSS_INTEGRATION_PLAN.md` — updated with the JARVIS-first
+  priority section; wake word, neural VAD and offline TTS are the next voice work.
+- `docs/roadmap/MAX_MEMORY_AND_PERSONALIZATION_PLAN.md` — explainable profile,
+  lifecycle/privacy, multilingual retrieval, golden-set gate.
+- `docs/roadmap/MAX_ANDROID_INTERACTION_PERMISSIONS_PLAN.md` — P0-P4 permission
+  tiers, setup health, runtime checks, audit, revocation, no new permissions.
+- `docs/roadmap/MAX_PROACTIVE_ASSISTANCE_PLAN.md` — precision dashboard, trigger
+  reliability, daily brief, consent and budgets.
+- `docs/roadmap/MAX_SELF_DEVELOPMENT_ARCHITECTURE.md` — observe/research/
+  development/validation/integration lifecycle, budgets, rollback, hard security
+  boundaries; staged S0-S4, nothing implemented.
+- `docs/roadmap/MAX_FUTURE_CODING_AGENT_ARCHITECTURE.md` — C1-C8 preserved but
+  deferred; extension points only.
+- `docs/roadmap/MAX_UPDATED_MASTER_ROADMAP.md` — JARVIS-first Phase 7 (J1-J10),
+  Phase 8 self-development (S0-S4), Phase 9 coding (deferred).
+
+Verified capability classification (see the architecture doc for evidence):
+
+| Capability | Status |
+|---|---|
+| Central orchestration | Implemented |
+| Persistent memory | Implemented (BM25; embeddings not wired) |
+| Natural voice conversations | Implemented (cloud-first) |
+| Wake word "Hey MAX"/"MAX" | Missing |
+| Multilingual understanding | Partial |
+| Android device interaction | Implemented |
+| App launching/interactions | Implemented |
+| Permission-controlled automation | Partial |
+| Web research | Implemented |
+| Multi-step planning | Implemented |
+| Proactive assistance | Partial |
+| Context-aware personalization | Partial |
+| Multimodal I/O | Partial |
+| Reliability and recovery | Partial |
+
+Next pending task per the revised roadmap: **J1 — finish Phase 3 trust**
+(R21 confidence UX, R23 loop detection, R24 tool-result schema validation) on a
+feature branch, then J2 assistant core hardening. No implementation was started
+in this documentation revision.
+
+Constraints carried forward: no local Gradle/APK build; GitHub Actions only; no
+push to the default branch; no unrestricted device shell; no default destructive
+action; no unexpected paid service; no secret exposure; no duplicate agent
+runtime; no unnecessary dependency.

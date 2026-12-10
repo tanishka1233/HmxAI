@@ -58,7 +58,7 @@ internal object MemoryRequests {
         RegexOption.IGNORE_CASE,
     )
     /** Asking it whether it remembers does not mean asking it to remember. */
-    private val RECALL_QUESTION = Regex("\\b(?:do|did)\\s+you\\s+(?:still\\s+|even\\s+)?remember\\b|\\bwhat\\s+(?:do|did|can)\\s+you\\s+remember\\b", RegexOption.IGNORE_CASE)
+    private val RECALL_QUESTION = Regex("\\b(?:do|did)\\s+you\\s+(?:still\\s+|even\\s+)?remember\\b|\\bwhat\\s+(?:do|did|can)?\\s*you\\s+(?:still\\s+)?remember\\b", RegexOption.IGNORE_CASE)
     /** This half sentence is not allowed to be remembered: "Don't remember" "Don't save these" "don't save". "Don't forget to write it down" "Don't remember" is not. */
     private val SAVE_NEGATION = Regex(
         "(?<![能要用可])(?:不|别|別|勿|无需|無需|无须|無須|禁止)\\s*(?:要|用|再|去|必|该|該|应该|應該|许|許|准|可以|能)?\\s*(?:把[^,，。;；!！?？\\n]{0,12}?)?(?:给我|給我|帮我|幫我|替我)?\\s*" +
@@ -541,6 +541,29 @@ internal object MemoryRequests {
         zhEn.asksToRemember(c)?.let { own -> return own && others.none { !it.negationLooksEnglish && it.negatesRemember(c) } }
         return others.any { it.asksToRemember(c) == true } && others.none { it.negatesRemember(c) }
     }
+
+    /**
+     * Is the user asking for everything remembered about them ("what do you remember about me?") rather than a specific topic?
+     * Such a question shares no words with the stored facts, so relevance search alone can return nothing even though memory exists.
+     */
+    fun asksToRecallAll(message: String): Boolean = RECALL_ALL.containsMatchIn(message.replace('’', '\'').lowercase())
+
+    private val RECALL_ALL = Regex(
+        "\\bwhat\\s+(?:do|did|have)\\s+you\\s+(?:remember|memorized|memorised|saved|stored)\\b[^?\\n]{0,40}\\babout\\s+me\\b|" +
+            "\\bwhat\\s+(?:do|did)\\s+you\\s+know\\s+about\\s+me\\b|" +
+            "\\b(?:tell|show|list)\\s+me\\s+what\\s+you\\s+(?:remember|know)\\s+about\\s+me\\b|" +
+            "(?:mere|meri|mera)\\s+(?:baare|bare|baat|baatein|baaton)?\\s*(?:me|mein)?\\s*(?:kya|kaunsi|kaun\\s+si)\\s*(?:yaad|pata)|" +
+            "(?:tumhe|tumko|aapko|tujhe)\\s+(?:mere|meri|mera)\\s+(?:baare|bare|baat|baatein|baaton)?\\s*(?:me|mein)?\\s*(?:kya|kaunsi|kaun\\s+si)\\s*(?:yaad|pata)|" +
+            "(?:mujhe|mujhko)\\s+(?:kya|kaunsi|kaun\\s+si)\\s+(?:yaad|pata)\\s+(?:hai|hain)?|" +
+            "(?:关于我|關於我).{0,12}(?:记得|記得|记住|記住|知道)|" +
+            "(?:你|您).{0,10}(?:记得|記得|记住|記住|知道).{0,10}(?:我|关于我|關於我)|" +
+            "(?:私|僕|俺)(?:の)?(?:こと|について).{0,12}(?:覚え|記憶|知って)|" +
+            "(?:나|저)(?:에\\s*대해|에\\s*관해|의\\s*(?:것|거)).{0,12}(?:기억|알고)|" +
+            "qu[eé]\\s+(?:recuerdas|sabes)\\s+(?:de|sobre)\\s+m[ií]|" +
+            "o\\s+que\\s+(?:voc[eê]\\s+)?(?:lembra|sabe)\\s+sobre\\s+mim|" +
+            "was\\s+(?:erinnerst|weißt)\\s+du\\s+(?:über|von)\\s+mir",
+        RegexOption.IGNORE_CASE,
+    )
 
     /** Does the original story of this round clearly require that it be changed or deleted this time? [quote] is a quotation, [messages] is the entire sentence containing it; the rules are the same as [asksToRemember]. */
     fun requested(op: String, quote: String, messages: List<String>): Boolean {

@@ -393,6 +393,8 @@ class AgentLoop(
         val screen: UserScreenTurns.Rendered?,
         val context: Message?,
         val memoryMessage: String?,
+        /** One-turn instruction about memory (save the user's request / answer a recall-all question); null when not needed. */
+        val memoryHint: String? = null,
     )
 
     internal data class LoopHistory(val messages: MutableList<Message>, val labels: Map<String, String>)

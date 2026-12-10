@@ -22,6 +22,7 @@ import com.hmx.assistant.core.screen.map.ScreenMapRender
 import com.hmx.assistant.core.screen.uistate.interfaces
 import kotlinx.coroutines.CancellationException
 import com.hmx.assistant.core.general.HISTORY_READ
+import com.hmx.assistant.core.general.MemoryRequests
 import com.hmx.assistant.core.general.VIEW_USER_SCREEN
 import com.hmx.assistant.core.agent.AgentLoop.LoopHistory
 import com.hmx.assistant.core.agent.AgentLoop.LoopOpening
@@ -56,6 +57,9 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     usedMemory = emptyList()
     // If the memory file was not read last time (the keystore is temporarily unavailable), read it again; if it still cannot be read, do not use the memory this time.
     // Product default: only pinned + relevant items, capped at MemoryContext.MAX_TOKENS. Full memory is an explicit opt-in.
+    // "What do you remember about me?" shares no words with the stored facts: relevance search alone can return
+    // nothing even though memory exists, so such a question gets the full (budget-capped) memory instead.
+    val recallAll = MemoryRequests.asksToRecallAll(task)
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
         it.maintain()
         val (qEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(
@@ -65,14 +69,24 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
             tools.ctx.config.memoryEmbeddings,
         )
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)
+            mode = if (recallAll) MemoryContext.Mode.Full else memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)
     }
     if (block?.message != null) {
         usedMemory = block.usedIds
         memory?.markUsed(block.usedIds)
         emit(RunEvent.MemoryUsed(now(), block.usedIds))
     }
-    return LoopOpening(task, priorTurns, opening, context, block?.message)
+    val hint = when {
+        memory == null -> null
+        MemoryRequests.asksToRemember(task) ->
+            "The user asked you to remember something in this message. Call memory_save in this turn before your final reply, " +
+                "with the user's exact words from this message as quote. Only tell the user it is remembered after the tool result confirms it was saved."
+        recallAll ->
+            "The user is asking what you remember about them. The memory section above is the stored memory: answer from it, " +
+                "and call memory_search if you need to look up more. Do not claim to have no memories when the section lists any."
+        else -> null
+    }
+    return LoopOpening(task, priorTurns, opening, context, block?.message, hint)
 }
 
 internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory {
@@ -86,7 +100,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
             // Say something when you can find something you read in previous rounds (only when there is a demerit running round and history_read is provided)
             if (tools.definitions().any { it.name == HISTORY_READ }) Feedback.format("history_hint", "turns" to prior) else prior
         },
-        memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
+        memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage, opening.memoryHint).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
         observed = observed,
         deskNote = deskNote,
         channel = if (knowledge != null) channelLine(matched) else null,

@@ -90,10 +90,10 @@ internal object MemorySearch : AgentTool {
         fun lines(list: List<JsonElement>, head: String) =
             list.joinToString("\n", head) { m -> ((m as? JsonObject)?.get("content") as? JsonPrimitive)?.contentOrNull.orEmpty() }
         return listOfNotNull(
-            said.takeIf { it.isNotEmpty() }?.let { Observation(ObsKind.UserSaid, lines(it, "记忆检索「${o.argStr("query")}」:\n"), source = "memory") },
+            said.takeIf { it.isNotEmpty() }?.let { Observation(ObsKind.UserSaid, lines(it, "Memory search \"${o.argStr("query")}\" (things the user said):\n"), source = "memory") },
             // The summarized items are things found by the tool, not the facts given by the user: enter them in the ledger and indicate the source.
             own.takeIf { it.isNotEmpty() }?.let {
-                Observation(ObsKind.Fact, lines(it, "记忆检索「${o.argStr("query")}」查到的、MAX 以前自己归纳的(不是用户说的):\n"), source = "memory")
+                Observation(ObsKind.Fact, lines(it, "Memory search \"${o.argStr("query")}\" - MAX's own earlier inferences, not the user's words:\n"), source = "memory")
             },
         )
     }
@@ -108,7 +108,7 @@ internal object MemorySave : AgentTool {
         Prompts.tool("memory_save"),
         mapOf(
             "kind" to str("fact = about the user, preference = what the user likes, procedure = how the user wants a kind of task done.", listOf("fact", "preference", "procedure")),
-            "content" to str("One sentence in the third person, at most 200 characters, e.g. 用户点外卖不要香菜."),
+            "content" to str("One sentence in the third person, at most 200 characters, e.g. \"The user does not want coriander in takeout orders.\""),
             "quote" to str("The user's exact words this is based on."),
             "keywords" to buildJsonObject {
                 put("type", "array"); put("description", "Optional, up to 8 search words incl. synonyms.")

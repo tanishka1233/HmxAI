@@ -2,6 +2,7 @@ package com.hmx.assistant.core.general
 
 import com.hmx.assistant.core.learn.memory.UserUtterances
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -671,6 +672,32 @@ class MemoryRequestsTest {
         // The Chinese characters are the same: "except" in Chinese, "except" in Japanese, "except" in Japanese, and "short く Answer えて" is a shorter answer, which does not allow it to be changed or deleted.
         assertEdit("delete", Sample("除去周末以外都提醒我", false, "除了周末"), Sample("これを除いて全部教えて", false, "除了这个全告诉我"))
         assertEdit("update", Sample("短く答えて", false, "回答短一点"))
+    }
+
+    @Test fun recallAllQuestions() {
+        listOf(
+            "what did you remember about me?",
+            "What do you remember about me",
+            "what do you know about me?",
+            "tell me what you remember about me",
+            "mere baare me kya yaad hai?",
+            "tumhe mere bare me kya pata hai",
+            "mujhe kya yaad hai",
+            "你还记得我什么",
+            "关于我你记得什么",
+            "나에 대해 뭐 기억해?",
+            "qué recuerdas de mí",
+            "o que você lembra sobre mim",
+        ).forEach { text ->
+            assertTrue("recall-all: $text", MemoryRequests.asksToRecallAll(text))
+            // It is a question about memory, not a request to save something.
+            assertFalse("not a save request: $text", MemoryRequests.asksToRemember(text))
+        }
+        listOf(
+            "Remember that I like tea",
+            "what is the weather today",
+            "mere liye chai order karo",
+        ).forEach { text -> assertFalse("not recall-all: $text", MemoryRequests.asksToRecallAll(text)) }
     }
 
     /** Each language of the interface (app's values-< Language > Directory, plus the default English) has a statement; if the interface language is added but no statement is added, or vice versa, a reminder will be given here. */

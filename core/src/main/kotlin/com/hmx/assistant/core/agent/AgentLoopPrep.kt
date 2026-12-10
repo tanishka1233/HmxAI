@@ -84,6 +84,10 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
         recallAll ->
             "The user is asking what you remember about them. The memory section above is the stored memory: answer from it, " +
                 "and call memory_search if you need to look up more. Do not claim to have no memories when the section lists any."
+        MemoryRequests.ambiguousSaveRequest(task) ->
+            "The user's wording may be asking you to remember something for later, but it can also be an instruction for this task only. " +
+                "Do not save it on your own: if it would be worth remembering, ask once with ask_user (e.g. whether to remember it) " +
+                "and call memory_save only after they agree, quoting their own words. If ask_user is not available, do not save; just complete the task."
         else -> null
     }
     return LoopOpening(task, priorTurns, opening, context, block?.message, hint)

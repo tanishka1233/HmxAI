@@ -80,6 +80,12 @@ class MemoryEvaluationTest {
             assertTrue("retrieval missed ${sample.language}: ${sample.content}",
                 block.message?.contains(sample.content) == true)
         }
+        // Recall@K: the relevant item must be in the top 3 for its own query, not merely present in the block.
+        val recalledAt3 = accepted.count { sample ->
+            MemoryIndex(store.items.value).search(sample.query, 3).any { (item, _) -> item.content == sample.content }
+        }
+        val recallAt3 = recalledAt3.toDouble() / accepted.size.coerceAtLeast(1)
+        assertTrue("recall@3=$recallAt3 across ${accepted.size} accepted cases", recallAt3 >= 0.90)
     }
 
     @Test fun updateForgetAndRetrievalAreCoveredByDeterministicScenarios() {

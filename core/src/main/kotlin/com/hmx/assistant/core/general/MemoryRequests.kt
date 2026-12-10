@@ -53,7 +53,7 @@ internal object MemoryRequests {
     private val SAVE_REQUEST = Regex(
         "[记記](?:住|下|一下|一[条條]|一[笔筆]|[几幾][条條]|到|[进進]|入|[着著]|好|上|吧|[录錄](?:一下|下|到|[进進]|在))|" +
             "[写寫][入进進到]|存[入进進到下一上吧]|存起[来來]|保存|儲存|[别別]忘|不要忘|(?:加|添加|放|收)[到进進入]\\S{0,8}?(?:记忆|記憶)|" +
-            "\\b(?:remember|memori[sz]e|save|store|note\\s+(?:that|this|it|down)|keep\\s+in\\s+mind|" +
+            "\\b(?:remember|memori[sz]e|save|store|note\\s+(?:that|this|it|down)|keep\\s+(?:that|this|it\\s+)?in\\s+mind|" +
             "(?:add|write|put|commit)\\b[^,.;!?\\n]{0,40}?\\b(?:to|in|into)\\s+(?:your\\s+|the\\s+|my\\s+)?memor(?:y|ies))\\b",
         RegexOption.IGNORE_CASE,
     )
@@ -565,6 +565,32 @@ internal object MemoryRequests {
             "qu[eé]\\s+(?:recuerdas|sabes)\\s+(?:de|sobre)\\s+m[ií]|" +
             "o\\s+que\\s+(?:voc[eê]\\s+)?(?:lembra|sabe)\\s+sobre\\s+mim|" +
             "was\\s+(?:erinnerst|weißt)\\s+du\\s+(?:über|von)\\s+mir",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Indirect "maybe this should stick for later" phrasings ("bear it in mind", "dhyaan rakhna", "for future reference").
+     * They can also be an instruction for this task only, so MAX should ask once ([ask_user]) before writing a memory
+     * instead of saving silently or ignoring it. Explicit requests ([asksToRemember]) are not ambiguous and skip this.
+     */
+    fun ambiguousSaveRequest(message: String): Boolean {
+        val c = message.replace('’', '\'')
+        if (asksToRemember(c)) return false
+        return AMBIGUOUS_SAVE.containsMatchIn(c)
+    }
+
+    private val AMBIGUOUS_SAVE = Regex(
+        // English: keep in mind without "keep that in mind" (already an explicit request), jot down, future reference.
+        "\\bbear\\s+(?:that|this|it)\\s+in\\s+mind\\b|\\bjot\\s+(?:that|this|it|down)\\b|" +
+            "\\bfor\\s+(?:future|later)\\s+reference\\b|" +
+            // Hinglish: keep in mind / note it down.
+            "\\b(?:dhyaan|dhyan|dayan)\\s+(?:me|mein|में)\\s+(?:rakh(?:na|o|iye|iyo)?|rakhein)|" +
+            "\\bnote\\s+kar\\s+(?:lo|lijiye|lena|lene|ke\\s+rakh(?:na|o))\\b|" +
+            // Spanish / Portuguese: keep in mind, take note.
+            "\\bten(?:er|ga)?\\s+(?:en\\s+)?cuenta\\b|\\btoma(?:r)?\\s+nota\\b|" +
+            "\\btenha\\s+em\\s+mente\\b|\\bleve\\s+em\\s+conta\\b|\\btome\\s+nota\\b|" +
+            // Russian / Korean / Chinese: keep in mind, pay attention.
+            "имей(?:те)?\\s+в\\s+виду|염두에\\s+두|留意(?:一下|着|著)",
         RegexOption.IGNORE_CASE,
     )
 

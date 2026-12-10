@@ -700,6 +700,34 @@ class MemoryRequestsTest {
         ).forEach { text -> assertFalse("not recall-all: $text", MemoryRequests.asksToRecallAll(text)) }
     }
 
+    @Test fun ambiguousSaveRequestsNeedConfirmation() {
+        listOf(
+            "Bear this in mind: the gate code is 1234",
+            "Jot this down for later",
+            "Please keep it for future reference",
+            "Dhyaan mein rakhna ki mujhe chai pasand hai",
+            "Ye note kar lo, kal meeting hai",
+            "Ten en cuenta que prefiero el té",
+            "Toma nota de esto",
+            "Tenha em mente que eu prefiro chá",
+            "Имей в виду, я предпочитаю чай",
+            "이거 염두에 두세요",
+            "留意一下这个偏好",
+        ).forEach { text -> assertTrue("ambiguous: $text", MemoryRequests.ambiguousSaveRequest(text)) }
+        listOf(
+            // Explicit save requests are handled by the save hint, not by the confirmation hint.
+            "Remember that I like tea",
+            "记住，我喜欢喝茶",
+            "keep that in mind",
+            // Ordinary instructions and questions are not memory requests at all.
+            "what is the weather today",
+            "mere liye chai order karo",
+        ).forEach { text ->
+            assertFalse("not ambiguous: $text", MemoryRequests.ambiguousSaveRequest(text))
+            assertFalse("not recall-all: $text", MemoryRequests.asksToRecallAll(text))
+        }
+    }
+
     /** Each language of the interface (app's values-< Language > Directory, plus the default English) has a statement; if the interface language is added but no statement is added, or vice versa, a reminder will be given here. */
     @Test fun everyUiLanguageHasABlock() {
         val res = File("../app/src/main/res")

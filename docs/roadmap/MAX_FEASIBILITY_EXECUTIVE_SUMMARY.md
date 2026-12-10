@@ -29,15 +29,21 @@ work when it is eventually scheduled.
 
 ## 1. Short answer
 
-MAX should **not** become polyglot for its own sake, and should **not** become an
-unrestricted autonomous coding agent. It should become a **Kotlin-first assistant
-with a carefully bounded coding workspace** that reuses the agent loop, tools,
-sandbox, memory, providers and safety layer it already has.
+MAX should be a **Kotlin-first, JARVIS-like personal assistant** first: voice,
+memory, mobile autonomy, web research, multi-step tasks and proactive help, all on
+one loop. It should **not** become polyglot for its own sake, and it should **not**
+become an unrestricted autonomous coding agent. The coding workspace remains a
+bounded future extension.
 
-The honest product promise:
+The honest product promise for the assistant:
 
-> "MAX can open a project, read and search it, propose and review a diff, run a
-> check in a sandbox, and undo the change. It does not run loose on your device."
+> "MAX listens, remembers what you approve, helps with the phone, and explains
+> what it did. It does not run loose on your device."
+
+For the future coding extension:
+
+> "MAX can open a project, review a diff, run a check in a sandbox, and undo the
+> change. It does not auto-apply by default."
 
 ## 2. Architecture summary
 

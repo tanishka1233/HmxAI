@@ -58,7 +58,7 @@ The required priorities map to milestones as follows:
 | B. Central agent and mobile autonomy | J2, J3 | Profile hardening, setup health, recovery, reliability | J1 |
 | C. Memory and retrieval | J4 | Personalization, lifecycle, multilingual eval | J1 |
 | D. Android tool execution | J3 | Permission health, adapters, action guards | J1, J7 |
-| E. Voice, wake word, on-device | J5 | Wake word, neural VAD, offline TTS, speaker ID | J1, J2, J4 |
+| E. Voice, wake word, on-device | J5 | Wake word, neural VAD, offline TTS, speaker ID | J1, J2 (J4 optional for personalization) |
 | F. Proactive and reliability | J6, J8 | Precision dashboard, triggers, daily brief, recovery | J4, J7 |
 | G. Security, permissions, optimization | J7 | Tiers, audit, revocation, low-RAM tuning | J1 |
 | H. Future coding extension points | J9 | Preserve architecture; no C1-C8 build | J2, J7 |
@@ -154,6 +154,11 @@ Phase 3 trust (R19/R20/R22 done; R21/R23/R24 pending)
 
 Phase 4-6 historical items map into J3-J8 where still relevant. They are not
 discarded; they are re-sequenced under the JARVIS-first priorities.
+
+Dependency note: J5 voice depends technically on J2 only. The order below places
+J4 before J5 so that personalization is ready when voice ships; J5 can run in
+parallel with J4 if the voice work is the critical path. J6 proactive does depend
+on J4 and J7 because it uses memory and permissions.
 
 ## 8. Implementation order
 

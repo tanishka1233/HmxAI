@@ -21,10 +21,13 @@ from CI.
 | Phase 2 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48535463312> (`40671981bba1aeab808503a78a6ad657ebbf4266`) |
 | Memory recall fix branch | `fix/memory-recall-preferences` |
 | Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
+| JARVIS-first docs branch | docs/jarvis-first-roadmap |
+| JARVIS-first docs CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48626074919> (`fab6940`) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
-preserved locally and intentionally not rewritten by roadmap work.
+preserved locally; the voice plan was updated for the JARVIS-first priority, and
+the other local reports are intentionally left as they were.
 
 ## Phase status
 
@@ -37,6 +40,9 @@ preserved locally and intentionally not rewritten by roadmap work.
 | Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
 | Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
 | Phase 6 | Not started | Encrypted backups, remote TLS, device tiering, retention controls |
+| Phase 7 | Not started (planned) | JARVIS-first J1-J10; see the updated master roadmap |
+| Phase 8 | Not started (planned) | Self-development S0-S4, staged; see the self-development architecture |
+| Phase 9 | Deferred | Coding agent C1-C8; extension points only |
 
 ## Phase 1 acceptance evidence
 
@@ -162,8 +168,10 @@ was attached during this research.
 
 Strategic priority changed: MAX is a **JARVIS-like personal assistant first**.
 The coding agent remains a future extension. This revision is documentation-only;
-no source, Gradle, schema, CI or dependency change was made and nothing was
-pushed.
+no source, Gradle, schema, CI or dependency change was made. It was committed to
+the docs-only branch docs/jarvis-first-roadmap (`fab6940`) and its CI run
+<https://github.com/tanishka1233/HmxAI/actions/runs/48626074919> passed. The
+default branch was not touched.
 
 New/updated documents:
 

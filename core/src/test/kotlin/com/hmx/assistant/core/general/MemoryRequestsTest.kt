@@ -655,6 +655,17 @@ class MemoryRequestsTest {
         )
     }
 
+    // Hinglish / romanized Hindi used by many users: the imperative "yaad rakhna" saves; "yaad mat rakhna" does not.
+    @Test fun hinglish() {
+        assertRemember(
+            Sample("Yaad rakhna ki mujhe chai pasand hai", true, "记住我喜欢喝茶"),
+            Sample("yaad rakho, kal meeting hai", true, "记住,明天有会"),
+            Sample("please yaad rakhiye ki main sugar nahi leta", true, "记住我不吃糖"),
+            Sample("Ye baat yaad mat rakhna", false, "这个别记住"),
+            Sample("yaad na rakhna is baat ko", false, "这件事别记住"),
+        )
+    }
+
     // Every sentence must go through all language blocks: Spanish, Portuguese, and Turkish stems cannot be memorized or modified or deleted by treating common English words as (quite, tired, silent, editor...)
     @Test fun englishWordsAreNotReadAsAnotherLanguage() {
         val english = listOf(

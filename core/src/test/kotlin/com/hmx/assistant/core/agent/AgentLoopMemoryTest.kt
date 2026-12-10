@@ -57,6 +57,32 @@ class AgentLoopMemoryTest {
         assertEquals("帮我点个外卖", msgs[2])
     }
 
+    @Test fun recallAllQuestionInjectsEveryMemoryAndHint() {
+        val s = store()
+        val model = FakeModel(finishReply)
+        runBlocking {
+            AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s)
+                .run("what did you remember about me?")
+        }
+        val msgs = model.requests.first().withoutRuntime().map { it.text() }.joinToString("\n")
+        // The question shares no words with either item, so relevance search alone would return neither.
+        assertTrue(msgs.contains("用户点外卖不要香菜"))
+        assertTrue(msgs.contains("用户的公司在张江"))
+        assertTrue(msgs.contains("The user is asking what you remember about them"))
+    }
+
+    @Test fun explicitRememberRequestGetsASaveHint() {
+        val s = store()
+        val model = FakeModel(finishReply)
+        runBlocking {
+            AgentLoop(model, toolDispatcher(FakeScreen(), memory = s, utterances = UserUtterances()), "B", memory = s)
+                .run("Remember that I like tea")
+        }
+        val msgs = model.requests.first().withoutRuntime().map { it.text() }.joinToString("\n")
+        assertTrue(msgs.contains("Call memory_save in this turn"))
+        assertFalse(msgs.contains("The user is asking what you remember about them"))
+    }
+
     @Test fun explicitFullModeStillInjectsUnrelatedMemory() {
         val s = store()
         val model = FakeModel(finishReply)

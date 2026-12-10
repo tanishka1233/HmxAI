@@ -54,7 +54,9 @@ internal object MemoryRequests {
         "[记記](?:住|下|一下|一[条條]|一[笔筆]|[几幾][条條]|到|[进進]|入|[着著]|好|上|吧|[录錄](?:一下|下|到|[进進]|在))|" +
             "[写寫][入进進到]|存[入进進到下一上吧]|存起[来來]|保存|儲存|[别別]忘|不要忘|(?:加|添加|放|收)[到进進入]\\S{0,8}?(?:记忆|記憶)|" +
             "\\b(?:remember|memori[sz]e|save|store|note\\s+(?:that|this|it|down)|keep\\s+(?:that|this|it\\s+)?in\\s+mind|" +
-            "(?:add|write|put|commit)\\b[^,.;!?\\n]{0,40}?\\b(?:to|in|into)\\s+(?:your\\s+|the\\s+|my\\s+)?memor(?:y|ies))\\b",
+            "(?:add|write|put|commit)\\b[^,.;!?\\n]{0,40}?\\b(?:to|in|into)\\s+(?:your\\s+|the\\s+|my\\s+)?memor(?:y|ies))\\b|" +
+            // Hinglish / romanized Hindi: "yaad rakhna" is an imperative save request ("yaad hai?" is a recall question, not added here).
+            "\\b(?:yaad|yad)\\s+(?:rakhna|rakho|rakhiye|rakiye|rakhe|rakhein|rakh)\\b",
         RegexOption.IGNORE_CASE,
     )
     /** Asking it whether it remembers does not mean asking it to remember. */
@@ -64,7 +66,8 @@ internal object MemoryRequests {
         "(?<![能要用可])(?:不|别|別|勿|无需|無需|无须|無須|禁止)\\s*(?:要|用|再|去|必|该|該|应该|應該|许|許|准|可以|能)?\\s*(?:把[^,，。;；!！?？\\n]{0,12}?)?(?:给我|給我|帮我|幫我|替我)?\\s*" +
             "(?:[记記](?![得忆憶性])|[写寫][入进進到下]|存(?![在款货貨量储儲])|保存|儲存)|" +
             "\\b(?:do\\s+not|don'?t|never|no\\s+need\\s+to|not\\s+to|shouldn'?t|should\\s+not|mustn'?t|must\\s+not|won'?t|without)\\s+" +
-            "(?:ever\\s+|actually\\s+|please\\s+|you\\s+)?(?:remember|memori[sz]e|sav(?:e|ing)|stor(?:e|ing)|not(?:e|ing)|keep(?:ing)?|add(?:ing)?|writ(?:e|ing)|put(?:ting)?|commit(?:ting)?)\\b",
+            "(?:ever\\s+|actually\\s+|please\\s+|you\\s+)?(?:remember|memori[sz]e|sav(?:e|ing)|stor(?:e|ing)|not(?:e|ing)|keep(?:ing)?|add(?:ing)?|writ(?:e|ing)|put(?:ting)?|commit(?:ting)?)\\b|" +
+            "\\b(?:yaad|yad)\\s+(?:mat|na)\\s+rakh(?:na|o|iye|e|ein)?\\b",
         RegexOption.IGNORE_CASE,
     )
     // To change: the various ways of saying the word "change" (change to, change to be more concise, change; "change another day", "change" and the like do not count), and streamline, merge, organize, and replace with these are the words for change.

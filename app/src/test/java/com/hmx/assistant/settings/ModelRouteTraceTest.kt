@@ -60,6 +60,7 @@ class ModelRouteTraceTest {
     }
 
     @Test fun selectionRecordsProviderModelHostAndOverrideSource() {
+        ModelRouteTrace.clear()
         val s = store()
         val gem = s.connectOne("Gemini", "gemini-2.5-flash")
         val gemId = s.member(gem, "gemini-2.5-flash")

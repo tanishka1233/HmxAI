@@ -19,7 +19,9 @@ import com.hmx.assistant.core.frontdesk.ReplyContext
 import com.hmx.assistant.frontdesk.DeskNotifier
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.settings.ModelChoice
+import com.hmx.assistant.settings.ModelRouteTrace
 import com.hmx.assistant.settings.Problem
+import com.hmx.assistant.settings.RouteEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -413,6 +415,7 @@ internal class DeskChatOps(
             withContext(vm.store.meter(conversationId)) {
                 brain.reply(text, context(runId, reply, tasks, executor(words)))
             }
+            ModelRouteTrace.success(RouteEntry.InternalChat)
         } catch (e: CancellationException) {
             current = null
             // Stopped: keep what has been said, this round is over
@@ -422,6 +425,8 @@ internal class DeskChatOps(
             withContext(NonCancellable) { persist(Turn(text, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
             throw e
         } catch (e: Exception) {
+            // Privacy-safe diagnostics: the failure of the model that actually wrote this reply.
+            ModelRouteTrace.outcome(RouteEntry.InternalChat, e)
             failure = e.message ?: e::class.simpleName ?: "error"
         }
         current = null

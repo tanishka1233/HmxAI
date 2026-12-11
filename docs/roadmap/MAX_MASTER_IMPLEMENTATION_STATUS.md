@@ -117,3 +117,68 @@ Changes on `fix/memory-recall-preferences`:
 Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> green on
 `eaf73eeab85cb10227fccde6f73148010a5bb6fc` (all four jobs). On-device re-test with the new APK
 is still required; CI cannot prove the model's reply.
+
+## Internal chat vs capsule provider split (2026-12-11)
+
+Device report: with Gemini 2.5 Flash selected, an internal chat sentence answered with
+"ChatGPT quota used up", while the same sentence sent from the Home Screen capsule worked.
+
+Root cause, from code tracing (no device attached, so the exact user configuration is not proven):
+
+* The chat page and the capsule did not share one route. The capsule starts a task:
+  `CapsuleInputOps` -> `TaskService.start` -> `TaskRun.execute` -> `ConversationStore.runMainChoice`
+  -> `TaskModelSnapshot.capture`, which resolves the conversation's main model (or the global main
+  model) plus the main fallback chain.
+* The chat front desk built its brain from the Call Mode Think selection instead:
+  `MaxApp` -> `deskModel` -> `resolveDeskModelList`, keyed on `VoiceSelections.think` (`Light`
+  by default, `Main`, or an explicit `Own` configuration) and the call-only
+  `thinkUseFallbackChain`. The same function feeds voice calls through `CascadeEngine`. The Call
+  Mode copy describes that setting as the model for voice and AI phone calls and call summaries,
+  not for the chat page. Binding it to an explicit ChatGPT model therefore made chat replies use
+  ChatGPT while the capsule task used Gemini.
+* Independently, the front-desk fallback wrapper returned only the last member's error. A
+  transient Gemini failure followed by a ChatGPT backup failure surfaced "ChatGPT quota used up"
+  even though the request was addressed to Gemini. The task path already had the correct rule
+  (primary error plus a chain summary), the front desk did not.
+
+Changes on `feature/provider-routing-chat-vs-capsule`:
+
+* Front-desk model resolution now takes a surface: chat follows the main role, the conversation's
+  own model choice and the main fallback chain, exactly like a task started from that
+  conversation; voice calls keep the Call Mode Think selection and its call-only chain.
+* The front-desk fallback wrapper now reports the primary failure and lists every tried member,
+  and hands task/daily budget errors through unwrapped, matching `ModelCaller`.
+* Privacy-safe route diagnostics record the entry point (internal chat, capsule, task), role,
+  group when the route is a model group, provider id/name, model, endpoint host only, whether the
+  conversation choice or global settings were used, the number of configured backups, fallback
+  use and its normalized reason, outcome, HTTP status and a normalized error category. Keys,
+  authorization headers, query strings, prompts, replies and screen contents are never recorded.
+* Tests: the chat route and the capsule snapshot resolve the same primary and fallback members
+  for the same Gemini selection even when Call Mode points at ChatGPT; a conversation override is
+  honoured and an unusable override falls back to the global main model like a task; chat without
+  a main model stays unconfigured even when Call Mode has one; route records keep only the host
+  and normalized categories; the fallback wrapper reports the primary error instead of the last
+  backup's quota error.
+
+Not proven: the on-device reproduction and the user's actual Call Mode/Light configuration. No
+adb device was attached. CI validates compilation, unit tests, the debug APK and the signed
+release APK only. A device re-test with the new build is still required.
+
+## Memory recall parity with the reference assistant (2026-12-11)
+
+Branch `feature/memory-recall-mika-parity` (commits `1178ce8`, `a4e9061`) makes recall
+wording-independent and handler-parity complete:
+
+* Unicode tokenizer (Latin, Devanagari, accents; CJK scripts split as their own tokens) and a
+  literal `lookup` for user-driven search/edit, so a query no longer has to share ASCII words
+  with the stored sentence.
+* Full memory injection scales with the model's context window instead of a fixed tiny budget;
+  relevance search remains the fallback for very large memories.
+* Rejecting a pending memory change restores the previous approved content instead of deleting
+  it; confirmations accept Hindi, Hinglish and Devanagari wording.
+* Tests cover Devanagari/accented tokens, Hindi recall, literal lookup, window-scaled injection,
+  reject/revert, and the confirmation patterns.
+
+Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48742888690> green
+(core JVM, app debug unit tests plus debug and signed release APKs, relay Go, cli Python).
+On-device recall with the new APK is still required.

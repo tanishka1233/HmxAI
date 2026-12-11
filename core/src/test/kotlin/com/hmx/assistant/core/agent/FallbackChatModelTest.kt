@@ -119,6 +119,45 @@ class FallbackChatModelTest {
         assertEquals(0, backup.calls)
     }
 
+    /**
+     * The whole chain failed: the error handed back is the primary's, so a request sent to Gemini cannot be
+     * reported as "ChatGPT quota used up" just because the backup failed last. Every member is still listed.
+     */
+    @Test
+    fun chainFailureReportsThePrimaryErrorNotTheLastBackup() = runBlocking {
+        val primary = FakeChatModel("gemini", onComplete = { throw ModelError.Server(503, "down") })
+        val backup = FakeChatModel("chatgpt", onComplete = { throw ModelError.ChatGptLimitReached() })
+        val model = FallbackChatModel(listOf(primary, backup))
+
+        var caught: Throwable? = null
+        try {
+            model.complete("sys", emptyList(), emptyList())
+        } catch (e: Throwable) {
+            caught = e
+        }
+        val chain = caught as ModelError.ChainFailed
+        assertEquals("Model service error (HTTP 503): down", chain.message)
+        assertEquals(listOf("gemini", "chatgpt"), chain.entries.map { it.first })
+        assertEquals("ChatGPT quota used up", chain.entries.last().second.message)
+    }
+
+    /** A task/daily budget error is handed over as is, like [ModelCaller]. */
+    @Test
+    fun budgetErrorIsNotWrappedInAChain() = runBlocking {
+        val primary = FakeChatModel("primary", onComplete = { throw ModelError.TaskBudgetExceeded(10L, 10L) })
+        val backup = FakeChatModel("backup", onComplete = { textReply("should-not-run") })
+        val model = FallbackChatModel(listOf(primary, backup))
+
+        var caught: Throwable? = null
+        try {
+            model.complete("sys", emptyList(), emptyList())
+        } catch (e: Throwable) {
+            caught = e
+        }
+        assertTrue(caught is ModelError.TaskBudgetExceeded)
+        assertEquals(0, backup.calls)
+    }
+
     /** When switching to backup, remove other's thinking content and tool call private fields, and stream the words that have been spat out first (consistent with the bypass transfer of GroupPool). */
     @Test
     fun backupSeesStrippedHistoryAndStreamIsReset() = runBlocking {

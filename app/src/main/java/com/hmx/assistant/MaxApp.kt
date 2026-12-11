@@ -651,13 +651,16 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
                 projectDeleter.delete(pid)
             },
             workspaceResolver = workspaceResolver,
-            // Chat in the front desk: share the front desk and ledger of this conversation with the call; when there is no thinking model, it is null, and you will be guided to set it up when sending it.
+            // Chat in the front desk: share the front desk and ledger of this conversation with the call,
+            // but the brain follows this conversation's chat model (the picker), not the call-mode Think setting.
+            // When there is no main model, it is null and the user is guided to set it up when sending.
             desk = com.hmx.assistant.chat.ui.DeskChatDeps(
                 desk = { id -> desks.desk(id) },
                 executor = { id, words -> desks.executor(id, words) },
                 brain = { id, mainOverride ->
                     com.hmx.assistant.frontdesk.deskModel(app,
-                        com.hmx.assistant.core.model.ModelSession.of(id), mainOverride)?.let { model ->
+                        com.hmx.assistant.core.model.ModelSession.of(id), mainOverride,
+                        com.hmx.assistant.frontdesk.DeskModelSource.Chat)?.let { model ->
                         com.hmx.assistant.core.frontdesk.LlmBrain(
                             model,
                             com.hmx.assistant.core.frontdesk.DeskPrompt.user(

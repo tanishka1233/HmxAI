@@ -34,6 +34,7 @@ import com.hmx.assistant.core.agent.TaskState
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.core.assembly.toolDispatcher
 import com.hmx.assistant.core.run.ChildAgentRunner
+import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.core.model.ModelSession
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.core.run.record.RunSink
@@ -51,7 +52,9 @@ import com.hmx.assistant.record.RunHandle
 import com.hmx.assistant.record.RunStore
 import com.hmx.assistant.knowledge.FileRouteStore
 import com.hmx.assistant.settings.FeatureFlags
+import com.hmx.assistant.settings.ModelRouteTrace
 import com.hmx.assistant.settings.ProviderStore
+import com.hmx.assistant.settings.RouteEntry
 import com.hmx.assistant.settings.RunApproval
 import com.hmx.assistant.settings.imageModel
 import com.hmx.assistant.settings.ttsModel
@@ -703,6 +706,10 @@ class TaskRun(
             runCatching { ConversationStore.shared(service).runMainChoice(conversationId) }.getOrNull()
         }
         val snapshot = env.modelSnapshot(service, session, choice).also { modelSnapshot = it }
+        if (env.modelFactory === TaskEnvironment.defaultModelFactory) {
+            // Same route the capsule recorded before dispatching; recorded here for runs started from the chat page or a channel.
+            ModelRouteTrace.selection(ProviderStore.get(service), RouteEntry.Task, ModelRole.Main, choice)
+        }
         noticeTainted = NoticeTurn.tainted(priorTurns)
         phone = null
         val a = RunAssembly(
@@ -740,7 +747,13 @@ class TaskRun(
             assembleTakeover(a, agent, ph, t)
             val end = withContext(a.tally) { agent.run(pr.runSpec, inbox) }
             resultReadyAtMs = SystemClock.elapsedRealtime()
-            return end.also { manualControl.awaitAutomatic(); usedGroups = agent.usedGroups.toList() }.let(::localizeTaskFailure).let(::withRetestHint)
+            val finalState = end.also { manualControl.awaitAutomatic(); usedGroups = agent.usedGroups.toList() }
+                .let(::localizeTaskFailure).let(::withRetestHint)
+            if (env.modelFactory === TaskEnvironment.defaultModelFactory) {
+                ModelRouteTrace.taskEnd(ok = finalState !is TaskState.Failed,
+                    code = (finalState as? TaskState.Failed)?.code?.name)
+            }
+            return finalState
         } finally {
             cleanup(a)
         }

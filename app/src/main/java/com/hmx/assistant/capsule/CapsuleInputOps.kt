@@ -77,10 +77,20 @@ internal fun CapsuleController.send() {
     val c = card ?: return
     val kind = CapsuleCards.input(c)?.kind ?: return
     if (text.isEmpty() && shot == null) return
+    // Diagnostics: the provider this capsule sentence will route to (the same resolution the task uses),
+    // so a capsule/chat difference can be compared without logging any content.
+    val target = CapsuleCards.conversationOf(c)
+    runCatching {
+        val store = com.hmx.assistant.settings.ProviderStore.get(context)
+        val choice = target?.let { ConversationStore.shared(context).runMainChoice(it) }
+        com.hmx.assistant.settings.ModelRouteTrace.selection(
+            store, com.hmx.assistant.settings.RouteEntry.Capsule, com.hmx.assistant.core.model.ModelRole.Main, choice,
+        )
+    }
     val mode = inputUi.followUpMode
     inputUi = CardInputUi()
     cardWindow?.setFocusable(false)
-    if (shot != null) deliver(c, kind, shot, text, mode) else submit(c, kind, text, CapsuleCards.conversationOf(c), mode)
+    if (shot != null) deliver(c, kind, shot, text, mode) else submit(c, kind, text, target, mode)
     refresh()
 }
 

@@ -17,6 +17,8 @@ import kotlinx.serialization.json.JsonObject
  * Calls whose effect cannot be observed (a successful web script poll, a repeated screen read)
  * are not counted: repeating them is how the model waits for the screen to settle. Failed calls
  * and calls the port judged as having no effect are counted, which is where wasted steps live.
+ * Callers only feed calls that no per-tool guard is already tracking, so a sandbox or no-progress
+ * stop keeps its own, more specific message; this detector is the run-wide backstop.
  */
 internal class RepeatLoopDetector(
     private val nudgeAt: Int = NUDGE_AT,
@@ -74,9 +76,25 @@ internal class RepeatLoopDetector(
         }
     }
 
-    fun reset() {
+    /**
+     * A per-tool guard is now tracking this call. Its stop is more specific (it can name the
+     * screen fingerprint, failure count or sandbox command), so the run-wide count for this
+     * signature is dropped and the guard owns the reminder and the stop from here on.
+     */
+    fun forget(tool: String, args: JsonObject, screen: String?) {
+        val key = signatureOf(tool, args, screen)
+        counts.remove(key)
+        nudged.remove(key)
+    }
+
+    /** The screen moved: counts from the previous state no longer describe a loop. */
+    fun moved() {
         counts.clear()
         nudged.clear()
+    }
+
+    fun reset() {
+        moved()
         stopped = false
         stoppedTool = null
         stoppedRepeats = 0

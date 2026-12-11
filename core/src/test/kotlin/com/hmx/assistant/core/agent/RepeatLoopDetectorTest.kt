@@ -95,4 +95,27 @@ class RepeatLoopDetectorTest {
         assertTrue(d.fatal)
         assertEquals("phone_tap", d.stoppedTool)
     }
+
+    @Test fun aGuardTakingOverDropsTheRunWideCount() {
+        // Two identical taps, then the no-progress guard starts warning: from then on the guard
+        // owns the reminder and the stop, so the run-wide detector must restart from zero.
+        val d = RepeatLoopDetector()
+        d.visitN(2)
+        d.forget("phone_tap", args(), "com.app|1")
+        val effects = d.visitN(RepeatLoopDetector.STOP_AT - 1)
+        assertTrue(effects.none { it is RepeatLoopDetector.Effect.Stop })
+        assertFalse(d.fatal)
+    }
+
+    @Test fun movingTheScreenClearsEveryCount() {
+        val d = RepeatLoopDetector()
+        val a = args("ref" to "@e1")
+        val b = args("ref" to "@e2")
+        d.visitN(2, args = a)
+        d.visitN(2, args = b)
+        d.moved()
+        assertEquals(RepeatLoopDetector.Effect.None, d.visit("phone_tap", a, "com.app|1", false))
+        assertEquals(RepeatLoopDetector.Effect.None, d.visit("phone_tap", b, "com.app|1", false))
+        assertFalse(d.fatal)
+    }
 }

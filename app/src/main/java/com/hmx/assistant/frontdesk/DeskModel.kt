@@ -30,9 +30,11 @@ enum class DeskModelSource { Chat, VoiceCall }
 
 /**
  * Thinking model for the front desk.
- * [DeskModelSource.VoiceCall] follows the custom/light/main model selected in "Call Mode" and its backup chain.
- * [DeskModelSource.Chat] follows the chat model selection (main role + [mainOverride]) and the main backup chain.
- * If the light model is selected but not matched, return to the main model (and press the switch to bring up the main model backup chain). If the main model is not configured or the custom model is not configured, null is returned.
+ * [DeskModelSource.VoiceCall] follows the custom/light/main model selected in "Call Mode" and its
+ * call-only backup chain; a missing light model falls back to the main model.
+ * [DeskModelSource.Chat] follows the chat model selection (main role + [mainOverride]) and the
+ * main backup chain, so it matches the capsule/task route for the same conversation.
+ * Null means no usable model is configured for that source.
  */
 fun deskModel(
     context: Context,

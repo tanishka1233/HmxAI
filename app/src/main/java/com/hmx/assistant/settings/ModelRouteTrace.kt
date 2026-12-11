@@ -25,8 +25,8 @@ data class RouteRecord(
     val entry: RouteEntry,
     val stage: String,
     val role: String? = null,
-    /** A model group is routed member by member; the group is then the stable identity, not one member. */
-    val group: String? = null,
+    /** A model group is routed member by member; its opaque id is the stable identity, not one member. */
+    val groupId: String? = null,
     val providerId: String? = null,
     val provider: String? = null,
     val model: String? = null,
@@ -48,7 +48,7 @@ data class RouteRecord(
         append("entry=").append(entry.wire)
         append(" stage=").append(stage)
         role?.let { append(" role=").append(it) }
-        group?.let { append(" group=").append(it) }
+        groupId?.let { append(" group_id=").append(it) }
         providerId?.let { append(" provider_id=").append(it) }
         provider?.let { append(" provider=").append(it) }
         model?.let { append(" model=").append(it) }
@@ -141,7 +141,7 @@ object ModelRouteTrace {
                 entry = entry,
                 stage = stage,
                 role = role.name.lowercase(),
-                group = group?.name,
+                groupId = group?.id,
                 providerId = cfg?.providerId,
                 provider = provider?.name,
                 model = cfg?.model,

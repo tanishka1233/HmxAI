@@ -149,8 +149,8 @@ Changes on `feature/provider-routing-chat-vs-capsule`:
 * The front-desk fallback wrapper now reports the primary failure and lists every tried member,
   and hands task/daily budget errors through unwrapped, matching `ModelCaller`.
 * Privacy-safe route diagnostics record the entry point (internal chat, capsule, task), role,
-  group when the route is a model group, provider id/name, model, endpoint host only, whether the
-  conversation choice or global settings were used, the number of configured backups, fallback
+  group id when the route is a model group, provider id/name, model, endpoint host only, whether
+  the conversation choice or global settings were used, the number of configured backups, fallback
   use and its normalized reason, outcome, HTTP status and a normalized error category. Keys,
   authorization headers, query strings, prompts, replies and screen contents are never recorded.
 * Tests: the chat route and the capsule snapshot resolve the same primary and fallback members

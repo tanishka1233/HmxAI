@@ -179,9 +179,9 @@ is not merged into `main`:
   count when a guard reacts, and successful reads/polls are never counted.
 
 Final CI: <https://github.com/tanishka1233/HmxAI/actions/runs/48698962107> — all
-four jobs green (relay Go, cli Python, app Android, core JVM). The core tests
-include `RepeatLoopDetectorTest`, `ToolResultSchemaTest` and
-`UnconfirmedNoteTest`.
+four jobs green (relay Go, cli Python, app Android, core JVM). Dedicated core
+tests cover the repeat-loop detector, the tool-result schema normalizer and the
+unconfirmed-answer note.
 
 Device verification is still pending. The on-device loop stop, the
 "Done, but couldn't verify" card carrying a verifier reason, and the

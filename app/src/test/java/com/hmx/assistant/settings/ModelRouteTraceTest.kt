@@ -86,6 +86,7 @@ class ModelRouteTraceTest {
         assertEquals("failed", record.outcome)
         assertEquals("chain_failed", record.category)
         assertEquals("server", record.fallbackReason)
+        assertEquals("chatgpt:chatgpt_limit", record.fallbackMembers)
         assertEquals(503, record.http)
         assertTrue(record.fallbackUsed)
         assertTrue(record.line().contains("fallback=used"))

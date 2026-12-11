@@ -43,6 +43,8 @@ data class RouteRecord(
     val fallbackUsed: Boolean = false,
     /** Normalized category of the primary failure that made the route move to a backup. */
     val fallbackReason: String? = null,
+    /** Backups actually tried after the primary failed, as `model:category` pairs. */
+    val fallbackMembers: String? = null,
 ) {
     fun line(): String = buildString {
         append("entry=").append(entry.wire)
@@ -60,6 +62,7 @@ data class RouteRecord(
         category?.let { append(" category=").append(it) }
         if (fallbackUsed) append(" fallback=used")
         fallbackReason?.let { append(" fallback_reason=").append(it) }
+        fallbackMembers?.let { append(" fallback_members=").append(it) }
     }
 }
 
@@ -157,7 +160,8 @@ object ModelRouteTrace {
     /** Record how a request through [entry] ended; called from the error path and the task end. */
     fun outcome(entry: RouteEntry, error: Throwable, fallbackUsed: Boolean = error is ModelError.ChainFailed): RouteRecord {
         // For a failed chain the primary failure is what the user is told and what carries the HTTP status.
-        val primary = (error as? ModelError.ChainFailed)?.primary
+        val chain = error as? ModelError.ChainFailed
+        val primary = chain?.primary
         return record(
             RouteRecord(
                 entry = entry,
@@ -167,6 +171,8 @@ object ModelRouteTrace {
                 category = category(error),
                 fallbackUsed = fallbackUsed,
                 fallbackReason = primary?.let(::category),
+                fallbackMembers = chain?.entries?.drop(1)?.takeIf { it.isNotEmpty() }
+                    ?.joinToString(",") { (name, err) -> "$name:${category(err)}" },
             ),
         )
     }

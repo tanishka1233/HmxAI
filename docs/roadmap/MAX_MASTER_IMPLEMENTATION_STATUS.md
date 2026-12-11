@@ -151,8 +151,9 @@ Changes on `feature/provider-routing-chat-vs-capsule`:
 * Privacy-safe route diagnostics record the entry point (internal chat, capsule, task), role,
   group id when the route is a model group, provider id/name, model, endpoint host only, whether
   the conversation choice or global settings were used, the number of configured backups, fallback
-  use and its normalized reason, outcome, HTTP status and a normalized error category. Keys,
-  authorization headers, query strings, prompts, replies and screen contents are never recorded.
+  use and its normalized reason, the backups actually tried (model and normalized reason), outcome,
+  HTTP status and a normalized error category. Keys, authorization headers, query strings, prompts,
+  replies and screen contents are never recorded.
 * Tests: the chat route and the capsule snapshot resolve the same primary and fallback members
   for the same Gemini selection even when Call Mode points at ChatGPT; a conversation override is
   honoured and an unusable override falls back to the global main model like a task; chat without

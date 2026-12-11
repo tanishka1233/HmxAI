@@ -66,20 +66,22 @@ data class RouteRecord(
 /**
  * Request-route diagnostics for the two chat entry points and the task path.
  *
- * Records stay in memory (the last [KEEP]) and are also written through `java.util.logging`, which
- * logcat shows as the `MaxRoute` logger. Nothing here reaches storage, the network or the UI, so it
- * cannot leak a key or message content.
+ * Records stay in memory (the last [KEEP]) and are written to logcat as `MaxRoute`. Local JVM tests
+ * have no Android log, so they fall back to `java.util.logging`. Nothing here reaches storage, the
+ * network or the UI, so it cannot leak a key or message content.
  */
 object ModelRouteTrace {
+    private const val TAG = "MaxRoute"
     private const val KEEP = 64
-    private val logger = Logger.getLogger("MaxRoute")
+    private val logger = Logger.getLogger(TAG)
     private val records = ArrayDeque<RouteRecord>(KEEP)
 
     @Synchronized
     fun record(record: RouteRecord): RouteRecord {
         records.addLast(record)
         while (records.size > KEEP) records.removeFirst()
-        runCatching { logger.info(record.line()) }
+        val line = record.line()
+        if (!runCatching { android.util.Log.i(TAG, line) }.isSuccess) runCatching { logger.info(line) }
         return record
     }
 

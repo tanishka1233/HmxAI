@@ -725,7 +725,8 @@ class AgentLoop(
                         val stuck = stuckAdvice(v, typed)
                         // R23: feed every executed sub-step; a nudge becomes advice in the batch result.
                         val repeat = sub?.let {
-                            repeatLoop.visit(s.tool, parseArgs(s.argsJson), screenKeyOf(it.screenElements, it.place?.name), it.changed)
+                            repeatLoop.visit(s.tool, parseArgs(s.argsJson), screenKeyOf(it.screenElements, it.place?.name), it.changed,
+                                it.content["ok"] != JsonPrimitive(true))
                         }
                         val loop = (repeat as? RepeatLoopDetector.Effect.Nudge)?.text
                         listOfNotNull(stuck, loop).joinToString(" ").ifEmpty { null }
@@ -816,11 +817,6 @@ class AgentLoop(
                 history += ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS))
                 track.markRecovery()
             }
-            when (val repeat = repeatLoop.visit(first.name, args, screenKeyOf(exec.screenElements, exec.place?.name ?: place?.name), exec.changed)) {
-                is RepeatLoopDetector.Effect.Nudge -> history += ctx.notice(REPEAT_LOOP_SOURCE, repeat.text)
-                is RepeatLoopDetector.Effect.Stop -> return StopRules.repeatLoop(repeat.tool, repeat.repeats)
-                RepeatLoopDetector.Effect.None -> Unit
-            }
             val picture = ran.picture
             val shotId = ran.shotId
             if (picture != null && shotId != null) {
@@ -838,6 +834,13 @@ class AgentLoop(
                     return null
                 }
                 return end
+            }
+            // The run-wide detector runs after the per-tool guards: a sandbox or no-progress stop
+            // is more specific and keeps its own message; this one is the backstop.
+            when (val repeat = repeatLoop.visit(first.name, args, screenKeyOf(exec.screenElements, exec.place?.name ?: place?.name), exec.changed, isError)) {
+                is RepeatLoopDetector.Effect.Nudge -> history += ctx.notice(REPEAT_LOOP_SOURCE, repeat.text)
+                is RepeatLoopDetector.Effect.Stop -> return StopRules.repeatLoop(repeat.tool, repeat.repeats)
+                RepeatLoopDetector.Effect.None -> Unit
             }
 
             if (exec.images.isNotEmpty()) {
@@ -866,8 +869,6 @@ class AgentLoop(
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
         /** In the answer, there are several points that are still not correct after returning once. The ending description starts like this (press [TaskState.Succeeded.unconfirmed] on the interface to mark them one by one). */
         const val UNCONFIRMED_NOTE = "Unconfirmed: "
-        /** The verifier checked the answer but could not confirm it; [TaskState.Succeeded.note] starts like this. */
-        const val CANNOT_VERIFY_NOTE = "Couldn't verify: "
         /** hand_to_user The reason given to the user for payment; payment is irreversible, please check the answer separately. */
         internal const val PAYMENT = "payment"
         /** Source tag for reminders to work on items one by one. */

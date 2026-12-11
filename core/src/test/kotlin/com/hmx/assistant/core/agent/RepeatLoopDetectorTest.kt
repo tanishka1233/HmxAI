@@ -11,8 +11,10 @@ import org.junit.Test
 class RepeatLoopDetectorTest {
     private fun args(vararg pairs: Pair<String, String>) = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }
 
-    private fun RepeatLoopDetector.visitN(n: Int, tool: String = "phone_tap", args: JsonObject = args(), screen: String? = "com.app|1", changed: Boolean? = false): List<RepeatLoopDetector.Effect> =
-        List(n) { visit(tool, args, screen, changed) }
+    private fun RepeatLoopDetector.visitN(
+        n: Int, tool: String = "phone_tap", args: JsonObject = args(), screen: String? = "com.app|1",
+        changed: Boolean? = false, failed: Boolean = false,
+    ): List<RepeatLoopDetector.Effect> = List(n) { visit(tool, args, screen, changed, failed) }
 
     @Test fun threeIdenticalCallsWithoutChangeNudgeOnce() {
         val d = RepeatLoopDetector()
@@ -66,9 +68,31 @@ class RepeatLoopDetectorTest {
         assertTrue(d.visit("phone_tap", b, "com.app|1", false) is RepeatLoopDetector.Effect.Nudge)
     }
 
-    @Test fun changedNullStillCountsAsNoVisibleProgress() {
+    @Test fun anUnchangedReadThatSucceededIsNotCounted() {
+        // Repeating a successful read with no effect signal is how the model waits for a page:
+        // it must not be treated as a loop.
         val d = RepeatLoopDetector()
-        val effects = List(RepeatLoopDetector.NUDGE_AT) { d.visit("run_command", args("command" to "ls"), null, null) }
-        assertTrue(effects.last() is RepeatLoopDetector.Effect.Nudge)
+        val effects = List(RepeatLoopDetector.STOP_AT + 2) { d.visit("phone_observe", args(), null, changed = null, failed = false) }
+        assertTrue(effects.all { it == RepeatLoopDetector.Effect.None })
+        assertFalse(d.fatal)
+    }
+
+    @Test fun anIdenticalFailureIsCounted() {
+        val d = RepeatLoopDetector()
+        val effects = List(RepeatLoopDetector.STOP_AT) { d.visit("run_command", args("command" to "false"), null, changed = null, failed = true) }
+        assertTrue(effects.last() is RepeatLoopDetector.Effect.Stop)
+        assertTrue(d.fatal)
+    }
+
+    @Test fun interleavedRepeatsAreStillCounted() {
+        val d = RepeatLoopDetector()
+        val a = args("ref" to "@e1")
+        val b = args("ref" to "@e2")
+        repeat(RepeatLoopDetector.STOP_AT) {
+            d.visit("phone_tap", a, "com.app|1", false)
+            d.visit("phone_tap", b, "com.app|1", false)
+        }
+        assertTrue(d.fatal)
+        assertEquals("phone_tap", d.stoppedTool)
     }
 }

@@ -128,13 +128,14 @@ internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int,
 /**
  * The user-visible note for an answer that was checked but not confirmed (R21). It always names
  * what is missing; when the verifier could not name concrete items, its reason is shown instead
- * so the user knows what to check themselves.
+ * so the user knows what to check themselves. The chat card already frames this note with
+ * "Done, but couldn't verify", so the note carries the reason, not a second prefix.
  */
 internal fun unconfirmedNote(missing: List<String>, verdict: Verdict?, reason: String?): String? = when {
     missing.isNotEmpty() -> UNCONFIRMED_NOTE + missing.joinToString(", ")
-    verdict != null && verdict != Verdict.Pass -> AgentLoop.CANNOT_VERIFY_NOTE +
-        (reason?.trim()?.takeIf { it.isNotEmpty() } ?: "the evidence MAX read does not prove the answer")
-    else -> null
+    verdict != null && verdict != Verdict.Pass ->
+        reason?.trim()?.takeIf { it.isNotEmpty() } ?: "the evidence MAX read does not prove the answer"
+    else -> reason?.trim()?.takeIf { it.isNotEmpty() }
 }
 
 /**

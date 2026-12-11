@@ -6,13 +6,17 @@ import kotlinx.serialization.json.JsonObject
  * Run-wide repetition detector (R23).
  *
  * Per-tool guards already catch one tool looping in place. This detector works one level up:
- * the same call, with the same arguments, on the same screen, repeated without the screen
- * changing. It covers single steps and `do_steps` sub-steps, where retrying "open -> back ->
- * open" otherwise burns the step budget.
+ * calls with the same tool, the same arguments and the same screen, counted across the whole
+ * run. Repeated identical calls that are interleaved with other calls are therefore caught as
+ * well, not only a run of back-to-back retries.
  *
- * The detector nudges once (a recovery prompt for the model) and then stops the run. A call
- * that reported a visible change resets the counter, so legitimate repeated actions such as
- * tapping "next page" are never counted as a loop.
+ * The detector nudges once per signature (a recovery prompt for the model) and then stops the
+ * run. A call that reported a visible change clears the counts, so legitimate repeated actions
+ * such as tapping "next page" are never counted as a loop.
+ *
+ * Calls whose effect cannot be observed (a successful web script poll, a repeated screen read)
+ * are not counted: repeating them is how the model waits for the screen to settle. Failed calls
+ * and calls the port judged as having no effect are counted, which is where wasted steps live.
  */
 internal class RepeatLoopDetector(
     private val nudgeAt: Int = NUDGE_AT,
@@ -24,9 +28,10 @@ internal class RepeatLoopDetector(
         data class Stop(val tool: String, val repeats: Int) : Effect
     }
 
-    private var signature: String? = null
-    private var repeats = 0
-    private var nudged = false
+    /** Occurrences of each signature in this run, oldest first. */
+    private val counts = LinkedHashMap<String, Int>()
+    /** Signatures that already produced a nudge, so each one is nudged at most once. */
+    private val nudged = HashSet<String>()
     private var stopped = false
 
     /** True after [Effect.Stop]; the caller must finish the task. */
@@ -40,24 +45,23 @@ internal class RepeatLoopDetector(
     /**
      * [screen] identifies the current screen (a fingerprint of the element list when the port
      * gives one, otherwise the place). [changed] is the port's own verdict; true means state
-     * moved and the repetition is broken.
+     * moved and the repetition is broken. [failed] marks a call that reported an error.
      */
-    fun visit(tool: String, args: JsonObject, screen: String?, changed: Boolean?): Effect {
+    fun visit(tool: String, args: JsonObject, screen: String?, changed: Boolean?, failed: Boolean = false): Effect {
         if (stopped) return Effect.None
-        val next = signatureOf(tool, args, screen)
-        if (next != signature) {
-            signature = next
-            repeats = 0
-            nudged = false
-        }
-        // The port proved that the screen moved: this was not a loop, start counting again.
+        // The port proved that the screen moved: whatever was repeating is no longer the state.
         if (changed == true) {
-            signature = null
-            repeats = 0
-            nudged = false
+            counts.clear()
             return Effect.None
         }
-        repeats++
+        // No effect signal and no error: the call may have been a poll or a read. Counting it
+        // would abort a model that is legitimately waiting.
+        if (changed == null && !failed) return Effect.None
+        val key = signatureOf(tool, args, screen)
+        val repeats = (counts[key] ?: 0) + 1
+        counts[key] = repeats
+        // Keep the map bounded on very long runs.
+        while (counts.size > MAX_SIGNATURES) counts.remove(counts.keys.first())
         return when {
             repeats >= stopAt -> {
                 stopped = true
@@ -65,19 +69,17 @@ internal class RepeatLoopDetector(
                 stoppedRepeats = repeats
                 Effect.Stop(tool, repeats)
             }
-            repeats >= nudgeAt && !nudged -> {
-                nudged = true
-                Effect.Nudge(tool, repeats, advice(tool, repeats))
-            }
+            repeats >= nudgeAt && nudged.add(key) -> Effect.Nudge(tool, repeats, advice(tool, repeats))
             else -> Effect.None
         }
     }
 
     fun reset() {
-        signature = null
-        repeats = 0
-        nudged = false
+        counts.clear()
+        nudged.clear()
         stopped = false
+        stoppedTool = null
+        stoppedRepeats = 0
     }
 
     private fun advice(tool: String, count: Int): String =
@@ -94,6 +96,8 @@ internal class RepeatLoopDetector(
         const val NUDGE_AT = 3
         /** Stop the task after this many identical occurrences. */
         const val STOP_AT = 5
+        /** Upper bound on remembered signatures in one run. */
+        const val MAX_SIGNATURES = 128
         /** Parameters that describe the call rather than the action. */
         private val VOLATILE_ARGS = setOf("reason")
     }

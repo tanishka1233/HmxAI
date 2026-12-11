@@ -165,6 +165,11 @@ Not proven: the on-device reproduction and the user's actual Call Mode/Light con
 adb device was attached. CI validates compilation, unit tests, the debug APK and the signed
 release APK only. A device re-test with the new build is still required.
 
+Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48832541207> green on
+`f322974c98cc0b0986044113d28746615e5b9524` (core JVM, app debug unit tests plus debug and signed
+release APKs, relay Go, cli Python). Branch `feature/provider-routing-chat-vs-capsule`, commits
+`888d3e9`, `968dce5`, `c9d3d13`, `5e52a58`, `e4238c8`, `a82d24d`, `f322974`. Not merged to `main`.
+
 ## Memory recall parity with the reference assistant (2026-12-11)
 
 Branch `feature/memory-recall-mika-parity` (commits `1178ce8`, `a4e9061`) makes recall

@@ -1,6 +1,6 @@
 # MAX Master Implementation Status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 This document is the permanent checkpoint for the MAX roadmap. It records what is
 implemented, what is verified, what is unverified, and where the evidence lives. A
@@ -36,7 +36,7 @@ the other local reports are intentionally left as they were.
 | Phase 0 | Complete (prior work) | Token guardrails and prompt baseline committed before Phase 1 |
 | Phase 1 | Complete | CI run 48242746968; chat 7,553 / phone 17,042 / web 15,352 / all 24,944 tokens; R05 tool reduction 35.96% / 43.55% / 40.70% / 44.47%; R12 hard compactions 7 -> 0 |
 | Phase 2 | Implemented (BM25-only retrieval; embedding adapter not wired) | CI run 48535463312 green; R14 hybrid interface + BM25 fallback, R15 dedupe/conflict/decay, R16 episodic ranking, R17 multilingual + ambiguous-save confirmation, R18 >=90% write precision and recall@3 |
-| Phase 3 | Partial (branch `feature/max-phase-3-trust` at `8ec042f`, not merged) | R19 grounding/citations, R20 second-opinion verifier and R22 nightly golden gate implemented on the branch; R21 confidence UX, R23 global loop detection and R24 tool-result schema validation still pending |
+| Phase 3 | Implemented on branch (R19-R24; not merged) | CI run 48698962107 green; R19 grounding/citations, R20 second-opinion verifier, R21 confidence note, R22 nightly golden gate, R23 run-wide loop detection, R24 tool-result normalization; device verification pending |
 | Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
 | Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
 | Phase 6 | Not started | Encrypted backups, remote TLS, device tiering, retention controls |
@@ -152,17 +152,40 @@ proposed decisions for user review:
 
 Important corrections to this checkpoint:
 
-- Phase 3 is **partial**, not "not started": `feature/max-phase-3-trust` at
-  `8ec042f` contains R19, R20 and R22. R21, R23 and R24 remain open, and the
-  branch is not merged.
+- Phase 3 is **implemented on a branch**, not merged: `feature/max-phase-3-trust`
+  at `9bf111f` contains R19, R20, R21, R22, R23 and R24, with CI run
+  48698962107 green. Device verification is still pending.
 - Phase 2 is complete for BM25-only retrieval; provider embeddings are still not
   wired.
 - None of the coding proposals is implemented or device-verified. The next step
   is explicit user approval, not code.
 
 Still unverified on device: the memory-recall fix from `45deab4` (new chat
-recalling a stored preference) and all coding-workspace behavior. No adb device
-was attached during this research.
+recalling a stored preference), the J1 loop-detection and confidence-note
+behavior, and all coding-workspace behavior. No adb device was attached during
+this research.
+
+## J1 trust completion (2026-12-11)
+
+Phase 3 trust work (R19-R24) is implemented on `feature/max-phase-3-trust` and
+is not merged into `main`:
+
+- `8ec042f` — R19 grounding/citations, R20 second-opinion verifier, R22 nightly
+  golden gate.
+- `29d3acf` — R21 confidence UX, R23 run-wide loop detection and R24 tool-result
+  schema normalization.
+- `865c5d6` — guard precedence and normalizer refinements after the first CI run.
+- `9bf111f` — a per-tool guard owns its own stop; the run-wide detector drops its
+  count when a guard reacts, and successful reads/polls are never counted.
+
+Final CI: <https://github.com/tanishka1233/HmxAI/actions/runs/48698962107> — all
+four jobs green (relay Go, cli Python, app Android, core JVM). The core tests
+include `RepeatLoopDetectorTest`, `ToolResultSchemaTest` and
+`UnconfirmedNoteTest`.
+
+Device verification is still pending. The on-device loop stop, the
+"Done, but couldn't verify" card carrying a verifier reason, and the
+memory-recall fix from `45deab4` have not been observed on a device.
 
 ## JARVIS-first roadmap revision (2026-12-10)
 
@@ -215,10 +238,10 @@ Verified capability classification (see the architecture doc for evidence):
 | Multimodal I/O | Partial |
 | Reliability and recovery | Partial |
 
-Next pending task per the revised roadmap: **J1 — finish Phase 3 trust**
-(R21 confidence UX, R23 loop detection, R24 tool-result schema validation) on a
-feature branch, then J2 assistant core hardening. No implementation was started
-in this documentation revision.
+Next pending task per the revised roadmap: **J2 — assistant core hardening**.
+J1 (Phase 3 trust, R21-R24) is implemented on `feature/max-phase-3-trust` at
+`9bf111f` with CI run 48698962107 green, and is not merged. No implementation
+was started in this documentation revision.
 
 Constraints carried forward: no local Gradle/APK build; GitHub Actions only; no
 push to the default branch; no unrestricted device shell; no default destructive

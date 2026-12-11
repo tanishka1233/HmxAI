@@ -94,10 +94,15 @@ class MemoryStore(
         val kws = keywords?.let(::cleanKeywords) ?: before.keywords
         val src = source ?: before.source
         check(text, kws, src)?.let { return Result.failure(it) }
-        val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual"
+        val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            replaces = if (text != before.content) before.content else before.replaces,
+            // Still pending: keep the last approved content in [replaces] so "Don't" only returns to that version.
+            replaces = when {
+                before.status == MemoryStatus.pending -> before.replaces
+                text != before.content -> before.content
+                else -> before.replaces
+            },
             status = if (reapprove) MemoryStatus.pending else before.status,
         )
         commit(_items.value.map { if (it.id == id) item else it })
@@ -142,6 +147,34 @@ class MemoryStore(
         if (cur.none { it.id == id && it.status == MemoryStatus.pending }) return false
         commit(cur.map { if (it.id == id) it.copy(status = MemoryStatus.active) else it })
         true
+    }
+
+    /**
+     * The user rejected a pending update: restore the content that was approved before ([MemoryItem.replaces]) and
+     * keep it active, instead of deleting the whole entry. Only works for an existing pending item with prior
+     * content; a brand-new pending item has no such content and returns false.
+     */
+    fun revertPending(id: String): Boolean = synchronized(lock) {
+        if (!loaded) return false
+        val cur = _items.value
+        val item = cur.singleOrNull { it.id == id } ?: return false
+        if (item.status != MemoryStatus.pending) return false
+        val previous = item.replaces?.takeIf { it.isNotBlank() } ?: return false
+        commit(cur.map {
+            if (it.id == id) it.copy(content = previous, replaces = null, status = MemoryStatus.active, updatedAt = clock()) else it
+        })
+        true
+    }
+
+    /**
+     * "Don't" on a pending procedure (result card and settings share this). If the entry is no longer pending
+     * (approved elsewhere), leave it alone. [token] is the undo token of the add/update: if it is still valid
+     * (same process) undo it; otherwise revert to the previous content for an update, or delete a brand-new entry.
+     */
+    fun rejectPending(id: String, token: String?): Boolean = synchronized(lock) {
+        if (_items.value.none { it.id == id && it.status == MemoryStatus.pending }) return false
+        if (token != null && undo(token)) return true
+        revertPending(id) || forget(id).isSuccess
     }
 
     fun setPinned(id: String, pinned: Boolean): Unit = synchronized(lock) {

@@ -35,11 +35,12 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** Method: "Don't" undo this new addition; if the token is gone, just delete it. */
+    /** Method: "Don't": restore a pending update to its previously approved content, or delete a new entry. */
     fun rejectNote(runId: String, note: MemoryNote) {
         scope.launch {
-            val undone = note.undoToken?.let { learning?.undo(it) } ?: false
-            if (!undone) note.pendingId?.let { learning?.forget(it) }
+            val id = note.pendingId
+            if (id != null) learning?.rejectPending(id, note.undoToken)
+            else note.undoToken?.let { learning?.undo(it) }
             editNotes(runId) { ex -> ex.copy(memoryNotes = ex.memoryNotes - note) }
         }
     }

@@ -15,6 +15,7 @@ class AppLearningActions(private val context: Context, private val memory: Memor
 
     override suspend fun undo(token: String) = io { store.undo(token) }
     override suspend fun approve(pendingId: String) = io { store.approve(pendingId) }
+    override suspend fun rejectPending(pendingId: String, token: String?) = io { store.rejectPending(pendingId, token) }
     override suspend fun forget(memoryId: String) = io { store.forget(memoryId).isSuccess }
     override fun viewSkill(draftId: String) = memory.requestOpen(MemoryOpen(draftId))
     // Clear old results when restoring to avoid being immediately deactivated next time something goes wrong.

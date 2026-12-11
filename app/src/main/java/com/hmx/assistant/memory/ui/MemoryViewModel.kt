@@ -122,8 +122,13 @@ class MemoryViewModel(
         if (store.forget(id).isSuccess) onForgotten(id)
     }
     fun approve(id: String) { store.approve(id) }
-    /** Click "Don't" on the method to be approved = delete. */
-    fun reject(id: String) = delete(id)
+    /**
+     * "Don't" on a pending procedure: an update returns to its previously approved content and stays active;
+     * only a brand-new entry has no previous content and is deleted (same path as the result card).
+     */
+    fun reject(id: String) {
+        if (store.rejectPending(id, token = null) && store.items.value.none { it.id == id }) onForgotten(id)
+    }
 
     fun add(kind: MemoryKind, content: String, keywords: List<String>) =
         report(store.add(kind, content, keywords, MemorySource("manual", atMs = clock())).exceptionOrNull())
@@ -156,7 +161,8 @@ class MemoryViewModel(
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
         if (query.isBlank()) items.sortedByDescending { it.updatedAt }
-        else MemoryIndex(items).search(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
+        // Settings search is a user-initiated lookup: a word that appears inside a sentence must still find the entry.
+        else MemoryIndex(items).lookup(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 

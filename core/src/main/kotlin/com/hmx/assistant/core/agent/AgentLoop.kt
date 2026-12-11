@@ -494,6 +494,8 @@ class AgentLoop(
         }
         private val track = StepTrack()
         private val eachLoop = EachLoopDetector()
+        /** Run-wide repetition guard (R23), across single steps and do_steps sub-steps. */
+        private val repeatLoop = RepeatLoopDetector()
         private val progress = TaskProgressTracker(::now, ::emit)
         private var firstToolStep: Int? = null
         private val newData = NewDataTracker()
@@ -715,14 +717,21 @@ class AgentLoop(
                 return null
             }
             if (flags.batchSteps && first.name == DO_STEPS_TOOL) {
-                val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, step, note, first.name, reason, narration, recordReply = recordReply,
+                val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, repeatLoop, step, note, first.name, reason, narration, recordReply = recordReply,
                     app = { place = it }, steerWaiting = { inbox?.hasSteers() == true },
                     noteVerdicts = { s, sub, v ->
                         // Just like single steps, stuck reminders and repeated input of the same paragraph will be counted.
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
-                        stuckAdvice(v, typed)
+                        val stuck = stuckAdvice(v, typed)
+                        // R23: feed every executed sub-step; a nudge becomes advice in the batch result.
+                        val repeat = sub?.let {
+                            repeatLoop.visit(s.tool, parseArgs(s.argsJson), screenKeyOf(it.screenElements, it.place?.name), it.changed)
+                        }
+                        val loop = (repeat as? RepeatLoopDetector.Effect.Nudge)?.text
+                        listOfNotNull(stuck, loop).joinToString(" ").ifEmpty { null }
                     })
                 if (end != null) return end
+                repeatLoop.stoppedTool?.let { return StopRules.repeatLoop(it, repeatLoop.stoppedRepeats) }
                 if (progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
                 return null
             }
@@ -807,6 +816,11 @@ class AgentLoop(
                 history += ctx.notice(EACH_LOOP_SOURCE, Feedback.format("loop.repeating_items", "count" to EachLoopDetector.REPEATS))
                 track.markRecovery()
             }
+            when (val repeat = repeatLoop.visit(first.name, args, screenKeyOf(exec.screenElements, exec.place?.name ?: place?.name), exec.changed)) {
+                is RepeatLoopDetector.Effect.Nudge -> history += ctx.notice(REPEAT_LOOP_SOURCE, repeat.text)
+                is RepeatLoopDetector.Effect.Stop -> return StopRules.repeatLoop(repeat.tool, repeat.repeats)
+                RepeatLoopDetector.Effect.None -> Unit
+            }
             val picture = ran.picture
             val shotId = ran.shotId
             if (picture != null && shotId != null) {
@@ -852,10 +866,14 @@ class AgentLoop(
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
         /** In the answer, there are several points that are still not correct after returning once. The ending description starts like this (press [TaskState.Succeeded.unconfirmed] on the interface to mark them one by one). */
         const val UNCONFIRMED_NOTE = "Unconfirmed: "
+        /** The verifier checked the answer but could not confirm it; [TaskState.Succeeded.note] starts like this. */
+        const val CANNOT_VERIFY_NOTE = "Couldn't verify: "
         /** hand_to_user The reason given to the user for payment; payment is irreversible, please check the answer separately. */
         internal const val PAYMENT = "payment"
         /** Source tag for reminders to work on items one by one. */
         internal const val EACH_LOOP_SOURCE = "each loop"
+        /** Source tag for the run-wide repetition reminder (R23). */
+        internal const val REPEAT_LOOP_SOURCE = "repeat loop"
         const val DEFAULT_INPUT_TIMEOUT_MS = 15 * 60_000L
         /** Return the reminder in the tool results after takeover (click it to confirm the interface test). */
         val HANDBACK_NOTE: String get() = UserExchange.HANDBACK_NOTE

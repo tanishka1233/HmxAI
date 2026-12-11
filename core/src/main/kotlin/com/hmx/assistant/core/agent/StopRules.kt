@@ -25,6 +25,13 @@ internal object StopRules {
 
     fun stepLimit(maxSteps: Int) = TaskState.Failed("Reached the $maxSteps step limit; the task did not finish.", FailKind.StepLimit)
 
+    /** The same call ran [repeats] times with identical arguments on the same screen and the screen did not move (R23). */
+    fun repeatLoop(tool: String, repeats: Int) = TaskState.Failed(
+        "Stopped safely (repeating_action): \"$tool\" ran $repeats times with the same arguments on the same screen and nothing changed. " +
+            "Trying a different action or telling MAX what is blocking you will get further.",
+        FailKind.Guard,
+    )
+
     /** The closing request itself failed, so the ending uses the reason that triggered closing instead of falsely reporting a step limit. */
     fun closeoutFailed(reason: Closeout, maxSteps: Int): TaskState.Failed = when (reason) {
         Closeout.StepLimit -> stepLimit(maxSteps)

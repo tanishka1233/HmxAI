@@ -15,6 +15,7 @@ import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.run.record.Redactor
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.core.run.RunInbox
+import com.hmx.assistant.core.safety.verify.Verdict
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -117,8 +118,23 @@ internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int,
     }
     if (missing.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, missing.map(::detail)))
     if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
-    return if (missing.isEmpty()) TaskState.Succeeded(answer, r.verified, r.note, r.sources, reviewed = r.reviewed)
-    else TaskState.Succeeded(answer, verified = false, note = UNCONFIRMED_NOTE + missing.joinToString(", "), sources = r.sources, unconfirmed = missing)
+    return TaskState.Succeeded(
+        answer, verified = r.verified && missing.isEmpty(),
+        note = unconfirmedNote(missing, r.verdict, r.note),
+        sources = r.sources, unconfirmed = missing, reviewed = r.reviewed,
+    )
+}
+
+/**
+ * The user-visible note for an answer that was checked but not confirmed (R21). It always names
+ * what is missing; when the verifier could not name concrete items, its reason is shown instead
+ * so the user knows what to check themselves.
+ */
+internal fun unconfirmedNote(missing: List<String>, verdict: Verdict?, reason: String?): String? = when {
+    missing.isNotEmpty() -> UNCONFIRMED_NOTE + missing.joinToString(", ")
+    verdict != null && verdict != Verdict.Pass -> AgentLoop.CANNOT_VERIFY_NOTE +
+        (reason?.trim()?.takeIf { it.isNotEmpty() } ?: "the evidence MAX read does not prove the answer")
+    else -> null
 }
 
 /**

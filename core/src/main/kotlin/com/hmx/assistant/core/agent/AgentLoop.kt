@@ -446,7 +446,7 @@ class AgentLoop(
         gapsNudged = false
         interruptedStep = 0
         // All contexts other than the user’s original words are generated through it: unified shell, unified budget
-        ctx = ContextBuilder(zone = zone)
+        ctx = ContextBuilder(ContextBudget.forWindow(model.capabilities.contextTokens), zone = zone)
         val (history, labels) = prepareHistory(opening)
         return LoopSession(opening, offer, allToolNames, guards, recorder, executor, history, labels, inbox).run()
     }

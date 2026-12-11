@@ -4,7 +4,6 @@ import com.hmx.assistant.core.screen.observation.ObsKind
 import com.hmx.assistant.core.screen.observation.Observation
 import com.hmx.assistant.core.learn.memory.Change
 import com.hmx.assistant.core.learn.memory.MemoryContext
-import com.hmx.assistant.core.learn.memory.MemoryEmbeddingSupport
 import com.hmx.assistant.core.learn.memory.MemoryIndex
 import com.hmx.assistant.core.learn.memory.MemoryKind
 import com.hmx.assistant.core.learn.memory.MemoryRejected
@@ -70,8 +69,7 @@ internal object MemorySearch : AgentTool {
         val store = ctx.config.memory!!
         store.maintain()
         val items = store.items.value
-        val (queryEmb, itemEmbs) = MemoryEmbeddingSupport.embeddingsForSearch(q, items, ctx.config.memoryEmbedder, ctx.config.memoryEmbeddings)
-        val found = MemoryIndex(items).search(q, MEMORY_SEARCH_LIMIT, queryEmbedding = queryEmb, itemEmbeddings = itemEmbs)
+        val found = MemoryIndex(items).lookup(q, MEMORY_SEARCH_LIMIT)
         // Wording-independent fallback: if the query shares no words with the stored language, an empty result would
         // make the model say it remembers nothing even though memory exists. Show the most recent items and say so.
         val fallback = found.isEmpty()

@@ -153,18 +153,21 @@ object ModelRouteTrace {
     }
 
     /** Record how a request through [entry] ended; called from the error path and the task end. */
-    fun outcome(entry: RouteEntry, error: Throwable, fallbackUsed: Boolean = error is ModelError.ChainFailed): RouteRecord =
-        record(
+    fun outcome(entry: RouteEntry, error: Throwable, fallbackUsed: Boolean = error is ModelError.ChainFailed): RouteRecord {
+        // For a failed chain the primary failure is what the user is told and what carries the HTTP status.
+        val primary = (error as? ModelError.ChainFailed)?.primary
+        return record(
             RouteRecord(
                 entry = entry,
                 stage = "outcome",
                 outcome = "failed",
-                http = httpStatus(error),
+                http = httpStatus(primary ?: error),
                 category = category(error),
                 fallbackUsed = fallbackUsed,
-                fallbackReason = (error as? ModelError.ChainFailed)?.let { category(it.primary) },
+                fallbackReason = primary?.let(::category),
             ),
         )
+    }
 
     /** A request through [entry] finished without an error. */
     fun success(entry: RouteEntry): RouteRecord =

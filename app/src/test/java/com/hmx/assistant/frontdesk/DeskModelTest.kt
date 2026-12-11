@@ -79,6 +79,18 @@ class DeskModelTest {
             resolveDeskModelList(s, selections, session, ModelChoice.Model(gemId), DeskModelSource.Chat).map { it.name })
     }
 
+    /**
+     * The default call mode is the Light model. If the user bound Light to ChatGPT but picks Gemini as
+     * main, calls keep ChatGPT while chat must use the Gemini shown in its picker.
+     */
+    @Test fun chatIgnoresTheCallLightRoleWhenItDiffersFromMain() {
+        val (s, _, _) = splitSetup()
+        val calls = resolveDeskModelList(s, VoiceSelections(), session, null, DeskModelSource.VoiceCall)
+        assertEquals(listOf("gpt-5-codex"), calls.map { it.name })
+        val chat = resolveDeskModelList(s, VoiceSelections(), session, null, DeskModelSource.Chat)
+        assertEquals(listOf("gemini-2.5-flash"), chat.map { it.name })
+    }
+
     @Test fun chatHonoursTheConversationOverrideOverTheGlobalMain() {
         val s = store()
         val gpt = s.connectOne("ChatGPT", "gpt-5-codex")

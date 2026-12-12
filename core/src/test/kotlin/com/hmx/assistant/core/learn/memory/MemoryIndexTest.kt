@@ -68,6 +68,30 @@ class MemoryIndexTest {
         assertEquals(target, hits.single().first)
     }
 
+    @Test fun devanagariAndAccentedWordsAreTokens() {
+        assertEquals(listOf("मेरा", "नाम", "तनिष्का", "है"), Tokenize.terms("मेरा नाम तनिष्का है"))
+        assertEquals(listOf("café", "crème"), Tokenize.terms("Café crème"))
+    }
+
+    @Test fun hindiMemoryFoundByHindiQuery() {
+        val target = mem("उपयोगकर्ता का नाम तनिष्का है", keywords = listOf("नाम"))
+        val hits = MemoryIndex(distractors(10) + target).search("मेरा नाम क्या है", limit = 8)
+        assertEquals(target, hits.single().first)
+    }
+
+    @Test fun lookupFindsWordInsideSentenceEvenWhenCommon() {
+        val target = mem("The user's passport is kept in the blue drawer")
+        val other = mem("The user's passport photo is old")
+        val hits = MemoryIndex(listOf(other, target)).lookup("passport", limit = 8)
+        assertEquals(setOf(target, other), hits.map { it.first }.toSet())
+    }
+
+    @Test fun lookupMatchesEveryQueryWord() {
+        val target = mem("Office wifi password is on the fridge")
+        val other = mem("Office lunch is at noon")
+        assertEquals(listOf(target), MemoryIndex(listOf(target, other)).lookup("office fridge", limit = 8).map { it.first })
+    }
+
     @Test fun rankedByScoreAndLimited() {
         val strong = mem("外卖不要香菜不要葱")
         val weak = mem("外卖常点面条")

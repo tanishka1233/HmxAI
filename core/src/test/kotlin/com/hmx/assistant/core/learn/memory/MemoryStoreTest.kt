@@ -256,4 +256,45 @@ class MemoryStoreTest {
         assertEquals(listOf("甲", "乙"), s.items.value.map { it.content })
         assertEquals(0, p.saves)
     }
+
+    @Test fun rejectingPendingUpdateRestoresApprovedContent() {
+        val s = store()
+        val added = s.add(MemoryKind.procedure, "先比价再下单", emptyList(), said).getOrThrow()
+        val id = added.item.id
+        assertTrue(s.approve(id))
+        val updated = s.update(id, "先领券再下单", null, said).getOrThrow()
+        assertEquals(MemoryStatus.pending, updated.item.status)
+        assertEquals("先比价再下单", updated.item.replaces)
+        assertTrue(s.rejectPending(id, token = null))
+        val restored = s.items.value.single()
+        assertEquals("先比价再下单", restored.content)
+        assertEquals(MemoryStatus.active, restored.status)
+        assertNull(restored.replaces)
+    }
+
+    @Test fun rejectingNewPendingProcedureDeletesIt() {
+        val s = store()
+        val id = s.add(MemoryKind.procedure, "先比价再下单", emptyList(), said).getOrThrow().item.id
+        assertTrue(s.rejectPending(id, token = null))
+        assertTrue(s.items.value.isEmpty())
+    }
+
+    @Test fun rejectPendingLeavesApprovedItemsAlone() {
+        val s = store()
+        val id = s.add(MemoryKind.procedure, "先比价再下单", emptyList(), said).getOrThrow().item.id
+        assertTrue(s.approve(id))
+        assertFalse(s.rejectPending(id, token = null))
+        assertEquals(MemoryStatus.active, s.items.value.single().status)
+    }
+
+    @Test fun updatingWhilePendingKeepsTheLastApprovedVersion() {
+        val s = store()
+        val id = s.add(MemoryKind.procedure, "先比价再下单", emptyList(), said).getOrThrow().item.id
+        assertTrue(s.approve(id))
+        s.update(id, "先领券再下单", null, said).getOrThrow()
+        s.update(id, "先看评价再下单", null, said).getOrThrow()
+        assertEquals("先比价再下单", s.items.value.single().replaces)
+        assertTrue(s.rejectPending(id, token = null))
+        assertEquals("先比价再下单", s.items.value.single().content)
+    }
 }

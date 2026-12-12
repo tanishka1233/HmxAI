@@ -1,6 +1,7 @@
 package com.hmx.assistant.core.agent
 
 import com.hmx.assistant.core.model.TokenEstimate
+import com.hmx.assistant.core.learn.memory.MemoryContext
 import com.hmx.assistant.core.learn.knowledge.KnowledgeEntry
 import com.hmx.assistant.core.learn.knowledge.KnowledgeIndex
 import com.hmx.assistant.core.learn.knowledge.SiteCommandFile
@@ -79,7 +80,23 @@ data class ContextBudget(
     val maxKnowledge: Int = 3,
     /** The text that is cut to less than this token is not worth giving, and the entire copy will not be given. */
     val minKeep: Int = 150,
-)
+) {
+    companion object {
+        /**
+         * A large context window can carry more fully-injected memory ([MemoryContext.fullBudget]); the extra
+         * allowance is added to the task layer and the total, so App knowledge is not crowded out. Never below default.
+         */
+        fun forWindow(contextTokens: Int?): ContextBudget {
+            val extra = MemoryContext.fullBudget(contextTokens) - MemoryContext.FULL_MAX_TOKENS
+            val base = ContextBudget()
+            if (extra <= 0) return base
+            return base.copy(
+                total = base.total + extra,
+                layers = base.layers + (ContextLayer.Task to base.layers.getValue(ContextLayer.Task) + extra),
+            )
+        }
+    }
+}
 
 /**
  * In addition to the user's original words, the context sent to the model is generated here: the same shell (type, source, credibility), the same set of budgets.

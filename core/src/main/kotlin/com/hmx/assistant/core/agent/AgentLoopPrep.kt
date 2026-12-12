@@ -71,7 +71,8 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
             tools.ctx.config.memoryEmbeddings,
         )
         MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = if (recallAll) MemoryContext.Mode.Full else memoryMode, queryEmbedding = qEmb, itemEmbeddings = itemEmbs)
+            mode = if (recallAll) MemoryContext.Mode.Full else memoryMode,
+            queryEmbedding = qEmb, itemEmbeddings = itemEmbs, contextTokens = model.capabilities.contextTokens)
     }
     // Phrase matching above is only a fast path. Whenever stored memory exists but nothing was injected, the model
     // must still know memory is available: otherwise any wording it did not anticipate ("what do I like?") makes it

@@ -63,4 +63,23 @@ class MemoryContextFullModeTest {
         val block = MemoryContext.build(procs, "随便", null, mode = MemoryContext.Mode.Full)
         assertEquals(MemoryContext.MAX_PROCEDURES, block.usedIds.size)
     }
+
+    @Test fun fullBudgetScalesWithContextWindow() {
+        assertEquals(MemoryContext.FULL_MAX_TOKENS, MemoryContext.fullBudget(null))
+        assertEquals(MemoryContext.FULL_MAX_TOKENS, MemoryContext.fullBudget(32_000))
+        assertEquals(8_000, MemoryContext.fullBudget(128_000))
+        assertEquals(MemoryContext.FULL_CAP_TOKENS, MemoryContext.fullBudget(1_000_000))
+    }
+
+    @Test fun autoUsesWindowBudgetForFullInjection() {
+        val filler = "很".repeat(120)
+        val items = (1..120).map { mem("第${it}条$filler") }
+        // Without a window the 4k full-injection budget is exceeded and relevance search finds nothing.
+        assertNull(MemoryContext.build(items, goal = "随便", lastUserTurn = null, mode = MemoryContext.Mode.Auto).message)
+        // A large window raises the budget, so every item is injected instead of being lost to keyword matching.
+        val wide = MemoryContext.build(
+            items, goal = "随便", lastUserTurn = null, mode = MemoryContext.Mode.Auto, contextTokens = 1_000_000,
+        )
+        assertEquals(items.map { it.id }.toSet(), wide.usedIds.toSet())
+    }
 }

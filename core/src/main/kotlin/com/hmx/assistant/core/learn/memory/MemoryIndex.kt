@@ -4,11 +4,14 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * CJK characters are divided into adjacent pairs (a single character is retained), and English and numbers are divided into lowercase words.
- * [withUnigrams] In addition, individual CJK characters are added (for query terms that match a single character).
+ * Local lexical tokenizer: CJK characters are split into adjacent pairs (a single character is kept), while
+ * other scripts (Latin, Devanagari, Cyrillic, Arabic, ...) and digits are lowercased word by word. Han characters
+ * do not go through the word branch, so mixed text such as "用DiDi打车" is not swallowed as one word.
+ * [withUnigrams] additionally returns each CJK character (for a one-character query such as "辣").
  */
 object Tokenize {
-    private val WORD = Regex("[A-Za-z0-9]+")
+    // CJK is handled by the bigram branch above; exclude every CJK script here so "abcあ" is not one word.
+    private val WORD = Regex("[\\p{L}\\p{M}\\p{N}&&[^\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\\p{IsHangul}]]+")
 
     fun terms(text: String, withUnigrams: Boolean = false): List<String> {
         val out = mutableListOf<String>()
@@ -29,7 +32,7 @@ object Tokenize {
             }
             flushHan()
             val m = WORD.matchAt(text, i)
-            if (m != null) { out += m.value.lowercase(); i = m.range.last + 1 } else i++
+            if (m != null) { out += m.value.lowercase(java.util.Locale.ROOT); i = m.range.last + 1 } else i++
         }
         flushHan()
         return out
@@ -59,16 +62,31 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         counts
     }
     private val lengths = docs.map { d -> d.values.sum() }
-    private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase()) }.toSet() }
+    private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase(java.util.Locale.ROOT)) }.toSet() }
 
-    /**
-     * Hybrid retrieval: BM25 lexical score + optional semantic cosine score.
-     * When [queryEmbedding] or [itemEmbeddings] are absent, behaves as BM25-only (fallback).
-     */
+    /** Ranked by score, highest first. Only entries that are relevant to the query are returned. */
     fun search(
         query: String,
         limit: Int,
         includePending: Boolean = false,
+        queryEmbedding: FloatArray? = null,
+        itemEmbeddings: Map<String, FloatArray> = emptyMap(),
+    ): List<Pair<MemoryItem, Double>> =
+        rank(query, limit, includePending, literal = false, queryEmbedding = queryEmbedding, itemEmbeddings = itemEmbeddings)
+
+    /**
+     * User-initiated lookup (settings search box, or finding the entry the user wants to edit or delete):
+     * besides relevance, an entry whose content or keywords contains every whitespace-separated query word is
+     * returned, even when that word is common or not listed as a keyword. Literal-only hits score 0 and sort last.
+     */
+    fun lookup(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
+        rank(query, limit, includePending, literal = true)
+
+    private fun rank(
+        query: String,
+        limit: Int,
+        includePending: Boolean,
+        literal: Boolean,
         queryEmbedding: FloatArray? = null,
         itemEmbeddings: Map<String, FloatArray> = emptyMap(),
     ): List<Pair<MemoryItem, Double>> {
@@ -76,9 +94,10 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         if (eligible.isEmpty() || limit <= 0) return emptyList()
         val corpus = max(eligible.size, MIN_CORPUS).toDouble()
         val avgLen = eligible.sumOf { lengths[it] }.toDouble() / eligible.size
-        val q = query.lowercase()
+        val q = query.lowercase(java.util.Locale.ROOT)
+        val words = if (literal) q.split(SPACE).filter { it.isNotEmpty() }.distinct() else emptyList()
         val terms = Tokenize.terms(q, withUnigrams = true).distinct().filter { it !in STOP_TERMS }
-        if (terms.isEmpty()) return emptyList()
+        if (words.isEmpty() && terms.isEmpty()) return emptyList()
         val termSet = terms.toSet()
         val df = terms.associateWith { t -> eligible.count { t in docs[it] } }
         val idf = df.mapValues { (_, n) -> ln(1 + (corpus - n + 0.5) / (n + 0.5)) }
@@ -86,17 +105,20 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         val bm25 = eligible.mapNotNull { i ->
             val doc = docs[i]
             val matched = terms.filter { it in doc }
-            if (matched.isEmpty()) return@mapNotNull null
             val multi = matched.filterNot(Tokenize::isUnigram)
             val keywordHit = items[i].keywords.any { kw ->
-                val k = kw.lowercase()
+                val k = kw.lowercase(java.util.Locale.ROOT)
                 val kt = Tokenize.terms(k)
                 q.contains(k) || (kt.isNotEmpty() && kt.all { it in termSet })
             }
             // Only one word is encountered: this word must only exist in this article and be the search term of this article (common words such as "later" will not be counted)
             val relevant = keywordHit || multi.size >= 2 ||
                 (multi.size == 1 && df.getValue(multi.single()) == 1 && multi.single() in keywordTerms[i])
-            if (!relevant) return@mapNotNull null
+            // User-initiated lookup also lists entries that literally contain the searched words.
+            val contains = words.isNotEmpty() && words.all { w ->
+                items[i].content.contains(w, ignoreCase = true) || items[i].keywords.any { it.contains(w, ignoreCase = true) }
+            }
+            if (!contains && !(matched.isNotEmpty() && relevant)) return@mapNotNull null
             val norm = K1 * (1 - B + B * lengths[i] / avgLen.coerceAtLeast(1.0))
             val score = matched.sumOf { t ->
                 val tf = doc.getValue(t)
@@ -160,6 +182,8 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         private const val B = 0.75
         private const val KEYWORD_TF = 2
         private const val MIN_CORPUS = 50
+        // Literal lookup splits on whitespace; full-width ideographic space and pasted NBSP also count.
+        private val SPACE = Regex("[\\s\\u3000\\u00A0]+")
         private const val RRF_K = 60.0
         private const val BM25_WEIGHT = 0.7
         private const val SEMANTIC_WEIGHT = 0.3

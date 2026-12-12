@@ -2213,6 +2213,7 @@ class ChatViewModelTest {
     private val learning = object : LearningActions {
         override suspend fun undo(token: String): Boolean { learnCalls += "undo:$token"; return token != "expired" }
         override suspend fun approve(pendingId: String): Boolean { learnCalls += "approve:$pendingId"; return true }
+        override suspend fun rejectPending(pendingId: String, token: String?): Boolean { learnCalls += "reject:$pendingId"; return true }
         override suspend fun forget(memoryId: String): Boolean { learnCalls += "forget:$memoryId"; return true }
         override fun viewSkill(draftId: String) { learnCalls += "view:$draftId" }
         override suspend fun restoreSkill(name: String) { learnCalls += "restore:$name" }
@@ -2277,7 +2278,7 @@ class ChatViewModelTest {
         assertEquals(listOf("approve:p1"), learnCalls)
         // The token has expired when "don't": delete that method directly
         vm.rejectNote("r1", vm.ui.value.exchanges.single().memoryNotes.single()); runCurrent()
-        assertEquals(listOf("approve:p1", "undo:expired", "forget:p2"), learnCalls)
+        assertEquals(listOf("approve:p1", "reject:p2"), learnCalls)
         assertTrue(vm.ui.value.exchanges.single().memoryNotes.isEmpty())
     }
 

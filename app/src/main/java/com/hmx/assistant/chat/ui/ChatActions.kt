@@ -48,6 +48,8 @@ interface TaskActions {
 interface LearningActions {
     suspend fun undo(token: String): Boolean
     suspend fun approve(pendingId: String): Boolean
+    /** "Don't" on a pending procedure: restore the previously approved content, or delete a brand-new entry. */
+    suspend fun rejectPending(pendingId: String, token: String?): Boolean
     /** When the revocation token has expired (restarted), "Do not" directly delete the method to be approved. */
     suspend fun forget(memoryId: String): Boolean
     fun viewSkill(draftId: String)

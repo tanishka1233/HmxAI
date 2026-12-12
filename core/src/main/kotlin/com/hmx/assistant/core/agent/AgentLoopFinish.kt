@@ -15,6 +15,7 @@ import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.run.record.Redactor
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.core.run.RunInbox
+import com.hmx.assistant.core.safety.verify.Verdict
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -96,9 +97,14 @@ internal fun AgentLoop.owedFollowUp(answered: String?): String? {
  */
 internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int, facts: ReviewFacts, history: MutableList<Message>?): TaskState? {
     if (!reviewFinalAnswer) {
-        val sources = review.sourcesOnly(task, answer, media)
-        if (sources.isNotEmpty()) emit(RunEvent.Sources(now(), sources))
-        return TaskState.Succeeded(answer, verified = false, sources = sources, reviewed = false)
+        val r = review.literalOnly(task, answer, step, media)
+        if (r.gaps.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, r.gaps.map(::detail)))
+        if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
+        return TaskState.Succeeded(
+            answer, verified = r.verified,
+            note = r.gaps.takeIf { it.isNotEmpty() }?.let { UNCONFIRMED_NOTE + it.joinToString(", ") },
+            sources = r.sources, unconfirmed = r.gaps, reviewed = r.reviewed,
+        )
     }
     val r = review.review(task, answer, step, facts, earlierGoals, media) {
         _state.value = TaskState.Running(step, VERIFYING_NOTE, reason = VERIFYING_NOTE,
@@ -112,8 +118,24 @@ internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int,
     }
     if (missing.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, missing.map(::detail)))
     if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
-    return if (missing.isEmpty()) TaskState.Succeeded(answer, r.verified, r.note, r.sources, reviewed = r.reviewed)
-    else TaskState.Succeeded(answer, verified = false, note = UNCONFIRMED_NOTE + missing.joinToString(", "), sources = r.sources, unconfirmed = missing)
+    return TaskState.Succeeded(
+        answer, verified = r.verified && missing.isEmpty(),
+        note = unconfirmedNote(missing, r.verdict, r.note),
+        sources = r.sources, unconfirmed = missing, reviewed = r.reviewed,
+    )
+}
+
+/**
+ * The user-visible note for an answer that was checked but not confirmed (R21). It always names
+ * what is missing; when the verifier could not name concrete items, its reason is shown instead
+ * so the user knows what to check themselves. The chat card already frames this note with
+ * "Done, but couldn't verify", so the note carries the reason, not a second prefix.
+ */
+internal fun unconfirmedNote(missing: List<String>, verdict: Verdict?, reason: String?): String? = when {
+    missing.isNotEmpty() -> UNCONFIRMED_NOTE + missing.joinToString(", ")
+    verdict != null && verdict != Verdict.Pass ->
+        reason?.trim()?.takeIf { it.isNotEmpty() } ?: "the evidence MAX read does not prove the answer"
+    else -> reason?.trim()?.takeIf { it.isNotEmpty() }
 }
 
 /**

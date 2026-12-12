@@ -494,6 +494,8 @@ class AgentLoop(
         }
         private val track = StepTrack()
         private val eachLoop = EachLoopDetector()
+        /** Run-wide repetition guard (R23), across single steps and do_steps sub-steps. */
+        private val repeatLoop = RepeatLoopDetector()
         private val progress = TaskProgressTracker(::now, ::emit)
         private var firstToolStep: Int? = null
         private val newData = NewDataTracker()
@@ -715,14 +717,30 @@ class AgentLoop(
                 return null
             }
             if (flags.batchSteps && first.name == DO_STEPS_TOOL) {
-                val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, step, note, first.name, reason, narration, recordReply = recordReply,
+                val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, repeatLoop, step, note, first.name, reason, narration, recordReply = recordReply,
                     app = { place = it }, steerWaiting = { inbox?.hasSteers() == true },
                     noteVerdicts = { s, sub, v ->
                         // Just like single steps, stuck reminders and repeated input of the same paragraph will be counted.
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
-                        stuckAdvice(v, typed)
+                        val stuck = stuckAdvice(v, typed)
+                        // R23: a nudge becomes advice in the batch result. A per-step guard that
+                        // is already tracking the call owns its reminder and stop, so the
+                        // run-wide count is dropped and the guard's specific message is kept.
+                        val subArgs = parseArgs(s.argsJson)
+                        val subScreen = sub?.let { screenKeyOf(it.screenElements, it.place?.name) }
+                        val repeat = when {
+                            sub == null -> null
+                            v.isNotEmpty() -> {
+                                if (sub.changed == true) repeatLoop.moved() else repeatLoop.forget(s.tool, subArgs, subScreen)
+                                null
+                            }
+                            else -> repeatLoop.visit(s.tool, subArgs, subScreen, sub.changed, sub.content["ok"] != JsonPrimitive(true))
+                        }
+                        val loop = (repeat as? RepeatLoopDetector.Effect.Nudge)?.text
+                        listOfNotNull(stuck, loop).joinToString(" ").ifEmpty { null }
                     })
                 if (end != null) return end
+                repeatLoop.stoppedTool?.let { return StopRules.repeatLoop(it, repeatLoop.stoppedRepeats) }
                 if (progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
                 return null
             }
@@ -825,6 +843,22 @@ class AgentLoop(
                 }
                 return end
             }
+            // The run-wide detector runs after the per-tool guards. A guard that is already
+            // tracking this call owns both the reminder and the stop: its message is more
+            // specific (screen fingerprint, failure count, sandbox command). The detector is the
+            // backstop for calls no guard watches, and drops its count when a guard takes over.
+            val repeatScreen = screenKeyOf(exec.screenElements, exec.place?.name ?: place?.name)
+            if (ran.verdicts.isEmpty()) {
+                when (val repeat = repeatLoop.visit(first.name, args, repeatScreen, exec.changed, isError)) {
+                    is RepeatLoopDetector.Effect.Nudge -> history += ctx.notice(REPEAT_LOOP_SOURCE, repeat.text)
+                    is RepeatLoopDetector.Effect.Stop -> return StopRules.repeatLoop(repeat.tool, repeat.repeats)
+                    RepeatLoopDetector.Effect.None -> Unit
+                }
+            } else if (exec.changed == true) {
+                repeatLoop.moved()
+            } else {
+                repeatLoop.forget(first.name, args, repeatScreen)
+            }
 
             if (exec.images.isNotEmpty()) {
                 // The image file read is not a screen image and does not contain screenshotId
@@ -856,6 +890,8 @@ class AgentLoop(
         internal const val PAYMENT = "payment"
         /** Source tag for reminders to work on items one by one. */
         internal const val EACH_LOOP_SOURCE = "each loop"
+        /** Source tag for the run-wide repetition reminder (R23). */
+        internal const val REPEAT_LOOP_SOURCE = "repeat loop"
         const val DEFAULT_INPUT_TIMEOUT_MS = 15 * 60_000L
         /** Return the reminder in the tool results after takeover (click it to confirm the interface test). */
         val HANDBACK_NOTE: String get() = UserExchange.HANDBACK_NOTE

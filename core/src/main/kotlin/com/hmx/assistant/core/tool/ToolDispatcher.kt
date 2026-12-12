@@ -307,7 +307,7 @@ class ToolDispatcher internal constructor(
         ctx.idleScrolls = 0
         var mcpConnector: String? = null
         // The preparation and finishing on the interface (goals on the route, taking a look before changing the actions on the interface) and finishing are all on one side of the interface.
-        val result = surfaces.around(tool, args.o, inlineScreen) { reportsEffect ->
+        val raw = surfaces.around(tool, args.o, inlineScreen) { reportsEffect ->
             // Nested calls (actions in page scripts): The connectors passed by the inner layer are returned to the inner layer for this call, and the outer layer restores its own share
             val outerMcpConnector = ctx.mcpConnector
             ctx.mcpConnector = null
@@ -333,6 +333,9 @@ class ToolDispatcher internal constructor(
         ctx.pacedWaitMs = outerWait + waited
         val idled = ctx.idleScrolls
         ctx.idleScrolls = outerIdle + idled
+        // Every result passes the schema normalizer once, before anything else looks at `ok`
+        // (R24): a port or plugin that forgets the flag cannot silently succeed or fail.
+        val result = raw.with(content = ToolResultSchema.normalize(tool.name, raw.content))
         val ok = result.content["ok"] == JsonPrimitive(true)
         if (tool.logged) evidenceLog.logAction(stepLabel(), tool.name, tool.logTarget(args.o, result, ctx), tool.logTyped(args.o, result), result, tool.wideTarget)
         // What is read (the ones given by ability in the results, and the tools given separately according to the results) are recorded in the ledger, and the results are replaced by the items in the ledger.

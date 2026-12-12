@@ -1,6 +1,6 @@
 # MAX Master Implementation Status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-12
 
 This document is the permanent checkpoint for the MAX roadmap. It records what is
 implemented, what is verified, what is unverified, and where the evidence lives. A
@@ -21,6 +21,9 @@ from CI.
 | Phase 2 final CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48535463312> (`40671981bba1aeab808503a78a6ad657ebbf4266`) |
 | Memory recall fix branch | `fix/memory-recall-preferences` |
 | Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
+| Provider routing merge | `3d32853` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48923447806> |
+| Memory parity merge | `1613b45` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48924860429> |
+| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline and profiles) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are

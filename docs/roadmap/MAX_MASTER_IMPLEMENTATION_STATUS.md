@@ -161,14 +161,17 @@ Changes on `feature/provider-routing-chat-vs-capsule`:
   and normalized categories; the fallback wrapper reports the primary error instead of the last
   backup's quota error.
 
-Not proven: the on-device reproduction and the user's actual Call Mode/Light configuration. No
-adb device was attached. CI validates compilation, unit tests, the debug APK and the signed
-release APK only. A device re-test with the new build is still required.
+Device verification (2026-12-12): the user installed the CI-built APK on a physical Android device
+and confirmed that internal chat and capsule provider routing now resolve the same model, and that
+the spurious "ChatGPT quota used up" reply for a Gemini request is gone. The exact Call Mode/Light
+configuration was not captured, but the reported split no longer reproduces.
 
-Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48832541207> green on
-`f322974c98cc0b0986044113d28746615e5b9524` (core JVM, app debug unit tests plus debug and signed
-release APKs, relay Go, cli Python). Branch `feature/provider-routing-chat-vs-capsule`, commits
-`888d3e9`, `968dce5`, `c9d3d13`, `5e52a58`, `e4238c8`, `a82d24d`, `f322974`. Not merged to `main`.
+Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48835205050> green on
+`1082472fdcc4850f18ddb49f886e771637fd64e4` (core JVM, app debug unit tests plus debug and signed
+release APKs, relay Go, cli Python). Earlier green run
+<https://github.com/tanishka1233/HmxAI/actions/runs/48832541207> covered `f322974`. Branch
+`feature/provider-routing-chat-vs-capsule`, commits `888d3e9`, `968dce5`, `c9d3d13`, `5e52a58`,
+`e4238c8`, `a82d24d`, `f322974`, `1082472`. Merged to `main` on 2026-12-12.
 
 ## Memory recall parity with the reference assistant (2026-12-11)
 

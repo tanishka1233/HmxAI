@@ -10,6 +10,7 @@ import com.hmx.assistant.core.run.record.Redactor
 import com.hmx.assistant.core.learn.memory.UserUtterances
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.core.run.RunId
+import com.hmx.assistant.core.run.RunProfile
 import com.hmx.assistant.core.run.RunSpec
 import com.hmx.assistant.core.run.RunOrigin
 import com.hmx.assistant.core.learn.knowledge.KnowledgeStore
@@ -201,9 +202,10 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
         Redactor.text("${persona.name} · v${persona.revision}")
     } else null
     val stepLimit = if (conditionCheck) null else FeatureFlags.get(service).taskStepLimit()
-    val runSpec = RunSpec(RunId(key), goal, conversationId,
+    val profile = if (conditionCheck) RunProfile.ConditionCheck else RunProfile.Chat
+    val runSpec = profile.applyTo(RunSpec(RunId(key), goal, conversationId,
         priorTurns,
-        provenance, if (conditionCheck) setOf("web", "sandbox") else null, readOnly = conditionCheck,
-        stepBudget = stepLimit, tokenBudget = tokenBudget, preauthorizedCallNumber = preauthorizedCallNumber)
+        provenance,
+        stepBudget = stepLimit, tokenBudget = tokenBudget, preauthorizedCallNumber = preauthorizedCallNumber))
     return RunPrompt(userScreens, basePrompt, personaLabel, runSpec)
 }

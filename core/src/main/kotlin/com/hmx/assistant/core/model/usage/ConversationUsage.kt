@@ -11,6 +11,7 @@ import com.hmx.assistant.core.model.Part
 import com.hmx.assistant.core.model.Role
 import com.hmx.assistant.core.model.ToolSpec
 import com.hmx.assistant.core.model.Usage
+import com.hmx.assistant.core.run.RunProfile
 import kotlinx.serialization.Serializable
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -77,15 +78,7 @@ data class RequestComposition(
                 }
             }
             val names = tools.map { it.name }.toSet()
-            val hasPhone = names.any { it.startsWith("phone_") || it.startsWith("screen_") }
-            val hasWeb = names.any { it.startsWith("web_") }
-            val hasSandbox = names.any { it.startsWith("sandbox_") || it.startsWith("workspace_") }
-            val profile = when {
-                hasPhone && hasWeb && hasSandbox -> "all"
-                hasPhone && !hasWeb && !hasSandbox -> "phone"
-                hasWeb && !hasPhone && !hasSandbox -> "web"
-                else -> "chat"
-            }
+            val profile = RunProfile.of(names).wire
             return RequestComposition(model, step, window, instructions, dialogue, references, toolsAndMedia, runtime, profile)
         }
     }

@@ -230,3 +230,12 @@ records. It is not a second runtime and adds no storage, network, logging or new
 Tests cover action result/duration, rejected light-model replies, guard and unknown failures,
 cancellation (not a failure), clipping, control gates, and the legacy-summary fallback.
 
+Second J2 increment: `RunProfile` makes the run profile an explicit, code-defined bundle
+(`wire`, allowed capability provider ids, read-only) over the existing `RunSpec`. The trigger
+condition check now applies one ConditionCheck profile instead of repeating `setOf("web",
+"sandbox")` and `readOnly = true` at the call site, and the usage estimator reuses
+`RunProfile.of(toolNames)` instead of a duplicated tool-name classification. Chat keeps the
+default capability set and never widens an existing restriction. This adds no runtime, prompt,
+permission or tool behavior. Tests cover label inference, default preservation, restriction
+preservation and spec-field preservation.
+

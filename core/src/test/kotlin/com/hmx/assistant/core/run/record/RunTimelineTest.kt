@@ -31,7 +31,7 @@ class RunTimelineTest {
         assertEquals("r1", timeline.runId)
         assertEquals("Order lunch", timeline.goal)
         assertEquals("succeeded", timeline.outcome)
-        assertEquals(3_000, timeline.endedAtMs)
+        assertEquals(3_000L, timeline.endedAtMs)
         assertNull(timeline.failure)
 
         val action = timeline.entries.single { it.kind == RunTimeline.Kind.Action }
@@ -39,7 +39,7 @@ class RunTimelineTest {
         assertEquals("Tap the menu", action.label)
         assertEquals("Food app", action.target)
         assertEquals("ok", action.outcome)
-        assertEquals(120, action.durationMs)
+        assertEquals(120L, action.durationMs)
         assertFalse(action.failed)
         assertEquals(1, timeline.entries.single { it.kind == RunTimeline.Kind.Plan }.step)
     }
@@ -122,8 +122,8 @@ class RunTimelineTest {
 
         val timeline = records.timeline("legacy")!!
         assertEquals("Legacy goal", timeline.goal)
-        assertEquals(1_000, timeline.startedAtMs)
-        assertEquals(2_000, timeline.endedAtMs)
+        assertEquals(1_000L, timeline.startedAtMs)
+        assertEquals(2_000L, timeline.endedAtMs)
         assertEquals("succeeded", timeline.outcome)
         assertNull(records.timeline("missing"))
     }

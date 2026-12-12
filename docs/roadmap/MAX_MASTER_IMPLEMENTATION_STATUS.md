@@ -191,3 +191,42 @@ wording-independent and handler-parity complete:
 Evidence: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48742888690> green
 (core JVM, app debug unit tests plus debug and signed release APKs, relay Go, cli Python).
 On-device recall with the new APK is still required.
+
+## Default-branch merge checkpoint (2026-12-12)
+
+Both approved branches were merged into `main` with merge commits, preserving history
+(no force-push, no reset, no unrelated changes):
+
+* `feature/provider-routing-chat-vs-capsule` merged as
+  `3d32853faba7251a8d3f1bce0af1495748adbb63`; post-merge CI run
+  <https://github.com/tanishka1233/HmxAI/actions/runs/48923447806> green on all four jobs.
+  The user had already installed the CI APK and confirmed on a physical Android device that
+  internal chat and capsule routing agree and the spurious ChatGPT-quota reply is gone.
+* `feature/memory-recall-mika-parity` merged after a separate review as
+  `1613b455f3bb66c32a474e935b01239e45fda762`; post-merge CI run
+  <https://github.com/tanishka1233/HmxAI/actions/runs/48924860429> green on all four jobs.
+  The review confirmed the two commits are based directly on `main`, touch no provider-routing
+  files, keep the encrypted store and existing memory APIs, and add tests for Devanagari,
+  Hinglish, literal lookup, window-scaled injection and reject/revert. Nothing in the diff
+  adds storage, network or telemetry beyond the existing local memory store.
+
+## J1 Phase 3 trust validated on the JARVIS branch (2026-12-12)
+
+`feature/max-phase-3-trust` was merged into `feature/max-jarvis-next-phase` (feature-to-feature,
+not into `main`) because it had been implemented on an older base. Merge commit
+`3d8bc4b421326ef08767f1d5949332907e85075e`; CI run
+<https://github.com/tanishka1233/HmxAI/actions/runs/48926220897> green on all four jobs.
+It brings R19 grounding/citations, R20 second-opinion verification, R21 unconfirmed-answer note,
+R22 nightly golden evaluation workflow, R23 run-wide repeat-loop detection and R24 tool-result
+schema normalization. Device verification of J1 behavior is still pending.
+
+## J2 assistant core hardening: run timeline (2026-12-12)
+
+First J2 increment on `feature/max-jarvis-next-phase`: `RunTimeline` is a core read model over the
+existing redacted run events. It projects each step (plan, action, control gate) with target,
+result, failure flag and tool duration, plus a failure explanation with a next step derived from
+the typed `FailKind`. `RunRecords.timeline()` builds it and falls back to summary metadata for old
+records. It is not a second runtime and adds no storage, network, logging or new permission.
+Tests cover action result/duration, rejected light-model replies, guard and unknown failures,
+cancellation (not a failure), clipping, control gates, and the legacy-summary fallback.
+

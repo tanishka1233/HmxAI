@@ -276,7 +276,8 @@ back on each step of every task. All four layers stay below the `PromptBudgetGat
 
 Snapshot regeneration path: prompt-facing changes touch `prompt-surface`, `loop-snapshots` and
 `prompts/golden`, none of which could be regenerated without a local Gradle build. `ci.yml` now
-accepts a `workflow_dispatch` boolean input `update_goldens`; it runs `:core:test` with
+accepts a `workflow_dispatch` boolean input for golden regeneration (dispatch with
+`-f update_goldens=true`); it runs `:core:test` with
 `-PupdateSnapshots` and `UPDATE_GOLDEN=1`, then uploads the three resource directories as an
 artifact for review and commit. Run <https://github.com/tanishka1233/HmxAI/actions/runs/48950050736>
 produced the committed goldens; its `core (JVM)` job was green, while the `app (Android)` job hit

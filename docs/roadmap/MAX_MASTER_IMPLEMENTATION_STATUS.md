@@ -23,7 +23,8 @@ from CI.
 | Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
 | Provider routing merge | `3d32853` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48923447806> |
 | Memory parity merge | `1613b45` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48924860429> |
-| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline and profiles) |
+| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline/profiles/prompt trim) |
+| Latest JARVIS-branch CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48951204504> (`107edfd`) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
@@ -36,7 +37,7 @@ preserved locally and intentionally not rewritten by roadmap work.
 | Phase 0 | Complete (prior work) | Token guardrails and prompt baseline committed before Phase 1 |
 | Phase 1 | Complete | CI run 48242746968; chat 7,553 / phone 17,042 / web 15,352 / all 24,944 tokens; R05 tool reduction 35.96% / 43.55% / 40.70% / 44.47%; R12 hard compactions 7 -> 0 |
 | Phase 2 | Implemented (BM25-only retrieval; embedding adapter not wired) | CI run 48535463312 green; R14 hybrid interface + BM25 fallback, R15 dedupe/conflict/decay, R16 episodic ranking, R17 multilingual + ambiguous-save confirmation, R18 >=90% write precision and recall@3 |
-| Phase 3 | Not started | Grounding, second-model verification, evaluation, loop detection, tool schema validation |
+| Phase 3 | Implemented, device verification pending | Grounding/citations, second-opinion verification, unconfirmed-answer note, nightly golden evaluation, run-wide repeat-loop detection and tool-result schema normalization merged as `3d8bc4b`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48926220897> |
 | Phase 4 | Not started | Proactive feedback, trigger reliability, cost-aware routing, skill versioning |
 | Phase 5 | Not started | Hands-free wake word, multilingual voice, neural VAD, offline TTS, speaker verification |
 | Phase 6 | Not started | Encrypted backups, remote TLS, device tiering, retention controls |
@@ -246,4 +247,55 @@ Third J2 increment: a failed run read through `history_read` now carries a compa
 (kind, reason, next step) and the last timeline points (step, kind, label, target, result,
 duration). Successful runs keep their previous output, so the token cost is only paid when
 explaining a failure. Tests cover a guard failure with its action target and duration.
+
+## Universal prompt trim: step label declared once (2026-12-12)
+
+Fourth increment, on `feature/max-jarvis-next-phase`, commits
+`137c56304db4864e68393ea859a8851b7e4f4e1f` (code) and
+`107edfdfa63e0ada346708922cdb3cf63b437cc6` (goldens). Every tool schema used to repeat the same
+55-byte `reason` description ("Step label.") on 78 of 99 surfaces. The field is still declared on
+every non-owned tool as a bare optional string, so a strict `additionalProperties: false` schema
+stays self-consistent and the model still sees that it can send the label, but the meaning is
+stated once in `principles.md` next to the progress-note rule. Tools whose own field is named
+`reason` (for example `hand_to_user`) keep their specific description and enum; `Args.allowed`
+still accepts the optional label everywhere. `BatchRunner.spec` emits the same bare field for
+`do_steps`. No tool behavior, permission, confirmation or redaction path changed.
+
+Measured fixed surface, same `everything` combo as `PromptSurfaceTest`:
+
+| Layer | Before (bytes/tokens) | After (bytes/tokens) | Reduction |
+|---|---|---|---|
+| chat | 30,226 / 7,553 | 29,633 / 7,405 | 593 B / 148 tok (2.0%) |
+| phone | 68,221 / 17,042 | 66,844 / 16,698 | 1,377 B / 344 tok (2.0%) |
+| web | 61,446 / 15,352 | 60,209 / 15,043 | 1,237 B / 309 tok (2.0%) |
+| all | 99,848 / 24,944 | 97,715 / 24,411 | 2,133 B / 533 tok (2.1%) |
+
+The saving applies to the system-prompt-plus-tools block sent on every model call, so it is paid
+back on each step of every task. All four layers stay below the `PromptBudgetGate` proposed targets
+(8,000 / 18,000 / 16,000 / 28,000).
+
+Snapshot regeneration path: prompt-facing changes touch `prompt-surface`, `loop-snapshots` and
+`prompts/golden`, none of which could be regenerated without a local Gradle build. `ci.yml` now
+accepts a `workflow_dispatch` boolean input `update_goldens`; it runs `:core:test` with
+`-PupdateSnapshots` and `UPDATE_GOLDEN=1`, then uploads the three resource directories as an
+artifact for review and commit. Run <https://github.com/tanishka1233/HmxAI/actions/runs/48950050736>
+produced the committed goldens; its `core (JVM)` job was green, while the `app (Android)` job hit
+two unrelated timing-sensitive tests (`WebDownloadsTest.perTaskQuotaAndTimeout`,
+`CapsulePreviewTest.unchangedFramesAreNotPushed`) that passed on the verification run.
+
+Verification: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/48951204504> on
+`107edfd` is green on `core (JVM)`, `app (Android)`, `relay (Go)` and `cli (Python)`. Core tests
+cover the bare-field schema, the removal of the repeated sentence from every tool definition, and
+that the instructions still name the optional label. Loop snapshots changed only in the system
+length/hash and tools hash lines; no message, outcome or verification line moved.
+
+Limitations: no device run for this change, so model use of the bare `reason` field (and therefore
+the user-visible step labels) is not yet confirmed on hardware. The prompt-budget measurement is
+an estimate, not provider usage. The first `app` failure above is recorded as flaky rather than
+fixed.
+
+Next task: apply the same measurement-then-trim method to the remaining schema-heavy tools
+(`do_steps`, `do_each`, `web_interact`) only where guidance already exists in the capability
+sections, or move to the runtime context path (estimate reuse, adaptive command-output clipping)
+which needs no prompt goldens.
 

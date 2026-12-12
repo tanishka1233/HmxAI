@@ -16,6 +16,9 @@ import kotlinx.coroutines.CancellationException
  *
  * The semantics of changing models are the same as the bypass transfer of [GroupPool]: switching to the second one removes the thinking content of other models and the private fields of tool calls
  * ([stripForeignPrivate]), if you have spoken a word in the stream, use onText("") to clear it before looking at the next one.
+ *
+ * When every member of the chain fails, the error handed back is not just the last member's: like [ModelCaller], the first (primary) failure is the cause and the other members are listed in
+ * [ModelError.ChainFailed]. Otherwise a request the user sent to Gemini could be reported as "ChatGPT quota used up" only because a backup happened to fail last.
  */
 class FallbackChatModel(
     private val models: List<ChatModel>,
@@ -41,7 +44,7 @@ class FallbackChatModel(
     ): ModelReply = attempt(system, messages, tools, onText)
 
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
-        var last: Throwable? = null
+        val failures = ArrayList<Pair<String, ModelError>>()
         for ((index, model) in models.withIndex()) {
             // The main model looks as it is above; when it is switched to the backup model, it cannot read other people’s private fields, and it is often directly rejected when sent as it is.
             val view = if (index == 0) messages else stripForeignPrivate(messages)
@@ -59,12 +62,27 @@ class FallbackChatModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                last = e
                 onText?.invoke("")
-                if (index == models.lastIndex || !canFailover(e)) throw e
+                if (e is ModelError) failures += model.name to e
+                if (index == models.lastIndex || !canFailover(e)) throw terminal(e, failures)
             }
         }
-        throw last ?: IllegalStateException("FallbackChatModel has no models")
+        throw IllegalStateException("FallbackChatModel has no models")
+    }
+
+    /**
+     * Which error represents the whole chain:
+     * - a task/daily budget error wins (the same rule as [ModelCaller]);
+     * - only one member was tried, or a member failed with something a [ModelError] cannot describe: hand over that error as is;
+     * - otherwise the primary error is the cause and every member's error is listed.
+     */
+    private fun terminal(e: Exception, failures: List<Pair<String, ModelError>>): Exception {
+        val budget = (failures.map { it.second } + (e as? ModelError)).firstOrNull {
+            it is ModelError.TaskBudgetExceeded || it is ModelError.DailyBudgetExceeded
+        }
+        if (budget != null) return budget
+        if (e !is ModelError || failures.size < 2) return e
+        return ModelError.ChainFailed(failures.first().second, failures)
     }
 
     private fun canFailover(e: Throwable): Boolean =

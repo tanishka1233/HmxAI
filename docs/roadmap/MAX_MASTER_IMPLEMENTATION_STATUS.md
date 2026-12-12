@@ -242,3 +242,8 @@ default capability set and never widens an existing restriction. This adds no ru
 permission or tool behavior. Tests cover label inference, default preservation, restriction
 preservation and spec-field preservation.
 
+Third J2 increment: a failed run read through `history_read` now carries a compact `failure`
+(kind, reason, next step) and the last timeline points (step, kind, label, target, result,
+duration). Successful runs keep their previous output, so the token cost is only paid when
+explaining a failure. Tests cover a guard failure with its action target and duration.
+

@@ -10,6 +10,7 @@ import com.hmx.assistant.core.prompt.Feedback
 import com.hmx.assistant.core.prompt.Prompts
 import com.hmx.assistant.core.run.record.RunEvent
 import com.hmx.assistant.core.run.record.RunRecords
+import com.hmx.assistant.core.run.record.RunTimeline
 import com.hmx.assistant.core.tool.AgentTool
 import com.hmx.assistant.core.tool.Args
 import com.hmx.assistant.core.tool.Concurrency
@@ -51,6 +52,8 @@ internal object HistoryRead : AgentTool {
     const val OUTCOME_CHARS = 3_000
     /** How many words should be left in the list for the user's original words and the ending. */
     private const val GIST_CHARS = 200
+    /** How many recent timeline points a failed-run explanation includes. */
+    private const val TIMELINE_STEPS = 8
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ENGLISH)
 
@@ -102,7 +105,8 @@ internal object HistoryRead : AgentTool {
     private suspend fun read(n: Int, t: Turn, records: RunRecords, offset: Int): ToolExecution {
         val id = t.runId
         val summary = id?.let { safe(null) { records.summary(it) } }
-        val items = if (summary != null) items(safe(emptyList()) { records.events(id) }) else emptyList()
+        val events = if (summary != null) safe(emptyList()) { records.events(id) } else emptyList()
+        val items = items(events)
         val page = mutableListOf<Item>()
         var chars = 0
         for (item in items.drop(offset)) {
@@ -132,6 +136,27 @@ internal object HistoryRead : AgentTool {
                     }
                 }))
                 if (next < items.size) put("nextOffset", next)
+                // A failed run can be explained from its own timeline: category, reason and a next step.
+                // Only failures are projected, so a successful read stays as small as before.
+                val timeline = RunTimeline.of(id.orEmpty(), events)
+                timeline.failure?.let { f ->
+                    put("failure", buildJsonObject {
+                        f.kind?.let { put("kind", it) }
+                        put("reason", f.reason)
+                        put("next", f.next)
+                    })
+                    put("timeline", JsonArray(timeline.entries.takeLast(TIMELINE_STEPS).map { e ->
+                        buildJsonObject {
+                            put("step", e.step)
+                            put("kind", e.kind.name.lowercase(Locale.ROOT))
+                            put("label", e.label)
+                            e.target?.let { put("target", it) }
+                            e.outcome?.let { put("result", it) }
+                            if (e.failed) put("failed", true)
+                            e.durationMs?.let { put("durationMs", it) }
+                        }
+                    }))
+                }
             }
         }
         // The original text read is submitted for verification: when the answer uses something read in previous rounds, it is well documented (the source is also recorded as history, and does not refer back to the scene at that time)

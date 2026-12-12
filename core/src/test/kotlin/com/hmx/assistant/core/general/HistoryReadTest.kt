@@ -211,4 +211,25 @@ class HistoryReadTest {
         val kept = com.hmx.assistant.core.run.record.Redactor.result(com.hmx.assistant.core.tool.Verb.HistoryRead, plain.content)
         assertEquals(JsonPrimitive("没找到"), kept["outcome"])
     }
+
+    @Test fun failedRunExplainsItsLastSteps() {
+        val events = listOf(
+            RunEvent.TaskStarted(1, "Send money", "m"),
+            RunEvent.ModelReply(2, 1, "tap send", "phone_tap", "{}", null, null, null),
+            RunEvent.Activity(3, 1, "act", "Tap send", target = "Bank", effect = "ok", callId = "c1"),
+            RunEvent.ToolResult(4, 1, "phone_tap", "{}", true, null, durationMs = 50, callId = "c1"),
+            RunEvent.TaskEnded(5, "failed", "Needs confirmation", kind = "guard"),
+        )
+        val r = call(FakeRecords(mapOf("run-a" to events)), """{"turn":2}""").content
+
+        val failure = r["failure"] as JsonObject
+        assertEquals("guard", failure["kind"]!!.jsonPrimitive.content)
+        assertTrue(failure["next"]!!.jsonPrimitive.content.contains("Review the blocked action"))
+        val timeline = (r["timeline"] as JsonArray).map { it as JsonObject }
+        assertEquals(listOf("plan", "action"), timeline.map { it["kind"]!!.jsonPrimitive.content })
+        val action = timeline.last()
+        assertEquals("Tap send", action["label"]!!.jsonPrimitive.content)
+        assertEquals("Bank", action["target"]!!.jsonPrimitive.content)
+        assertEquals(50, (action["durationMs"] as JsonPrimitive).int)
+    }
 }

@@ -6,6 +6,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update_goldens:
+        description: "Regenerate prompt, tool and loop goldens with -PupdateSnapshots, then upload them as an artifact"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,21 @@ jobs:
         with:
           cache-provider: basic
       - name: Unit tests
-        run: ./gradlew :core:test --stacktrace
+        env:
+          # Goldens of the system prompt are regenerated with UPDATE_GOLDEN=1 (see SystemPromptTest).
+          UPDATE_GOLDEN: ${{ inputs.update_goldens && '1' || '0' }}
+        run: ./gradlew :core:test --stacktrace ${{ inputs.update_goldens && '-PupdateSnapshots' || '' }}
+      - name: Upload regenerated goldens
+        if: always() && inputs.update_goldens
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-goldens-${{ github.sha }}
+          path: |
+            core/src/test/resources/prompt-surface
+            core/src/test/resources/loop-snapshots
+            core/src/test/resources/prompts/golden
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7

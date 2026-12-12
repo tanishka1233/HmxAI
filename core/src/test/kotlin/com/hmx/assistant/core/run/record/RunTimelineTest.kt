@@ -114,9 +114,9 @@ class RunTimelineTest {
 
     @Test fun recordsInterfaceFallsBackToSummaryMetadata() = runBlocking {
         val records = object : RunRecords {
-            override suspend fun summary(runId: String) = RunSummary(
+            override suspend fun summary(runId: String) = if (runId == "legacy") RunSummary(
                 runId, "Legacy goal", startedAtMs = 1_000, endedAtMs = 2_000, outcome = "succeeded",
-            )
+            ) else null
             override suspend fun events(runId: String) = emptyList<RunEvent>()
         }
 

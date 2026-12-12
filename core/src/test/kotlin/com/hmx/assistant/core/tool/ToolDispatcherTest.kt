@@ -320,14 +320,26 @@ class ToolDispatcherTest {
     }
 
     @Test fun schemaReasonHandling() {
-        val specs = toolDispatcher(FakeScreen()).definitions().associateBy { it.name }
+        val d = toolDispatcher(FakeScreen())
+        val specs = d.definitions().associateBy { it.name }
         val tk = Json.parseToJsonElement(specs["hand_to_user"]!!.parametersJsonSchema).jsonObject
         val r = tk["properties"]!!.jsonObject["reason"]!!.jsonObject
         assertEquals(TAKEOVER_REASONS, r["enum"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue(tk["required"]!!.jsonArray.any { it.jsonPrimitive.content == "reason" })
         val back = Json.parseToJsonElement(specs["phone_back"]!!.parametersJsonSchema).jsonObject
-        assertTrue(back["properties"]!!.jsonObject.containsKey("reason"))
+        // Every tool still declares the optional step label, but what it means is stated once in the instructions
+        // instead of repeating the same sentence in dozens of schemas.
+        assertEquals(JsonObject(mapOf("type" to kotlinx.serialization.json.JsonPrimitive("string"))), back["properties"]!!.jsonObject["reason"])
         assertEquals(0, back["required"]!!.jsonArray.size)
+        fun args(json: String) = Json.parseToJsonElement(json).jsonObject
+        assertEquals("go back", d.callReason("phone_back", args("""{"reason":"go back"}""")))
+    }
+
+    @Test fun sharedStepLabelMeaningIsWrittenOnceNotInEverySchema() {
+        for (s in toolDispatcher(FakeScreen()).definitions()) {
+            assertFalse("${s.name}: the step label meaning belongs in the instructions", "Step label." in s.parametersJsonSchema)
+        }
+        assertTrue(com.hmx.assistant.core.prompt.Prompts.system("principles").contains("optional `reason`"))
     }
 
     @Test fun listAppsReturnsEachPackageOnceAndOmitsFalseFlags() = runTest {

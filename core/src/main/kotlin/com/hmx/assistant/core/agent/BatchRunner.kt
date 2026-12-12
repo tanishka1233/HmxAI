@@ -378,7 +378,8 @@ class BatchRunner(
                             put("additionalProperties", false)
                         })
                     })
-                    put("reason", buildJsonObject { put("type", "string"); put("description", com.hmx.assistant.core.tool.REASON_NOTE) })
+                    // Bare optional step label; its meaning is stated once in the instructions.
+                    put("reason", buildJsonObject { put("type", "string") })
                 })
                 put("required", JsonArray(listOf(JsonPrimitive("steps"))))
                 put("additionalProperties", false)

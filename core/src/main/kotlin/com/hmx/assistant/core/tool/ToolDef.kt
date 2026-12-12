@@ -38,7 +38,9 @@ internal class ToolDef(
                     JsonObject(v + ("description" to JsonPrimitive(compactPropertyDescription(description))))
                 else v)
             }
-            if (!ownReason) put("reason", str(REASON_NOTE))
+            // The optional step label is declared on every tool, but what it means is stated once in the instructions,
+            // so the same sentence is not repeated in dozens of schemas.
+            if (!ownReason) put("reason", buildJsonObject { put("type", "string") })
         })
         put("required", JsonArray(required.map { JsonPrimitive(it) }))
         put("additionalProperties", false)
@@ -66,12 +68,6 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
     put("type", "array"); put("description", d); put("maxItems", max)
     put("items", buildJsonObject { put("type", "string") })
 }
-
-/**
- * reason (intention description) attached to each tool. The complete semantics (why, showing it to the user, using the user language) has been written once in principles,
- * There is only a short pointer here that connects the field to the "label of this step" to prevent the same paragraph from being repeated in schema in dozens of tools.
- */
-internal const val REASON_NOTE = "Step label."
 
 /**
  * Token ceiling for the one-line tool description sent with every request. The full text stays available through tool_help;

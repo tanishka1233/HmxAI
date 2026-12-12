@@ -112,10 +112,9 @@ class TokenProfileTest {
         sb.append("%-24s %6s %6s %6s %6s\n".format("工具", "名字", "描述", "schema", "合计"))
         rows.take(15).forEach { sb.append("%-24s %6d %6d %6d %6d\n".format(it.name, it.nameT, it.descT, it.schemaT, it.total)) }
 
-        // reason Duplicate cost of fields: Each non-ownReason tool comes with a ~24 token description.
-        val reasonTokens = TokenEstimate.of(com.hmx.assistant.core.tool.REASON_NOTE)
+        // Every tool declares a bare optional step-label field; its meaning is stated once in the instructions.
         val withReason = specs.count { "\"reason\"" in it.parametersJsonSchema }
-        sb.append("\n每个工具都重复的 reason 说明:${reasonTokens} token × $withReason 个工具 ≈ ${reasonTokens * withReason} token/轮\n")
+        sb.append("\nreason 字段:$withReason/${specs.size} 个工具只声明裸字段,语义在说明里写一次\n")
         println(sb)
     }
 

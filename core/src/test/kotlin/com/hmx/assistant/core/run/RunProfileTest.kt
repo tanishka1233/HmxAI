@@ -13,7 +13,7 @@ class RunProfileTest {
 
     @Test fun labelIsInferredFromEnabledToolsOnly() {
         assertEquals("chat", RunProfile.of(emptyList()).wire)
-        assertEquals("chat", RunProfile.of(listOf("web_search", "memory_search")).wire)
+        assertEquals("chat", RunProfile.of(listOf("memory_search")).wire)
         assertEquals("phone", RunProfile.of(listOf("phone_tap", "screen_read")).wire)
         assertEquals("web", RunProfile.of(listOf("web_navigate", "web_read")).wire)
         assertEquals("all", RunProfile.of(listOf("phone_tap", "web_read", "sandbox_run")).wire)

@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -231,5 +232,24 @@ class HistoryReadTest {
         assertEquals("Tap send", action["label"]!!.jsonPrimitive.content)
         assertEquals("Bank", action["target"]!!.jsonPrimitive.content)
         assertEquals(50, (action["durationMs"] as JsonPrimitive).int)
+    }
+
+    @Test fun failedRunBudgetShowsUsedAgainstLimit() {
+        val events = listOf(
+            RunEvent.TaskStarted(1, "Long task", "m", stepLimit = 9, tokenBudget = 5_000),
+            RunEvent.ModelReply(2, 9, "tap", "phone_tap", "{}", null, null, null),
+            RunEvent.TaskEnded(3, "failed", "This task's token budget is used up", kind = "token_limit"),
+            RunEvent.ModelCalls(4, calls = 9, unreported = 0, inputTokens = 4_800, outputTokens = 400, cachedTokens = 0),
+        )
+        val r = call(FakeRecords(mapOf("run-a" to events)), """{"turn":2}""").content
+
+        val failure = r["failure"] as JsonObject
+        assertEquals("token_limit", failure["kind"]!!.jsonPrimitive.content)
+        assertTrue(failure["next"]!!.jsonPrimitive.content.contains("used 5200 of its 5000"))
+        val spend = r["spend"] as JsonObject
+        assertEquals(9, spend["steps"]!!.jsonPrimitive.int)
+        assertEquals(9, spend["stepLimit"]!!.jsonPrimitive.int)
+        assertEquals(5_200L, spend["tokens"]!!.jsonPrimitive.long)
+        assertEquals(5_000L, spend["tokenBudget"]!!.jsonPrimitive.long)
     }
 }

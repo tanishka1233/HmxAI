@@ -20,6 +20,7 @@ data class RunTimeline(
     val judged: String? = null,
     val entries: List<Entry> = emptyList(),
     val failure: Failure? = null,
+    val spend: Spend? = null,
 ) {
     /** What one point in the run did: a plan, a tool action/read, or a control gate. */
     enum class Kind { Plan, Action, Control }
@@ -37,6 +38,19 @@ data class RunTimeline(
 
     /** Why a run stopped and what the user can do next. Only present for real failures, not for cancellation. */
     data class Failure(val kind: String?, val reason: String, val next: String)
+
+    /**
+     * What the run used against the limits recorded in its own events: the highest step reached, the
+     * metered input+output tokens, the run time and the limits from [RunEvent.TaskStarted]. Limits stay
+     * null when the run had none; tokens stay null for old records without [RunEvent.ModelCalls].
+     */
+    data class Spend(
+        val steps: Int,
+        val stepLimit: Int? = null,
+        val tokens: Long? = null,
+        val tokenBudget: Long? = null,
+        val durationMs: Long? = null,
+    )
 
     /** One line for a card or a log line; never includes credentials or request contents. */
     fun summary(): String = buildString {
@@ -63,20 +77,28 @@ data class RunTimeline(
             val entries = mutableListOf<Entry>()
             var goal = ""
             var started = 0L
+            var stepLimit: Int? = null
+            var tokenBudget: Long? = null
+            var maxStep = 0
+            var modelCalls: RunEvent.ModelCalls? = null
             var ended: RunEvent.TaskEnded? = null
             var judged: String? = null
             for (e in events) when (e) {
                 is RunEvent.TaskStarted -> {
                     goal = e.goal
                     started = e.atMs
+                    stepLimit = e.stepLimit
+                    tokenBudget = e.tokenBudget
                 }
                 is RunEvent.ModelReply -> {
+                    maxStep = maxOf(maxStep, e.step)
                     // A rejected light-model reply never drove a step; do not show it as a plan.
                     if (e.acted && e.tool != null) {
                         entries += Entry(e.step, e.atMs, Kind.Plan, e.tool)
                     }
                 }
                 is RunEvent.Activity -> {
+                    maxStep = maxOf(maxStep, e.step)
                     val result = e.callId?.let(callDurations::get)
                     entries += Entry(
                         step = e.step,
@@ -106,32 +128,52 @@ data class RunTimeline(
                 )
                 is RunEvent.TaskEnded -> ended = e
                 is RunEvent.OutcomeJudged -> judged = e.outcome
+                is RunEvent.ModelCalls -> modelCalls = e
                 else -> Unit
             }
             val outcome = ended?.outcome
+            val endAt = ended?.atMs
+            val spend = if (started > 0 || modelCalls != null) Spend(
+                steps = maxStep,
+                stepLimit = stepLimit,
+                tokens = modelCalls?.let { it.inputTokens + it.outputTokens },
+                tokenBudget = tokenBudget,
+                durationMs = endAt?.let { (it - started).coerceAtLeast(0) }?.takeIf { started > 0 },
+            ) else null
             val failure = if (outcome == "failed" || outcome == "error") {
                 val reason = (ended?.answerOrReason?.takeIf { it.isNotBlank() } ?: "the task stopped without a reason")
-                Failure(ended?.kind, reason.take(MAX_REASON), nextStep(ended?.kind))
+                Failure(ended?.kind, reason.take(MAX_REASON), nextStep(ended?.kind, spend))
             } else null
             return RunTimeline(
                 runId = runId,
                 goal = goal,
                 startedAtMs = started,
-                endedAtMs = ended?.atMs,
+                endedAtMs = endAt,
                 outcome = outcome,
                 judged = judged,
                 entries = entries,
                 failure = failure,
+                spend = spend,
             )
         }
 
         /** Actionable next step for a failure category; categories are [com.hmx.assistant.core.agent.FailKind] names. */
-        internal fun nextStep(kind: String?): String = when (kind) {
+        internal fun nextStep(kind: String?, spend: Spend? = null): String = when (kind) {
             "model" -> "Check the model and provider settings, then retry."
             "guard" -> "Review the blocked action; approve it explicitly only if it is safe."
-            "step_limit" -> "Raise the step limit or split the task into smaller steps."
-            "token_limit" -> "Raise the token budget or shorten the request."
-            "time_limit" -> "Increase the time limit or split the task."
+            "step_limit" -> spend?.stepLimit?.let { "The run stopped at its $it-step limit; raise the limit or split the task into smaller steps." }
+                ?: "Raise the step limit or split the task into smaller steps."
+            "token_limit" -> {
+                val used = spend?.tokens
+                val budget = spend?.tokenBudget
+                if (used != null && budget != null) {
+                    "The run used $used of its $budget token budget; raise the budget or shorten the request."
+                } else {
+                    "Raise the token budget or shorten the request."
+                }
+            }
+            "time_limit" -> spend?.durationMs?.let { "The run reached its time limit after ${it / 1_000} s; increase the limit or split the task." }
+                ?: "Increase the time limit or split the task."
             "environment" -> "Fix the missing permission, connection or device setting, then retry."
             "gave_up" -> "Provide the missing detail or narrow the goal."
             "interrupted" -> "Retry the task; it was interrupted by the system."

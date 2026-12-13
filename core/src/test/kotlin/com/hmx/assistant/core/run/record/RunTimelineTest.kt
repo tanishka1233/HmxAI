@@ -69,8 +69,7 @@ class RunTimelineTest {
         assertTrue(timeline.summary().contains("guard"))
     }
 
-    @Test fun unknownFailureKindStillGetsANextStep() {
-        val timeline = RunTimeline.of("r1", listOf(
+    @Test fun unknownFailureKindStillGetsANextStep() {        val timeline = RunTimeline.of("r1", listOf(
             started(),
             RunEvent.TaskEnded(9_000, "failed", "Something broke", kind = "weird"),
         ))
@@ -96,6 +95,51 @@ class RunTimelineTest {
         ))
 
         assertEquals(300, timeline.failure!!.reason.length)
+    }
+
+    @Test fun budgetSpendCarriesStepsTokensAndLimits() {
+        val timeline = RunTimeline.of("r1", listOf(
+            RunEvent.TaskStarted(1_000, "Order lunch", "m", stepLimit = 8, tokenBudget = 5_000),
+            reply(1, "phone_tap"),
+            activity(1, "Tap the menu", "c1"),
+            result(1, "c1", duration = 50),
+            RunEvent.TaskEnded(4_000, "failed", "This task's token budget is used up", kind = "token_limit"),
+            RunEvent.ModelCalls(4_010, calls = 3, unreported = 0, inputTokens = 4_800, outputTokens = 400, cachedTokens = 0),
+        ))
+
+        val spend = timeline.spend!!
+        assertEquals(1, spend.steps)
+        assertEquals(8, spend.stepLimit)
+        assertEquals(5_000L, spend.tokenBudget)
+        assertEquals(5_200L, spend.tokens)
+        assertEquals(3_000L, spend.durationMs)
+        assertTrue(timeline.failure!!.next.contains("used 5200 of its 5000"))
+    }
+
+    @Test fun stepAndTimeLimitsUseTheRecordedFigures() {
+        val step = RunTimeline.of("r1", listOf(
+            RunEvent.TaskStarted(1_000, "Search", "m", stepLimit = 6),
+            reply(6, "phone_tap"),
+            RunEvent.TaskEnded(2_000, "failed", "Step limit reached", kind = "step_limit"),
+        ))
+        assertTrue(step.failure!!.next.contains("6-step limit"))
+        assertNull(step.spend!!.tokens)
+
+        val time = RunTimeline.of("r1", listOf(
+            RunEvent.TaskStarted(1_000, "Long task", "m"),
+            RunEvent.TaskEnded(301_000, "failed", "Time limit reached", kind = "time_limit"),
+        ))
+        assertTrue(time.failure!!.next.contains("after 300 s"))
+    }
+
+    @Test fun budgetNextStepStaysGenericWithoutMeteredUsage() {
+        val timeline = RunTimeline.of("r1", listOf(
+            started(),
+            RunEvent.TaskEnded(9_000, "failed", "Budget used up", kind = "token_limit"),
+        ))
+
+        assertEquals("Raise the token budget or shorten the request.", timeline.failure!!.next)
+        assertNull(timeline.spend!!.tokens)
     }
 
     @Test fun controlGatesAreRecorded() {        val timeline = RunTimeline.of("r1", listOf(

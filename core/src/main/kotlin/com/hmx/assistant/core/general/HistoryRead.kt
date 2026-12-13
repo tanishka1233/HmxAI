@@ -145,6 +145,15 @@ internal object HistoryRead : AgentTool {
                         put("reason", f.reason)
                         put("next", f.next)
                     })
+                    timeline.spend?.let { s ->
+                        put("spend", buildJsonObject {
+                            put("steps", s.steps)
+                            s.stepLimit?.let { put("stepLimit", it) }
+                            s.tokens?.let { put("tokens", it) }
+                            s.tokenBudget?.let { put("tokenBudget", it) }
+                            s.durationMs?.let { put("durationMs", it) }
+                        })
+                    }
                     put("timeline", JsonArray(timeline.entries.takeLast(TIMELINE_STEPS).map { e ->
                         buildJsonObject {
                             put("step", e.step)

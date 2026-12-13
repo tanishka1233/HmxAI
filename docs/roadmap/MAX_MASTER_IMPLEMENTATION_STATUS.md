@@ -23,8 +23,8 @@ from CI.
 | Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
 | Provider routing merge | `3d32853` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48923447806> |
 | Memory parity merge | `1613b45` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48924860429> |
-| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline/profiles, prompt and runtime trims) |
-| Latest JARVIS-branch CI | <https://github.com/tanishka1233/HmxAI/actions/runs/49050097288> (`a932fed`, golden regeneration enabled) |
+| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline/profiles/budget spend, prompt and runtime trims) |
+| Latest JARVIS-branch CI | <https://github.com/tanishka1233/HmxAI/actions/runs/49056031138> (`a9263a0`) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
@@ -358,4 +358,36 @@ Next task: remove repeated history estimation per step (incremental prefix sums)
 remaining schema-heavy tools (`do_each`, `web_interact`) where the capability text already carries
 the guidance. The full before/after table lives in
 `docs/roadmap/MAX_UNIVERSAL_PERFORMANCE_REPORT.md`.
+
+## J2 assistant core hardening: budget spend (2026-12-13)
+
+Sixth J2 increment, on `feature/max-jarvis-next-phase`, commit
+`a9263a00dba8ce4624926d29ca361cc7973b675f`. A run that stops at its step, token or time limit can
+now be explained with the figures the run itself recorded instead of a generic sentence.
+
+`RunTimeline` gains an optional `spend` (highest step reached, metered input+output tokens, run
+time, and the limits from the task-started event). It is derived only from events the run already
+wrote: no new field, storage, model call, network access or permission. Records without a
+task-started event and without model-call accounting keep a null spend, so old runs are unchanged.
+The next-step line for a token or step or time stop names the actual numbers when they exist
+("used 5200 of its 5000 token budget", "8-step limit", "after 300 s") and falls back to the
+previous wording otherwise.
+
+`history_read` includes the same figures as a small `spend` object inside its existing failure
+block, so a successful read keeps its previous size and the extra tokens are paid only when
+explaining a failed run. Tests cover token, step and time stops, a record without metered usage,
+and the tool projection.
+
+Verification: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/49056031138> on `a9263a0`
+is green on `core (JVM)`, `app (Android)`, `relay (Go)` and `cli (Python)`; no prompt or golden
+changed, so the fixed surface and loop snapshots are untouched.
+
+Limitations: the spend is only as accurate as the saved events. A run killed before it writes its
+task-end or model-call event reports no duration or token figure, and the provider's own billing
+can differ from the reported usage. No device run for this increment; it changes no UI, tool
+behavior or device path.
+
+Next task: remove repeated history estimation per step (incremental prefix sums) or trim the
+remaining schema-heavy tools (`do_each`, `web_interact`) where the capability text already carries
+the guidance, then move to the next JARVIS roadmap milestone once J1/J2 device checks are possible.
 

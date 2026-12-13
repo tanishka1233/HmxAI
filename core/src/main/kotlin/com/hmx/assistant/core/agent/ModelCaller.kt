@@ -92,6 +92,30 @@ internal class ModelCaller(
     /** The fixed cost estimate of the latest request for each model; when the reply is entered into the history, it will be recorded in the anchor point together with the usage. */
     private val lastOverhead = java.util.IdentityHashMap<ChatModel, Int>()
 
+    /**
+     * The fixed surface (system prompt + tool definitions) is rescanned only when it changes: within one tool offer it is
+     * the same megabytes of text at every step and retry, and the scan used to run again on each attempt.
+     */
+    private var fixedPrompt: String? = null
+    private var fixedSpecs: List<ToolSpec>? = null
+    private var fixedTokens = 0
+
+    /** Full scans actually performed; test evidence that the fixed surface is reused instead of recomputed per attempt. */
+    internal var overheadScans = 0
+        private set
+
+    private fun fixedOverhead(specs: List<ToolSpec>): Int {
+        val prompt = systemPrompt
+        if (prompt === fixedPrompt && specs === fixedSpecs) return fixedTokens
+        var total = TokenEstimate.of(prompt)
+        for (s in specs) total += TokenEstimate.of(s.name + s.description + s.parametersJsonSchema)
+        fixedPrompt = prompt
+        fixedSpecs = specs
+        fixedTokens = total
+        overheadScans++
+        return total
+    }
+
     fun reset(prompt: String) {
         systemPrompt = prompt
         compactions.clear()
@@ -104,6 +128,10 @@ internal class ModelCaller(
         producers.clear()
         anchors.clear()
         lastOverhead.clear()
+        fixedPrompt = null
+        fixedSpecs = null
+        fixedTokens = 0
+        overheadScans = 0
     }
 
     /** The reply is entered into the history: record which model gave it; if there is a real usage, record it as the anchor point of the context size. */
@@ -313,7 +341,7 @@ internal class ModelCaller(
         onText: ((String) -> Unit)?, clock: AttemptClock, maxRetries: Int,
     ): ModelReply {
         var retries = 0
-        val overhead = TokenEstimate.of(systemPrompt) + specs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
+        val overhead = fixedOverhead(specs)
         val contextTokens = using.capabilities.contextTokens
         val compressor = compressorFor(using)
         var compaction = compactions[using] ?: CompactionState()
@@ -404,7 +432,7 @@ internal class ModelCaller(
     /** This request asks for the requirements for members: do they need tools, do they have pictures, and how big is the estimate. */
     private fun needOf(history: List<Message>, specs: List<ToolSpec>): ModelNeed {
         val images = history.sumOf { m -> m.parts.count { it is Part.Image } }
-        val overhead = TokenEstimate.of(systemPrompt) + specs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
+        val overhead = fixedOverhead(specs)
         return ModelNeed(
             toolCalls = specs.isNotEmpty(), vision = images > 0, images = images,
             estimatedTokens = TokenEstimate.of(history) + overhead,

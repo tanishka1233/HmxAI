@@ -77,6 +77,8 @@ object TokenEstimate {
         var other = 0
         var i = 0
         while (i < s.length) {
+            // ASCII is never wide and is one char; most prompt and JSON text takes this path without a code-point lookup.
+            if (s[i].code < 0x80) { other++; i++; continue }
             val cp = s.codePointAt(i)
             if (wide(cp)) han++ else other++
             i += Character.charCount(cp)

@@ -515,7 +515,7 @@ spawn_agent #61e7d20fe941
 view_past_screens #3d759619ba20
 hand_to_user #109562f03de0
 handle_obstacle #47d31d581c96
-do_steps #d0fb7b8e2e29
+do_steps #b95c0d29a787
 phone_observe #bfb890ca1c72
 phone_list_elements #91adcb3b9eed
 phone_screenshot #195a8f5be657

@@ -427,7 +427,7 @@ end_not_done #14df676df704
 view_past_screens #3d759619ba20
 hand_to_user #75806a143a0e
 handle_obstacle #a0c7f72a1321
-do_steps #d0fb7b8e2e29
+do_steps #b95c0d29a787
 phone_observe #bfb890ca1c72
 phone_list_elements #91adcb3b9eed
 phone_tap #1591b7017ddb

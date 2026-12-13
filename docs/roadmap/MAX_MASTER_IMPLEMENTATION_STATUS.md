@@ -1,6 +1,6 @@
 # MAX Master Implementation Status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 This document is the permanent checkpoint for the MAX roadmap. It records what is
 implemented, what is verified, what is unverified, and where the evidence lives. A
@@ -23,8 +23,8 @@ from CI.
 | Memory recall fix CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48555203084> (`eaf73eeab85cb10227fccde6f73148010a5bb6fc`) |
 | Provider routing merge | `3d32853` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48923447806> |
 | Memory parity merge | `1613b45` on `main`; CI <https://github.com/tanishka1233/HmxAI/actions/runs/48924860429> |
-| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline/profiles/prompt trim) |
-| Latest JARVIS-branch CI | <https://github.com/tanishka1233/HmxAI/actions/runs/48951204504> (`107edfd`) |
+| JARVIS-first feature branch | `feature/max-jarvis-next-phase` (J1 trust merged, J2 timeline/profiles, prompt and runtime trims) |
+| Latest JARVIS-branch CI | <https://github.com/tanishka1233/HmxAI/actions/runs/49050097288> (`a932fed`, golden regeneration enabled) |
 
 The Phase 1 branch was fast-forwarded into `main` after its acceptance run passed.
 No force-push was used. The pre-existing local reports under docs/features are
@@ -299,4 +299,63 @@ Next task: apply the same measurement-then-trim method to the remaining schema-h
 (`do_steps`, `do_each`, `web_interact`) only where guidance already exists in the capability
 sections, or move to the runtime context path (estimate reuse, adaptive command-output clipping)
 which needs no prompt goldens.
+
+## Universal performance: fixed-surface reuse and text scan (2026-12-13)
+
+Fifth increment, on `feature/max-jarvis-next-phase`, commits
+`a932fedad35d2514830491d4fe9793e6d25b35c2` (code) and
+`b871881` (regenerated goldens, layout guard, performance report). It changes no tool behavior,
+permission, confirmation, redaction or storage path.
+
+Implementation summary:
+
+- `ModelCaller` computed the system-prompt-plus-tool token estimate inside every attempt. Those
+  inputs cannot change between attempts of one tool offer, so the value is now reused until the
+  prompt string or the tool-list object changes (a group expansion or a new task). The need-based
+  model pool uses the same value. A scan counter records the work.
+- `TokenEstimate` counts ASCII bytes directly. ASCII can never be a wide script, so the code-point
+  lookup and the Unicode script/block checks are skipped; the result is unchanged.
+- `prompts/tools/do_steps.md` drops wording already carried by the step fields and the `batch`
+  capability section (examples, per-field wait explanations) while keeping every rule: local step
+  checks, same-screen requirement (`mixed_surface`), refs visible before the batch, judging steps,
+  unchanged-screen caution, and reading the result before claiming success.
+
+Measured fixed surface, same `everything` combo as `PromptSurfaceTest` (after the step-label
+increment):
+
+| Layer | Before (bytes/tokens) | After (bytes/tokens) | Reduction |
+|---|---|---|---|
+| chat | 29,633 / 7,405 | 29,633 / 7,405 | none (`do_steps` not offered) |
+| phone | 66,844 / 16,698 | 66,435 / 16,596 | 409 B / 102 tok (0.6%) |
+| web | 60,209 / 15,043 | 59,800 / 14,940 | 409 B / 103 tok (0.7%) |
+| all | 97,715 / 24,411 | 97,306 / 24,309 | 409 B / 102 tok (0.4%) |
+
+Cumulative against the branch baseline: chat −148 tokens (2.0%), phone −446 (2.6%), web −412
+(2.7%), all −635 (2.5%), all below the `PromptBudgetGate` targets.
+
+Runtime measurements from the same CI run: on a 116,890-byte ASCII corpus (40 scans, best of 3
+after warmup) the ASCII scanner took 5,111,754 ns against 566,688,431 ns for the code-point
+scanner, 110.86x faster. The equivalence test covers Chinese, kana, Hangul, full-width punctuation,
+emoji surrogate pairs and mixed text. `ModelCallerOverheadTest` proves one full fixed-surface scan
+per tool offer and none on subsequent calls; a group expansion or a new task adds exactly one.
+These are scanner/work-counter measurements, not end-to-end latency.
+
+Tests: `ModelCallerOverheadTest.fixedSurfaceIsScannedOncePerToolOffer`,
+`TokenEstimateTest.asciiFastPathMatchesCodePointScanner`,
+`TokenEstimateTest.asciiScannerIsFasterThanCodePointScanner`, and
+`PromptLayoutTest.batchedStepGuidanceStaysConcise` (1.2 KB ceiling plus the rules the fields do not
+carry). Evaluation: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/49050097288> on
+`a932fed` is green on `core (JVM)`, `app (Android)`, `relay (Go)` and `cli (Python)`, with golden
+regeneration enabled; the `regenerated-goldens` and `core-test-results` artifacts were produced.
+Loop snapshots changed only in the tools hash line of the batch scenario; no message, outcome or
+verification line moved.
+
+Limitations: no device run, so end-to-end latency, battery and provider cache-hit changes are not
+measured; the token figures are app-side estimates, not provider usage. The `do_steps` wording is
+shorter but keeps all rules, with golden coverage only.
+
+Next task: remove repeated history estimation per step (incremental prefix sums) or trim the
+remaining schema-heavy tools (`do_each`, `web_interact`) where the capability text already carries
+the guidance. The full before/after table lives in
+`docs/roadmap/MAX_UNIVERSAL_PERFORMANCE_REPORT.md`.
 

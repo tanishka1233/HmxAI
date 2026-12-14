@@ -674,8 +674,8 @@ List apps installed for the current user as package + label.
 {"type":"object","properties":{"reason":{"type":"string"}},"required":[],"additionalProperties":false}
 
 ## phone_launch_app
-Open an installed app on the phone's virtual display by exact package name, and wait until it is in the foreground.
-{"type":"object","properties":{"package":{"type":"string","description":"Exact package name, e.g."},"cold":{"type":"boolean","description":"Restart the app first (default false)."},"user":{"type":"integer","description":"Only to open another copy of the app (a clone or work-profile copy): the user value of that copy's phone_list_apps entry.","minimum":0,"maximum":99999},"wait":{"type":"integer","description":"Only when another task is using this app: seconds to wait for it to be free, then open it (at most 180).","minimum":1,"maximum":180},"reason":{"type":"string"}},"required":["package"],"additionalProperties":false}
+Open an installed app on the phone's virtual display by name or exact package, and wait until it is in the foreground.
+{"type":"object","properties":{"name":{"type":"string","description":"The app's name as the user said it or as its phone_list_apps label shows, e.g."},"package":{"type":"string","description":"Exact package from phone_list_apps, e.g."},"cold":{"type":"boolean","description":"Restart the app first (default false)."},"user":{"type":"integer","description":"Only to open another copy of the app (a clone or work-profile copy): the user value of that copy's phone_list_apps entry.","minimum":0,"maximum":99999},"wait":{"type":"integer","description":"Only when another task is using this app: seconds to wait for it to be free, then open it (at most 180).","minimum":1,"maximum":180},"reason":{"type":"string"}},"required":[],"additionalProperties":false}
 
 ## phone_app_after_task
 Choose what happens to an app on your display when this task ends.

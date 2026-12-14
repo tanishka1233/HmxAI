@@ -310,7 +310,7 @@ List installed apps.
 
 ## phone_launch_app
 Open an app; unlock screen tools.
-{"type":"object","properties":{"package":{"type":"string","description":"Exact package name, e.g. com.example.app."},"cold":{"type":"boolean","description":"Restart the app first (default false)."},"user":{"type":"integer","description":"Only to open another copy of the app (a clone or work-profile copy): the user value of that copy's phone_list_apps entry. Leave out for the main app.","minimum":0,"maximum":99999},"wait":{"type":"integer","description":"Only when another task is using this app: seconds to wait for it to be free, then open it (at most 180). Leave out to get the in-use result at once.","minimum":1,"maximum":180},"reason":{"type":"string"}},"required":["package"],"additionalProperties":false}
+{"type":"object","properties":{"name":{"type":"string","description":"The app's name as the user said it or as its phone_list_apps label shows, e.g. Instagram."},"package":{"type":"string","description":"Exact package from phone_list_apps, e.g. com.example.app. Leave out when you pass name."},"cold":{"type":"boolean","description":"Restart the app first (default false)."},"user":{"type":"integer","description":"Only to open another copy of the app (a clone or work-profile copy): the user value of that copy's phone_list_apps entry. Leave out for the main app.","minimum":0,"maximum":99999},"wait":{"type":"integer","description":"Only when another task is using this app: seconds to wait for it to be free, then open it (at most 180). Leave out to get the in-use result at once.","minimum":1,"maximum":180},"reason":{"type":"string"}},"required":[],"additionalProperties":false}
 
 ## phone_set_alarm
 Set one alarm.

@@ -542,7 +542,7 @@ phone_run #877b3f412bbc
 do_each #3c42d773c25e
 phone_system_command #03845e6c5f80
 phone_list_apps #c9c61ce81648
-phone_launch_app #8dc8ee9ed5c9
+phone_launch_app #81a9d8a60fae
 phone_app_after_task #cb5884c2f79e
 phone_share_text #e3c1344d0828
 phone_open_link #e75803ab9994

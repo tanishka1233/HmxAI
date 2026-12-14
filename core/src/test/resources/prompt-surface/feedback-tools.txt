@@ -3,7 +3,7 @@
 ### invalid: unknown argument
 {"ok":false,"error":"invalid_arguments","message":"bogus: unknown argument for phone_tap; allowed: ref, snapshotId, x, y, target, element, role, clicks. To act on an element, use its ref and snapshotId from the elements of the latest screen read or of the screen in the last action result.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### invalid: unknown argument (no refs)
-{"ok":false,"error":"invalid_arguments","message":"bogus: unknown argument for phone_launch_app; allowed: package, cold, user, wait.","recoverable":true}
+{"ok":false,"error":"invalid_arguments","message":"bogus: unknown argument for phone_launch_app; allowed: name, package, cold, user, wait.","recoverable":true}
 ### invalid: not json
 {"ok":false,"error":"invalid_arguments","message":"arguments: not valid JSON","recoverable":true}
 ### invalid: not an object
@@ -34,6 +34,10 @@
 {"ok":false,"error":"invalid_link","message":"Only links from the reference notes can be opened, exactly as listed (with the same package). Use phone_launch_app and navigate instead.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### phone_launch_app bad package
 {"ok":false,"error":"invalid_arguments","message":"package: must be an Android package name","recoverable":true}
+### phone_launch_app ambiguous name
+{"ok":false,"error":"app_ambiguous","message":"「Amazon」 matches more than one installed app, so nothing was opened: 「Amazon Prime」 com.a; 「Amazon Business」 com.b. Pass the exact package of the one meant.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
+### phone_launch_app unknown name
+{"ok":false,"error":"app_name_not_found","message":"「Amazon Prime store」 is not an installed app on this phone, so nothing was opened. Use phone_list_apps to find the exact package. Installed names near it: 「Amazon Prime」 com.a.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### tap failed app_in_use_by_user
 {"ok":false,"error":"app_in_use_by_user","message":"The user is using this app on their own screen right now, so it was not opened here. Do not retry immediately: call hand_to_user with reason other to ask the user, or wait and try again later.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### tap failed app_in_use_by_other_task

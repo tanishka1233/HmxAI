@@ -51,16 +51,17 @@ class LaunchAppNameTest {
         assertNull(resolved["approximate"])
     }
 
-    @Test fun aPartialNameThatFitsOneAppIsOpenedAndSaidToBeApproximate() = runTest {
+    @Test fun aPartialNameOpensNothingAndNamesTheWholeLabel() = runTest {
         val screen = AppsScreen(apps)
         val r = launch(screen, """{"name":"insta"}""")
-        assertEquals(listOf("com.instagram.android"), screen.opened)
-        assertEquals("true", (r.content["resolved"] as JsonObject)["approximate"]?.jsonPrimitive?.content)
+        assertEquals(LaunchApp.APP_NAME_NOT_FOUND, error(r))
+        assertTrue(message(r), "Instagram" in message(r) && "com.instagram.android" in message(r))
+        assertTrue(screen.opened.isEmpty())
     }
 
-    @Test fun twoAppsFittingTheNameOpenNothingAndListThePackages() = runTest {
-        val screen = AppsScreen(listOf("com.a" to "Amazon Prime", "com.b" to "Amazon Business"))
-        val r = launch(screen, """{"name":"Amazon"}""")
+    @Test fun twoAppsWithTheSameLabelOpenNothingAndListThePackages() = runTest {
+        val screen = AppsScreen(listOf("com.a" to "Photos", "com.b" to "Photos"))
+        val r = launch(screen, """{"name":"Photos"}""")
         assertEquals(LaunchApp.APP_AMBIGUOUS, error(r))
         assertTrue(message(r), "com.a" in message(r) && "com.b" in message(r))
         assertTrue(screen.opened.isEmpty())

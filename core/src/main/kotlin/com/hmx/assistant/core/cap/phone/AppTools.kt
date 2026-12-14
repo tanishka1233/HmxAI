@@ -149,7 +149,6 @@ internal object LaunchApp : PhoneTool {
         val byName = resolved?.let { m ->
             r.with(content = JsonObject(r.content + ("resolved" to buildJsonObject {
                 put("name", name!!); put("package", m.packageName); put("label", m.label)
-                if (!m.exact) put("approximate", true)
             })))
         } ?: r
         return unreadable(ctx, p, skipSplashAd(ctx, p, opened, byName))

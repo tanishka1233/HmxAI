@@ -124,7 +124,7 @@ That app is not installed or has no launchable screen. Use phone_list_apps to fi
 「{{name}}」 matches more than one installed app, so nothing was opened: {{candidates}}. Pass the exact package of the one meant.
 
 ## failure.app_name_not_found
-「{{name}}」 is not an installed app on this phone, so nothing was opened. Use phone_list_apps to find the exact package. {{closest}}
+「{{name}}」 is not an installed app name on this phone, so nothing was opened. Use phone_list_apps to find the exact package. {{closest}}
 
 ## failure.copy_not_opened
 The requested copy of the app could not be opened: the system kept opening a different copy (see the details). Nothing was left open as if it were the requested copy. Tell the user which copy opened instead; do not claim the requested copy is open.

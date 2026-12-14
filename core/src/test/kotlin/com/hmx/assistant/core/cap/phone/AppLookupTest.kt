@@ -1,11 +1,10 @@
 package com.hmx.assistant.core.cap.phone
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The model may name an app by its label; only an installed label that fits exactly one app may be opened. */
+/** The model may name an app by its label; only an installed package or whole label may be opened. */
 class AppLookupTest {
     private val apps = listOf(
         "com.instagram.android" to "Instagram",
@@ -29,7 +28,6 @@ class AppLookupTest {
         val m = found("  insta GRAM ")
         assertEquals("com.instagram.android", m.packageName)
         assertEquals("Instagram", m.label)
-        assertTrue(m.exact)
     }
 
     @Test fun exactPackageAlsoWorksAsName() {
@@ -49,37 +47,34 @@ class AppLookupTest {
         assertEquals(2, m.total)
     }
 
-    @Test fun aPrefixThatFitsOneAppIsFoundButNotExact() {
-        val m = found("insta")
-        assertEquals("com.instagram.android", m.packageName)
-        assertFalse(m.exact)
+    @Test fun aPartialNameOpensNothingAndSuggestsTheWholeLabel() {
+        val m = none("insta")
+        assertEquals("com.instagram.android", m.closest.single().packageName)
     }
 
-    @Test fun aPrefixThatFitsSeveralAppsIsAmbiguous() {
+    @Test fun severalPartialNamesAreSuggestedNotGuessed() {
         val noExact = listOf("com.a" to "Amazon Prime", "com.b" to "Amazon Business")
-        val m = ambiguous("Amazon", noExact)
-        assertEquals(listOf("com.a", "com.b"), m.candidates.map { it.packageName })
+        val m = none("Amazon", noExact)
+        // The most specific label first; neither is opened.
+        assertEquals(listOf("com.b", "com.a"), m.closest.map { it.packageName })
     }
 
     @Test fun aShortQueryNeverWandersToALongerLabel() {
-        assertEquals("com.google.android.googlequicksearchbox", found("Goo").packageName)
-        val short = none("Go")
-        assertTrue(short.closest.any { it.packageName == "com.google.android.googlequicksearchbox" })
+        assertEquals("com.google.android.googlequicksearchbox", none("Goo").closest.single().packageName)
+        assertEquals("com.google.android.googlequicksearchbox", none("Go").closest.single().packageName)
     }
 
-    @Test fun containmentIsTheLastResort() {
-        assertEquals("com.amazon.business", found("Business").packageName)
+    @Test fun containmentOnlySuggestsNeverOpens() {
+        assertEquals("com.amazon.business", none("Business").closest.single().packageName)
+        assertEquals("com.instagram.android", none("Instagram app").closest.single().packageName)
     }
 
-    @Test fun nothingMatchesAndClosestNamesAreOffered() {
+    @Test fun nothingMatchesAndNoNamesAreInvented() {
         assertTrue(none("Amazn").closest.isEmpty())
-        val near = none("Amazon Business store")
-        // The most specific installed name comes first.
-        assertEquals("com.amazon.business", near.closest.first().packageName)
+        assertTrue(none("com.example.missing").closest.isEmpty())
     }
 
-    @Test fun blankLabelsFallBackToThePackageAndInstalledPackagesAreNeverInvented() {
-        assertTrue(none("com.example.missing").closest.isEmpty())
+    @Test fun blankLabelsFallBackToThePackage() {
         val built = found("com.x", listOf("com.x" to ""))
         assertEquals("com.x", built.label)
     }

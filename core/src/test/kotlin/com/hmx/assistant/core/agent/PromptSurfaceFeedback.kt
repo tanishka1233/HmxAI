@@ -72,6 +72,7 @@ internal object PromptSurfaceFeedback {
             override suspend fun listApps() = listOf("com.a" to "Amazon Prime", "com.b" to "Amazon Business")
         }
         add("phone_launch_app ambiguous name", toolDispatcher(twins), "phone_launch_app", """{"name":"Amazon"}""")
+        add("phone_launch_app unknown name", toolDispatcher(twins), "phone_launch_app", """{"name":"Amazon Prime store"}""")
 
         for (code in FAILURE_CODES) {
             val s = FakeScreen().apply { result = ActionResult.Failed(code) }

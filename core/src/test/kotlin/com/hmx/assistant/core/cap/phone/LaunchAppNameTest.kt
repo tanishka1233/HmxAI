@@ -69,7 +69,7 @@ class LaunchAppNameTest {
     @Test fun anUnknownNameOpensNothingAndSuggestsInstalledNames() = runTest {
         val screen = AppsScreen(apps)
         val r = launch(screen, """{"name":"Amazon shopping"}""")
-        assertEquals(LaunchApp.APP_NOT_FOUND, error(r))
+        assertEquals(LaunchApp.APP_NAME_NOT_FOUND, error(r))
         assertTrue(message(r), "com.amazon.mShop.android.shopping" in message(r))
         assertTrue(screen.opened.isEmpty())
     }

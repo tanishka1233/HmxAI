@@ -117,11 +117,10 @@ internal object LaunchApp : PhoneTool {
                     "name" to name,
                     "candidates" to r.candidates.joinToString("; ") { "「${it.label}」 ${it.packageName}" } +
                         if (r.total > r.candidates.size) " (and ${r.total - r.candidates.size} more)" else ""))
-                is AppLookup.Result.None -> {
-                    val close = r.closest.joinToString("; ") { "「${it.label}」 ${it.packageName}" }
-                    return fail(APP_NOT_FOUND, Feedback["failure.app_not_found"] +
-                        (if (close.isEmpty()) "" else " Installed names near 「$name」: $close"))
-                }
+                is AppLookup.Result.None -> return fail(APP_NAME_NOT_FOUND, Feedback.format("failure.app_name_not_found",
+                    "name" to name,
+                    "closest" to if (r.closest.isEmpty()) "No installed name is close to it."
+                    else "Installed names near it: " + r.closest.joinToString("; ") { "「${it.label}」 ${it.packageName}" } + "."))
             }
         }
         val user = a.int("user", 0, MAX_USER)
@@ -180,7 +179,7 @@ internal object LaunchApp : PhoneTool {
     const val MAX_WAIT_S = 180
     const val COPY_NOT_FOUND = "copy_not_found"
     const val APP_AMBIGUOUS = "app_ambiguous"
-    const val APP_NOT_FOUND = "app_not_found"
+    const val APP_NAME_NOT_FOUND = "app_name_not_found"
     const val WAIT_WOULD_DEADLOCK = "app_wait_would_deadlock"
     const val WAIT_TIMED_OUT = "app_wait_timed_out"
 }

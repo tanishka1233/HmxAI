@@ -391,3 +391,56 @@ Next task: remove repeated history estimation per step (incremental prefix sums)
 remaining schema-heavy tools (`do_each`, `web_interact`) where the capability text already carries
 the guidance, then move to the next JARVIS roadmap milestone once J1/J2 device checks are possible.
 
+## App choice: open the app the user named (2026-12-14)
+
+Reliability increment on `feature/max-jarvis-next-phase`, commits `151619a` (name lookup),
+`eb91366` (self-contained failure text), `3e0ac94` (exact-only resolution, final code) and
+`6c6c302` (regenerated goldens).
+
+Problem: `phone_launch_app` accepted only an exact package. The model had to choose a row from a
+long `phone_list_apps` result, so a neighbouring label (`Amazon` and `Amazon Business`), a clone, or
+a package remembered from an older task could open the wrong app while the tool still reported
+success.
+
+Implementation:
+
+- `phone_launch_app` now takes `name` (the app label as the user said it) or the exact `package`;
+  one of them is required. The schema no longer requires `package`, and the prompt tells the model
+  to pass the user's name instead of recalling a package.
+- `AppLookup` resolves the query against the live installed list. Only an exact package or an
+  exact label (case and spacing ignored) is opened. Two installed apps with that whole label return
+  `app_ambiguous` with their packages; a partial name opens nothing and returns `app_name_not_found`
+  with the closest installed labels and packages, most specific first. A `name` that points at a
+  different package than the one passed is rejected as `invalid_arguments`.
+- Only packages returned by the installed list can be opened: a package is never invented or
+  recalled from another task. A successful name launch returns `resolved` (`name`, `package`,
+  `label`); the run record and observation use the resolved package and label.
+- `phone_list_apps` and the launch guidance say that a label is accepted. The two refusals have
+  their own feedback entries and are treated as not executed by replay.
+
+Safety: argument and text handling only. Same Write risk, confirmation gate, permission tiers,
+audit events and resource limits; no new storage, network call, shell command or device permission.
+
+Tests: `AppLookupTest` (exact label and package, duplicate labels, partial names never open,
+suggestions, blank labels) and `LaunchAppNameTest` (name opens, ambiguity, unknown name,
+name/package contradiction, package-only path, missing arguments), plus both failure texts captured
+in `PromptSurfaceFeedback`.
+
+Fixed surface after the change (`PromptSurfaceTest` layers): chat 7,447 tokens (+42), phone 16,628
+(+32), web 14,982 (+42), all 24,341 (+32); all still below the `PromptBudgetGate` targets. The only
+tool-surface change is the new `name` parameter; loop snapshots changed only in the tools hash line.
+These are token estimates, not provider usage.
+
+Verification: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/49224775279> on `6c6c302`
+is green on `core (JVM)`, `app (Android)`, `relay (Go)` and `cli (Python)`. Goldens were regenerated
+by run <https://github.com/tanishka1233/HmxAI/actions/runs/49223280090> and committed from its
+artifact.
+
+Limitations: no device run, so the reported wrong-app behavior is not yet confirmed fixed on
+hardware. Name resolution covers main-app labels; a clone's separate label is not resolved, so pass
+its package and `user` from `phone_list_apps`. A partial name deliberately costs one extra round
+trip. The wrong-element half of the report is untouched; coordinate taps and stale refs still need a
+run record from a failing task.
+
+Next task: on a device, confirm that a named app opens the intended one and that an ambiguous or
+partial name opens nothing; then diagnose wrong-element taps from the run records of the same task.

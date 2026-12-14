@@ -120,6 +120,9 @@ This action was not done: the previous action had just opened an app on the user
 ## failure.app_not_found
 That app is not installed or has no launchable screen. Use phone_list_apps to find the exact package.
 
+## failure.app_ambiguous
+「{{name}}」 matches more than one installed app, so nothing was opened: {{candidates}}. Pass the exact package of the one meant.
+
 ## failure.copy_not_opened
 The requested copy of the app could not be opened: the system kept opening a different copy (see the details). Nothing was left open as if it were the requested copy. Tell the user which copy opened instead; do not claim the requested copy is open.
 

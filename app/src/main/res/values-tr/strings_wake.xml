@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Uyandırma sözcüğü modeli indiriliyor…</string>
+    <string name="wake_settings_title">Eller serbest «Hey MAX»</string>
+    <string name="wake_settings_summary">Ekran kapalıyken «Hey MAX» deyin, istek başlasın. İfadeden önce hiçbir şey kaydedilmez veya gönderilmez; MAX dinlerken bildirim gösterir.</string>
+    <string name="wake_channel">Uyandırma sözcüğü dinleme</string>
+    <string name="wake_channel_description">MAX arka planda «Hey MAX» dinlerken gösterilir.</string>
+    <string name="wake_listening">MAX dinliyor</string>
+    <string name="wake_listening_hint">«Hey MAX» deyin</string>
+    <string name="wake_stop">Dinlemeyi durdur</string>
+    <string name="wake_heard">Duydum — isteğini söyle</string>
+    <string name="wake_nothing_heard">Anlayamadım — MAX'ı açmak için dokun</string>
+    <string name="wake_unavailable">Uyandırma sözcüğü kullanılamıyor</string>
+    <string name="wake_model_missing">Uyandırma sözcüğü modeli indirilmemiş. Ses modellerinden indirip eller serbest modunu yeniden açın.</string>
+    <string name="wake_model_unusable">Uyandırma sözcüğü modeli bu cihazda yüklenemedi. Eller serbest modunu kapatıp açın veya modeli yeniden indirin.</string>
+    <string name="wake_task_pending_title">Bu isteği çalıştırmak için dokun</string>
+</resources>

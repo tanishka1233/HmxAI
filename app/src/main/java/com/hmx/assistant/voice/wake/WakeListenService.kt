@@ -1,0 +1,338 @@
+package com.hmx.assistant.voice.wake
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import com.hmx.assistant.MaxApp
+import com.hmx.assistant.R
+import com.hmx.assistant.enterForeground
+import com.hmx.assistant.settings.FeatureFlags
+import com.hmx.assistant.task.TaskService
+import com.hmx.assistant.ui.MainActivity
+import com.hmx.assistant.voice.PcmRecorder
+import com.hmx.assistant.voice.SpeechEvent
+import com.hmx.assistant.voice.ondevice.EngineOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Hands-free "Hey MAX": a microphone foreground service that runs the wake-word spotter in the
+ * background and starts one ordinary MAX request when the phrase is heard.
+ *
+ * Privacy (Option A): microphone frames only ever go to [SherpaWakeSpotter]. Nothing is written to
+ * disk, transcribed or sent before a detection; the only audio that leaves this loop is the one
+ * utterance the user speaks *after* the phrase, and that is handled by the same
+ * [com.hmx.assistant.voice.VoiceInput] session the interface uses.
+ *
+ * Mic ownership: listening is paused while MAX's own interface is visible (the user can talk to the
+ * app directly, and in-app voice input keeps the microphone) and while the system silences us (a
+ * call or another capture client). It resumes when the screen is off again. A microphone foreground
+ * service can only be started while MAX is visible, so the switch and the settings page call
+ * [sync]; the service never starts itself from the background.
+ */
+class WakeListenService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var listening: Job? = null
+    private val gate = WakeWordGate()
+
+    private val app get() = application as? MaxApp
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            // The notification's own "stop" is a user decision about the feature, not a pause: the
+            // switch goes off too, so the next visible start does not bring the listener back.
+            FeatureFlags.get(this).setHandsFreeWake(false)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (listening?.isActive == true) return START_NOT_STICKY
+        if (!FeatureFlags.get(this).handsFreeWake()) {
+            // The switch was turned off while we were not running: nothing to host.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        val promoted = enterForeground(
+            NOTIFICATION_ID,
+            type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+            typeSince = Build.VERSION_CODES.R,
+        ) { notification(getString(R.string.wake_listening), getString(R.string.wake_listening_hint)) }
+        if (!promoted) {
+            // Android refused the foreground start (or the microphone type): stay off instead of
+            // running without the persistent indicator the switch promises.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        listening = scope.launch { listenLoop() }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        listening?.cancel()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    /**
+     * The wake loop: as long as the switch is on, listen in the background, hand one utterance to the
+     * normal voice input after a detection, then go back to listening.
+     */
+    private suspend fun listenLoop() {
+        val pack = withContext(Dispatchers.IO) { WakePack.installed(this@WakeListenService) }
+        val keywords = pack?.let { p -> withContext(Dispatchers.IO) { WakePack.keywords(p) } }
+        if (pack == null || keywords == null) {
+            finish(getString(R.string.wake_model_missing))
+            return
+        }
+        val spotter = try {
+            SherpaWakeSpotter.load(pack, keywords, EngineOptions.default().threads)
+        } catch (_: Exception) {
+            finish(getString(R.string.wake_model_unusable))
+            return
+        }
+        try {
+            while (currentCoroutineContext().isActive) {
+                if (!enabled()) {
+                    // The switch went off: drop the persistent notification and stop quietly.
+                    return
+                }
+                if (appVisible()) {
+                    // MAX is on screen: the user talks to the app directly, and the in-app voice
+                    // input owns the microphone. Keep the notification, free the microphone.
+                    delay(PAUSE_MS)
+                    continue
+                }
+                val recorder = PcmRecorder(streaming = true, unbounded = true)
+                if (!recorder.start()) {
+                    // Microphone busy or unavailable right now; try again shortly.
+                    delay(RETRY_MS)
+                    continue
+                }
+                var heard = false
+                try {
+                    for (chunk in recorder.chunks) {
+                        if (!currentCoroutineContext().isActive || appVisible() || !enabled()) break
+                        if (spotter.accept(chunk)) {
+                            heard = true
+                            gate.onDetected(SystemClock.elapsedRealtime())
+                            break
+                        }
+                    }
+                } finally {
+                    withContext(Dispatchers.IO) { recorder.stop() }
+                }
+                // Only a detection that is still inside its window may open a request; a spotter hit
+                // that took too long to reach us is dropped and listening simply resumes.
+                if (heard && gate.isOpen(SystemClock.elapsedRealtime())) onWake()
+            }
+        } finally {
+            spotter.close()
+        }
+    }
+
+    /** The user said the phrase: confirm, listen for one request through the normal voice input, then run it. */
+    private suspend fun onWake() {
+        notify(getString(R.string.wake_heard), getString(R.string.wake_heard_hint))
+        vibrate()
+        try {
+            val goal = hear()
+            if (goal.isNullOrBlank()) {
+                notify(getString(R.string.wake_nothing_heard), getString(R.string.wake_nothing_heard_hint))
+                return
+            }
+            // TaskService is a foreground service too; start it defensively so a refused start becomes a
+            // notification instead of a crash. The notification tap is a user action, so it is allowed.
+            val started = runCatching { TaskService.start(this, goal) }.isSuccess
+            if (started) notify(getString(R.string.wake_listening), getString(R.string.wake_listening_hint)) else notice(getString(R.string.wake_task_pending_title), goal)
+        } finally {
+            gate.close()
+        }
+    }
+
+    /**
+     * One request, recorded by the app's normal voice input (system recognition, provider streaming
+     * or the offline pack — whatever the user already chose). The session ends on its own when the
+     * engine hears the end of speech; the timeout is only a safety net.
+     */
+    private suspend fun hear(): String? = withContext(Dispatchers.Main.immediate) {
+        val voice = app?.voice ?: return@withContext null
+        val session = try {
+            voice.start()
+        } catch (_: Exception) {
+            return@withContext null
+        }
+        var text: String? = null
+        fun on(event: SpeechEvent) {
+            if (event is SpeechEvent.Final) text = event.text.ifBlank { null }
+        }
+        try {
+            val ended = withTimeoutOrNull(HEAR_MS) {
+                session.events.collect { on(it) }
+                true
+            }
+            if (ended == null) {
+                // The engine did not decide by itself (some providers stream until told to wrap up):
+                // ask for the final text, then give it a moment. Cancelling still throws it away.
+                session.release()
+                withTimeoutOrNull(WIND_DOWN_MS) { session.events.collect { on(it) } }
+            }
+        } finally {
+            session.cancel()
+        }
+        text
+    }
+
+    private fun enabled() = FeatureFlags.get(this).handsFreeWake()
+
+    private fun appVisible() = app?.foreground?.visible?.value == true
+
+    private fun vibrate() {
+        val effect = VibrationEffect.createOneShot(VIBRATE_MS, VibrationEffect.DEFAULT_AMPLITUDE)
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            legacyVibrator()
+        }
+        runCatching { vibrator?.vibrate(effect) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun legacyVibrator(): Vibrator? = getSystemService(Vibrator::class.java)
+
+    /** A one-off explanation that must outlive the service: shown as a normal, dismissible notification. */
+    private fun notice(title: String, text: String) {
+        runCatching {
+            val open = PendingIntent.getActivity(
+                this, 0,
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val n = Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            getSystemService(NotificationManager::class.java)?.notify(NOTICE_ID, n)
+        }
+    }
+
+    private fun finish(text: String) {
+        notice(getString(R.string.wake_unavailable), text)
+        stopSelf()
+    }
+
+    private fun ensureChannel() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.wake_channel), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.wake_channel_description)
+                setShowBadge(false)
+            },
+        )
+    }
+
+    private fun notify(title: String, text: String) {
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification(title, text))
+        }
+    }
+
+    private fun notification(title: String, text: String): Notification {
+        val open = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        val stop = PendingIntent.getService(
+            this, 1,
+            Intent(this, WakeListenService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.addAction(
+            Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_notification),
+                getString(R.string.wake_stop),
+                stop,
+            ).build(),
+        )
+        return builder.build()
+    }
+
+    companion object {
+        private const val CHANNEL = "max_wake_word"
+        private const val NOTIFICATION_ID = 90_121
+        private const val NOTICE_ID = 90_122
+        private const val ACTION_STOP = "com.hmx.assistant.voice.wake.STOP"
+
+        /** How long one request may take after the phrase; the engine normally ends much sooner. */
+        private const val HEAR_MS = 20_000L
+
+        /** Extra wait for the final text after the engine was told to wrap up. */
+        private const val WIND_DOWN_MS = 4_000L
+
+        /** Poll interval while MAX's interface is visible (microphone stays closed). */
+        private const val PAUSE_MS = 1_000L
+
+        /** Retry delay when the microphone could not be opened. */
+        private const val RETRY_MS = 3_000L
+
+        private const val VIBRATE_MS = 120L
+
+        /**
+         * Make the running service match the switch. Call only while MAX is visible: a microphone
+         * foreground service cannot be created from the background on Android 14+.
+         */
+        fun sync(context: Context) {
+            val intent = Intent(context, WakeListenService::class.java)
+            if (FeatureFlags.get(context).handsFreeWake()) {
+                runCatching { context.startForegroundService(intent) }
+            } else {
+                runCatching { context.stopService(intent) }
+            }
+        }
+
+        /** Stop listening now (the switch stays on; [sync] starts it again on the next visible start). */
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, WakeListenService::class.java)) }
+        }
+    }
+}

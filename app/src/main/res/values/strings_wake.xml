@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Downloading the wake-word model…</string>
+    <string name="wake_settings_title">Hands-free “Hey MAX”</string>
+    <string name="wake_settings_summary">Say “Hey MAX” with the screen off to start a request. Nothing is recorded or sent before the phrase; MAX shows a notification while it listens.</string>
+    <string name="wake_channel">Wake word listening</string>
+    <string name="wake_channel_description">Shown while MAX listens for “Hey MAX” in the background.</string>
+    <string name="wake_listening">MAX is listening</string>
+    <string name="wake_listening_hint">Say “Hey MAX”</string>
+    <string name="wake_stop">Stop listening</string>
+    <string name="wake_heard">I heard you — say your request</string>
+    <string name="wake_nothing_heard">I didn’t catch that — tap to open MAX</string>
+    <string name="wake_unavailable">Wake word is unavailable</string>
+    <string name="wake_model_missing">The wake-word model is not downloaded. Download it from voice models, then turn hands-free back on.</string>
+    <string name="wake_model_unusable">The wake-word model could not be loaded on this device. Turn hands-free off and on, or download the model again.</string>
+    <string name="wake_task_pending_title">Tap to run this request</string>
+</resources>

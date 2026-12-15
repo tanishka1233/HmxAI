@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Mengunduh model kata pemicu…</string>
+    <string name="wake_settings_title">Tanpa tangan «Hey MAX»</string>
+    <string name="wake_settings_summary">Ucapkan «Hey MAX» saat layar mati untuk memulai permintaan. Tidak ada yang direkam atau dikirim sebelum frasa itu; MAX menampilkan notifikasi selama mendengarkan.</string>
+    <string name="wake_channel">Mendengarkan kata pemicu</string>
+    <string name="wake_channel_description">Ditampilkan saat MAX mendengarkan «Hey MAX» di latar belakang.</string>
+    <string name="wake_listening">MAX sedang mendengarkan</string>
+    <string name="wake_listening_hint">Ucapkan «Hey MAX»</string>
+    <string name="wake_stop">Berhenti mendengarkan</string>
+    <string name="wake_heard">Aku dengar — sebutkan permintaanmu</string>
+    <string name="wake_nothing_heard">Tidak terdengar — ketuk untuk membuka MAX</string>
+    <string name="wake_unavailable">Kata pemicu tidak tersedia</string>
+    <string name="wake_model_missing">Model kata pemicu belum diunduh. Unduh di model suara, lalu nyalakan lagi tanpa tangan.</string>
+    <string name="wake_model_unusable">Model kata pemicu tidak dapat dimuat di perangkat ini. Matikan lalu nyalakan lagi tanpa tangan, atau unduh ulang modelnya.</string>
+    <string name="wake_task_pending_title">Ketuk untuk menjalankan permintaan ini</string>
+</resources>

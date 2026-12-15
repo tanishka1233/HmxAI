@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Descargando el modelo de la palabra de activación…</string>
+    <string name="wake_settings_title">Manos libres «Hey MAX»</string>
+    <string name="wake_settings_summary">Di «Hey MAX» con la pantalla apagada para iniciar una petición. Antes de la frase no se graba ni se envía nada; MAX muestra una notificación mientras escucha.</string>
+    <string name="wake_channel">Escucha de la palabra de activación</string>
+    <string name="wake_channel_description">Se muestra mientras MAX escucha «Hey MAX» en segundo plano.</string>
+    <string name="wake_listening">MAX está escuchando</string>
+    <string name="wake_listening_hint">Di «Hey MAX»</string>
+    <string name="wake_stop">Dejar de escuchar</string>
+    <string name="wake_heard">Te escuché: di tu petición</string>
+    <string name="wake_nothing_heard">No te entendí: toca para abrir MAX</string>
+    <string name="wake_unavailable">La palabra de activación no está disponible</string>
+    <string name="wake_model_missing">El modelo de la palabra de activación no está descargado. Descárgalo en modelos de voz y vuelve a activar el modo manos libres.</string>
+    <string name="wake_model_unusable">No se pudo cargar el modelo de la palabra de activación en este dispositivo. Desactiva y vuelve a activar el modo manos libres, o descarga el modelo otra vez.</string>
+    <string name="wake_task_pending_title">Toca para ejecutar esta petición</string>
+</resources>

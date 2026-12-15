@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Загрузка модели ключевого слова…</string>
+    <string name="wake_settings_title">Без рук «Hey MAX»</string>
+    <string name="wake_settings_summary">Скажите «Hey MAX» при выключенном экране, чтобы начать запрос. До фразы ничего не записывается и не отправляется; во время прослушивания MAX показывает уведомление.</string>
+    <string name="wake_channel">Ожидание ключевого слова</string>
+    <string name="wake_channel_description">Показывается, пока MAX слушает «Hey MAX» в фоне.</string>
+    <string name="wake_listening">MAX слушает</string>
+    <string name="wake_listening_hint">Скажите «Hey MAX»</string>
+    <string name="wake_stop">Остановить прослушивание</string>
+    <string name="wake_heard">Слышу — скажите запрос</string>
+    <string name="wake_nothing_heard">Не расслышал — нажмите, чтобы открыть MAX</string>
+    <string name="wake_unavailable">Ключевое слово недоступно</string>
+    <string name="wake_model_missing">Модель ключевого слова не загружена. Загрузите её в разделе голосовых моделей и снова включите режим без рук.</string>
+    <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>
+    <string name="wake_task_pending_title">Нажмите, чтобы выполнить запрос</string>
+</resources>

@@ -202,8 +202,17 @@ fun SettingsScreen(
     val wechatState by wechat.state.collectAsState()
     val mikaPaused by com.hmx.assistant.settings.MaxPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
+    // The wake-word service can only be started while MAX is visible; re-arm it here in case the
+    // process was restarted since the switch was turned on.
+    LaunchedEffect(Unit) { com.hmx.assistant.voice.wake.WakeListenService.sync(context) }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
+    var wakeOn by remember { mutableStateOf(flags.handsFreeWake()) }
+    // The row shows its normal explanation unless these say otherwise: a model download is running,
+    // or it could not be installed and hands-free stayed off.
+    var wakeDownloading by remember { mutableStateOf(false) }
+    var wakeFailed by remember { mutableStateOf(false) }
+    var wakePercent by remember { mutableStateOf<Int?>(null) }
     var parallelMax by remember { mutableIntStateOf(flags.parallelMax()) }
     var keepScreenOn by remember { mutableStateOf(flags.keepScreenOn()) }
     val pocketPrefs = remember { context.getSharedPreferences(com.hmx.assistant.pocket.PocketGuardManager.PREFS, 0) }
@@ -336,6 +345,55 @@ fun SettingsScreen(
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
             splashSkip = splashSkip,
             onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
+            wakeOn = wakeOn,
+            wakeSub = when {
+                wakeDownloading && wakePercent != null ->
+                    stringResource(R.string.voice_pack_status_downloading_percent, wakePercent ?: 0)
+                wakeDownloading -> stringResource(R.string.wake_settings_downloading)
+                wakeFailed -> stringResource(R.string.wake_model_missing)
+                else -> null
+            },
+            onWake = { on ->
+                if (!on) {
+                    wakeFailed = false
+                    flags.setHandsFreeWake(false)
+                    wakeOn = false
+                    com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+                } else {
+                    wakeFailed = false
+                    flags.setHandsFreeWake(true)
+                    wakeOn = true
+                    // Turning the switch on is the user's consent to fetch the local model; it is
+                    // only downloaded once, and the service starts as soon as it is ready.
+                    scope.launch {
+                        // Both the catalog lookup and the download touch disk: keep them off the main thread.
+                        val installed = withContext(Dispatchers.IO) {
+                            com.hmx.assistant.voice.wake.WakePack.installed(context) != null
+                        }
+                        if (installed) {
+                            com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+                            return@launch
+                        }
+                        wakeDownloading = true
+                        val ok = runCatching {
+                            withContext(Dispatchers.IO) {
+                                com.hmx.assistant.voice.wake.WakeSetup.ensure(context) { wakePercent = it }
+                            }
+                        }.getOrDefault(false)
+                        wakeDownloading = false
+                        wakePercent = null
+                        if (ok) {
+                            com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+                        } else {
+                            // No model, so hands-free must not stay on: the switch goes back off
+                            // and the row says why.
+                            flags.setHandsFreeWake(false)
+                            wakeOn = false
+                            wakeFailed = true
+                        }
+                    }
+                }
+            },
             autoArchiveDays = autoArchiveDays,
             onOpenAutoArchive = { editingAutoArchive = true },
             onOpenMemory = onOpenMemory,
@@ -583,6 +641,11 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
+    /** Hands-free "Hey MAX": listens for the wake phrase in the background; off by default. */
+    wakeOn: Boolean = false,
+    /** Replaces the row's explanation while the model downloads, or says why it could not. */
+    wakeSub: String? = null,
+    onWake: ((Boolean) -> Unit)? = null,
     /** Auto-archiving: How long it takes for conversations without new messages to be automatically archived; 0 means off. */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
@@ -680,6 +743,12 @@ internal fun SettingsContent(
                 val label = stringResource(R.string.settings_splash_skip)
                 ListRow(MaxIcons.Phone, label, stringResource(R.string.settings_splash_skip_sub)) {
                     MaxSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
+                }
+            }
+            onWake?.let { change ->
+                val label = stringResource(R.string.wake_settings_title)
+                ListRow(MaxIcons.Ripple, label, wakeSub ?: stringResource(R.string.wake_settings_summary)) {
+                    MaxSwitch(wakeOn, change, Modifier.semantics { contentDescription = label })
                 }
             }
         }

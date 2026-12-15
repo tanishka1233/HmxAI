@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Đang tải mô hình từ đánh thức…</string>
+    <string name="wake_settings_title">Rảnh tay «Hey MAX»</string>
+    <string name="wake_settings_summary">Nói «Hey MAX» khi màn hình tắt để bắt đầu yêu cầu. Không có gì được ghi hay gửi trước cụm từ này; MAX hiển thị thông báo khi đang nghe.</string>
+    <string name="wake_channel">Nghe từ đánh thức</string>
+    <string name="wake_channel_description">Hiển thị khi MAX nghe «Hey MAX» ở chế độ nền.</string>
+    <string name="wake_listening">MAX đang nghe</string>
+    <string name="wake_listening_hint">Nói «Hey MAX»</string>
+    <string name="wake_stop">Dừng nghe</string>
+    <string name="wake_heard">Tôi nghe rồi — hãy nói yêu cầu</string>
+    <string name="wake_nothing_heard">Không nghe rõ — chạm để mở MAX</string>
+    <string name="wake_unavailable">Từ đánh thức không khả dụng</string>
+    <string name="wake_model_missing">Mô hình từ đánh thức chưa được tải. Hãy tải trong mô hình giọng nói rồi bật lại rảnh tay.</string>
+    <string name="wake_model_unusable">Không thể tải mô hình từ đánh thức trên thiết bị này. Hãy tắt rồi bật lại rảnh tay, hoặc tải lại mô hình.</string>
+    <string name="wake_task_pending_title">Chạm để chạy yêu cầu này</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">正在下載喚醒詞模型…</string>
+    <string name="wake_settings_title">免持「Hey MAX」</string>
+    <string name="wake_settings_summary">螢幕關閉時說「Hey MAX」即可開始一次請求。說出喚醒詞之前不會錄音、不會傳送；監聽期間 MAX 會顯示通知。</string>
+    <string name="wake_channel">喚醒詞監聽</string>
+    <string name="wake_channel_description">MAX 在背景監聽「Hey MAX」時顯示。</string>
+    <string name="wake_listening">MAX 正在監聽</string>
+    <string name="wake_listening_hint">說「Hey MAX」</string>
+    <string name="wake_stop">停止監聽</string>
+    <string name="wake_heard">聽到了——請說你的請求</string>
+    <string name="wake_nothing_heard">沒聽清——輕觸開啟 MAX</string>
+    <string name="wake_unavailable">喚醒詞無法使用</string>
+    <string name="wake_model_missing">喚醒詞模型尚未下載。請在語音模型中下載，然後重新開啟免持。</string>
+    <string name="wake_model_unusable">這台裝置無法載入喚醒詞模型。請關閉再開啟免持，或重新下載模型。</string>
+    <string name="wake_task_pending_title">輕觸執行這個請求</string>
+</resources>

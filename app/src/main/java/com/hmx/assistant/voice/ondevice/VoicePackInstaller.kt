@@ -125,7 +125,7 @@ class VoicePackInstaller(
      * Do it on a background thread. The lock is held until the task is completely completed; give up staging, release the lock and hang it on the end of the task itself ([VerifiedDownload.start]'s onEnd),
      * It does not rely on a new coroutine, so scope will not be missed even if it is canceled.
      */
-    fun download(entry: VoicePackEntry): Boolean {
+    fun download(entry: VoicePackEntry, register: Boolean = true): Boolean {
         val lock = lock(entry)
         if (!lock.tryLock()) return false
         var started = false
@@ -150,7 +150,7 @@ class VoicePackInstaller(
                         lock.unlock()
                     }
                 },
-            ) { install(entry, staging) }
+            ) { install(entry, staging, register) }
         } finally {
             // Not started (no source, key occupied, start error thrown): staging Not built yet, only unlocked
             if (!started) lock.unlock()
@@ -257,7 +257,7 @@ class VoicePackInstaller(
         entry.files.firstOrNull { it.name in mismatched }?.let { return ImportResult.Mismatch(it.name) }
         val missing = entry.files.map { it.name }.filter { it !in written }
         if (missing.isNotEmpty()) return ImportResult.Missing(missing)
-        install(entry, staging)
+        install(entry, staging, register = true)
         return ImportResult.Installed
     }
 
@@ -267,13 +267,15 @@ class VoicePackInstaller(
      * Otherwise, it will be thrown out, and the old version and directory will not be moved. When the same version is re-downloaded, the name change fails. The old copy will be moved back to its original place. `installed` is not empty either.
      * So just looking at `installed` is not enough, you need to see whether staging is still there.
      */
-    private fun install(entry: VoicePackEntry, staging: File) {
+    private fun install(entry: VoicePackEntry, staging: File, register: Boolean) {
         try {
             store.commit(entry, staging)
         } catch (e: IOException) {
             if (staging.exists() || store.installed(entry) == null) throw e
         }
-        voiceCatalog.installVoicePack(entry)
+        // A wake-word pack is not a recognition model: it must never be registered in the voice
+        // catalog, or it would be offered as a speech model that cannot transcribe.
+        if (register) voiceCatalog.installVoicePack(entry)
         engines.release(entry.id)
     }
 

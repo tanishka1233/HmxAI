@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">جارٍ تنزيل نموذج كلمة التنبيه…</string>
+    <string name="wake_settings_title">بدون استخدام اليدين «Hey MAX»</string>
+    <string name="wake_settings_summary">قل «Hey MAX» والشاشة مغلقة لبدء طلب. لا يتم التسجيل أو الإرسال قبل عبارة التنبيه، ويُظهر MAX إشعارًا أثناء الاستماع.</string>
+    <string name="wake_channel">الاستماع لكلمة التنبيه</string>
+    <string name="wake_channel_description">يظهر أثناء استماع MAX لعبارة «Hey MAX» في الخلفية.</string>
+    <string name="wake_listening">MAX يستمع</string>
+    <string name="wake_listening_hint">قل «Hey MAX»</string>
+    <string name="wake_stop">إيقاف الاستماع</string>
+    <string name="wake_heard">سمعتك — قل طلبك</string>
+    <string name="wake_nothing_heard">لم أسمع ذلك — اضغط لفتح MAX</string>
+    <string name="wake_unavailable">كلمة التنبيه غير متاحة</string>
+    <string name="wake_model_missing">لم يتم تنزيل نموذج كلمة التنبيه. نزّله من نماذج الصوت ثم أعد تشغيل وضع بدون استخدام اليدين.</string>
+    <string name="wake_model_unusable">تعذّر تحميل نموذج كلمة التنبيه على هذا الجهاز. أوقف وضع بدون استخدام اليدين وأعد تشغيله، أو نزّل النموذج مجددًا.</string>
+    <string name="wake_task_pending_title">اضغط لتنفيذ هذا الطلب</string>
+</resources>

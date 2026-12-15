@@ -496,15 +496,41 @@ this increment failed honestly and were fixed: raw ModelScope URLs the downloade
 straight apostrophe aapt rejects in `values-ko`/`values-tr`, and two hint strings the service asked
 for that had not been added.
 
-Limitations: **nothing here is device-validated.** Wake accuracy, battery cost, false wakes,
-screen-off behaviour, microphone arbitration during calls and the real model download are unproven.
-Expected honestly: noisy places (street, market, TV) will miss the phrase sometimes and a TV saying
-"MAX" can wake it; a quiet room, fan/AC and a garage should be fine; a pocket or bag is hard. One
-fixed English phrase and one threshold; no custom phrase. The notification still says "MAX is
-listening" during the seconds the app is in front and the microphone is released. If notification
-permission is denied the foreground notification may not appear at all; the service still runs.
+Limitations: **wake detection is proven on one phone; the rest is not.** On 2026-12-15 an ADB
+session against the owner's CPH2579 (Android 15) caught two crashes that only a device could show:
 
-Device checklist (not run) and the full design note live in `docs/dev/wake-word.md`: switch-on
+1. `KeywordSpotter(assetManager = …)` aborted inside sherpa-onnx's native loader
+   (`Read binary file: Load … failed`) as soon as the first listen ran, which is the crash loop the
+   user reported; the switch stayed on so every open died again. Fixed in `7a29bd2` by building the
+   spotter with `KeywordSpotter(config = config)` (the file path, never the asset manager).
+2. When notifications were denied, `WakeListenService` stopped itself without ever calling
+   `startForeground()`, and Android killed MAX with
+   `ForegroundServiceDidNotStartInTimeException` — the second crash loop. Fixed in `fbd4c0d` by
+   promoting before deciding anything and refusing the start in `sync()` instead; the row now names
+   the microphone or notification reason, and `1f7bafe` re-arms on every visible start so a grant
+   made in system settings takes effect on return.
+
+On the `7a29bd2` dev build the device log showed the spotter loading without the native abort, the
+microphone foreground service and its ongoing `MAX is listening` notification running, and a
+"Hey MAX" played through the phone speaker changing the notification to `I heard you`; the request
+recorder then opened and, with nothing spoken, the notification said `I didn't catch that` (the
+stale-title bug, fixed in `fbd4c0d` so listening puts the normal title back). **`fbd4c0d` and
+`1f7bafe` are CI-green but not yet device-run**: the ADB link dropped before they could be
+installed, and the CI debug keystore differs per run, so the dev package has to be uninstalled
+before the new one goes in.
+
+Still unproven: wake accuracy and misses at 1 m / 3 m, screen-off behaviour, battery and RAM over an
+hour, false wakes from a TV or fan, microphone arbitration during calls (a call has only been
+reasoned about), the real in-app pack download (the pack was placed on the device by hand for the
+device run), and the full request-to-task handoff (the detection was proven, but the request audio
+was silence, so no transcript reached `TaskService`). Expected honestly: noisy places (street,
+market, TV) will miss the phrase sometimes and a TV saying "MAX" can wake it; a quiet room, fan/AC
+and a garage should be fine; a pocket or bag is hard. One fixed English phrase and one threshold;
+no custom phrase. The notification still says "MAX is listening" while the app is in front and the
+microphone is released. If notifications are denied the service refuses to listen instead of
+running without its visible sign.
+
+Device checklist (partly run) and the full design note live in `docs/dev/wake-word.md`: switch-on
 download, screen-off wake and request, in-app microphone ownership, an hour of battery and no file
 growth, TV/fan false-wake count, 20 phrase repetitions at 1 m and 3 m, a call in progress, switch
 off, reboot (listening only starts after MAX is opened), and a cleared-data re-download.

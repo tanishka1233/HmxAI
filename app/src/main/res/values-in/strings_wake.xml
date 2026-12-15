@@ -7,6 +7,7 @@
     <string name="wake_channel">Mendengarkan kata pemicu</string>
     <string name="wake_channel_description">Ditampilkan saat MAX mendengarkan «Hey MAX» di latar belakang.</string>
     <string name="wake_listening">MAX sedang mendengarkan</string>
+    <string name="wake_paused_title">MAX sedang terbuka</string>
     <string name="wake_listening_hint">Ucapkan «Hey MAX»</string>
     <string name="wake_stop">Berhenti mendengarkan</string>
     <string name="wake_heard">Aku dengar</string>

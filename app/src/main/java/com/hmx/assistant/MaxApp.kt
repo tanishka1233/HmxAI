@@ -740,13 +740,20 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
         // Built-in browser: Set WebView only if the proxy is set (read settings must be decrypted and placed in the background; if no proxy is set, it will not be loaded WebView)
         scope.launch(Dispatchers.IO) { runCatching { com.hmx.assistant.cap.web.WebProxy.apply(this@MaxApp) } }
         capsule.start()
+        // Hands-free listening: after the user swipes MAX out of recents the process can be brought
+        // back without a visible activity (accessibility service or built-in helper), and the task
+        // removal took the microphone service with it. Put the listener back if the switch is on;
+        // Android may still refuse a background microphone start, in which case the next visible
+        // start retries.
+        if (!quit) com.hmx.assistant.voice.wake.WakeListenService.restore(this)
         // Real implementation of the built-in assistant, and start watching the assistant (MAX After the process starts, the assistant that is still alive will hand over by itself Binder)
         phone.shellManager.start()
         // Supplement several capabilities that are turned on by default as soon as the connection is available
         phone.recovery.start()
         // Tell the built-in assistant: MAX Do you want to pull it up after being killed (you only need to pull it up when the capsule is always displayed or there are tasks running; not during exit)
         com.hmx.assistant.cap.phone.setup.RestoreWishSync(
-            phone.hub, flags.capsuleModeChanges(), taskState.busy, phone.recoverySettings.consent,
+            phone.hub, flags.capsuleModeChanges(), taskState.busy, flags.handsFreeWakeChanges(),
+            phone.recoverySettings.consent,
             phone.recovery.accessibility,
             // Completely exiting or pausing MAX: will not allow the assistant to pull up MAX
             kotlinx.coroutines.flow.combine(flags.quitChanges(), com.hmx.assistant.settings.MaxPause.get(this).state) { q, p -> q || p },

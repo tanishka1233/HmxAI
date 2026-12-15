@@ -7,6 +7,7 @@
     <string name="wake_channel">호출어 대기</string>
     <string name="wake_channel_description">MAX가 백그라운드에서 ‘Hey MAX’를 기다리는 동안 표시됩니다.</string>
     <string name="wake_listening">MAX가 듣고 있어요</string>
+    <string name="wake_paused_title">MAX가 열려 있어요</string>
     <string name="wake_listening_hint">‘Hey MAX’라고 말하세요</string>
     <string name="wake_stop">듣기 중지</string>
     <string name="wake_heard">들었어요</string>

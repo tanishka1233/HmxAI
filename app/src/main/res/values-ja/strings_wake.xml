@@ -7,6 +7,7 @@
     <string name="wake_channel">ウェイクワード待ち受け</string>
     <string name="wake_channel_description">MAX がバックグラウンドで「Hey MAX」を待ち受けている間表示されます。</string>
     <string name="wake_listening">MAX 待ち受け中</string>
+    <string name="wake_paused_title">MAX を開いています</string>
     <string name="wake_listening_hint">「Hey MAX」と言ってください</string>
     <string name="wake_stop">待ち受けを停止</string>
     <string name="wake_heard">聞こえました</string>

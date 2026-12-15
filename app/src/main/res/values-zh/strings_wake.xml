@@ -7,6 +7,7 @@
     <string name="wake_channel">唤醒词监听</string>
     <string name="wake_channel_description">MAX 在后台监听“Hey MAX”时显示。</string>
     <string name="wake_listening">MAX 正在监听</string>
+    <string name="wake_paused_title">MAX 已打开</string>
     <string name="wake_listening_hint">说“Hey MAX”</string>
     <string name="wake_stop">停止监听</string>
     <string name="wake_heard">听到了</string>

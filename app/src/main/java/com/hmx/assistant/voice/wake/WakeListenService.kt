@@ -116,6 +116,7 @@ class WakeListenService : Service() {
             return START_NOT_STICKY
         }
         if (listening?.isActive == true) return START_NOT_STICKY
+        val restoredInBackground = intent?.action == ACTION_RESTORE
         // Acknowledge the start before deciding anything. A service started with
         // startForegroundService() must call startForeground(), and stopping without it makes Android
         // kill the whole process with ForegroundServiceDidNotStartInTimeException (device log,
@@ -130,6 +131,16 @@ class WakeListenService : Service() {
             onFailure = { refused = it },
         ) { notification(getString(R.string.wake_listening), getString(R.string.wake_listening_hint)) }
         if (!promoted) {
+            if (restoredInBackground) {
+                // Brought back without a visible activity (for example the accessibility service
+                // after the user swiped MAX out of recents): Android may refuse a microphone
+                // foreground start from the background. Keep the switch on and stay quiet; the next
+                // visible start retries and reports anything still wrong.
+                Log.w(TAG, "background restart of hands-free was refused", refused)
+                setState(WakeState.Failed(refused?.toString()?.take(REASON_MAX) ?: getString(R.string.wake_unavailable)))
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
             // Android refused the foreground start (or the microphone type). Nothing may run without
             // the persistent indicator the switch promises, and silence here is exactly what made a
             // working-looking switch do nothing: say why instead.
@@ -183,8 +194,10 @@ class WakeListenService : Service() {
                 if (appVisible()) {
                     // MAX is on screen: the user talks to the app directly, and the in-app voice
                     // input owns the microphone. Keep the notification, free the microphone, and do
-                    // not load the model until it is actually needed.
+                    // not load the model until it is actually needed. The notification says the
+                    // microphone is off rather than claiming to listen.
                     setState(WakeState.Paused)
+                    notify(getString(R.string.wake_paused_title), getString(R.string.wake_state_paused))
                     delay(PAUSE_MS)
                     continue
                 }
@@ -515,6 +528,7 @@ class WakeListenService : Service() {
         private const val NOTIFICATION_ID = 90_121
         private const val NOTICE_ID = 90_122
         private const val ACTION_STOP = "com.hmx.assistant.voice.wake.STOP"
+        private const val ACTION_RESTORE = "com.hmx.assistant.voice.wake.RESTORE"
 
         /** How long one request may take after the phrase; the engine normally ends much sooner. */
         private const val HEAR_MS = 20_000L
@@ -582,6 +596,23 @@ class WakeListenService : Service() {
         /** Stop listening now (the switch stays on; [sync] starts it again on the next visible start). */
         fun stop(context: Context) {
             runCatching { context.stopService(Intent(context, WakeListenService::class.java)) }
+        }
+
+        /**
+         * Put listening back after the process was (re)started without a visible MAX, which is how a
+         * swipe from recents ends on phones whose accessibility service or built-in helper wakes MAX
+         * again: the task is gone but the capsule keeps working. Android may refuse a microphone
+         * foreground start from the background; the service handles that quietly and the next
+         * visible start retries. Does nothing when the switch is off or MAX was explicitly exited.
+         */
+        fun restore(context: Context) {
+            val flags = FeatureFlags.get(context)
+            if (!flags.handsFreeWake() || flags.quitRequested()) return
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+            if (notificationsBlocked(context)) return
+            val intent = Intent(context, WakeListenService::class.java).setAction(ACTION_RESTORE)
+            runCatching { context.startForegroundService(intent) }
+                .onFailure { Log.w(TAG, "could not restore hands-free listening after a process restart", it) }
         }
     }
 }

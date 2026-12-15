@@ -54,6 +54,7 @@ object MaxQuit {
         runCatching { app.stopService(Intent(app, WechatService::class.java)) }
         runCatching { app.stopService(Intent(app, SandboxService::class.java)) }
         runCatching { app.stopService(Intent(app, ChatGptSignInService::class.java)) }
+        runCatching { app.stopService(Intent(app, com.hmx.assistant.voice.wake.WakeListenService::class.java)) }
         (context as? Activity)?.finishAndRemoveTask()
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
         scheduleExit(app)

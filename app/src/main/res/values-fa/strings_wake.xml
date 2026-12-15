@@ -7,6 +7,7 @@
     <string name="wake_channel">گوش دادن به عبارت بیدارساز</string>
     <string name="wake_channel_description">زمانی نمایش داده می‌شود که MAX در پس‌زمینه منتظر «Hey MAX» است.</string>
     <string name="wake_listening">MAX گوش می‌دهد</string>
+    <string name="wake_paused_title">MAX باز است</string>
     <string name="wake_listening_hint">بگویید «Hey MAX»</string>
     <string name="wake_stop">توقف گوش دادن</string>
     <string name="wake_heard">شنیدم</string>

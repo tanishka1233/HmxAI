@@ -30,6 +30,7 @@ class RestoreWishSync(
     private val hub: HelperHub,
     private val capsuleMode: Flow<CapsuleMode>,
     private val taskRunning: Flow<Boolean>,
+    private val wakeWord: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
     private val accessibility: Flow<A11yObservation>,
     /** The user clicked "Complete Exit": Even if the capsule is "always displayed" and even if there are tasks running, the assistant will not be allowed to pull up MAX. */
@@ -52,8 +53,16 @@ class RestoreWishSync(
             lastOn = on
             on
         }
-        val wishes = combine(capsuleMode, taskRunning, consent, accessibilityOn, quit) { mode, busy, c, on, quit ->
-            RestoreWish.of(mode == CapsuleMode.Always && !quit, busy && !quit, c.wants(RecoveryCapability.Accessibility), on, quit)
+        val tail = combine(consent, accessibilityOn, quit) { c, on, quit -> Triple(c, on, quit) }
+        val wishes = combine(capsuleMode, taskRunning, wakeWord, tail) { mode, busy, wake, (c, on, quit) ->
+            RestoreWish.of(
+                capsuleAlways = mode == CapsuleMode.Always && !quit,
+                taskRunning = busy && !quit,
+                accessibilityWanted = c.wants(RecoveryCapability.Accessibility),
+                accessibilityOn = on,
+                userExited = quit,
+                wakeWord = wake && !quit,
+            )
         }.distinctUntilChanged()
         scope.launch { combine(hub.shell, wishes, ::Pair).collect { (shell, wish) -> sender.update(shell, wish) } }
     }

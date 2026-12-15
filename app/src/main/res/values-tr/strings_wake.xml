@@ -7,6 +7,7 @@
     <string name="wake_channel">Uyandırma sözcüğü dinleme</string>
     <string name="wake_channel_description">MAX arka planda «Hey MAX» dinlerken gösterilir.</string>
     <string name="wake_listening">MAX dinliyor</string>
+    <string name="wake_paused_title">MAX açık</string>
     <string name="wake_listening_hint">«Hey MAX» deyin</string>
     <string name="wake_stop">Dinlemeyi durdur</string>
     <string name="wake_heard">Duydum</string>

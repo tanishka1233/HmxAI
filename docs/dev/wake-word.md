@@ -11,7 +11,9 @@ the service hands the microphone back, the app's normal voice input hears one re
 is started as an ordinary task. The answer appears in MAX as it would if the user had typed it.
 
 The service shows one persistent notification, `MAX is listening / Say Hey MAX`, with a **Stop
-listening** action. The action turns the switch off; it is not a temporary pause.
+listening** action. The action turns the switch off; it is not a temporary pause. While MAX's own
+screen is in front the notification changes to `MAX is open` and says the microphone is off until
+MAX is left; it never claims to listen while the microphone is released.
 
 ## Privacy (Option A)
 
@@ -75,6 +77,9 @@ process, and because the switch is still on, MAX would crash again on every star
   the process with ForegroundServiceDidNotStartInTimeException. That was the second crash on
   2026-12-15: notifications were denied, the service said so and stopped, and Android killed MAX.
   The same conditions are now checked in `sync()` before the service is started at all;
+- a background restore after a process restart may be refused by Android because no MAX screen is
+  visible. That refusal does not turn the switch off or post an error: the next visible start
+  retries;
 - `onCreate` also reads `ApplicationExitInfo`: if the previous run of MAX died in a Java or native
   crash while hands-free was on, one notification says which, once. That is the only crash report
   this phone leaves behind without a debugger.
@@ -109,10 +114,17 @@ model is missing until it arrives.
 ## Microphone ownership
 - A microphone foreground service may only be *started* while MAX is visible (Android 14). `sync()`
   is therefore called from the visible start of MAX and from the settings page; the switch itself is
-  a user action while the settings page is on screen. The service never starts itself from the
-  background, and uses `START_NOT_STICKY`.
+  a user action while the settings page is on screen. The service uses `START_NOT_STICKY`.
+- Swiping MAX away from recents kills the process on some phones (the capsule keeps working because
+  the accessibility service or built-in helper wakes MAX again without a visible screen). When the
+  process starts with the switch on, `WakeListenService.restore` asks for the listener back, and the
+  built-in helper's revive wish now includes the ownership flag, so it also pulls MAX up for
+  hands-free alone. Android may refuse a microphone foreground start from the background: the
+  service then stays quiet, keeps the switch on and the next visible start retries. Whether the
+  revive path is allowed without a visible activity is device-specific and has to be checked on the
+  phone.
 - While MAX's own interface is visible the service keeps its notification but not the microphone:
-  in-app voice input owns it.
+  in-app voice input owns it, and the notification text says so.
 - If the microphone is busy (a call, another recorder) or the system silences MAX, opening fails and
   the service retries every 3 s. It does not fight for the microphone.
 
@@ -126,8 +138,8 @@ model is missing until it arrives.
 - While MAX is on screen the microphone is intentionally released, so saying "Hey MAX" inside MAX
   does nothing; the row explains that state, and pressing the mic button is the in-app path.
 - If notifications are denied (or the "Wake word listening" channel is off), the settings row says
-  so. Android still runs the service, but no visible sign of listening exists, so the row must not
-  claim otherwise.
+  so and the service refuses to listen, because a microphone without its visible sign is exactly
+  what the switch promises never to do.
 - Stop action = switch off. There is no "pause until next screen-off" state.
 
 ## Device checklist (not run)

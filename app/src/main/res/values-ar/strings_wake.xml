@@ -7,6 +7,7 @@
     <string name="wake_channel">الاستماع لكلمة التنبيه</string>
     <string name="wake_channel_description">يظهر أثناء استماع MAX لعبارة «Hey MAX» في الخلفية.</string>
     <string name="wake_listening">MAX يستمع</string>
+    <string name="wake_paused_title">MAX مفتوح</string>
     <string name="wake_listening_hint">قل «Hey MAX»</string>
     <string name="wake_stop">إيقاف الاستماع</string>
     <string name="wake_heard">سمعتك</string>

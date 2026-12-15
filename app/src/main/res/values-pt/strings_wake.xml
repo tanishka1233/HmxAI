@@ -7,6 +7,7 @@
     <string name="wake_channel">Escuta da palavra de ativação</string>
     <string name="wake_channel_description">Aparece enquanto o MAX ouve «Hey MAX» em segundo plano.</string>
     <string name="wake_listening">O MAX está a ouvir</string>
+    <string name="wake_paused_title">O MAX está aberto</string>
     <string name="wake_listening_hint">Diga «Hey MAX»</string>
     <string name="wake_stop">Parar de ouvir</string>
     <string name="wake_heard">Ouvi</string>

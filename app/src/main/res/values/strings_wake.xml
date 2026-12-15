@@ -7,6 +7,7 @@
     <string name="wake_channel">Wake word listening</string>
     <string name="wake_channel_description">Shown while MAX listens for “Hey MAX” in the background.</string>
     <string name="wake_listening">MAX is listening</string>
+    <string name="wake_paused_title">MAX is open</string>
     <string name="wake_listening_hint">Say “Hey MAX”</string>
     <string name="wake_stop">Stop listening</string>
     <string name="wake_heard">I heard you</string>

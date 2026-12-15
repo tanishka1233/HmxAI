@@ -23,6 +23,18 @@ class HelperRestoreTest {
     }
 
     @Test
+    fun wakeWordKeepsTheProcessWorthReviving() {
+        // A killed MAX cannot listen, so the helper must bring it back when the switch is on, even
+        // with no capsule, no task and no accessibility service.
+        assertTrue(
+            RestoreWish.of(
+                capsuleAlways = false, taskRunning = false, accessibilityWanted = true,
+                accessibilityOn = false, wakeWord = true,
+            ).revive,
+        )
+    }
+
+    @Test
     fun explicitExitSuppressesEveryRestorePath() {
         for (input in listOf(
             RestoreWish.of(capsuleAlways = true, taskRunning = false, accessibilityWanted = true, accessibilityOn = true, userExited = true),

@@ -7,6 +7,7 @@
     <string name="wake_channel">Ожидание ключевого слова</string>
     <string name="wake_channel_description">Показывается, пока MAX слушает «Hey MAX» в фоне.</string>
     <string name="wake_listening">MAX слушает</string>
+    <string name="wake_paused_title">MAX открыт</string>
     <string name="wake_listening_hint">Скажите «Hey MAX»</string>
     <string name="wake_stop">Остановить прослушивание</string>
     <string name="wake_heard">Слышу</string>

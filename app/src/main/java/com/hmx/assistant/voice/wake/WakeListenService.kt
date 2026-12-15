@@ -279,7 +279,7 @@ class WakeListenService : Service() {
         val keywords = pack?.let { p -> withContext(Dispatchers.IO) { runCatching { WakePack.keywords(p) }.getOrNull() } }
         if (pack == null || keywords == null) return Load.Missing
         return try {
-            Load.Ready(SherpaWakeSpotter.load(assets, pack, keywords, EngineOptions.default().threads))
+            Load.Ready(SherpaWakeSpotter.load(pack, keywords, EngineOptions.default().threads))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

@@ -62,6 +62,12 @@ process, and because the switch is still on, MAX would crash again on every star
   treated as "mic lost": wait 3 s and listen again;
 - the spotter is loaded lazily, only when MAX is not on screen, and any `Throwable` from loading
   (including a native `Error`) becomes the "model unusable" notification;
+- the JNI spotter is built with `KeywordSpotter(config = config)`, i.e. `newFromFile`, never
+  `newFromAsset`. Handing an `AssetManager` to sherpa-onnx while the model paths are absolute files
+  makes its native loader log `You are using an absolute path ... but assetManager is NOT set to
+  null` and then `F/sherpa-onnx: Read binary file: ... failed`, which aborts the process. That abort
+  was the crash loop seen on 2026-12-15: no Kotlin `catch` can intercept it, and because the switch
+  stayed on, every start died again after the first listen;
 - any other unexpected failure is caught, logged, posted as `Wake word is unavailable` with the
   exception text, and the switch is turned off, so the next start does not repeat it;
 - `onCreate` also reads `ApplicationExitInfo`: if the previous run of MAX died in a Java or native

@@ -1,6 +1,5 @@
 package com.hmx.assistant.voice.wake
 
-import android.content.res.AssetManager
 import android.os.Build
 import com.hmx.assistant.voice.ondevice.InstalledVoicePack
 import com.hmx.assistant.voice.ondevice.OnDeviceSttException
@@ -86,7 +85,6 @@ class SherpaWakeSpotter(
          * caller can explain the problem instead of crashing.
          */
         suspend fun load(
-            assetManager: AssetManager,
             pack: InstalledVoicePack,
             keywords: File,
             threads: Int,
@@ -116,9 +114,11 @@ class SherpaWakeSpotter(
                     keywordsThreshold = DEFAULT_THRESHOLD,
                 )
                 val spotter = try {
-                    // The native constructor insists on an AssetManager even when every model path is
-                    // an absolute file path; it is only used for models that live in assets.
-                    KeywordSpotter(assetManager = assetManager, config = config)
+                    // No AssetManager: the pack lives in files/voice-models, and sherpa's native
+                    // loader aborts the whole process (`F/sherpa-onnx ... Read binary file ... failed`)
+                    // when an AssetManager is handed in together with absolute file paths. Passing
+                    // null selects the newFromFile path, which is the one that can read these files.
+                    KeywordSpotter(config = config)
                 } catch (e: Exception) {
                     throw OnDeviceSttException(
                         OnDeviceSttException.Kind.Corrupt, "wake-word model could not be built", e,

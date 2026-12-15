@@ -53,8 +53,22 @@ listening** action. The action turns the switch off; it is not a temporary pause
 - Row text on failure: unsupported device, not enough space (needed/free MB), or the retry hint for
   a network or hash failure.
 
-## Microphone ownership
+## Failure handling
 
+Nothing in the listening loop may throw into the coroutine default handler: that would kill the
+process, and because the switch is still on, MAX would crash again on every start. So:
+
+- a microphone that disappears mid-listen (`PcmRecorder` closes its channel with `IOException`) is
+  treated as "mic lost": wait 3 s and listen again;
+- the spotter is loaded lazily, only when MAX is not on screen, and any `Throwable` from loading
+  (including a native `Error`) becomes the "model unusable" notification;
+- any other unexpected failure is caught, logged, posted as `Wake word is unavailable` with the
+  exception text, and the switch is turned off, so the next start does not repeat it;
+- `onCreate` also reads `ApplicationExitInfo`: if the previous run of MAX died in a Java or native
+  crash while hands-free was on, one notification says which, once. That is the only crash report
+  this phone leaves behind without a debugger.
+
+## Microphone ownership
 - A microphone foreground service may only be *started* while MAX is visible (Android 14). `sync()`
   is therefore called from the visible start of MAX and from the settings page; the switch itself is
   a user action while the settings page is on screen. The service never starts itself from the

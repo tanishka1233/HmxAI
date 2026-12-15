@@ -17,4 +17,5 @@
     <string name="wake_model_missing">El modelo de la palabra de activación no está instalado. Vuelve a activar el modo manos libres para reintentar la descarga.</string>
     <string name="wake_model_unusable">No se pudo cargar el modelo de la palabra de activación en este dispositivo. Desactiva y vuelve a activar el modo manos libres, o descarga el modelo otra vez.</string>
     <string name="wake_task_pending_title">Toca para ejecutar esta petición</string>
+    <string name="wake_last_exit">El modo manos libres se detuvo tras un fallo: %1$s</string>
 </resources>

@@ -17,4 +17,5 @@
     <string name="wake_model_missing">مدل عبارت بیدارساز نصب نشده است. برای تلاش دوبارهٔ دانلود، دست‌آزاد را دوباره روشن کنید.</string>
     <string name="wake_model_unusable">مدل عبارت بیدارساز روی این دستگاه بارگذاری نشد. دست‌آزاد را خاموش و روشن کنید یا مدل را دوباره دانلود کنید.</string>
     <string name="wake_task_pending_title">برای اجرای این درخواست ضربه بزنید</string>
+    <string name="wake_last_exit">دست‌آزاد پس از یک خرابی متوقف شد: %1$s</string>
 </resources>

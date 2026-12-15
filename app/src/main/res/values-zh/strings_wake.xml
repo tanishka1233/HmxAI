@@ -17,4 +17,5 @@
     <string name="wake_model_missing">唤醒词模型尚未安装。请重新开启免提以重试下载。</string>
     <string name="wake_model_unusable">这台设备无法加载唤醒词模型。请关闭再开启免提，或重新下载模型。</string>
     <string name="wake_task_pending_title">点按运行这个请求</string>
+    <string name="wake_last_exit">免提在崩溃后停止：%1$s</string>
 </resources>

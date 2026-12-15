@@ -1,5 +1,7 @@
 package com.hmx.assistant.voice.wake
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,6 +17,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import com.hmx.assistant.MaxApp
 import com.hmx.assistant.R
 import com.hmx.assistant.enterForeground
@@ -24,6 +27,8 @@ import com.hmx.assistant.ui.MainActivity
 import com.hmx.assistant.voice.PcmRecorder
 import com.hmx.assistant.voice.SpeechEvent
 import com.hmx.assistant.voice.ondevice.EngineOptions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +41,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.io.IOException
 
 /**
  * Hands-free "Hey MAX": a microphone foreground service that runs the wake-word spotter in the
@@ -54,7 +61,11 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class WakeListenService : Service() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // A coroutine failure here must never reach the default handler: that kills the process, and the
+    // switch would still be on at the next start, so MAX would crash on every open. [fail] reports it.
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> fail(e) },
+    )
     private var listening: Job? = null
     private val gate = WakeWordGate()
 
@@ -65,6 +76,7 @@ class WakeListenService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
+        runCatching { reportLastExit() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -105,20 +117,14 @@ class WakeListenService : Service() {
     /**
      * The wake loop: as long as the switch is on, listen in the background, hand one utterance to the
      * normal voice input after a detection, then go back to listening.
+     *
+     * Everything that can go wrong here is reported, never thrown: a microphone that disappears, a
+     * model that cannot be loaded and even an unexpected runtime failure must leave MAX running with
+     * a notification that says what happened. A crash here would also crash the app on every start,
+     * because the switch is still on.
      */
     private suspend fun listenLoop() {
-        val pack = withContext(Dispatchers.IO) { WakePack.installed(this@WakeListenService) }
-        val keywords = pack?.let { p -> withContext(Dispatchers.IO) { WakePack.keywords(p) } }
-        if (pack == null || keywords == null) {
-            finish(getString(R.string.wake_model_missing))
-            return
-        }
-        val spotter = try {
-            SherpaWakeSpotter.load(assets, pack, keywords, EngineOptions.default().threads)
-        } catch (_: Exception) {
-            finish(getString(R.string.wake_model_unusable))
-            return
-        }
+        var spotter: SherpaWakeSpotter? = null
         try {
             while (currentCoroutineContext().isActive) {
                 if (!enabled()) {
@@ -127,10 +133,14 @@ class WakeListenService : Service() {
                 }
                 if (appVisible()) {
                     // MAX is on screen: the user talks to the app directly, and the in-app voice
-                    // input owns the microphone. Keep the notification, free the microphone.
+                    // input owns the microphone. Keep the notification, free the microphone, and do
+                    // not load the model until it is actually needed.
                     delay(PAUSE_MS)
                     continue
                 }
+                val open = spotter ?: openSpotter()
+                if (open == null) return
+                spotter = open
                 val recorder = PcmRecorder(streaming = true, unbounded = true)
                 if (!recorder.start()) {
                     // Microphone busy or unavailable right now; try again shortly.
@@ -138,27 +148,103 @@ class WakeListenService : Service() {
                     continue
                 }
                 var heard = false
+                var lost = false
                 try {
-                    for (chunk in recorder.chunks) {
-                        if (!currentCoroutineContext().isActive || appVisible() || !enabled()) break
-                        if (spotter.accept(chunk)) {
-                            heard = true
-                            gate.onDetected(SystemClock.elapsedRealtime())
-                            break
+                    try {
+                        for (chunk in recorder.chunks) {
+                            if (!currentCoroutineContext().isActive || appVisible() || !enabled()) break
+                            if (open.accept(chunk)) {
+                                heard = true
+                                gate.onDetected(SystemClock.elapsedRealtime())
+                                break
+                            }
                         }
+                    } catch (_: IOException) {
+                        // The microphone went away mid-listen (a call, another recorder, the system
+                        // silencing us). The stream closes with that reason; listen again shortly
+                        // instead of taking the whole app down.
+                        lost = true
                     }
                 } finally {
                     // Even when the service is being stopped the microphone must be handed back now:
                     // a cancelled coroutine would otherwise skip this and leave AudioRecord reading.
                     withContext(NonCancellable + Dispatchers.IO) { recorder.stop() }
                 }
+                if (lost) {
+                    // Do not spin on a microphone that refuses us: wait before trying again.
+                    delay(RETRY_MS)
+                    continue
+                }
                 // Only a detection that is still inside its window may open a request; a spotter hit
                 // that took too long to reach us is dropped and listening simply resumes.
                 if (heard && gate.isOpen(SystemClock.elapsedRealtime())) onWake()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            fail(e)
         } finally {
-            spotter.close()
+            runCatching { spotter?.close() }
         }
+    }
+
+    /**
+     * Load the spotter on first real listen. Every failure mode has its own notification: a missing
+     * or unusable model stops listening instead of retrying forever.
+     */
+    private suspend fun openSpotter(): SherpaWakeSpotter? {
+        val pack = withContext(Dispatchers.IO) { runCatching { WakePack.installed(this@WakeListenService) }.getOrNull() }
+        val keywords = pack?.let { p -> withContext(Dispatchers.IO) { runCatching { WakePack.keywords(p) }.getOrNull() } }
+        if (pack == null || keywords == null) {
+            finish(getString(R.string.wake_model_missing))
+            return null
+        }
+        return try {
+            SherpaWakeSpotter.load(assets, pack, keywords, EngineOptions.default().threads)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Throwable, not Exception: a broken native library reports an Error, and that must not
+            // take the process down either.
+            Log.w(TAG, "wake spotter could not be loaded", e)
+            finish(getString(R.string.wake_model_unusable))
+            null
+        }
+    }
+
+    /**
+     * Listening failed for a reason it cannot recover from. Say so, turn the switch off (so the next
+     * visible start does not crash the app again) and stop. [Throwable.toString] is shown on purpose:
+     * it is the only crash report this device leaves behind without a connected debugger.
+     */
+    private fun fail(error: Throwable) {
+        if (error is CancellationException) return
+        Log.e(TAG, "hands-free listening stopped", error)
+        runCatching { FeatureFlags.get(this).setHandsFreeWake(false) }
+        notice(getString(R.string.wake_unavailable), error.toString())
+        stopSelf()
+    }
+
+    /**
+     * If the previous run of MAX died in a crash, say so once. With no debugger attached this is the
+     * only trace the phone leaves behind, and it separates a Java failure (which the loop now reports
+     * itself) from a native one in the model loader (which no Kotlin code can catch).
+     */
+    private fun reportLastExit() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val manager = getSystemService(ActivityManager::class.java) ?: return
+        val last = manager.getHistoricalProcessExitReasons(packageName, 0, 5).firstOrNull {
+            it.reason == ApplicationExitInfo.REASON_CRASH || it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE
+        } ?: return
+        val marker = File(noBackupFilesDir, "wake/last-exit")
+        if (marker.isFile && marker.readText().trim() == last.timestamp.toString()) return
+        runCatching {
+            marker.parentFile?.mkdirs()
+            marker.writeText(last.timestamp.toString())
+        }
+        val kind = if (last.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) "native" else "Java"
+        val detail = listOfNotNull(last.processName, "$kind crash", last.description).joinToString(", ")
+        notice(getString(R.string.wake_unavailable), getString(R.string.wake_last_exit, detail))
     }
 
     /** The user said the phrase: confirm, listen for one request through the normal voice input, then run it. */
@@ -301,6 +387,7 @@ class WakeListenService : Service() {
     }
 
     companion object {
+        private const val TAG = "MaxWake"
         private const val CHANNEL = "max_wake_word"
         private const val NOTIFICATION_ID = 90_121
         private const val NOTICE_ID = 90_122

@@ -17,4 +17,5 @@
     <string name="wake_model_missing">ウェイクワードのモデルが未インストールです。ハンズフリーを入れ直して再ダウンロードしてください。</string>
     <string name="wake_model_unusable">この端末ではウェイクワードのモデルを読み込めませんでした。ハンズフリーを入れ直すか、モデルを再ダウンロードしてください。</string>
     <string name="wake_task_pending_title">タップしてこのリクエストを実行</string>
+    <string name="wake_last_exit">ハンズフリーがクラッシュで停止しました: %1$s</string>
 </resources>

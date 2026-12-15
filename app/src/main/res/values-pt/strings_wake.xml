@@ -17,4 +17,5 @@
     <string name="wake_model_missing">O modelo da palavra de ativação não está instalado. Volte a ativar as mãos livres para repetir a transferência.</string>
     <string name="wake_model_unusable">Não foi possível carregar o modelo da palavra de ativação neste dispositivo. Desative e reative as mãos livres, ou transfira o modelo novamente.</string>
     <string name="wake_task_pending_title">Toque para executar este pedido</string>
+    <string name="wake_last_exit">As mãos livres pararam após uma falha: %1$s</string>
 </resources>

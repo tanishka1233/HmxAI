@@ -17,4 +17,5 @@
     <string name="wake_model_missing">نموذج كلمة التنبيه غير مثبّت. أعد تشغيل وضع بدون استخدام اليدين لإعادة محاولة التنزيل.</string>
     <string name="wake_model_unusable">تعذّر تحميل نموذج كلمة التنبيه على هذا الجهاز. أوقف وضع بدون استخدام اليدين وأعد تشغيله، أو نزّل النموذج مجددًا.</string>
     <string name="wake_task_pending_title">اضغط لتنفيذ هذا الطلب</string>
+    <string name="wake_last_exit">توقف وضع بدون استخدام اليدين بعد تعطّل: %1$s</string>
 </resources>

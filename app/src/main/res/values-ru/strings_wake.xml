@@ -17,4 +17,5 @@
     <string name="wake_model_missing">Модель ключевого слова не установлена. Включите режим без рук снова, чтобы повторить загрузку.</string>
     <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>
     <string name="wake_task_pending_title">Нажмите, чтобы выполнить запрос</string>
+    <string name="wake_last_exit">Режим без рук остановился после сбоя: %1$s</string>
 </resources>

@@ -17,4 +17,5 @@
     <string name="wake_model_missing">The wake-word model is not installed. Turn hands-free on again to retry the download.</string>
     <string name="wake_model_unusable">The wake-word model could not be loaded on this device. Turn hands-free off and on, or download the model again.</string>
     <string name="wake_task_pending_title">Tap to run this request</string>
+    <string name="wake_last_exit">Hands-free stopped after a crash: %1$s</string>
 </resources>

@@ -17,4 +17,5 @@
     <string name="wake_model_missing">喚醒詞模型尚未安裝。請重新開啟免持以重試下載。</string>
     <string name="wake_model_unusable">這台裝置無法載入喚醒詞模型。請關閉再開啟免持，或重新下載模型。</string>
     <string name="wake_task_pending_title">輕觸執行這個請求</string>
+    <string name="wake_last_exit">免持在當機後停止：%1$s</string>
 </resources>

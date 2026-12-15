@@ -17,4 +17,5 @@
     <string name="wake_model_missing">Uyandırma sözcüğü modeli kurulu değil. İndirmeyi yeniden denemek için eller serbest modunu tekrar açın.</string>
     <string name="wake_model_unusable">Uyandırma sözcüğü modeli bu cihazda yüklenemedi. Eller serbest modunu kapatıp açın veya modeli yeniden indirin.</string>
     <string name="wake_task_pending_title">Bu isteği çalıştırmak için dokun</string>
+    <string name="wake_last_exit">Eller serbest bir çökme sonrası durdu: %1$s</string>
 </resources>

@@ -17,4 +17,5 @@
     <string name="wake_model_missing">Mô hình từ đánh thức chưa được cài. Bật lại rảnh tay để thử tải xuống lần nữa.</string>
     <string name="wake_model_unusable">Không thể tải mô hình từ đánh thức trên thiết bị này. Hãy tắt rồi bật lại rảnh tay, hoặc tải lại mô hình.</string>
     <string name="wake_task_pending_title">Chạm để chạy yêu cầu này</string>
+    <string name="wake_last_exit">Rảnh tay đã dừng sau khi gặp sự cố: %1$s</string>
 </resources>

@@ -17,12 +17,16 @@ class SherpaOnnxBackendTest {
     private fun installed(id: String) = InstalledVoicePack(catalog.entry(id)!!, File("/packs/$id/1"))
 
     @Test
-    fun everyBundledPackIsSupported() {
+    fun everyRecognitionPackIsSupportedAndOnlyTheWakePackIsNot() {
         val backend = SherpaOnnxBackend()
-        catalog.packs.forEach {
-            assertEquals(it.id, SherpaOnnxBackend.ID, it.backend)
-            assertTrue(it.id, backend.supports(it.family))
-        }
+        val supported = catalog.packs.filter { backend.supports(it.family) }
+        supported.forEach { assertEquals(it.id, SherpaOnnxBackend.ID, it.backend) }
+        // The wake-word pack is the one bundled family that cannot transcribe: it is loaded by the
+        // keyword spotter instead, which is why the recognition catalog never lists it.
+        assertEquals(
+            setOf(com.hmx.assistant.voice.wake.WakePack.FAMILY),
+            catalog.packs.filterNot { backend.supports(it.family) }.map { it.family }.toSet(),
+        )
         assertFalse(backend.supports("paraformer"))
     }
 

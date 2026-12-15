@@ -165,7 +165,7 @@
       "family": "kws_zipformer",
       "displayName": "Wake Word (Hey MAX)",
       "languages": ["en"],
-      "recommendedFor": ["en"],
+      "recommendedFor": [],
       "files": [
         {
           "name": "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
@@ -196,15 +196,15 @@
           "role": "license",
           "size": 11358,
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "url": "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/master/LICENSE"
+          "url": "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/1c6f79f096e910ffbfc700e975782ec4f2a55d6d/LICENSE"
         }
       ],
       "license": {
-        "name": "Apache License 2.0",
+        "name": "Apache-2.0",
         "file": "LICENSE",
-        "attribution": "sherpa-onnx zipformer GigaSpeech keyword-spotting model by k2-fsa (Apache-2.0), https://github.com/k2-fsa/sherpa-onnx; original ONNX export, unmodified"
+        "attribution": "Keyword spotting model by k2-fsa/sherpa-onnx (Copyright 2022-2024 Xiaomi Corporation), https://github.com/k2-fsa/sherpa-onnx"
       },
-      "upstream": "https://modelscope.cn/models/pkufool/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/resolve/master/"
+      "upstream": "https://huggingface.co/mobilebytesensei/sherpa-onnx-kws-zipformer-gigaspeech-3.3M/resolve/e8ca74a794ce66e38a100e7c60c0214189ff4100/"
     }
   ]
 }

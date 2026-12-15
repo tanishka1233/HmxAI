@@ -219,9 +219,13 @@ class CommittedCatalogTest(unittest.TestCase):
         tags = [tag for pack in self.catalog["packs"] for tag in pack["recommendedFor"]]
         self.assertEqual(len(tags), len(set(tags)))
 
-    def test_four_packs_with_optional_whisper_small(self):
+    def test_packs_in_order_with_optional_whisper_small(self):
         ids = [pack["id"] for pack in self.catalog["packs"]]
-        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "whisper-base-int8", "whisper-small-int8"])
+        self.assertEqual(ids, [
+            "sensevoice-small-int8", "dolphin-base-ctc-int8", "whisper-base-int8", "whisper-small-int8",
+            # Not a recognition pack: the app hides this family from every STT list.
+            "wake-word-zipformer-en",
+        ])
         small = self.catalog["packs"][3]
         self.assertEqual(small["recommendedFor"], [])
 

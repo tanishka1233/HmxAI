@@ -27,6 +27,7 @@ import com.hmx.assistant.voice.ondevice.EngineOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -113,7 +114,7 @@ class WakeListenService : Service() {
             return
         }
         val spotter = try {
-            SherpaWakeSpotter.load(pack, keywords, EngineOptions.default().threads)
+            SherpaWakeSpotter.load(assets, pack, keywords, EngineOptions.default().threads)
         } catch (_: Exception) {
             finish(getString(R.string.wake_model_unusable))
             return
@@ -147,7 +148,9 @@ class WakeListenService : Service() {
                         }
                     }
                 } finally {
-                    withContext(Dispatchers.IO) { recorder.stop() }
+                    // Even when the service is being stopped the microphone must be handed back now:
+                    // a cancelled coroutine would otherwise skip this and leave AudioRecord reading.
+                    withContext(NonCancellable + Dispatchers.IO) { recorder.stop() }
                 }
                 // Only a detection that is still inside its window may open a request; a spotter hit
                 // that took too long to reach us is dropped and listening simply resumes.

@@ -1,5 +1,6 @@
 package com.hmx.assistant.voice.wake
 
+import android.content.res.AssetManager
 import android.os.Build
 import com.hmx.assistant.voice.ondevice.InstalledVoicePack
 import com.hmx.assistant.voice.ondevice.OnDeviceSttException
@@ -84,7 +85,12 @@ class SherpaWakeSpotter(
          * must live inside the pack directory. Throws [OnDeviceSttException] with a typed kind so the
          * caller can explain the problem instead of crashing.
          */
-        suspend fun load(pack: InstalledVoicePack, keywords: File, threads: Int): SherpaWakeSpotter =
+        suspend fun load(
+            assetManager: AssetManager,
+            pack: InstalledVoicePack,
+            keywords: File,
+            threads: Int,
+        ): SherpaWakeSpotter =
             withContext(Dispatchers.Default) {
                 if (!abiSupported()) throw OnDeviceSttException(
                     OnDeviceSttException.Kind.Unsupported, "wake-word model needs $ABI",
@@ -110,7 +116,9 @@ class SherpaWakeSpotter(
                     keywordsThreshold = DEFAULT_THRESHOLD,
                 )
                 val spotter = try {
-                    KeywordSpotter(config = config)
+                    // The native constructor insists on an AssetManager even when every model path is
+                    // an absolute file path; it is only used for models that live in assets.
+                    KeywordSpotter(assetManager = assetManager, config = config)
                 } catch (e: Exception) {
                     throw OnDeviceSttException(
                         OnDeviceSttException.Kind.Corrupt, "wake-word model could not be built", e,

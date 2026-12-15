@@ -63,7 +63,7 @@ process, and because the switch is still on, MAX would crash again on every star
 - the spotter is loaded lazily, only when MAX is not on screen, and any `Throwable` from loading
   (including a native `Error`) becomes the "model unusable" notification;
 - the JNI spotter is built with `KeywordSpotter(config = config)`, i.e. `newFromFile`, never
-  `newFromAsset`. Handing an `AssetManager` to sherpa-onnx while the model paths are absolute files
+  `newFromAsset`. Handing an AssetManager to sherpa-onnx while the model paths are absolute files
   makes its native loader log `You are using an absolute path ... but assetManager is NOT set to
   null` and then `F/sherpa-onnx: Read binary file: ... failed`, which aborts the process. That abort
   was the crash loop seen on 2026-12-15: no Kotlin `catch` can intercept it, and because the switch

@@ -197,7 +197,7 @@ class ModelCatalogTest {
         assertEquals(listOf("systemone"), decision.unsupportedApis)
         assertEquals(false, decision.usable)
         assertEquals(false, byId.getValue("text-embedding-3-small").chat)
-        assertEquals(listOf(true), list.filter { it.id in setOf("big-pickle", "deepseek-v4.1-flash-free") }.map { it.usable })
+        assertEquals(listOf(true, true), list.filter { it.id in setOf("big-pickle", "deepseek-v4.1-flash-free") }.map { it.usable })
     }
 
     /** The list indicates that it is not a dialogue model (`type`, or there is no text in the output): write it down and skip it when selecting the default main model. */

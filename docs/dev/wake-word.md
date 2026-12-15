@@ -45,6 +45,13 @@ listening** action. The action turns the switch off; it is not a temporary pause
 - The download starts only when the user turns the switch on, follows the app's normal downloader
   (metered allowed - it is a user tap; no space or an unsupported device refuses), and the switch
   returns to off with an explanation when the model cannot be installed.
+- The pre-download check asks the installer without the speech-backend family test
+  (`preflight(entry, checkFamily = false)`): the wake pack's family is intentionally absent from
+  every STT backend, so asking it there refused the most common phone instantly and the row said
+  "the model is not installed" on every attempt. The ABI check stays, so a 32-bit phone is still
+  refused - with "not supported on this device" rather than "download it again".
+- Row text on failure: unsupported device, not enough space (needed/free MB), or the retry hint for
+  a network or hash failure.
 
 ## Microphone ownership
 

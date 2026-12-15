@@ -110,8 +110,13 @@ class VoicePackInstaller(
     /** "Copy download address": The official Release address of each file, one per line. */
     fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") { catalog.releaseUrl(entry, it) }
 
-    fun preflight(entry: VoicePackEntry): Preflight {
-        if (!supported(entry)) return Preflight.UnsupportedDevice
+    /**
+     * [checkFamily] is false for a pack that no speech backend loads: the wake-word pack is installed
+     * by the keyword spotter and its family is therefore absent from every backend's list, but the
+     * device question that still matters is the ABI, which keeps its check.
+     */
+    fun preflight(entry: VoicePackEntry, checkFamily: Boolean = true): Preflight {
+        if (!supported(entry, checkFamily)) return Preflight.UnsupportedDevice
         space(entry)?.let { (needed, free) -> return Preflight.NoSpace(needed, free) }
         if (metered()) return Preflight.ConfirmMetered(entry.totalBytes)
         return Preflight.Ready
@@ -311,8 +316,8 @@ class VoicePackInstaller(
 
     private fun verify(file: File, manifest: VoicePackFile) = ApkIntegrity.verify(file, manifest.size, "sha256:" + manifest.sha256)
 
-    private fun supported(entry: VoicePackEntry): Boolean =
-        backends.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
+    private fun supported(entry: VoicePackEntry, checkFamily: Boolean = true): Boolean =
+        backends.find(entry.backend)?.let { (it.supports(entry.family) || !checkFamily) && it.abiSupported() } == true
 
     /** Returns (required, available) when there is not enough space. */
     private fun space(entry: VoicePackEntry): Pair<Long, Long>? {

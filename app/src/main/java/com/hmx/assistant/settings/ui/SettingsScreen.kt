@@ -211,7 +211,7 @@ fun SettingsScreen(
     // The row shows its normal explanation unless these say otherwise: a model download is running,
     // or it could not be installed and hands-free stayed off.
     var wakeDownloading by remember { mutableStateOf(false) }
-    var wakeFailed by remember { mutableStateOf(false) }
+    var wakeFailure by remember { mutableStateOf<String?>(null) }
     var wakePercent by remember { mutableStateOf<Int?>(null) }
     var parallelMax by remember { mutableIntStateOf(flags.parallelMax()) }
     var keepScreenOn by remember { mutableStateOf(flags.keepScreenOn()) }
@@ -350,17 +350,19 @@ fun SettingsScreen(
                 wakeDownloading && wakePercent != null ->
                     stringResource(R.string.voice_pack_status_downloading_percent, wakePercent ?: 0)
                 wakeDownloading -> stringResource(R.string.wake_settings_downloading)
-                wakeFailed -> stringResource(R.string.wake_model_missing)
+                // The failure text is captured when it happens so an unsupported phone says so
+                // instead of repeating "download it again" forever.
+                wakeFailure != null -> wakeFailure
                 else -> null
             },
             onWake = { on ->
                 if (!on) {
-                    wakeFailed = false
+                    wakeFailure = null
                     flags.setHandsFreeWake(false)
                     wakeOn = false
                     com.hmx.assistant.voice.wake.WakeListenService.sync(context)
                 } else {
-                    wakeFailed = false
+                    wakeFailure = null
                     flags.setHandsFreeWake(true)
                     wakeOn = true
                     // Turning the switch on is the user's consent to fetch the local model; it is
@@ -370,26 +372,35 @@ fun SettingsScreen(
                         val installed = withContext(Dispatchers.IO) {
                             com.hmx.assistant.voice.wake.WakePack.installed(context) != null
                         }
-                        if (installed) {
-                            com.hmx.assistant.voice.wake.WakeListenService.sync(context)
-                            return@launch
+                        val result = if (installed) {
+                            com.hmx.assistant.voice.wake.WakeSetup.Result.Ready
+                        } else {
+                            wakeDownloading = true
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    com.hmx.assistant.voice.wake.WakeSetup.ensure(context) { wakePercent = it }
+                                }
+                            }.getOrDefault(com.hmx.assistant.voice.wake.WakeSetup.Result.Failed)
                         }
-                        wakeDownloading = true
-                        val ok = runCatching {
-                            withContext(Dispatchers.IO) {
-                                com.hmx.assistant.voice.wake.WakeSetup.ensure(context) { wakePercent = it }
-                            }
-                        }.getOrDefault(false)
                         wakeDownloading = false
                         wakePercent = null
-                        if (ok) {
+                        if (result == com.hmx.assistant.voice.wake.WakeSetup.Result.Ready) {
                             com.hmx.assistant.voice.wake.WakeListenService.sync(context)
                         } else {
                             // No model, so hands-free must not stay on: the switch goes back off
                             // and the row says why.
                             flags.setHandsFreeWake(false)
                             wakeOn = false
-                            wakeFailed = true
+                            wakeFailure = when (result) {
+                                com.hmx.assistant.voice.wake.WakeSetup.Result.Unsupported ->
+                                    context.getString(R.string.install_unsupported)
+                                is com.hmx.assistant.voice.wake.WakeSetup.Result.NoSpace -> context.getString(
+                                    R.string.install_no_space,
+                                    (result.needed / (1024 * 1024)).toInt(),
+                                    (result.free / (1024 * 1024)).toInt(),
+                                )
+                                else -> context.getString(R.string.wake_model_missing)
+                            }
                         }
                     }
                 }

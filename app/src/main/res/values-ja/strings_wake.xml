@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX 待ち受け中</string>
     <string name="wake_listening_hint">「Hey MAX」と言ってください</string>
     <string name="wake_stop">待ち受けを停止</string>
-    <string name="wake_heard">聞こえました。用件を話してください</string>
-    <string name="wake_nothing_heard">聞き取れませんでした。タップして MAX を開く</string>
+    <string name="wake_heard">聞こえました</string>
+    <string name="wake_heard_hint">用件を話してください</string>
+    <string name="wake_nothing_heard">聞き取れませんでした</string>
+    <string name="wake_nothing_heard_hint">もう一度「Hey MAX」と言うか、タップして MAX を開いてください</string>
     <string name="wake_unavailable">ウェイクワードを利用できません</string>
     <string name="wake_model_missing">ウェイクワードのモデルが未ダウンロードです。音声モデルからダウンロードし、ハンズフリーを再度オンにしてください。</string>
     <string name="wake_model_unusable">この端末ではウェイクワードのモデルを読み込めませんでした。ハンズフリーを入れ直すか、モデルを再ダウンロードしてください。</string>

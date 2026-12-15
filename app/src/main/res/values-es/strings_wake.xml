@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX está escuchando</string>
     <string name="wake_listening_hint">Di «Hey MAX»</string>
     <string name="wake_stop">Dejar de escuchar</string>
-    <string name="wake_heard">Te escuché: di tu petición</string>
-    <string name="wake_nothing_heard">No te entendí: toca para abrir MAX</string>
+    <string name="wake_heard">Te escuché</string>
+    <string name="wake_heard_hint">Di tu petición</string>
+    <string name="wake_nothing_heard">No te entendí</string>
+    <string name="wake_nothing_heard_hint">Di «Hey MAX» otra vez o toca para abrir MAX</string>
     <string name="wake_unavailable">La palabra de activación no está disponible</string>
     <string name="wake_model_missing">El modelo de la palabra de activación no está descargado. Descárgalo en modelos de voz y vuelve a activar el modo manos libres.</string>
     <string name="wake_model_unusable">No se pudo cargar el modelo de la palabra de activación en este dispositivo. Desactiva y vuelve a activar el modo manos libres, o descarga el modelo otra vez.</string>

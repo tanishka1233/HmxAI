@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX слушает</string>
     <string name="wake_listening_hint">Скажите «Hey MAX»</string>
     <string name="wake_stop">Остановить прослушивание</string>
-    <string name="wake_heard">Слышу — скажите запрос</string>
-    <string name="wake_nothing_heard">Не расслышал — нажмите, чтобы открыть MAX</string>
+    <string name="wake_heard">Слышу</string>
+    <string name="wake_heard_hint">Скажите запрос</string>
+    <string name="wake_nothing_heard">Не расслышал</string>
+    <string name="wake_nothing_heard_hint">Скажите «Hey MAX» ещё раз или нажмите, чтобы открыть MAX</string>
     <string name="wake_unavailable">Ключевое слово недоступно</string>
     <string name="wake_model_missing">Модель ключевого слова не загружена. Загрузите её в разделе голосовых моделей и снова включите режим без рук.</string>
     <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>

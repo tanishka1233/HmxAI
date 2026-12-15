@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX 正在监听</string>
     <string name="wake_listening_hint">说“Hey MAX”</string>
     <string name="wake_stop">停止监听</string>
-    <string name="wake_heard">听到了——请说你的请求</string>
-    <string name="wake_nothing_heard">没听清——点按打开 MAX</string>
+    <string name="wake_heard">听到了</string>
+    <string name="wake_heard_hint">请说你的请求</string>
+    <string name="wake_nothing_heard">没听清</string>
+    <string name="wake_nothing_heard_hint">请再说一次“Hey MAX”，或点按打开 MAX</string>
     <string name="wake_unavailable">唤醒词不可用</string>
     <string name="wake_model_missing">唤醒词模型尚未下载。请在语音模型中下载，然后重新开启免提。</string>
     <string name="wake_model_unusable">这台设备无法加载唤醒词模型。请关闭再开启免提，或重新下载模型。</string>

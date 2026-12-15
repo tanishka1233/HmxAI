@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX گوش می‌دهد</string>
     <string name="wake_listening_hint">بگویید «Hey MAX»</string>
     <string name="wake_stop">توقف گوش دادن</string>
-    <string name="wake_heard">شنیدم — درخواستت را بگو</string>
-    <string name="wake_nothing_heard">نشنیدم — برای باز کردن MAX ضربه بزنید</string>
+    <string name="wake_heard">شنیدم</string>
+    <string name="wake_heard_hint">درخواستت را بگو</string>
+    <string name="wake_nothing_heard">نشنیدم</string>
+    <string name="wake_nothing_heard_hint">دوباره «Hey MAX» بگویید یا برای باز کردن MAX ضربه بزنید</string>
     <string name="wake_unavailable">عبارت بیدارساز در دسترس نیست</string>
     <string name="wake_model_missing">مدل عبارت بیدارساز دانلود نشده است. آن را از مدل‌های صوتی دانلود کنید و سپس دست‌آزاد را دوباره روشن کنید.</string>
     <string name="wake_model_unusable">مدل عبارت بیدارساز روی این دستگاه بارگذاری نشد. دست‌آزاد را خاموش و روشن کنید یا مدل را دوباره دانلود کنید.</string>

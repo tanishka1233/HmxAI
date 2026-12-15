@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX sedang mendengarkan</string>
     <string name="wake_listening_hint">Ucapkan «Hey MAX»</string>
     <string name="wake_stop">Berhenti mendengarkan</string>
-    <string name="wake_heard">Aku dengar — sebutkan permintaanmu</string>
-    <string name="wake_nothing_heard">Tidak terdengar — ketuk untuk membuka MAX</string>
+    <string name="wake_heard">Aku dengar</string>
+    <string name="wake_heard_hint">Sebutkan permintaanmu</string>
+    <string name="wake_nothing_heard">Tidak terdengar</string>
+    <string name="wake_nothing_heard_hint">Ucapkan «Hey MAX» lagi atau ketuk untuk membuka MAX</string>
     <string name="wake_unavailable">Kata pemicu tidak tersedia</string>
     <string name="wake_model_missing">Model kata pemicu belum diunduh. Unduh di model suara, lalu nyalakan lagi tanpa tangan.</string>
     <string name="wake_model_unusable">Model kata pemicu tidak dapat dimuat di perangkat ini. Matikan lalu nyalakan lagi tanpa tangan, atau unduh ulang modelnya.</string>

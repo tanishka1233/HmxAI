@@ -9,8 +9,10 @@
     <string name="wake_listening">MAX đang nghe</string>
     <string name="wake_listening_hint">Nói «Hey MAX»</string>
     <string name="wake_stop">Dừng nghe</string>
-    <string name="wake_heard">Tôi nghe rồi — hãy nói yêu cầu</string>
-    <string name="wake_nothing_heard">Không nghe rõ — chạm để mở MAX</string>
+    <string name="wake_heard">Tôi nghe rồi</string>
+    <string name="wake_heard_hint">Hãy nói yêu cầu</string>
+    <string name="wake_nothing_heard">Không nghe rõ</string>
+    <string name="wake_nothing_heard_hint">Nói «Hey MAX» lần nữa hoặc chạm để mở MAX</string>
     <string name="wake_unavailable">Từ đánh thức không khả dụng</string>
     <string name="wake_model_missing">Mô hình từ đánh thức chưa được tải. Hãy tải trong mô hình giọng nói rồi bật lại rảnh tay.</string>
     <string name="wake_model_unusable">Không thể tải mô hình từ đánh thức trên thiết bị này. Hãy tắt rồi bật lại rảnh tay, hoặc tải lại mô hình.</string>

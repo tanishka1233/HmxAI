@@ -41,7 +41,7 @@ class VoicePackCatalogTest {
     @Test
     fun bundledCatalogIsConsistent() {
         val c = VoicePackCatalog.parse(bundled) { _, _ -> true }
-        assertEquals(4, c.packs.size)
+        assertEquals(5, c.packs.size)
         assertEquals(c.packs.size, c.packs.map { it.id }.toSet().size)
         val sha = Regex("^[0-9a-f]{64}$")
         c.packs.forEach { p ->
@@ -57,6 +57,31 @@ class VoicePackCatalogTest {
         val tags = AppLanguage.entries.mapNotNull { it.tag }.toSet()
         assertEquals(13, tags.size)
         assertEquals(tags, c.packs.flatMap { it.recommendedFor }.toSet())
+    }
+
+    @Test
+    fun wakePackIsShippedButNotOfferedAsARecognitionModel() {
+        val all = VoicePackCatalog.parse(bundled) { _, _ -> true }
+        val wake = all.entry("wake-word-zipformer-en")
+        assertNotNull(wake)
+        assertEquals("kws_zipformer", wake!!.family)
+        assertEquals(
+            listOf("encoder", "decoder", "joiner", "tokens", "license"),
+            wake.files.map { it.role },
+        )
+        // Every model file comes from the pack's own upstream directory, so a download is one file per
+        // URL (never an archive); the license text has its own absolute address.
+        wake.files.filter { it.role != "license" }.forEach {
+            assertEquals(it.name, wake.upstream + it.name, all.upstreamUrl(wake, it))
+            // Each model file is fetched as its own file, never out of an archive.
+            assertNull(it.url)
+        }
+        assertTrue(all.upstreamUrl(wake, wake.files.first { it.role == "license" }).startsWith("https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/"))
+
+        // The recognition catalog only lists families sherpa-onnx can load; KWS is not one of them.
+        val stt = VoicePackCatalog.parse(bundled) { b, f -> b == "sherpa-onnx" && SherpaOnnxBackend().supports(f) }
+        assertNull(stt.entry("wake-word-zipformer-en"))
+        assertEquals(4, stt.packs.size)
     }
 
     @Test

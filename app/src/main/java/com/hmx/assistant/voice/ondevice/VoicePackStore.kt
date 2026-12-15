@@ -115,16 +115,25 @@ class VoicePackStore(
      * App Call once at startup (background thread): clear out unused staging residues, packages that are no longer in the list, and versions of each package other than the "usable copy".
      * First move [commit], which was left behind by [commit], back to its original place (if there is a new one in the original place, don't use it).
      * When there is no usable version, keep the current version directory (the status shows "corrupted" and prompts you to re-download it), and delete the rest.
+     *
+     * [keep] lists package ids that this catalog cannot describe but that are still ours: the
+     * wake-word pack is filtered out of the recognition catalog by family, and without this it would
+     * be deleted on the next start. Only the id is kept; nothing is installed or trusted by it.
      */
-    fun cleanup(catalog: VoicePackCatalog) = synchronized(lock) {
+    fun cleanup(catalog: VoicePackCatalog, keep: Set<String> = emptySet()) = synchronized(lock) {
         if (!root.isDirectory) return@synchronized
         staging.listFiles()?.filter { it.canonicalPath !in active }?.forEach { deleteInside(it) }
         if (staging.list()?.isEmpty() == true) staging.delete()
         root.listFiles()?.forEach { idDir ->
             if (idDir.name == STAGING) return@forEach
             val entry = catalog.entry(idDir.name)
-            if (entry == null || isLink(idDir) || !idDir.isDirectory) {
+            if (isLink(idDir) || !idDir.isDirectory) {
                 deleteInside(idDir)
+                return@forEach
+            }
+            if (entry == null) {
+                // A kept package has no entry here, so only staging leftovers can be cleaned for it.
+                if (idDir.name !in keep) deleteInside(idDir)
                 return@forEach
             }
             restoreAside(idDir)

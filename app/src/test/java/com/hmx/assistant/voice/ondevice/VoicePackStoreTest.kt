@@ -149,6 +149,21 @@ class VoicePackStoreTest {
     }
 
     @Test
+    fun cleanupKeepsPackIdsTheRecognitionCatalogCannotDescribe() {
+        // The wake-word pack is filtered out of the recognition catalog by family; naming it keeps it.
+        val wake = entry(id = "wake-word-zipformer-en")
+        fill(versionDir(wake), wake)
+        fill(File(root, "other/1"), entry("other"))
+        store.cleanup(catalog(entry()), keep = setOf(wake.id))
+        assertEquals(VoicePackStatus.Installed, store.status(wake))
+        assertFalse("unlisted and not kept", File(root, "other").exists())
+
+        // Without the keep set it is deleted like any other package the catalog does not describe.
+        store.cleanup(catalog(entry()))
+        assertFalse(File(root, wake.id).exists())
+    }
+
+    @Test
     fun cleanupKeepsCurrentOverOlderAndOnNothingInstalled() {
         val e = entry(version = 2)
         fill(versionDir(e, 1), e)

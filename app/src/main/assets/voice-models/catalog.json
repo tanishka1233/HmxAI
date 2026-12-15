@@ -157,6 +157,54 @@
         "attribution": "Whisper by OpenAI, https://github.com/openai/whisper (Copyright (c) 2022 OpenAI); ONNX export by k2-fsa/sherpa-onnx"
       },
       "upstream": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/"
+    },
+    {
+      "id": "wake-word-zipformer-en",
+      "version": 1,
+      "backend": "sherpa-onnx",
+      "family": "kws_zipformer",
+      "displayName": "Wake Word (Hey MAX)",
+      "languages": ["en"],
+      "recommendedFor": ["en"],
+      "files": [
+        {
+          "name": "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+          "role": "encoder",
+          "size": 4807159,
+          "sha256": "1e721676515bcd42a186979733981213c66c80db680e1cc582dfedf3be76e678"
+        },
+        {
+          "name": "decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
+          "role": "decoder",
+          "size": 1063189,
+          "sha256": "f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3"
+        },
+        {
+          "name": "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+          "role": "joiner",
+          "size": 163380,
+          "sha256": "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c"
+        },
+        {
+          "name": "tokens.txt",
+          "role": "tokens",
+          "size": 5006,
+          "sha256": "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53"
+        },
+        {
+          "name": "LICENSE",
+          "role": "license",
+          "size": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "url": "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/master/LICENSE"
+        }
+      ],
+      "license": {
+        "name": "Apache License 2.0",
+        "file": "LICENSE",
+        "attribution": "sherpa-onnx zipformer GigaSpeech keyword-spotting model by k2-fsa (Apache-2.0), https://github.com/k2-fsa/sherpa-onnx; original ONNX export, unmodified"
+      },
+      "upstream": "https://modelscope.cn/models/pkufool/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/resolve/master/"
     }
   ]
 }

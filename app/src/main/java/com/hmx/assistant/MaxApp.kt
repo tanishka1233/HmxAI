@@ -716,7 +716,9 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
                 val packs = voice.voicePacks
                 if (packs != null) {
                     val catalog = voice.voicePackCatalog!!()
-                    packs.cleanup(catalog)
+                    // The wake-word pack is deliberately not in the recognition catalog (its family is
+                    // not an STT family), so name it here or cleanup would delete it on every start.
+                    packs.cleanup(catalog, setOf(com.hmx.assistant.voice.wake.WakePack.ID))
                     // Last time it was killed between submission and writing into the voice directory: the file was loaded and there was no model in the directory. Please add it.
                     com.hmx.assistant.voice.ondevice.VoicePackInstaller.restoreInstalled(catalog, packs, voice.catalog)
                 }

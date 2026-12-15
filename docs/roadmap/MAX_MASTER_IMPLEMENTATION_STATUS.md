@@ -505,7 +505,7 @@ session against the owner's CPH2579 (Android 15) caught two crashes that only a 
    spotter with `KeywordSpotter(config = config)` (the file path, never the asset manager).
 2. When notifications were denied, `WakeListenService` stopped itself without ever calling
    `startForeground()`, and Android killed MAX with
-   `ForegroundServiceDidNotStartInTimeException` — the second crash loop. Fixed in `fbd4c0d` by
+   ForegroundServiceDidNotStartInTimeException — the second crash loop. Fixed in `fbd4c0d` by
    promoting before deciding anything and refusing the start in `sync()` instead; the row now names
    the microphone or notification reason, and `1f7bafe` re-arms on every visible start so a grant
    made in system settings takes effect on return.

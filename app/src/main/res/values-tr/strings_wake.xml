@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">Uyandırma sözcüğü modeli bu cihazda yüklenemedi. Eller serbest modunu kapatıp açın veya modeli yeniden indirin.</string>
     <string name="wake_task_pending_title">Bu isteği çalıştırmak için dokun</string>
     <string name="wake_last_exit">Eller serbest bir çökme sonrası durdu: %1$s</string>
+    <string name="wake_state_starting">Mikrofon başlatılıyor…</string>
+    <string name="wake_state_paused">MAX ekranda olduğu için mikrofon, MAX ekranından çıkana kadar kapalı kalır.</string>
+    <string name="wake_state_listening">“Hey MAX” dinleniyor</string>
+    <string name="wake_state_busy">Mikrofon şu anda meşgul; MAX denemeye devam ediyor.</string>
+    <string name="wake_state_off">Mikrofon kapalı. Dinlemeyi yeniden başlatmak için MAX ekranını açın.</string>
+    <string name="wake_state_failed">Dinlemiyor: %1$s</string>
+    <string name="wake_state_notify_off">Bildirimler kapalı olduğu için MAX dinlediğini gösteremiyor. MAX bildirimlerini açın.</string>
 </resources>

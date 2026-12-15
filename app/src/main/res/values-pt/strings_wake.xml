@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">Não foi possível carregar o modelo da palavra de ativação neste dispositivo. Desative e reative as mãos livres, ou transfira o modelo novamente.</string>
     <string name="wake_task_pending_title">Toque para executar este pedido</string>
     <string name="wake_last_exit">As mãos livres pararam após uma falha: %1$s</string>
+    <string name="wake_state_starting">Iniciando o microfone…</string>
+    <string name="wake_state_paused">O MAX está na tela, então o microfone fica desligado até você sair do MAX.</string>
+    <string name="wake_state_listening">Ouvindo “Hey MAX”</string>
+    <string name="wake_state_busy">O microfone está ocupado agora; o MAX continua tentando.</string>
+    <string name="wake_state_off">O microfone está desligado. Abra o MAX de novo para retomar a escuta.</string>
+    <string name="wake_state_failed">Não está ouvindo: %1$s</string>
+    <string name="wake_state_notify_off">As notificações estão desligadas, então o MAX não pode mostrar que está ouvindo. Ative as notificações do MAX.</string>
 </resources>

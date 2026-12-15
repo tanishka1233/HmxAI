@@ -1,7 +1,12 @@
 package com.hmx.assistant.settings.ui
 
+import android.Manifest
 import android.app.ActivityManager
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -202,9 +207,27 @@ fun SettingsScreen(
     val wechatState by wechat.state.collectAsState()
     val mikaPaused by com.hmx.assistant.settings.MaxPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
+    // What the listener is actually doing. The switch alone proves nothing: the microphone service
+    // can be refused, the microphone can be busy, and while MAX is on screen it is intentionally off.
+    val wakeState by com.hmx.assistant.voice.wake.WakeListenService.state.collectAsState()
+    var wakeNotifyBlocked by remember {
+        mutableStateOf(com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context))
+    }
     // The wake-word service can only be started while MAX is visible; re-arm it here in case the
     // process was restarted since the switch was turned on.
-    LaunchedEffect(Unit) { com.hmx.assistant.voice.wake.WakeListenService.sync(context) }
+    LaunchedEffect(Unit) {
+        wakeNotifyBlocked = com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context)
+        com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+    }
+    // Without the microphone Android refuses the service, and without notifications it cannot show
+    // the "MAX sun raha hai" sign. Ask for both when the switch is turned on, so the switch can never
+    // promise something the system silently blocks.
+    val wakePermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        wakeNotifyBlocked = com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context)
+        com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+    }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
     var wakeOn by remember { mutableStateOf(flags.handsFreeWake()) }
@@ -353,6 +376,18 @@ fun SettingsScreen(
                 // The failure text is captured when it happens so an unsupported phone says so
                 // instead of repeating "download it again" forever.
                 wakeFailure != null -> wakeFailure
+                // A hidden notification is a broken privacy promise, so this outranks the state.
+                wakeOn && wakeNotifyBlocked -> stringResource(R.string.wake_state_notify_off)
+                // Then the listener's own state: "listening" is a fact, not the switch position.
+                wakeOn -> when (val state = wakeState) {
+                    is com.hmx.assistant.voice.wake.WakeState.Failed ->
+                        stringResource(R.string.wake_state_failed, state.reason)
+                    com.hmx.assistant.voice.wake.WakeState.Listening -> stringResource(R.string.wake_state_listening)
+                    com.hmx.assistant.voice.wake.WakeState.Paused -> stringResource(R.string.wake_state_paused)
+                    com.hmx.assistant.voice.wake.WakeState.Waiting -> stringResource(R.string.wake_state_busy)
+                    com.hmx.assistant.voice.wake.WakeState.Starting -> stringResource(R.string.wake_state_starting)
+                    com.hmx.assistant.voice.wake.WakeState.Off -> stringResource(R.string.wake_state_off)
+                }
                 else -> null
             },
             onWake = { on ->
@@ -365,6 +400,19 @@ fun SettingsScreen(
                     wakeFailure = null
                     flags.setHandsFreeWake(true)
                     wakeOn = true
+                    // The two permissions the feature cannot work without. Asking here is the only
+                    // moment the system shows the dialogs without MAX appearing to nag.
+                    val missing = buildList {
+                        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            add(Manifest.permission.RECORD_AUDIO)
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            add(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                    if (missing.isNotEmpty()) wakePermissions.launch(missing.toTypedArray())
                     // Turning the switch on is the user's consent to fetch the local model; it is
                     // only downloaded once, and the service starts as soon as it is ready.
                     scope.launch {

@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">この端末ではウェイクワードのモデルを読み込めませんでした。ハンズフリーを入れ直すか、モデルを再ダウンロードしてください。</string>
     <string name="wake_task_pending_title">タップしてこのリクエストを実行</string>
     <string name="wake_last_exit">ハンズフリーがクラッシュで停止しました: %1$s</string>
+    <string name="wake_state_starting">マイクを起動しています…</string>
+    <string name="wake_state_paused">MAX が画面に表示されている間はマイクを止めています。MAX を離れると聞き始めます。</string>
+    <string name="wake_state_listening">「Hey MAX」を聞いています</string>
+    <string name="wake_state_busy">マイクが使用中です。MAX は再試行を続けます。</string>
+    <string name="wake_state_off">マイクは止まっています。MAX を開き直すと聞き始めます。</string>
+    <string name="wake_state_failed">聞いていません: %1$s</string>
+    <string name="wake_state_notify_off">通知がオフのため、聞いていることを表示できません。MAX の通知をオンにしてください。</string>
 </resources>

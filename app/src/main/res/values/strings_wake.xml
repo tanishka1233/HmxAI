@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">The wake-word model could not be loaded on this device. Turn hands-free off and on, or download the model again.</string>
     <string name="wake_task_pending_title">Tap to run this request</string>
     <string name="wake_last_exit">Hands-free stopped after a crash: %1$s</string>
+    <string name="wake_state_starting">Starting the microphone…</string>
+    <string name="wake_state_paused">MAX is on screen, so the microphone stays off until you leave MAX.</string>
+    <string name="wake_state_listening">Listening for “Hey MAX”</string>
+    <string name="wake_state_busy">The microphone is busy right now; MAX keeps trying.</string>
+    <string name="wake_state_off">The microphone is off. Open MAX again to restart listening.</string>
+    <string name="wake_state_failed">Not listening: %1$s</string>
+    <string name="wake_state_notify_off">Notifications are off, so MAX cannot show that it is listening. Turn notifications on for MAX.</string>
 </resources>

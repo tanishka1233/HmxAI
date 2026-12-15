@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">تعذّر تحميل نموذج كلمة التنبيه على هذا الجهاز. أوقف وضع بدون استخدام اليدين وأعد تشغيله، أو نزّل النموذج مجددًا.</string>
     <string name="wake_task_pending_title">اضغط لتنفيذ هذا الطلب</string>
     <string name="wake_last_exit">توقف وضع بدون استخدام اليدين بعد تعطّل: %1$s</string>
+    <string name="wake_state_starting">جارٍ تشغيل الميكروفون…</string>
+    <string name="wake_state_paused">MAX معروض على الشاشة، لذا يتوقف الميكروفون حتى تغادر MAX.</string>
+    <string name="wake_state_listening">يستمع إلى «Hey MAX»</string>
+    <string name="wake_state_busy">الميكروفون مشغول الآن؛ سيظل MAX يحاول.</string>
+    <string name="wake_state_off">الميكروفون متوقف. أعد فتح MAX لاستئناف الاستماع.</string>
+    <string name="wake_state_failed">لا يستمع: %1$s</string>
+    <string name="wake_state_notify_off">الإشعارات متوقفة، لذا لا يمكن لـ MAX إظهار أنه يستمع. شغّل إشعارات MAX.</string>
 </resources>

@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">這台裝置無法載入喚醒詞模型。請關閉再開啟免持，或重新下載模型。</string>
     <string name="wake_task_pending_title">輕觸執行這個請求</string>
     <string name="wake_last_exit">免持在當機後停止：%1$s</string>
+    <string name="wake_state_starting">正在開啟麥克風…</string>
+    <string name="wake_state_paused">MAX 正在前景，因此麥克風保持關閉；離開 MAX 後才會監聽。</string>
+    <string name="wake_state_listening">正在等待「Hey MAX」</string>
+    <string name="wake_state_busy">麥克風正被占用；MAX 會繼續重試。</string>
+    <string name="wake_state_off">麥克風已關閉；重新開啟 MAX 即可恢復監聽。</string>
+    <string name="wake_state_failed">沒有在監聽：%1$s</string>
+    <string name="wake_state_notify_off">通知權限已關閉，MAX 無法顯示正在監聽的提示。請為 MAX 開啟通知。</string>
 </resources>

@@ -68,6 +68,33 @@ process, and because the switch is still on, MAX would crash again on every star
   crash while hands-free was on, one notification says which, once. That is the only crash report
   this phone leaves behind without a debugger.
 
+## The switch never speaks for itself
+
+A switch that is on says only that the user asked for the feature. It does not prove that Android
+let the service run, that RECORD_AUDIO was granted, that notifications are visible, that the model
+is on disk or that MAX is off screen. `WakeListenService.state` therefore reports the real state,
+and the settings row shows it under the title:
+
+| state | row says |
+| --- | --- |
+| `Starting` | starting the microphone |
+| `Listening` | listening for "Hey MAX" |
+| `Paused` | MAX is on screen, so the microphone stays off until you leave MAX |
+| `Waiting` | the microphone is busy; MAX keeps trying |
+| `Failed(reason)` | not listening, with the reason (a refused foreground start, a crash, a missing or unusable model) |
+| `Off` while the switch is on | the microphone is off; open MAX again to restart listening |
+
+Two permissions are required and are asked for at the moment the switch is turned on, because that
+is the only honest moment to ask: the microphone (Android refuses a microphone foreground service
+without it) and notifications (Android hides the foreground-service notification without it, and a
+hidden "MAX sun raha hai" sign is a broken privacy promise). `WakeListenService.notificationsBlocked`
+also catches a notification channel the user switched to "off" after the fact, and the row then says
+so instead of claiming to listen.
+
+A model that is not on disk is waited for, not failed: turning the switch on downloads it at the same
+time as the visible start, so the loop retries every 5 s for up to 10 minutes and the row says the
+model is missing until it arrives.
+
 ## Microphone ownership
 - A microphone foreground service may only be *started* while MAX is visible (Android 14). `sync()`
   is therefore called from the visible start of MAX and from the settings page; the switch itself is
@@ -85,10 +112,11 @@ process, and because the switch is still on, MAX would crash again on every star
 - Noisy places (street, market, TV) will miss the phrase sometimes, and a TV saying "MAX" can wake
   it. Quiet rooms, a fan or AC, and a garage are expected to be fine. A pocket or bag is hard.
 - One fixed English phrase, one model. No custom phrase, no thresholds exposed in the UI.
-- The notification says "MAX is listening" also in the seconds while MAX's own interface is
-  visible and the microphone is released.
-- If notification permission is denied, Android may keep the foreground-service notification out of
-  the shade; the service still runs. This is not handled specially yet.
+- While MAX is on screen the microphone is intentionally released, so saying "Hey MAX" inside MAX
+  does nothing; the row explains that state, and pressing the mic button is the in-app path.
+- If notifications are denied (or the "Wake word listening" channel is off), the settings row says
+  so. Android still runs the service, but no visible sign of listening exists, so the row must not
+  claim otherwise.
 - Stop action = switch off. There is no "pause until next screen-off" state.
 
 ## Device checklist (not run)
@@ -96,7 +124,9 @@ process, and because the switch is still on, MAX would crash again on every star
 Prerequisites: phone with `arm64-v8a`, RECORD_AUDIO granted, hands-free switched on once (so the
 pack downloads), notification permission granted.
 
-1. Switch on: the row shows download progress, then `MAX is listening` appears and stays.
+1. Switch on: the row shows download progress, then `Starting the microphone…` and, when MAX is not
+   on screen, `Listening for “Hey MAX”`. While MAX is on screen the row says the microphone stays
+   off instead of pretending.
 2. Screen off, phone on a table: say "Hey MAX", then "what's the weather". Vibration, request runs,
    answer appears in MAX; notification returns to "MAX is listening".
 3. Screen on with MAX open: talk to the app normally. The wake phrase should not start a second
@@ -115,3 +145,5 @@ pack downloads), notification permission granted.
    rule). Confirm the notification appears then.
 10. Delete the wake pack from storage (clear app data) with the switch on: opening MAX explains that
     the model is missing and does not crash; switching on again re-downloads it.
+11. Deny notifications for MAX with the switch on: the row says notifications are off, and no state
+    claims to listen. Grant them again from the row's flow and the notification returns.

@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">이 기기에서 호출어 모델을 불러오지 못했어요. 핸즈프리를 껐다 켜거나 모델을 다시 내려받으세요.</string>
     <string name="wake_task_pending_title">탭하여 이 요청 실행</string>
     <string name="wake_last_exit">핸즈프리가 비정상 종료되어 멈췄어요: %1$s</string>
+    <string name="wake_state_starting">마이크를 켜는 중…</string>
+    <string name="wake_state_paused">MAX가 화면에 있는 동안에는 마이크를 쓰지 않습니다. MAX를 나가면 듣기 시작해요.</string>
+    <string name="wake_state_listening">“Hey MAX”를 듣고 있어요</string>
+    <string name="wake_state_busy">마이크가 사용 중이에요. MAX가 계속 다시 시도합니다.</string>
+    <string name="wake_state_off">마이크가 꺼져 있어요. MAX를 다시 열면 듣기 시작합니다.</string>
+    <string name="wake_state_failed">듣고 있지 않아요: %1$s</string>
+    <string name="wake_state_notify_off">알림이 꺼져 있어 듣고 있다는 표시를 보여 줄 수 없어요. MAX 알림을 켜 주세요.</string>
 </resources>

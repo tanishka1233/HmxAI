@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>
     <string name="wake_task_pending_title">Нажмите, чтобы выполнить запрос</string>
     <string name="wake_last_exit">Режим без рук остановился после сбоя: %1$s</string>
+    <string name="wake_state_starting">Запуск микрофона…</string>
+    <string name="wake_state_paused">MAX открыт на экране, поэтому микрофон выключен до выхода из MAX.</string>
+    <string name="wake_state_listening">Слушаю «Hey MAX»</string>
+    <string name="wake_state_busy">Микрофон сейчас занят; MAX продолжает пытаться.</string>
+    <string name="wake_state_off">Микрофон выключен. Откройте MAX заново, чтобы снова слушать.</string>
+    <string name="wake_state_failed">Не слушает: %1$s</string>
+    <string name="wake_state_notify_off">Уведомления выключены, поэтому MAX не может показать, что слушает. Включите уведомления для MAX.</string>
 </resources>

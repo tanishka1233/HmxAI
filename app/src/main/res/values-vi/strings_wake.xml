@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">Không thể tải mô hình từ đánh thức trên thiết bị này. Hãy tắt rồi bật lại rảnh tay, hoặc tải lại mô hình.</string>
     <string name="wake_task_pending_title">Chạm để chạy yêu cầu này</string>
     <string name="wake_last_exit">Rảnh tay đã dừng sau khi gặp sự cố: %1$s</string>
+    <string name="wake_state_starting">Đang bật micrô…</string>
+    <string name="wake_state_paused">MAX đang hiển thị nên micrô tắt cho đến khi bạn rời khỏi MAX.</string>
+    <string name="wake_state_listening">Đang nghe “Hey MAX”</string>
+    <string name="wake_state_busy">Micrô đang bận; MAX vẫn tiếp tục thử.</string>
+    <string name="wake_state_off">Micrô đang tắt. Mở lại MAX để tiếp tục nghe.</string>
+    <string name="wake_state_failed">Không nghe: %1$s</string>
+    <string name="wake_state_notify_off">Thông báo đang tắt nên MAX không thể hiện là đang nghe. Hãy bật thông báo cho MAX.</string>
 </resources>

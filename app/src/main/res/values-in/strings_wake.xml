@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">Model kata pemicu tidak dapat dimuat di perangkat ini. Matikan lalu nyalakan lagi tanpa tangan, atau unduh ulang modelnya.</string>
     <string name="wake_task_pending_title">Ketuk untuk menjalankan permintaan ini</string>
     <string name="wake_last_exit">Mode tanpa tangan berhenti setelah crash: %1$s</string>
+    <string name="wake_state_starting">Menyalakan mikrofon…</string>
+    <string name="wake_state_paused">MAX sedang di layar, jadi mikrofon mati sampai Anda keluar dari MAX.</string>
+    <string name="wake_state_listening">Mendengarkan “Hey MAX”</string>
+    <string name="wake_state_busy">Mikrofon sedang dipakai; MAX terus mencoba.</string>
+    <string name="wake_state_off">Mikrofon mati. Buka MAX lagi untuk mulai mendengarkan.</string>
+    <string name="wake_state_failed">Tidak mendengarkan: %1$s</string>
+    <string name="wake_state_notify_off">Notifikasi mati, jadi MAX tidak bisa menampilkan bahwa ia mendengarkan. Nyalakan notifikasi untuk MAX.</string>
 </resources>

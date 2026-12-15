@@ -18,4 +18,11 @@
     <string name="wake_model_unusable">这台设备无法加载唤醒词模型。请关闭再开启免提，或重新下载模型。</string>
     <string name="wake_task_pending_title">点按运行这个请求</string>
     <string name="wake_last_exit">免提在崩溃后停止：%1$s</string>
+    <string name="wake_state_starting">正在开启麦克风…</string>
+    <string name="wake_state_paused">MAX 正在前台，因此麦克风保持关闭；离开 MAX 后才会监听。</string>
+    <string name="wake_state_listening">正在等待“Hey MAX”</string>
+    <string name="wake_state_busy">麦克风正被占用；MAX 会继续重试。</string>
+    <string name="wake_state_off">麦克风已关闭；重新打开 MAX 即可恢复监听。</string>
+    <string name="wake_state_failed">没有在监听：%1$s</string>
+    <string name="wake_state_notify_off">通知权限已关闭，MAX 无法显示正在监听的提示。请为 MAX 打开通知。</string>
 </resources>

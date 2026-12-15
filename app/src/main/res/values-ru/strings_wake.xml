@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">Не расслышал</string>
     <string name="wake_nothing_heard_hint">Скажите «Hey MAX» ещё раз или нажмите, чтобы открыть MAX</string>
     <string name="wake_unavailable">Ключевое слово недоступно</string>
-    <string name="wake_model_missing">Модель ключевого слова не загружена. Загрузите её в разделе голосовых моделей и снова включите режим без рук.</string>
+    <string name="wake_model_missing">Модель ключевого слова не установлена. Включите режим без рук снова, чтобы повторить загрузку.</string>
     <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>
     <string name="wake_task_pending_title">Нажмите, чтобы выполнить запрос</string>
 </resources>

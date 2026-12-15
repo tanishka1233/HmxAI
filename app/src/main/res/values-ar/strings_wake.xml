@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">لم أسمع ذلك</string>
     <string name="wake_nothing_heard_hint">قل «Hey MAX» مرة أخرى، أو اضغط لفتح MAX</string>
     <string name="wake_unavailable">كلمة التنبيه غير متاحة</string>
-    <string name="wake_model_missing">لم يتم تنزيل نموذج كلمة التنبيه. نزّله من نماذج الصوت ثم أعد تشغيل وضع بدون استخدام اليدين.</string>
+    <string name="wake_model_missing">نموذج كلمة التنبيه غير مثبّت. أعد تشغيل وضع بدون استخدام اليدين لإعادة محاولة التنزيل.</string>
     <string name="wake_model_unusable">تعذّر تحميل نموذج كلمة التنبيه على هذا الجهاز. أوقف وضع بدون استخدام اليدين وأعد تشغيله، أو نزّل النموذج مجددًا.</string>
     <string name="wake_task_pending_title">اضغط لتنفيذ هذا الطلب</string>
 </resources>

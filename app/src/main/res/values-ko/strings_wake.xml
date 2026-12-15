@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">듣지 못했어요</string>
     <string name="wake_nothing_heard_hint">‘Hey MAX’를 다시 말하거나 탭하여 MAX 열기</string>
     <string name="wake_unavailable">호출어를 사용할 수 없어요</string>
-    <string name="wake_model_missing">호출어 모델이 다운로드되지 않았어요. 음성 모델에서 내려받은 뒤 핸즈프리를 다시 켜세요.</string>
+    <string name="wake_model_missing">호출어 모델이 설치되지 않았어요. 핸즈프리를 다시 켜서 내려받기를 재시도하세요.</string>
     <string name="wake_model_unusable">이 기기에서 호출어 모델을 불러오지 못했어요. 핸즈프리를 껐다 켜거나 모델을 다시 내려받으세요.</string>
     <string name="wake_task_pending_title">탭하여 이 요청 실행</string>
 </resources>

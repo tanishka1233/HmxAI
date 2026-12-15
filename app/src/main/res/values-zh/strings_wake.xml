@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">没听清</string>
     <string name="wake_nothing_heard_hint">请再说一次“Hey MAX”，或点按打开 MAX</string>
     <string name="wake_unavailable">唤醒词不可用</string>
-    <string name="wake_model_missing">唤醒词模型尚未下载。请在语音模型中下载，然后重新开启免提。</string>
+    <string name="wake_model_missing">唤醒词模型尚未安装。请重新开启免提以重试下载。</string>
     <string name="wake_model_unusable">这台设备无法加载唤醒词模型。请关闭再开启免提，或重新下载模型。</string>
     <string name="wake_task_pending_title">点按运行这个请求</string>
 </resources>

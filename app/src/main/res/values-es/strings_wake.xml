@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">No te entendí</string>
     <string name="wake_nothing_heard_hint">Di «Hey MAX» otra vez o toca para abrir MAX</string>
     <string name="wake_unavailable">La palabra de activación no está disponible</string>
-    <string name="wake_model_missing">El modelo de la palabra de activación no está descargado. Descárgalo en modelos de voz y vuelve a activar el modo manos libres.</string>
+    <string name="wake_model_missing">El modelo de la palabra de activación no está instalado. Vuelve a activar el modo manos libres para reintentar la descarga.</string>
     <string name="wake_model_unusable">No se pudo cargar el modelo de la palabra de activación en este dispositivo. Desactiva y vuelve a activar el modo manos libres, o descarga el modelo otra vez.</string>
     <string name="wake_task_pending_title">Toca para ejecutar esta petición</string>
 </resources>

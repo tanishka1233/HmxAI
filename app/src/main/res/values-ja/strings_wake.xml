@@ -14,7 +14,7 @@
     <string name="wake_nothing_heard">聞き取れませんでした</string>
     <string name="wake_nothing_heard_hint">もう一度「Hey MAX」と言うか、タップして MAX を開いてください</string>
     <string name="wake_unavailable">ウェイクワードを利用できません</string>
-    <string name="wake_model_missing">ウェイクワードのモデルが未ダウンロードです。音声モデルからダウンロードし、ハンズフリーを再度オンにしてください。</string>
+    <string name="wake_model_missing">ウェイクワードのモデルが未インストールです。ハンズフリーを入れ直して再ダウンロードしてください。</string>
     <string name="wake_model_unusable">この端末ではウェイクワードのモデルを読み込めませんでした。ハンズフリーを入れ直すか、モデルを再ダウンロードしてください。</string>
     <string name="wake_task_pending_title">タップしてこのリクエストを実行</string>
 </resources>

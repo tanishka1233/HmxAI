@@ -10,7 +10,7 @@
     <string name="wake_listening_hint">«Hey MAX» deyin</string>
     <string name="wake_stop">Dinlemeyi durdur</string>
     <string name="wake_heard">Duydum — isteğini söyle</string>
-    <string name="wake_nothing_heard">Anlayamadım — MAX'ı açmak için dokun</string>
+    <string name="wake_nothing_heard">Anlayamadım — MAX’ı açmak için dokun</string>
     <string name="wake_unavailable">Uyandırma sözcüğü kullanılamıyor</string>
     <string name="wake_model_missing">Uyandırma sözcüğü modeli indirilmemiş. Ses modellerinden indirip eller serbest modunu yeniden açın.</string>
     <string name="wake_model_unusable">Uyandırma sözcüğü modeli bu cihazda yüklenemedi. Eller serbest modunu kapatıp açın veya modeli yeniden indirin.</string>

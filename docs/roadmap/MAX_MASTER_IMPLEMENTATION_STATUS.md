@@ -444,3 +444,71 @@ run record from a failing task.
 
 Next task: on a device, confirm that a named app opens the intended one and that an ambiguous or
 partial name opens nothing; then diagnose wrong-element taps from the run records of the same task.
+
+## J5 hands-free "Hey MAX" (2026-12-15)
+
+First J5 milestone on `feature/max-jarvis-next-phase`, commits `c4f827c` (backend groundwork),
+`105280d` (wake pack moved into the generated catalog), `230d92b` (listener, switch, strings),
+`97b6ff8` (curly quotes for `values-ko`/`values-tr`), `702f9f9` (heard/not-heard hint split),
+`80a72c0` (spotter constructor and recorder teardown) and `f3f22de` (recovery text, documentation).
+
+Goal: say "Hey MAX" with the screen off and MAX starts the request. The switch is **off by default**
+and can only be turned on by the user.
+
+Implementation:
+
+- `WakeListenService` is a microphone foreground service (`START_NOT_STICKY`) started from a visible
+  MAX only — `MainActivity` and the settings page re-arm it. It owns one persistent
+  `MAX is listening / Say Hey MAX` notification whose stop action turns the switch off.
+- Option A: `PcmRecorder(streaming = true, unbounded = true)` hands each frame straight to
+  `SherpaWakeSpotter`; nothing is buffered, written or sent before a detection, and nothing is
+  persisted afterwards either.
+- The spotter is the sherpa-onnx `KeywordSpotter` already inside `app/libs` (no new dependency).
+  The keywords line is generated on device from the pack's own `tokens.txt` by greedy longest match
+  (`▁HE Y ▁MA X`), reproducing `sherpa-onnx-cli text2token`; a vocabulary that cannot encode the
+  phrase is refused instead of approximated.
+- Model distribution: `WakePack` reads the pack with family `kws_zipformer` from the normal voice
+  pack store, which the recognition catalog filters out by family, so it can never be chosen as a
+  speech model. `tools/voice-models/packs.json` is the source of truth; downloaded only from the
+  switch (user tap = consent), never from the catalog list. `VoicePackInstaller.download(…,
+  register = false)` keeps it unregistered, and `VoicePackStore.cleanup` is given the id so the
+  directory survives startup.
+- Handoff: on a hit the service vibrates, stops its recorder, and starts the app's existing voice
+  input for one utterance; the transcript goes to `TaskService.start`. When Android refuses that
+  foreground start the text becomes a dismissible notification instead of being lost. While MAX's
+  own interface is visible the service keeps its notification but releases the microphone, and it
+  retries every 3 s when the microphone is busy.
+- Failure paths have their own strings in all 13 languages: model missing (re-download via the
+  switch), model unusable on this device, wake unavailable, nothing heard, task pending. `VIBRATE`
+  is the only added permission (normal, no prompt); no new dangerous permission.
+
+Tests: `WakeWordGateTest` (gate starts closed, opens for one window, reopens and expires),
+`WakeKeywords` encoding test, `VoicePackCatalogTest` (five packs, wake pack not in the STT list),
+`VoicePackStoreTest.cleanupKeepsPackIdsTheRecognitionCatalogCannotDescribe`,
+`SherpaOnnxBackendTest.everyRecognitionPackIsSupportedAndOnlyTheWakePackIsNot`,
+`FeatureFlagsWakeTest` (default off, persists), and the Python tool tests now expect the wake pack
+and regenerate `catalog.json` byte for byte. `StringResourcesTest` still sees identical key sets in
+all 13 locales.
+
+Verification: CI run <https://github.com/tanishka1233/HmxAI/actions/runs/49464039973> on `f3f22de`
+is green on `core (JVM)`, `app (Android)`, `relay (Go)` and `cli (Python)`. Three earlier runs on
+this increment failed honestly and were fixed: raw ModelScope URLs the downloader refuses, a
+straight apostrophe aapt rejects in `values-ko`/`values-tr`, and two hint strings the service asked
+for that had not been added.
+
+Limitations: **nothing here is device-validated.** Wake accuracy, battery cost, false wakes,
+screen-off behaviour, microphone arbitration during calls and the real model download are unproven.
+Expected honestly: noisy places (street, market, TV) will miss the phrase sometimes and a TV saying
+"MAX" can wake it; a quiet room, fan/AC and a garage should be fine; a pocket or bag is hard. One
+fixed English phrase and one threshold; no custom phrase. The notification still says "MAX is
+listening" during the seconds the app is in front and the microphone is released. If notification
+permission is denied the foreground notification may not appear at all; the service still runs.
+
+Device checklist (not run) and the full design note live in `docs/dev/wake-word.md`: switch-on
+download, screen-off wake and request, in-app microphone ownership, an hour of battery and no file
+growth, TV/fan false-wake count, 20 phrase repetitions at 1 m and 3 m, a call in progress, switch
+off, reboot (listening only starts after MAX is opened), and a cleared-data re-download.
+
+Next task: run that checklist on an arm64 phone and record the numbers; then tune the detection
+threshold from real counts rather than guesses, and decide whether a second phrase or a language
+pack is worth the size.

@@ -24,5 +24,6 @@
     <string name="wake_state_busy">Mikrofon şu anda meşgul; MAX denemeye devam ediyor.</string>
     <string name="wake_state_off">Mikrofon kapalı. Dinlemeyi yeniden başlatmak için MAX ekranını açın.</string>
     <string name="wake_state_failed">Dinlemiyor: %1$s</string>
+    <string name="wake_state_mic_denied">Mikrofon izni kapalı olduğu için MAX dinleyemiyor. MAX için mikrofona izin verin.</string>
     <string name="wake_state_notify_off">Bildirimler kapalı olduğu için MAX dinlediğini gösteremiyor. MAX bildirimlerini açın.</string>
 </resources>

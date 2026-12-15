@@ -24,5 +24,6 @@
     <string name="wake_state_busy">麥克風正被占用；MAX 會繼續重試。</string>
     <string name="wake_state_off">麥克風已關閉；重新開啟 MAX 即可恢復監聽。</string>
     <string name="wake_state_failed">沒有在監聽：%1$s</string>
+    <string name="wake_state_mic_denied">麥克風權限已關閉，MAX 無法監聽。請允許 MAX 使用麥克風。</string>
     <string name="wake_state_notify_off">通知權限已關閉，MAX 無法顯示正在監聽的提示。請為 MAX 開啟通知。</string>
 </resources>

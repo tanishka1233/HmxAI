@@ -24,5 +24,6 @@
     <string name="wake_state_busy">마이크가 사용 중이에요. MAX가 계속 다시 시도합니다.</string>
     <string name="wake_state_off">마이크가 꺼져 있어요. MAX를 다시 열면 듣기 시작합니다.</string>
     <string name="wake_state_failed">듣고 있지 않아요: %1$s</string>
+    <string name="wake_state_mic_denied">마이크 권한이 꺼져 있어 MAX가 들을 수 없어요. MAX에 마이크를 허용해 주세요.</string>
     <string name="wake_state_notify_off">알림이 꺼져 있어 듣고 있다는 표시를 보여 줄 수 없어요. MAX 알림을 켜 주세요.</string>
 </resources>

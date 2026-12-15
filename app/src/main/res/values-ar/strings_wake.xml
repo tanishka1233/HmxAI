@@ -24,5 +24,6 @@
     <string name="wake_state_busy">الميكروفون مشغول الآن؛ سيظل MAX يحاول.</string>
     <string name="wake_state_off">الميكروفون متوقف. أعد فتح MAX لاستئناف الاستماع.</string>
     <string name="wake_state_failed">لا يستمع: %1$s</string>
+    <string name="wake_state_mic_denied">إذن الميكروفون متوقف، لذا لا يمكن لـ MAX الاستماع. اسمح للميكروفون لـ MAX.</string>
     <string name="wake_state_notify_off">الإشعارات متوقفة، لذا لا يمكن لـ MAX إظهار أنه يستمع. شغّل إشعارات MAX.</string>
 </resources>

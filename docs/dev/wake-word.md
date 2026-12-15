@@ -70,6 +70,11 @@ process, and because the switch is still on, MAX would crash again on every star
   stayed on, every start died again after the first listen;
 - any other unexpected failure is caught, logged, posted as `Wake word is unavailable` with the
   exception text, and the switch is turned off, so the next start does not repeat it;
+- the service promotes itself to foreground *before* it decides anything. Android requires a
+  service started with startForegroundService to call startForeground, and stopping without it kills
+  the process with ForegroundServiceDidNotStartInTimeException. That was the second crash on
+  2026-12-15: notifications were denied, the service said so and stopped, and Android killed MAX.
+  The same conditions are now checked in `sync()` before the service is started at all;
 - `onCreate` also reads `ApplicationExitInfo`: if the previous run of MAX died in a Java or native
   crash while hands-free was on, one notification says which, once. That is the only crash report
   this phone leaves behind without a debugger.

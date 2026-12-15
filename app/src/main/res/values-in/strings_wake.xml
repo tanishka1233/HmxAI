@@ -24,5 +24,6 @@
     <string name="wake_state_busy">Mikrofon sedang dipakai; MAX terus mencoba.</string>
     <string name="wake_state_off">Mikrofon mati. Buka MAX lagi untuk mulai mendengarkan.</string>
     <string name="wake_state_failed">Tidak mendengarkan: %1$s</string>
+    <string name="wake_state_mic_denied">Izin mikrofon mati, jadi MAX tidak bisa mendengarkan. Izinkan mikrofon untuk MAX.</string>
     <string name="wake_state_notify_off">Notifikasi mati, jadi MAX tidak bisa menampilkan bahwa ia mendengarkan. Nyalakan notifikasi untuk MAX.</string>
 </resources>

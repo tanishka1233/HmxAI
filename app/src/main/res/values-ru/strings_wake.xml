@@ -24,5 +24,6 @@
     <string name="wake_state_busy">Микрофон сейчас занят; MAX продолжает пытаться.</string>
     <string name="wake_state_off">Микрофон выключен. Откройте MAX заново, чтобы снова слушать.</string>
     <string name="wake_state_failed">Не слушает: %1$s</string>
+    <string name="wake_state_mic_denied">Разрешение на микрофон выключено, поэтому MAX не может слушать. Разрешите микрофон для MAX.</string>
     <string name="wake_state_notify_off">Уведомления выключены, поэтому MAX не может показать, что слушает. Включите уведомления для MAX.</string>
 </resources>

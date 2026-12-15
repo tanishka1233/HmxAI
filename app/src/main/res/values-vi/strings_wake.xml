@@ -24,5 +24,6 @@
     <string name="wake_state_busy">Micrô đang bận; MAX vẫn tiếp tục thử.</string>
     <string name="wake_state_off">Micrô đang tắt. Mở lại MAX để tiếp tục nghe.</string>
     <string name="wake_state_failed">Không nghe: %1$s</string>
+    <string name="wake_state_mic_denied">Quyền micrô đang tắt nên MAX không thể nghe. Hãy cho phép micrô cho MAX.</string>
     <string name="wake_state_notify_off">Thông báo đang tắt nên MAX không thể hiện là đang nghe. Hãy bật thông báo cho MAX.</string>
 </resources>

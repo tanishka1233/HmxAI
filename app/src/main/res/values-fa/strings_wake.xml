@@ -24,5 +24,6 @@
     <string name="wake_state_busy">میکروفون اکنون مشغول است؛ MAX به تلاش ادامه می‌دهد.</string>
     <string name="wake_state_off">میکروفون خاموش است. برای شروع دوباره MAX را باز کنید.</string>
     <string name="wake_state_failed">در حال شنیدن نیست: %1$s</string>
+    <string name="wake_state_mic_denied">اجازه میکروفون خاموش است، بنابراین MAX نمی‌تواند بشنود. میکروفون را برای MAX مجاز کنید.</string>
     <string name="wake_state_notify_off">اعلان‌ها خاموش‌اند، بنابراین MAX نمی‌تواند نشان دهد که در حال شنیدن است. اعلان‌های MAX را روشن کنید.</string>
 </resources>

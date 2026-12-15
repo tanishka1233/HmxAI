@@ -24,5 +24,6 @@
     <string name="wake_state_busy">The microphone is busy right now; MAX keeps trying.</string>
     <string name="wake_state_off">The microphone is off. Open MAX again to restart listening.</string>
     <string name="wake_state_failed">Not listening: %1$s</string>
+    <string name="wake_state_mic_denied">Microphone permission is off, so MAX cannot listen. Allow the microphone for MAX.</string>
     <string name="wake_state_notify_off">Notifications are off, so MAX cannot show that it is listening. Turn notifications on for MAX.</string>
 </resources>

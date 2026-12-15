@@ -24,5 +24,6 @@
     <string name="wake_state_busy">O microfone está ocupado agora; o MAX continua tentando.</string>
     <string name="wake_state_off">O microfone está desligado. Abra o MAX de novo para retomar a escuta.</string>
     <string name="wake_state_failed">Não está ouvindo: %1$s</string>
+    <string name="wake_state_mic_denied">A permissão do microfone está desligada, então o MAX não pode ouvir. Permita o microfone para o MAX.</string>
     <string name="wake_state_notify_off">As notificações estão desligadas, então o MAX não pode mostrar que está ouvindo. Ative as notificações do MAX.</string>
 </resources>

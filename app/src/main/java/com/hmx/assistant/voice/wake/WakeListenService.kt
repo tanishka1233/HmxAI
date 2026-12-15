@@ -116,21 +116,11 @@ class WakeListenService : Service() {
             return START_NOT_STICKY
         }
         if (listening?.isActive == true) return START_NOT_STICKY
-        if (!FeatureFlags.get(this).handsFreeWake()) {
-            // The switch was turned off while we were not running: nothing to host.
-            setState(WakeState.Off)
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
-        if (notificationsBlocked(this)) {
-            // Android would keep the persistent "MAX sun raha hai" sign out of the shade, and listening
-            // without any visible sign is exactly what the switch promises never to do. The switch
-            // stays on: granting notifications makes it work again at the next visible start.
-            Log.w(TAG, "notifications are blocked, so hands-free stays quiet")
-            setState(WakeState.Failed(getString(R.string.wake_state_notify_off)))
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
+        // Acknowledge the start before deciding anything. A service started with
+        // startForegroundService() must call startForeground(), and stopping without it makes Android
+        // kill the whole process with ForegroundServiceDidNotStartInTimeException (device log,
+        // 2026-12-15). The switch-off and notifications-off paths below stop the service, so they have
+        // to promote first.
         setState(WakeState.Starting)
         var refused: Throwable? = null
         val promoted = enterForeground(
@@ -144,6 +134,21 @@ class WakeListenService : Service() {
             // the persistent indicator the switch promises, and silence here is exactly what made a
             // working-looking switch do nothing: say why instead.
             reportRefused(refused)
+            return START_NOT_STICKY
+        }
+        if (!FeatureFlags.get(this).handsFreeWake()) {
+            // The switch was turned off while we were not running: nothing to host.
+            setState(WakeState.Off)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (notificationsBlocked(this)) {
+            // Android would keep the persistent "MAX sun raha hai" sign out of the shade, and listening
+            // without any visible sign is exactly what the switch promises never to do. The switch
+            // stays on: granting notifications makes it work again at the next visible start.
+            Log.w(TAG, "notifications are blocked, so hands-free stays quiet")
+            setState(WakeState.Failed(getString(R.string.wake_state_notify_off)))
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         listening = scope.launch { listenLoop() }
@@ -216,6 +221,10 @@ class WakeListenService : Service() {
                     continue
                 }
                 setState(WakeState.Listening)
+                // Back to the normal sign after a request: the previous attempt may have left
+                // "I heard you" or "I didn't catch that" in the shade, and a stale title would claim
+                // the wrong thing while the microphone is listening again.
+                notify(getString(R.string.wake_listening), getString(R.string.wake_listening_hint))
                 var heard = false
                 var lost = false
                 try {
@@ -446,7 +455,17 @@ class WakeListenService : Service() {
         )
     }
 
+    private var shownText: String? = null
+
+    /**
+     * The persistent sign. The listen loop asks for the same "MAX is listening" title on every
+     * attempt, so an unchanged title must not re-post the notification (Android would treat each
+     * post as an update and churn the shade).
+     */
     private fun notify(title: String, text: String) {
+        val marker = "$title\n$text"
+        if (marker == shownText) return
+        shownText = marker
         runCatching {
             getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification(title, text))
         }
@@ -538,13 +557,26 @@ class WakeListenService : Service() {
          */
         fun sync(context: Context) {
             val intent = Intent(context, WakeListenService::class.java)
-            if (FeatureFlags.get(context).handsFreeWake()) {
-                runCatching { context.startForegroundService(intent) }
-                    .onFailure { setState(WakeState.Failed(it.toString().take(REASON_MAX))) }
-            } else {
+            if (!FeatureFlags.get(context).handsFreeWake()) {
                 runCatching { context.stopService(intent) }
                 setState(WakeState.Off)
+                return
             }
+            // Refuse here, before startForegroundService(): a service started that way must call
+            // startForeground(), and neither of these two cases could promote. Starting and stopping
+            // instead would kill the process (ForegroundServiceDidNotStartInTimeException).
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "no microphone permission: hands-free is not started")
+                setState(WakeState.Failed(context.getString(R.string.wake_state_mic_denied)))
+                return
+            }
+            if (notificationsBlocked(context)) {
+                Log.w(TAG, "notifications are blocked: hands-free is not started")
+                setState(WakeState.Failed(context.getString(R.string.wake_state_notify_off)))
+                return
+            }
+            runCatching { context.startForegroundService(intent) }
+                .onFailure { setState(WakeState.Failed(it.toString().take(REASON_MAX))) }
         }
 
         /** Stop listening now (the switch stays on; [sync] starts it again on the next visible start). */

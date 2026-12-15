@@ -24,5 +24,6 @@
     <string name="wake_state_busy">マイクが使用中です。MAX は再試行を続けます。</string>
     <string name="wake_state_off">マイクは止まっています。MAX を開き直すと聞き始めます。</string>
     <string name="wake_state_failed">聞いていません: %1$s</string>
+    <string name="wake_state_mic_denied">マイクの権限がオフのため、MAX は聞けません。MAX にマイクを許可してください。</string>
     <string name="wake_state_notify_off">通知がオフのため、聞いていることを表示できません。MAX の通知をオンにしてください。</string>
 </resources>

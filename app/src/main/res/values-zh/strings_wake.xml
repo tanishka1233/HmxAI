@@ -24,5 +24,6 @@
     <string name="wake_state_busy">麦克风正被占用；MAX 会继续重试。</string>
     <string name="wake_state_off">麦克风已关闭；重新打开 MAX 即可恢复监听。</string>
     <string name="wake_state_failed">没有在监听：%1$s</string>
+    <string name="wake_state_mic_denied">麦克风权限已关闭，MAX 无法监听。请允许 MAX 使用麦克风。</string>
     <string name="wake_state_notify_off">通知权限已关闭，MAX 无法显示正在监听的提示。请为 MAX 打开通知。</string>
 </resources>

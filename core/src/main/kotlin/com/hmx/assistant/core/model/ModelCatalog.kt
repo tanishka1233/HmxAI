@@ -433,7 +433,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         val CHAT_TYPES = setOf("chat", "llm", "language", "text", "vlm", "code")
         val NON_CHAT_TYPES = setOf(
             "embedding", "embeddings", "rerank", "reranker", "image", "images", "video", "audio", "tts", "stt", "asr",
-            "speech", "transcription", "moderation",
+            "speech", "transcription", "moderation", "decision", "realtime", "systemone",
         )
     }
 }

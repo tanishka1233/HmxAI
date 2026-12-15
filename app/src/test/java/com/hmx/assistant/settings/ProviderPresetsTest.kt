@@ -76,6 +76,18 @@ class ProviderPresetsTest {
         }
     }
 
+    @Test fun openCodeZenAndGoUseDistinctEndpointsAndOnlyGoRequiresSessionHeader() {
+        val zen = preset("OpenCode Zen")
+        val go = preset("OpenCode Go")
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, zen.kind)
+        assertEquals("https://opencode.ai/inference/openai/v1", zen.baseUrl)
+        assertNull(zen.sessionHeader)
+        assertTrue(zen.familyTokens.isEmpty())
+        assertEquals("x-opencode-session", go.sessionHeader)
+        assertEquals(zen, ProviderPresets.forHost("https://opencode.ai/inference/openai/v1/models"))
+        assertEquals(go, ProviderPresets.forHost("https://opencode.ai/zen/go/v1/models"))
+    }
+
     @Test fun openDesignGoUsesTheCompatibleEndpointAndRequiresTheUsersKey() {
         val go = preset("OpenDesign Go")
         assertEquals(ProviderConfig.Kind.OpenAiCompat, go.kind)

@@ -12,6 +12,8 @@ class ProviderKeySitesTest {
         assertEquals("https://platform.openai.com/api-keys", ProviderKeySites.forBaseUrl("https://api.openai.com/v1"))
         assertEquals("https://aistudio.google.com/app/apikey", ProviderKeySites.forBaseUrl("https://generativelanguage.googleapis.com"))
         assertEquals("https://console.anthropic.com/settings/keys", ProviderKeySites.forBaseUrl("https://api.anthropic.com"))
+        assertEquals("https://opencode.ai/console", ProviderKeySites.forBaseUrl("https://opencode.ai/inference/openai/v1"))
+        assertEquals("https://opencode.ai/console", ProviderKeySites.forBaseUrl("https://opencode.ai/zen/go/v1"))
         assertEquals("https://console.groq.com/keys", ProviderKeySites.forBaseUrl("https://api.groq.com/openai/v1"))
     }
 

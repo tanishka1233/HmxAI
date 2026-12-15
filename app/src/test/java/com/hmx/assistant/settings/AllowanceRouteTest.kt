@@ -32,6 +32,13 @@ class AllowanceRouteTest {
         assertEquals(AllowanceRoute(), route("https://amr-link.open-design.ai.example.test/v1"))
     }
 
+    @Test fun openCodeZenOpensTheConsoleDashboardWithoutAnAutomaticKeyQuery() {
+        val zen = route("https://opencode.ai/inference/openai/v1", name = "OpenCode Zen")
+        assertEquals("https://opencode.ai/console", zen.dashboard)
+        assertNull(zen.source)
+        assertEquals("https://opencode.ai/console", route("https://opencode.ai/zen/go/v1", name = "OpenCode Go").dashboard)
+    }
+
     @Test fun onlyRecognizedOfficialAddressesCanUseTheSavedKey() {
         assertEquals(AllowanceSource.DeepSeek, route("https://api.deepseek.com/v1/").source)
         assertEquals(AllowanceSource.Kimi, route("https://api.moonshot.cn/v1/").source)

@@ -152,6 +152,7 @@ class OpenCodeServer(
     }
 
     private suspend fun writeConfig() = dirs.exclusiveWrite {
+        if (!dirs.rootfs.isDirectory) dirs.rootfs.mkdirs()
         dirs.gate.writeStream(dirs.rootfs, CONFIG_REL, 0x180 /* 0600 */) { out ->
             out.write(CONFIG.toByteArray())
         }

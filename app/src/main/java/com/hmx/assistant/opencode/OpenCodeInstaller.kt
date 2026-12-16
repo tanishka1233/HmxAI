@@ -50,6 +50,13 @@ class OpenCodeInstaller(
             get(OpenCodeReleases.registryUrl(release.packageName, target, release.version)),
             release.version,
         )
+        // Android can clear the cache directory (or never create it), so both download and rootfs folders are made here.
+        if (!dirs.tmp.isDirectory && !dirs.tmp.mkdirs() && !dirs.tmp.isDirectory) {
+            throw OpenCodeInstallException("Could not create the OpenCode download folder.")
+        }
+        if (!dirs.rootfs.isDirectory && !dirs.rootfs.mkdirs() && !dirs.rootfs.isDirectory) {
+            throw OpenCodeInstallException("Could not create the sandbox root folder.")
+        }
         val tarball = File(dirs.tmp, "opencode-${release.version}-${target}.tgz")
         try {
             onLog("Downloading ${release.version} (${(artifact.size / (1024 * 1024)).coerceAtLeast(1)} MB unpacked)")
@@ -125,6 +132,10 @@ class OpenCodeInstaller(
                 val body = response.body ?: throw OpenCodeInstallException("OpenCode download was empty.")
                 val length = body.contentLength()
                 if (length > MAX_DOWNLOAD_BYTES) throw OpenCodeInstallException("The OpenCode download is unexpectedly large.")
+                val parent = target.parentFile
+                if (parent != null && !parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
+                    throw OpenCodeInstallException("Could not create the OpenCode download folder.")
+                }
                 target.outputStream().buffered().use { out ->
                     body.byteStream().use { input ->
                         val buf = ByteArray(256 * 1024)

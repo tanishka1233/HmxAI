@@ -82,8 +82,7 @@ class OpenCodeClient(
         val body = get("/api/model")
         return body?.arr("data").orEmpty()
             .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
-            .map(OpenCodeJson::model)
-            .filter { it.id.isNotBlank() && it.providerID.isNotBlank() }
+            .mapNotNull(OpenCodeJson::model)
             .sortedWith(compareByDescending<OpenCodeModel> { it.free }.thenBy { it.providerID }.thenBy { it.name })
     }
 

@@ -149,7 +149,12 @@ object RootfsExtractor {
                 while (true) {
                     val entry = tar.nextEntry ?: break
                     if (relativeName(entry.name) != wanted) continue
-                    if (!entry.isFile) throw UnsafeArchiveException("entry is not a regular file: $entryName")
+                    // isFile can also be true for links in Commons Compress, so reject every non-regular type first.
+                    if (entry.isDirectory || entry.isSymbolicLink || entry.isLink ||
+                        entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO || !entry.isFile
+                    ) {
+                        throw UnsafeArchiveException("entry is not a regular file: $entryName")
+                    }
                     if (entry.size > maxBytes) throw UnsafeArchiveException("entry exceeds $maxBytes bytes: $entryName")
                     var total = 0L
                     val buf = ByteArray(64 * 1024)

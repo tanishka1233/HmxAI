@@ -113,16 +113,17 @@ object OpenCodeJson {
         )
     }
 
-    fun model(json: JsonObject): OpenCodeModel {
+    fun model(json: JsonObject): OpenCodeModel? {
         val costs = json.arr("cost").orEmpty()
         val free = costs.isEmpty() || costs.all { cost ->
             val c = cost as? JsonObject ?: return@all false
             (c.num("input") ?: 0.0) == 0.0 && (c.num("output") ?: 0.0) == 0.0
         }
-        val modelID = json.str("modelID") ?: json.str("id").orEmpty()
+        val modelID = json.str("modelID")?.takeIf { it.isNotBlank() } ?: return null
+        val providerID = json.str("providerID")?.takeIf { it.isNotBlank() } ?: return null
         return OpenCodeModel(
             id = modelID,
-            providerID = json.str("providerID").orEmpty(),
+            providerID = providerID,
             name = json.str("name") ?: modelID,
             free = free,
             context = json.obj("limit")?.num("context")?.toLong() ?: 0L,

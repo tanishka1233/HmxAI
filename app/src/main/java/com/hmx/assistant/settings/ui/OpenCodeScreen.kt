@@ -517,7 +517,11 @@ private fun FormFieldInput(field: OpenCodeFormField, value: JsonElement?, onChan
     when (field.type) {
         "boolean" -> {
             val yes = (value as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
-            SegmentedControl(listOf("No", "Yes"), if (yes) 1 else 0) { onChange(JsonPrimitive(it == 1)) }
+            SegmentedControl(
+                listOf("No", "Yes"),
+                if (yes) 1 else 0,
+                onSelect = { onChange(JsonPrimitive(it == 1)) },
+            )
         }
         "multiselect" -> {
             val chosen = (value as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.toSet().orEmpty()

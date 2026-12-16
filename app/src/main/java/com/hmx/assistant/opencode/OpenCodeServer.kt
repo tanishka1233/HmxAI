@@ -63,13 +63,14 @@ class OpenCodeServer(
     /** Start if needed and return the endpoint; [onLog] sees the start-up log lines. */
     suspend fun ensure(onLog: (String) -> Unit = {}): OpenCodeEndpoint = withContext(Dispatchers.IO) {
         lock.withLock {
-            endpoint?.let { if (alive(it)) return it }
+            val existing = endpoint
+            if (existing != null && alive(existing)) return@withLock existing
             closeProcess()
             _state.value = OpenCodeServerState.Starting
             val port = freePort()
             val password = randomPassword()
             val configError = runCatching { writeConfig() }.exceptionOrNull()
-            if (configError != null) return fail("Could not write the OpenCode config: ${configError.message}")
+            if (configError != null) fail("Could not write the OpenCode config: ${configError.message}")
 
             val argv = listOf(OpenCodeInstaller.BINARY_PATH, "serve", "--hostname", "127.0.0.1", "--port", port.toString())
             val env = mapOf(
@@ -78,10 +79,11 @@ class OpenCodeServer(
                 "OPENCODE_DISABLE_AUTOUPDATE" to "1",
             )
             log("Starting OpenCode on 127.0.0.1:$port")
-            val started = runCatching { sandbox.openProcess(OpenCodeInstaller.WORKSPACE, argv, null, env) }
-                .getOrElse { e ->
-                    return fail("Could not start OpenCode: ${e.message ?: e.javaClass.simpleName}")
-                }
+            val started = try {
+                sandbox.openProcess(OpenCodeInstaller.WORKSPACE, argv, null, env)
+            } catch (e: Exception) {
+                fail("Could not start OpenCode: ${e.message ?: e.javaClass.simpleName}")
+            }
             process = started
             endpoint = OpenCodeEndpoint("http://127.0.0.1:$port", password)
             ownScope.launch(Dispatchers.IO) { readLines(started) }
@@ -89,7 +91,7 @@ class OpenCodeServer(
             if (info == null) {
                 val tail = _log.value.takeLast(6).joinToString(" | ")
                 closeProcess()
-                return fail("OpenCode did not start in time." + if (tail.isBlank()) "" else " Recent output: $tail")
+                fail("OpenCode did not start in time." + if (tail.isBlank()) "" else " Recent output: $tail")
             }
             log("OpenCode ready: $info")
             onLog("OpenCode ready")

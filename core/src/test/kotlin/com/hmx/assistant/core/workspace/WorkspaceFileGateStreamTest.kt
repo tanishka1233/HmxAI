@@ -47,7 +47,7 @@ class WorkspaceFileGateStreamTest {
             fail("expected IOException")
         } catch (_: IOException) {
         }
-        assertFalse(Files.exists(root.resolve("bin/opencode")))
+        assertFalse(Files.exists(root.resolve("bin/opencode").toPath()))
         assertTrue(gate.list(root, "bin").isEmpty())
     }
 

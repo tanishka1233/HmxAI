@@ -1,0 +1,304 @@
+package com.hmx.assistant.opencode
+
+import com.hmx.assistant.opencode.OpenCodeJson.num
+import com.hmx.assistant.opencode.OpenCodeJson.obj
+import com.hmx.assistant.opencode.OpenCodeJson.str
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+
+data class OpenCodeUiState(
+    val install: OpenCodeInstallState = OpenCodeInstallState(false, null, 0L),
+    val busy: String? = null,
+    val error: String? = null,
+    val server: OpenCodeServerState = OpenCodeServerState.Stopped,
+    val log: List<String> = emptyList(),
+    val sessions: List<OpenCodeSession> = emptyList(),
+    val sessionID: String? = null,
+    val messages: List<OpenCodeMessage> = emptyList(),
+    val streaming: String = "",
+    val running: Boolean = false,
+    val models: List<OpenCodeModel> = emptyList(),
+    val model: OpenCodeModel? = null,
+    val permissions: List<OpenCodePermission> = emptyList(),
+    val forms: List<OpenCodeForm> = emptyList(),
+    val diff: List<OpenCodeDiff> = emptyList(),
+    val cost: Double = 0.0,
+    val tokensIn: Long = 0,
+    val tokensOut: Long = 0,
+    val note: String? = null,
+)
+
+/**
+ * The AntiGem-style slice of OpenCode MAX shows: install/update, one local server, sessions, streaming replies,
+ * approval cards (permissions and forms), diffs and checkpoint-style undo.
+ *
+ * Everything here is one app-wide object; the settings screen only observes [state] and calls the small command
+ * functions. Free OpenCode Zen models work because the requests go through the OpenCode CLI itself.
+ */
+class OpenCodeAgent(
+    private val installer: OpenCodeInstaller,
+    private val server: OpenCodeServer,
+    private val client: OpenCodeClient,
+    private val scope: CoroutineScope,
+) {
+    private val _state = MutableStateFlow(OpenCodeUiState(install = installer.state()))
+    val state: StateFlow<OpenCodeUiState> = _state.asStateFlow()
+
+    private var eventsJob: Job? = null
+    private var streamingMessageID: String? = null
+
+    init {
+        scope.launch { server.log.collect { lines -> _state.update { it.copy(log = lines.takeLast(8)) } } }
+        scope.launch { server.state.collect { s -> _state.update { it.copy(server = s) } } }
+    }
+
+    fun refresh() {
+        _state.update { it.copy(install = installer.state()) }
+        if (!installer.state().installed) return
+        run("Loading OpenCode") {
+            val list = client.sessions()
+            _state.update { it.copy(sessions = list) }
+            val current = _state.value.sessionID?.takeIf { id -> list.any { it.id == id } } ?: list.firstOrNull()?.id
+            if (current != null) selectSession(current) else newSession()
+        }
+    }
+
+    fun install() = run("Installing OpenCode") {
+        val result = installer.install { line -> _state.update { it.copy(note = line) } }
+        _state.update { it.copy(install = result, note = null) }
+        startServer()
+        refresh()
+    }
+
+    fun uninstall() = run("Removing OpenCode") {
+        eventsJob?.cancel()
+        eventsJob = null
+        server.stop()
+        installer.uninstall()
+        _state.value = OpenCodeUiState(install = installer.state())
+    }
+
+    fun startServer() = run("Starting OpenCode") {
+        server.ensure { line -> _state.update { it.copy(note = line) } }
+        _state.update { it.copy(note = null) }
+        watchEvents()
+        loadModels()
+    }
+
+    fun stopServer() = run("Stopping OpenCode") {
+        eventsJob?.cancel()
+        eventsJob = null
+        server.stop()
+    }
+
+    fun newSession() = run("Creating a session") {
+        val session = client.createSession("MAX coding")
+        _state.update { it.copy(sessionID = session.id, messages = emptyList(), streaming = "", diff = emptyList(), permissions = emptyList(), forms = emptyList(), running = false) }
+        loadModels()
+        refreshSessions()
+    }
+
+    fun selectSession(id: String) = run("Opening the session") {
+        _state.update { it.copy(sessionID = id, streaming = "", running = false, error = null) }
+        loadModels()
+        refreshMessages()
+        refreshAttention()
+        refreshDiff()
+        refreshSessions()
+    }
+
+    fun send(text: String, queue: Boolean = false) {
+        val sessionID = _state.value.sessionID ?: return
+        if (text.isBlank()) return
+        scope.launch {
+            _state.update { it.copy(running = true, error = null, streaming = "") }
+            streamingMessageID = null
+            runCatching { client.prompt(sessionID, text.trim(), queue) }
+                .onFailure { fail(it) }
+                .onSuccess {
+                    refreshMessages()
+                    watchEvents()
+                }
+        }
+    }
+
+    fun stop() = scope.launch {
+        val sessionID = _state.value.sessionID ?: return@launch
+        runCatching { client.interrupt(sessionID) }.onFailure { fail(it) }
+        _state.update { it.copy(running = false) }
+    }
+
+    fun selectModel(model: OpenCodeModel) = scope.launch {
+        val sessionID = _state.value.sessionID ?: return@launch
+        runCatching {
+            client.selectModel(sessionID, model)
+            _state.update { it.copy(model = model) }
+        }.onFailure { fail(it) }
+    }
+
+    fun permissionDecision(permission: OpenCodePermission, decision: String) = scope.launch {
+        runCatching {
+            client.replyPermission(permission.sessionID.ifBlank { _state.value.sessionID.orEmpty() }, permission.id, decision)
+            _state.update { s -> s.copy(permissions = s.permissions.filterNot { it.id == permission.id }) }
+        }.onFailure { fail(it) }
+    }
+
+    fun answerForm(form: OpenCodeForm, answer: JsonObject) = scope.launch {
+        runCatching {
+            client.replyForm(form.sessionID.ifBlank { _state.value.sessionID.orEmpty() }, form.id, answer)
+            _state.update { s -> s.copy(forms = s.forms.filterNot { it.id == form.id }) }
+        }.onFailure { fail(it) }
+    }
+
+    /** Undo to before [messageID]: stage, then commit; the server keeps the files until the commit. */
+    fun undoTo(messageID: String) = scope.launch {
+        val sessionID = _state.value.sessionID ?: return@launch
+        runCatching {
+            client.stageRevert(sessionID, messageID)
+            client.commitRevert(sessionID)
+            refreshMessages()
+            refreshDiff()
+        }.onFailure { fail(it) }
+    }
+
+    fun clearError() {
+        _state.update { it.copy(error = null, note = null) }
+    }
+
+    private fun watchEvents() {
+        if (eventsJob?.isActive == true) return
+        eventsJob = scope.launch {
+            client.events().collect { event ->
+                val current = _state.value.sessionID
+                if (event.sessionID != null && current != null && event.sessionID != current) {
+                    // Keep the session list fresh even for other sessions.
+                    if (event.type.startsWith("session.")) refreshSessions()
+                    return@collect
+                }
+                when (event.type) {
+                    "session.text.started" -> {
+                        streamingMessageID = event.assistantMessageID
+                        _state.update { it.copy(streaming = "", running = true) }
+                    }
+                    "session.text.delta" -> {
+                        if (event.assistantMessageID != null && streamingMessageID != event.assistantMessageID) {
+                            streamingMessageID = event.assistantMessageID
+                            _state.update { it.copy(streaming = "") }
+                        }
+                        val delta = event.delta.orEmpty()
+                        if (delta.isNotEmpty()) _state.update { it.copy(streaming = it.streaming + delta, running = true) }
+                    }
+                    "session.text.ended" -> {
+                        val full = event.data.str("text")
+                        if (!full.isNullOrEmpty()) _state.update { it.copy(streaming = full) }
+                    }
+                    "session.execution.started", "session.tool.called", "session.reasoning.started" ->
+                        _state.update { it.copy(running = true) }
+                    "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "session.idle" -> {
+                        _state.update { it.copy(running = false) }
+                        refreshMessages()
+                        refreshAttention()
+                        refreshDiff()
+                        refreshSessions()
+                    }
+                    "permission.asked" -> {
+                        val permission = OpenCodeJson.permission(event.data)
+                        if (permission.id.isNotBlank()) _state.update { s ->
+                            s.copy(permissions = (s.permissions.filterNot { it.id == permission.id } + permission))
+                        }
+                    }
+                    "permission.replied" -> {
+                        val id = event.data.str("id") ?: event.data.str("requestID")
+                        if (id != null) _state.update { s -> s.copy(permissions = s.permissions.filterNot { it.id == id }) }
+                    }
+                    "form.created" -> {
+                        val form = event.data.obj("form")?.let(OpenCodeJson::form)
+                        if (form != null && form.id.isNotBlank()) _state.update { s ->
+                            s.copy(forms = s.forms.filterNot { it.id == form.id } + form)
+                        }
+                    }
+                    "form.replied", "form.cancelled" -> {
+                        val form = event.data.obj("form")?.let(OpenCodeJson::form)
+                        val id = form?.id ?: event.data.str("formID") ?: event.data.str("id")
+                        if (id != null) _state.update { s -> s.copy(forms = s.forms.filterNot { it.id == id }) }
+                    }
+                    "session.usage.updated" -> _state.update {
+                        it.copy(
+                            cost = event.data.num("cost") ?: it.cost,
+                            tokensIn = event.data.obj("tokens")?.num("input")?.toLong() ?: it.tokensIn,
+                            tokensOut = event.data.obj("tokens")?.num("output")?.toLong() ?: it.tokensOut,
+                        )
+                    }
+                    "session.created", "session.deleted", "session.renamed" -> refreshSessions()
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshSessions() {
+        runCatching { client.sessions() }.onSuccess { list -> _state.update { it.copy(sessions = list) } }
+    }
+
+    private suspend fun refreshMessages() {
+        val sessionID = _state.value.sessionID ?: return
+        runCatching { client.messages(sessionID) }.onSuccess { list ->
+            val session = _state.value.sessions.firstOrNull { it.id == sessionID }
+            _state.update {
+                it.copy(
+                    messages = list,
+                    streaming = if (it.running) it.streaming else "",
+                    cost = session?.cost ?: it.cost,
+                    tokensIn = session?.tokensIn ?: it.tokensIn,
+                    tokensOut = session?.tokensOut ?: it.tokensOut,
+                )
+            }
+        }
+    }
+
+    private suspend fun refreshAttention() {
+        val sessionID = _state.value.sessionID ?: return
+        runCatching { client.permissions(sessionID) }.onSuccess { list -> _state.update { it.copy(permissions = list) } }
+        runCatching { client.forms(sessionID) }.onSuccess { list -> _state.update { it.copy(forms = list) } }
+    }
+
+    private suspend fun refreshDiff() {
+        val sessionID = _state.value.sessionID ?: return
+        runCatching { client.diff(sessionID) }.onSuccess { list -> _state.update { it.copy(diff = list) } }
+    }
+
+    private suspend fun loadModels() {
+        runCatching { client.models() }.onSuccess { list ->
+            _state.update { s ->
+                val current = s.model?.takeIf { m -> list.any { it.id == m.id && it.providerID == m.providerID } }
+                s.copy(models = list, model = current)
+            }
+        }
+    }
+
+    private fun run(label: String, block: suspend () -> Unit) {
+        scope.launch {
+            _state.update { it.copy(busy = label, error = null) }
+            try {
+                block()
+            } catch (e: Exception) {
+                fail(e)
+            } finally {
+                _state.update { it.copy(busy = null) }
+            }
+        }
+    }
+
+    private fun fail(e: Throwable) {
+        val message = when (e) {
+            is OpenCodeApiException -> e.message ?: "OpenCode answered HTTP ${e.status}."
+            else -> e.message ?: e.javaClass.simpleName
+        }
+        _state.update { it.copy(error = message, note = null, busy = null) }
+    }
+}

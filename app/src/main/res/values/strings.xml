@@ -180,4 +180,47 @@
     <string name="desk_report_cancelled">Cancelled</string>
     <string name="desk_task_not_started">The task never started. Open MAX and try again.</string>
     <string name="sheet_no_matches">No matches</string>
+
+    <!-- OpenCode coding agent. English-only on purpose: the CLI and its model names are not localized either. -->
+    <string name="opencode_title" translatable="false">OpenCode agent</string>
+    <string name="opencode_intro" translatable="false">MAX runs the OpenCode coding agent in its sandbox. The free OpenCode Zen models work through this CLI, so no API key or credits are needed for them.</string>
+    <string name="opencode_install" translatable="false">Install OpenCode</string>
+    <string name="opencode_update" translatable="false">Update OpenCode</string>
+    <string name="opencode_uninstall" translatable="false">Remove OpenCode</string>
+    <string name="opencode_remove_title" translatable="false">Remove OpenCode?</string>
+    <string name="opencode_remove_body" translatable="false">The agent and its installed CLI will be deleted from the sandbox. Your chat sessions are deleted too.</string>
+    <string name="opencode_installed" translatable="false">Installed: %1$s</string>
+    <string name="opencode_not_installed" translatable="false">Not installed</string>
+    <string name="opencode_server" translatable="false">Local server</string>
+    <string name="opencode_server_running" translatable="false">Running%1$s</string>
+    <string name="opencode_server_stopped" translatable="false">Stopped</string>
+    <string name="opencode_start" translatable="false">Start</string>
+    <string name="opencode_stop" translatable="false">Stop</string>
+    <string name="opencode_download_note" translatable="false">The download is about 80 MB and unpacks to about 263 MB inside the sandbox.</string>
+    <string name="opencode_sessions" translatable="false">Sessions</string>
+    <string name="opencode_new_session" translatable="false">New session</string>
+    <string name="opencode_no_sessions" translatable="false">No sessions yet.</string>
+    <string name="opencode_model" translatable="false">Model</string>
+    <string name="opencode_choose_model" translatable="false">Choose model</string>
+    <string name="opencode_free" translatable="false">Free</string>
+    <string name="opencode_prompt_hint" translatable="false">Ask OpenCode to read or change code…</string>
+    <string name="opencode_send" translatable="false">Send</string>
+    <string name="opencode_queue" translatable="false">Queue</string>
+    <string name="opencode_interrupt" translatable="false">Stop reply</string>
+    <string name="opencode_approval" translatable="false">Needs your approval</string>
+    <string name="opencode_allow_once" translatable="false">Allow once</string>
+    <string name="opencode_allow_always" translatable="false">Always allow</string>
+    <string name="opencode_reject" translatable="false">Reject</string>
+    <string name="opencode_form" translatable="false">Needs an answer</string>
+    <string name="opencode_submit" translatable="false">Submit</string>
+    <string name="opencode_cancel" translatable="false">Cancel</string>
+    <string name="opencode_changes" translatable="false">Changes in this session</string>
+    <string name="opencode_no_changes" translatable="false">No file changes yet.</string>
+    <string name="opencode_undo" translatable="false">Undo to here</string>
+    <string name="opencode_usage" translatable="false">%1$s · %2$s in / %3$s out</string>
+    <string name="opencode_log" translatable="false">Server log</string>
+    <string name="opencode_dismiss" translatable="false">Dismiss</string>
+    <string name="opencode_busy" translatable="false">Working…</string>
+    <string name="opencode_answer_hint" translatable="false">Answer</string>
+    <string name="opencode_install_first" translatable="false">Install OpenCode to start coding with free Zen models.</string>
 </resources>

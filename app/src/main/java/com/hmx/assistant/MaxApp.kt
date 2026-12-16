@@ -166,6 +166,37 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
 
+    /**
+     * OpenCode coding agent (AntiGem-style): the CLI lives in the sandbox rootfs and one loopback `opencode serve`
+     * process is shared by the app. Free OpenCode Zen models work through that CLI, without an API key of our own.
+     */
+    val openCode by lazy {
+        val sandbox = AndroidSandbox(this, SandboxState.get(this))
+        val dirs = SandboxDirs(this)
+        val api = com.hmx.assistant.core.net.NetProxy.shared.client(
+            okhttp3.OkHttpClient.Builder().readTimeout(60, java.util.concurrent.TimeUnit.SECONDS),
+        )
+        val installer = com.hmx.assistant.opencode.OpenCodeInstaller(
+            dirs = dirs,
+            sandbox = sandbox,
+            http = api,
+            stateFile = java.io.File(filesDir, "opencode-install.properties"),
+            abis = android.os.Build.SUPPORTED_ABIS.toList(),
+        )
+        val server = com.hmx.assistant.opencode.OpenCodeServer(
+            dirs = dirs,
+            sandbox = sandbox,
+            health = com.hmx.assistant.core.net.NetProxy.shared.client(okhttp3.OkHttpClient.Builder()),
+            scope = scope,
+        )
+        com.hmx.assistant.opencode.OpenCodeAgent(
+            installer = installer,
+            server = server,
+            client = com.hmx.assistant.opencode.OpenCodeClient(server, api),
+            scope = scope,
+        )
+    }
+
     /** Settings for external MCP server (separate from inbound settings for Connect to Computer). */
     val mcpServers by lazy {
         com.hmx.assistant.settings.McpServerStore(

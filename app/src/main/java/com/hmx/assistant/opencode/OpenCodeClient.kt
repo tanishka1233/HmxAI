@@ -1,0 +1,207 @@
+package com.hmx.assistant.opencode
+
+import com.hmx.assistant.opencode.OpenCodeJson.arr
+import com.hmx.assistant.opencode.OpenCodeJson.bool
+import com.hmx.assistant.opencode.OpenCodeJson.num
+import com.hmx.assistant.opencode.OpenCodeJson.obj
+import com.hmx.assistant.opencode.OpenCodeJson.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.Credentials
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
+
+class OpenCodeApiException(val status: Int, message: String) : Exception(message)
+
+/**
+ * The v2 HTTP API of one `opencode serve` process (Basic auth on loopback).
+ *
+ * Every call starts the server through [server] first, so the UI never has to sequence "install → serve → request"
+ * itself. The event stream is a cold [Flow] over `/api/event`; it ends when the caller cancels or the server closes it.
+ */
+class OpenCodeClient(
+    private val server: OpenCodeServer?,
+    private val http: OkHttpClient,
+    private val fixed: OpenCodeEndpoint? = null,
+) {
+    private suspend fun endpoint(): OpenCodeEndpoint = fixed ?: server!!.ensure()
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private val jsonMedia = "application/json".toMediaType()
+
+    suspend fun sessions(): List<OpenCodeSession> {
+        val body = get("/api/session")
+        return body?.arr("data").orEmpty().mapNotNull { (OpenCodeJson.parseElement(it.toString()) as? JsonObject)?.let(OpenCodeJson::session) }
+    }
+
+    suspend fun createSession(title: String? = null): OpenCodeSession {
+        val payload = buildJsonObject { if (!title.isNullOrBlank()) put("title", title) }
+        val body = post("/api/session", payload)
+        return OpenCodeJson.session(body?.obj("data") ?: throw OpenCodeApiException(0, "The server returned no session."))
+    }
+
+    suspend fun deleteSession(sessionID: String) {
+        delete("/api/session/${encode(sessionID)}")
+    }
+
+    suspend fun messages(sessionID: String): List<OpenCodeMessage> {
+        val body = get("/api/session/${encode(sessionID)}/message")
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .mapNotNull(OpenCodeJson::message)
+    }
+
+    suspend fun prompt(sessionID: String, text: String, queue: Boolean = false) {
+        val payload = buildJsonObject {
+            put("text", text)
+            if (queue) put("delivery", "queue")
+        }
+        post("/api/session/${encode(sessionID)}/prompt", payload)
+    }
+
+    suspend fun interrupt(sessionID: String) {
+        post("/api/session/${encode(sessionID)}/interrupt", buildJsonObject { })
+    }
+
+    suspend fun models(): List<OpenCodeModel> {
+        val body = get("/api/model")
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .map(OpenCodeJson::model)
+            .filter { it.id.isNotBlank() && it.providerID.isNotBlank() }
+            .sortedWith(compareByDescending<OpenCodeModel> { it.free }.thenBy { it.providerID }.thenBy { it.name })
+    }
+
+    suspend fun selectModel(sessionID: String, model: OpenCodeModel) {
+        val payload = buildJsonObject {
+            put("model", buildJsonObject {
+                put("id", model.id)
+                put("providerID", model.providerID)
+            })
+        }
+        post("/api/session/${encode(sessionID)}/model", payload)
+    }
+
+    suspend fun permissions(sessionID: String): List<OpenCodePermission> {
+        val body = get("/api/session/${encode(sessionID)}/permission")
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .map(OpenCodeJson::permission)
+    }
+
+    /** [decision] is `once`, `always` or `reject`. */
+    suspend fun replyPermission(sessionID: String, requestID: String, decision: String) {
+        val payload = buildJsonObject { put("decision", decision) }
+        post("/api/session/${encode(sessionID)}/permission/${encode(requestID)}/reply", payload)
+    }
+
+    suspend fun forms(sessionID: String): List<OpenCodeForm> {
+        val body = get("/api/session/${encode(sessionID)}/form")
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .map(OpenCodeJson::form)
+    }
+
+    suspend fun replyForm(sessionID: String, formID: String, answer: JsonObject) {
+        post("/api/session/${encode(sessionID)}/form/${encode(formID)}/reply", buildJsonObject { put("answer", answer) })
+    }
+
+    suspend fun diff(sessionID: String): List<OpenCodeDiff> {
+        val body = get("/api/session/${encode(sessionID)}/diff")
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .map(OpenCodeJson::diff)
+    }
+
+    /** Stage "undo to before this message"; the files are only touched by [commitRevert]. */
+    suspend fun stageRevert(sessionID: String, messageID: String) {
+        post("/api/session/${encode(sessionID)}/revert/stage", buildJsonObject { put("messageID", messageID) })
+    }
+
+    suspend fun commitRevert(sessionID: String) {
+        post("/api/session/${encode(sessionID)}/revert/commit", buildJsonObject { })
+    }
+
+    suspend fun clearRevert(sessionID: String) {
+        delete("/api/session/${encode(sessionID)}/revert")
+    }
+
+    /** `/api/event` SSE; each data line is an event object with `type` and `data`. */
+    fun events(): Flow<OpenCodeEvent> = flow {
+        val endpoint = endpoint()
+        val client = http.newBuilder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val request = Request.Builder()
+            .url(endpoint.baseUrl + "/api/event")
+            .header("Authorization", Credentials.basic("opencode", endpoint.password))
+            .header("Accept", "text/event-stream")
+            .build()
+        val call = client.newCall(request)
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        val response = withContext(Dispatchers.IO) { call.execute() }
+        response.use { r ->
+            if (!r.isSuccessful) throw OpenCodeApiException(r.code, "The event stream failed (HTTP ${r.code}).")
+            val source = r.body?.source() ?: return@use
+            while (currentCoroutineContext().isActive) {
+                val line = withContext(Dispatchers.IO) { source.readUtf8Line() } ?: break
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                if (payload.isEmpty() || payload == "[DONE]") continue
+                val event = OpenCodeJson.parseObject(payload)?.let(OpenCodeJson::event) ?: continue
+                emit(event)
+            }
+        }
+    }.flowOn(Dispatchers.IO)
+
+    private suspend fun get(path: String): JsonObject? = call("GET", path, null)
+
+    private suspend fun post(path: String, payload: JsonObject): JsonObject? = call("POST", path, payload)
+
+    private suspend fun delete(path: String): JsonObject? = call("DELETE", path, null)
+
+    private suspend fun call(method: String, path: String, payload: JsonObject?): JsonObject? {
+        val endpoint = endpoint()
+        val builder = Request.Builder()
+            .url(endpoint.baseUrl + path)
+            .header("Authorization", Credentials.basic("opencode", endpoint.password))
+            .header("Accept", "application/json")
+        when (method) {
+            "GET" -> builder.get()
+            "DELETE" -> builder.delete()
+            else -> builder.method(method, (payload?.toString() ?: "{}").toRequestBody(jsonMedia))
+        }
+        return withContext(Dispatchers.IO) {
+            http.newCall(builder.build()).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val message = OpenCodeJson.parseObject(text)?.let { body ->
+                        body.str("message") ?: body.obj("error")?.str("message") ?: body.obj("error")?.str("type")
+                    } ?: text.take(300)
+                    throw OpenCodeApiException(response.code, message.ifBlank { "OpenCode answered HTTP ${response.code}." })
+                }
+                if (text.isBlank()) null else OpenCodeJson.parseObject(text)
+            }
+        }
+    }
+
+    private fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
+
+    @Suppress("unused")
+    private fun array(value: JsonElement?): List<JsonElement> = (value as? JsonArray)?.toList().orEmpty()
+}

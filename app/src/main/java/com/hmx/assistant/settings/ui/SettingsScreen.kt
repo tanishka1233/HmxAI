@@ -475,6 +475,7 @@ fun SettingsScreen(
             proxy = proxy, proxyNote = proxy?.let { NetProxyCopy.subtitle(it, browserProxy) }, onOpenProxy = { editingProxy = true },
             webSearch = webSearch, onOpenWebSearch = { editingSearch = true },
             sandbox = sandboxStatus, onOpenSandbox = { page = SettingsPage.Sandbox },
+            showOpenCode = sandboxStatus !is SandboxStatus.Unsupported, onOpenOpenCode = { page = SettingsPage.OpenCode },
             pluginsCount = pluginRecords.size, onOpenPlugins = { page = SettingsPage.Plugins },
             onOpenEnvVars = { page = SettingsPage.EnvVars },
             showRecovery = status.sdkInt >= Prerequisites.MIN_SDK, onOpenRecovery = { page = SettingsPage.Recovery },
@@ -546,6 +547,7 @@ fun SettingsScreen(
         SettingsPage.Plugins -> PluginsScreen(pluginRegistry, onBack = back)
         SettingsPage.EnvVars -> EnvVarSettingsScreen(remember { com.hmx.assistant.settings.EnvVarStore.get(context) }, onBack = back)
         SettingsPage.Sandbox -> SandboxScreen(onBack = back)
+        SettingsPage.OpenCode -> OpenCodeScreen(onBack = back)
         SettingsPage.Recovery -> RecoveryScreen(
             onBack = back, onOpenSelfCheck = { page = SettingsPage.SelfCheck }, scrollState = pageScrolls.of(SettingsPage.Recovery),
         )
@@ -865,6 +867,8 @@ fun AdvancedSettingsContent(
     onOpenWebSearch: () -> Unit = {},
     sandbox: SandboxStatus? = null,
     onOpenSandbox: () -> Unit = {},
+    showOpenCode: Boolean = true,
+    onOpenOpenCode: () -> Unit = {},
     pluginsCount: Int? = null,
     onOpenPlugins: () -> Unit = {},
     onOpenEnvVars: () -> Unit = {},
@@ -935,8 +939,13 @@ fun AdvancedSettingsContent(
         if (sandboxRow != null) {
             GroupLabel(stringResource(R.string.settings_runtime))
             GroupCard {
-                ListRow(MaxIcons.Terminal, stringResource(R.string.settings_sandbox), first = true, onClick = onOpenSandbox) {
+                var first = true
+                fun take(): Boolean = first.also { first = false }
+                ListRow(MaxIcons.Terminal, stringResource(R.string.settings_sandbox), first = take(), onClick = onOpenSandbox) {
                     RowValue(sandboxValue(sandboxRow)); RowChevron()
+                }
+                if (showOpenCode) {
+                    ListRow(MaxIcons.Code, stringResource(R.string.opencode_title), first = take(), onClick = onOpenOpenCode) { RowChevron() }
                 }
             }
         }

@@ -289,4 +289,36 @@ class RootfsExtractorTest {
     @Test fun deleteTreeOnMissingDirIsNoop() {
         RootfsExtractor.deleteTree(File(tmp.root, "nope"))
     }
+
+    @Test fun extractEntryCopiesOnlyTheNamedFile() {
+        val out = ByteArrayOutputStream()
+        val copied = RootfsExtractor.extractEntry(
+            tarGz(Dir("package/"), Dir("package/bin/"), Reg("package/bin/opencode", "binary"), Reg("package/other", "no")),
+            "package/bin/opencode",
+            out,
+        )
+        assertEquals("binary".toByteArray().size.toLong(), copied)
+        assertArrayEquals("binary".toByteArray(), out.toByteArray())
+    }
+
+    @Test fun extractEntryRejectsAnOversizedEntry() {
+        try {
+            RootfsExtractor.extractEntry(tarGz(Reg("bin/opencode", "0123456789")), "bin/opencode", ByteArrayOutputStream(), maxBytes = 5)
+            fail("expected UnsafeArchiveException")
+        } catch (_: UnsafeArchiveException) {
+        }
+    }
+
+    @Test fun extractEntryRejectsLinksAndMissingEntries() {
+        for (entries in listOf(
+            arrayOf<E>(Sym("bin/opencode", "/bin/busybox")),
+            arrayOf<E>(Reg("bin/other", "x")),
+        )) {
+            try {
+                RootfsExtractor.extractEntry(tarGz(*entries), "bin/opencode", ByteArrayOutputStream())
+                fail("expected UnsafeArchiveException")
+            } catch (_: UnsafeArchiveException) {
+            }
+        }
+    }
 }

@@ -20,7 +20,10 @@ data class OpenCodeSession(
 
 /** A chat model the running server offers. [free] is true when every price is zero (the Zen free tier). */
 data class OpenCodeModel(
+    /** The catalog identity used in `Model.Ref` (`Model.Info.id`). */
     val id: String,
+    /** The upstream model id the provider expects (`Model.Info.modelID`); usually the same as [id]. */
+    val modelID: String = id,
     val providerID: String,
     val name: String,
     val free: Boolean,
@@ -114,6 +117,9 @@ object OpenCodeJson {
     }
 
     fun model(json: JsonObject): OpenCodeModel? {
+        if (json.bool("enabled") == false) return null
+        val type = json.str("type")
+        if (type != null && type != "chat") return null
         val costs = json.arr("cost").orEmpty()
         val free = costs.isEmpty() || costs.all { cost ->
             val c = cost as? JsonObject ?: return@all false
@@ -122,7 +128,8 @@ object OpenCodeJson {
         val modelID = json.str("modelID")?.takeIf { it.isNotBlank() } ?: return null
         val providerID = json.str("providerID")?.takeIf { it.isNotBlank() } ?: return null
         return OpenCodeModel(
-            id = modelID,
+            id = json.str("id")?.takeIf { it.isNotBlank() } ?: modelID,
+            modelID = modelID,
             providerID = providerID,
             name = json.str("name") ?: modelID,
             free = free,
@@ -236,5 +243,30 @@ object OpenCodeJson {
         if (!command.isNullOrBlank()) return command.take(120)
         val content = state.arr("content").orEmpty().firstOrNull() as? JsonObject
         return content?.str("text")?.lineSequence()?.firstOrNull()?.take(120).orEmpty()
+    }
+}
+
+/** Picks the model for the OpenCode agent screen: keep the current one if the list still has it, otherwise prefer a free Zen model. */
+object OpenCodeModelChoice {
+    /** Models the catalog still lists but the upstream gateway has retired; never choose or offer them. */
+    val STALE_IDS: Set<String> = setOf("tidepool-alpha-free")
+
+    fun isStale(id: String): Boolean = id.trim().lowercase() in STALE_IDS
+
+    fun choose(current: OpenCodeModel?, models: List<OpenCodeModel>): OpenCodeModel? {
+        val usable = models.filterNot { isStale(it.id) }
+        val kept = current?.let { c -> usable.firstOrNull { it.id == c.id && it.providerID == c.providerID } }
+        return kept
+            ?: usable.firstOrNull { it.free && it.id == "big-pickle" }
+            ?: usable.firstOrNull { it.free }
+            ?: usable.firstOrNull()
+    }
+
+    /** The next free model after [current], skipping [current] and any ids in [exclude]. */
+    fun nextFree(current: OpenCodeModel?, models: List<OpenCodeModel>, exclude: Set<String> = emptySet()): OpenCodeModel? {
+        val currentId = current?.let { it.providerID to it.id }
+        return models.firstOrNull {
+            it.free && !isStale(it.id) && (it.providerID to it.id) != currentId && it.id !in exclude
+        }
     }
 }

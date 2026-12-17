@@ -2,6 +2,7 @@ package com.hmx.assistant.opencode
 
 import com.hmx.assistant.opencode.OpenCodeJson.arr
 import com.hmx.assistant.opencode.OpenCodeJson.bool
+import com.hmx.assistant.opencode.OpenCodeJson.long
 import com.hmx.assistant.opencode.OpenCodeJson.num
 import com.hmx.assistant.opencode.OpenCodeJson.obj
 import com.hmx.assistant.opencode.OpenCodeJson.str
@@ -28,6 +29,17 @@ import java.util.concurrent.TimeUnit
 
 class OpenCodeApiException(val status: Int, message: String) : Exception(message)
 
+/** The reply of `POST /api/session/{id}/generate`: visible text plus the step's token usage. */
+data class OpenCodeGenerateResult(
+    val text: String,
+    val inputTokens: Int = 0,
+    val outputTokens: Int = 0,
+    val cachedInputTokens: Int = 0,
+    val reasoningTokens: Int = 0,
+    val cacheReported: Boolean = false,
+    val cost: Double = 0.0,
+)
+
 /**
  * The v2 HTTP API of one `opencode serve` process (Basic auth on loopback).
  *
@@ -49,14 +61,56 @@ class OpenCodeClient(
         return body?.arr("data").orEmpty().mapNotNull { (OpenCodeJson.parseElement(it.toString()) as? JsonObject)?.let(OpenCodeJson::session) }
     }
 
-    suspend fun createSession(title: String? = null): OpenCodeSession {
-        val payload = buildJsonObject { if (!title.isNullOrBlank()) put("title", title) }
+    suspend fun createSession(
+        title: String? = null,
+        agent: String? = null,
+        model: OpenCodeModel? = null,
+    ): OpenCodeSession {
+        val payload = buildJsonObject {
+            if (!title.isNullOrBlank()) put("title", title)
+            if (!agent.isNullOrBlank()) put("agent", agent)
+            if (model != null) put("model", modelRef(model))
+        }
         val body = post("/api/session", payload)
         return OpenCodeJson.session(body?.obj("data") ?: throw OpenCodeApiException(0, "The server returned no session."))
     }
 
     suspend fun deleteSession(sessionID: String) {
         delete("/api/session/${encode(sessionID)}")
+    }
+
+    /** Attach one string entry to the session instructions (`/api/experimental/session/{id}/instructions/entries/{key}`). */
+    suspend fun putInstructionEntry(sessionID: String, key: String, value: String) {
+        put("/api/experimental/session/${encode(sessionID)}/instructions/entries/${encode(key)}", buildJsonObject { put("value", value) })
+    }
+
+    suspend fun removeInstructionEntry(sessionID: String, key: String) {
+        delete("/api/experimental/session/${encode(sessionID)}/instructions/entries/${encode(key)}")
+    }
+
+    /** Run one stateless generation step on a session with the given prompt; returns the visible text and token usage. */
+    suspend fun generate(sessionID: String, prompt: String): OpenCodeGenerateResult {
+        val body = post("/api/session/${encode(sessionID)}/generate", buildJsonObject { put("prompt", prompt) })
+        val data = body?.obj("data") ?: throw OpenCodeApiException(0, "OpenCode returned no generation result.")
+        val tokens = data.obj("tokens")
+        val cache = tokens?.obj("cache")
+        // OpenCode reports non-cached input separately from cache reads/writes, and visible output separately from
+        // reasoning. MAX's Usage uses the provider total for input and output (including thinking).
+        val input = tokens?.long("input") ?: 0L
+        val cacheRead = cache?.long("read") ?: 0L
+        val cacheWrite = cache?.long("write") ?: 0L
+        val output = tokens?.long("output") ?: 0L
+        val reasoning = tokens?.long("reasoning") ?: 0L
+        fun int(value: Long): Int = value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        return OpenCodeGenerateResult(
+            text = data.str("text").orEmpty(),
+            inputTokens = int(input + cacheRead + cacheWrite),
+            outputTokens = int(output + reasoning),
+            cachedInputTokens = int(cacheRead),
+            reasoningTokens = int(reasoning),
+            cacheReported = cache != null,
+            cost = data.num("cost") ?: 0.0,
+        )
     }
 
     suspend fun messages(sessionID: String): List<OpenCodeMessage> {
@@ -87,13 +141,13 @@ class OpenCodeClient(
     }
 
     suspend fun selectModel(sessionID: String, model: OpenCodeModel) {
-        val payload = buildJsonObject {
-            put("model", buildJsonObject {
-                put("id", model.id)
-                put("providerID", model.providerID)
-            })
-        }
+        val payload = buildJsonObject { put("model", modelRef(model)) }
         post("/api/session/${encode(sessionID)}/model", payload)
+    }
+
+    private fun modelRef(model: OpenCodeModel) = buildJsonObject {
+        put("id", model.id)
+        put("providerID", model.providerID)
     }
 
     suspend fun permissions(sessionID: String): List<OpenCodePermission> {
@@ -172,6 +226,8 @@ class OpenCodeClient(
 
     private suspend fun post(path: String, payload: JsonObject): JsonObject? = call("POST", path, payload)
 
+    private suspend fun put(path: String, payload: JsonObject): JsonObject? = call("PUT", path, payload)
+
     private suspend fun delete(path: String): JsonObject? = call("DELETE", path, null)
 
     private suspend fun call(method: String, path: String, payload: JsonObject?): JsonObject? {
@@ -190,7 +246,9 @@ class OpenCodeClient(
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     val message = OpenCodeJson.parseObject(text)?.let { body ->
-                        body.str("message") ?: body.obj("error")?.str("message") ?: body.obj("error")?.str("type")
+                        body.str("message") ?: body.obj("error")?.str("message")
+                            ?: body.str("error") ?: body.obj("error")?.str("type")
+                            ?: body.str("_tag")
                     } ?: text.take(300)
                     throw OpenCodeApiException(response.code, message.ifBlank { "OpenCode answered HTTP ${response.code}." })
                 }

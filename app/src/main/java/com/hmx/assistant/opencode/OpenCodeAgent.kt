@@ -1,8 +1,10 @@
 package com.hmx.assistant.opencode
 
+import com.hmx.assistant.core.model.Capabilities
 import com.hmx.assistant.opencode.OpenCodeJson.num
 import com.hmx.assistant.opencode.OpenCodeJson.obj
 import com.hmx.assistant.opencode.OpenCodeJson.str
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,10 +54,32 @@ class OpenCodeAgent(
 
     private var eventsJob: Job? = null
     private var streamingMessageID: String? = null
+    private var selectionKey: String? = null
+    private var lastPrompt: String? = null
+    private val failedModels: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     init {
         scope.launch { server.log.collect { lines -> _state.update { it.copy(log = lines.takeLast(8)) } } }
         scope.launch { server.state.collect { s -> _state.update { it.copy(server = s) } } }
+    }
+
+    /**
+     * Build the main-chat adapter for a free OpenCode Zen model. It reuses the same installed CLI and loopback server;
+     * starting the server here is what makes the main chat work without opening this settings screen first.
+     */
+    fun chatModel(modelID: String, capabilities: Capabilities): OpenCodeChatModel =
+        OpenCodeChatModel(
+            client = client,
+            modelID = modelID,
+            capabilities = capabilities,
+            prepare = ::ensureServerForChat,
+        )
+
+    private suspend fun ensureServerForChat() {
+        if (!installer.state().installed) {
+            throw OpenCodeServerException("OpenCode is not installed. Install it from Settings > Advanced > OpenCode agent.")
+        }
+        server.ensure()
     }
 
     fun refresh() {
@@ -98,13 +122,16 @@ class OpenCodeAgent(
     }
 
     fun newSession() = run("Creating a session") {
-        val session = client.createSession("MAX coding")
-        _state.update { it.copy(sessionID = session.id, messages = emptyList(), streaming = "", diff = emptyList(), permissions = emptyList(), forms = emptyList(), running = false) }
         loadModels()
+        val model = _state.value.model
+        val session = client.createSession("MAX coding", model = model)
+        selectionKey = model?.let { keyOf(session.id, it) }
+        _state.update { it.copy(sessionID = session.id, model = model, messages = emptyList(), streaming = "", diff = emptyList(), permissions = emptyList(), forms = emptyList(), running = false) }
         refreshSessions()
     }
 
     fun selectSession(id: String) = run("Opening the session") {
+        selectionKey = null
         _state.update { it.copy(sessionID = id, streaming = "", running = false, error = null) }
         loadModels()
         refreshMessages()
@@ -116,15 +143,78 @@ class OpenCodeAgent(
     fun send(text: String, queue: Boolean = false) {
         val sessionID = _state.value.sessionID ?: return
         if (text.isBlank()) return
+        val trimmed = text.trim()
         scope.launch {
             _state.update { it.copy(running = true, error = null, streaming = "") }
             streamingMessageID = null
-            runCatching { client.prompt(sessionID, text.trim(), queue) }
-                .onFailure { fail(it) }
-                .onSuccess {
-                    refreshMessages()
-                    watchEvents()
-                }
+            lastPrompt = trimmed
+            failedModels.clear()
+            try {
+                ensureSelection(sessionID)
+                promptWithModelFallback(sessionID, trimmed, queue)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail(e)
+            }
+        }
+    }
+
+    private suspend fun ensureSelection(sessionID: String) {
+        if (_state.value.model == null) loadModels()
+        val model = _state.value.model ?: return
+        if (selectionKey != keyOf(sessionID, model)) {
+            runCatching { client.selectModel(sessionID, model) }.onSuccess { selectionKey = keyOf(sessionID, model) }
+        }
+    }
+
+    private suspend fun promptWithModelFallback(sessionID: String, text: String, queue: Boolean) {
+        try {
+            client.prompt(sessionID, text, queue)
+            refreshMessages()
+            watchEvents()
+        } catch (e: OpenCodeApiException) {
+            if (OpenCodeChatProtocol.isModelUnavailable(e.message) && switchToNextFree(sessionID)) {
+                promptWithModelFallback(sessionID, text, queue)
+            } else {
+                throw e
+            }
+        }
+    }
+
+    /** Switch the session to another free model after the gateway refused the current one; false when none is left. */
+    private suspend fun switchToNextFree(sessionID: String): Boolean {
+        val current = _state.value.model
+        if (current != null) failedModels += current.id
+        var next = OpenCodeModelChoice.nextFree(current, _state.value.models, failedModels)
+        if (next == null) {
+            loadModels()
+            next = OpenCodeModelChoice.nextFree(current, _state.value.models, failedModels)
+        }
+        next ?: return false
+        return runCatching {
+            client.selectModel(sessionID, next)
+            selectionKey = keyOf(sessionID, next)
+            _state.update { it.copy(model = next, error = null) }
+            true
+        }.getOrDefault(false)
+    }
+
+    private suspend fun retryAfterModelUnavailable(sessionID: String) {
+        val prompt = lastPrompt ?: return
+        if (!switchToNextFree(sessionID)) {
+            _state.update { it.copy(error = "Model is unavailable. No other free model is available.") }
+            return
+        }
+        _state.update { it.copy(running = true, error = null, streaming = "") }
+        streamingMessageID = null
+        try {
+            // The retry itself may fail fast with the next model being unavailable too; keep switching until one works.
+            promptWithModelFallback(sessionID, prompt, false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            fail(e)
         }
     }
 
@@ -135,9 +225,14 @@ class OpenCodeAgent(
     }
 
     fun selectModel(model: OpenCodeModel) = scope.launch {
-        val sessionID = _state.value.sessionID ?: return@launch
+        val sessionID = _state.value.sessionID
+        if (sessionID == null) {
+            _state.update { it.copy(model = model) }
+            return@launch
+        }
         runCatching {
             client.selectModel(sessionID, model)
+            selectionKey = keyOf(sessionID, model)
             _state.update { it.copy(model = model) }
         }.onFailure { fail(it) }
     }
@@ -176,8 +271,9 @@ class OpenCodeAgent(
         eventsJob = scope.launch {
             client.events().collect { event ->
                 val current = _state.value.sessionID
-                if (event.sessionID != null && current != null && event.sessionID != current) {
-                    // Keep the session list fresh even for other sessions.
+                if (event.sessionID != null && (current == null || event.sessionID != current)) {
+                    // Keep the session list fresh even for other sessions, but never let background bridge sessions
+                    // drive the coding screen's state.
                     if (event.type.startsWith("session.")) refreshSessions()
                     return@collect
                 }
@@ -200,7 +296,20 @@ class OpenCodeAgent(
                     }
                     "session.execution.started", "session.tool.called", "session.reasoning.started" ->
                         _state.update { it.copy(running = true) }
-                    "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "session.idle" -> {
+                    "session.execution.failed" -> {
+                        val error = event.data.obj("error")
+                        val message = error?.str("message") ?: error?.str("type") ?: event.data.str("message")
+                        _state.update { it.copy(running = false) }
+                        refreshMessages()
+                        refreshAttention()
+                        refreshDiff()
+                        refreshSessions()
+                        val sid = event.sessionID ?: _state.value.sessionID
+                        if (sid != null && OpenCodeChatProtocol.isModelUnavailable(message)) {
+                            retryAfterModelUnavailable(sid)
+                        }
+                    }
+                    "session.execution.succeeded", "session.execution.interrupted", "session.idle" -> {
                         _state.update { it.copy(running = false) }
                         refreshMessages()
                         refreshAttention()
@@ -273,13 +382,21 @@ class OpenCodeAgent(
     }
 
     private suspend fun loadModels() {
-        runCatching { client.models() }.onSuccess { list ->
-            _state.update { s ->
-                val current = s.model?.takeIf { m -> list.any { it.id == m.id && it.providerID == m.providerID } }
-                s.copy(models = list, model = current)
+        runCatching { client.models() }.onSuccess { raw ->
+            val list = raw.filterNot { OpenCodeModelChoice.isStale(it.id) }
+            val chosen = OpenCodeModelChoice.choose(_state.value.model, list)
+            _state.update { s -> s.copy(models = list, model = chosen) }
+            val sessionID = _state.value.sessionID
+            if (chosen != null && sessionID != null && selectionKey != keyOf(sessionID, chosen)) {
+                runCatching { client.selectModel(sessionID, chosen) }.onSuccess {
+                    selectionKey = keyOf(sessionID, chosen)
+                }
             }
         }
     }
+
+    private fun keyOf(sessionID: String, model: OpenCodeModel): String =
+        "$sessionID/${model.providerID}/${model.id}"
 
     private fun run(label: String, block: suspend () -> Unit) {
         scope.launch {

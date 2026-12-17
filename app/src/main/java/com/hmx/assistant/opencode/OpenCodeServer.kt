@@ -192,23 +192,37 @@ class OpenCodeServer(
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private companion object {
+    companion object {
         const val CONFIG_PATH = "/root/.opencode/max/opencode.json"
         const val CONFIG_REL = "root/.opencode/max/opencode.json"
         const val START_TIMEOUT_MS = 90_000L
         const val MAX_LOG_LINES = 200
+        /** Hidden agent used by the main-chat bridge: no OpenCode tools of its own, only MAX's text protocol. */
+        const val CHAT_AGENT = "max-chat"
 
         /**
          * Ask before changing files or running shell commands, so MAX can show the same approval cards AntiGem-style.
          * The v2 config format takes a ruleset; providers are not declared, the built-in `opencode` provider and its
-         * free Zen models are what the CLI already has.
+         * free Zen models are what the CLI already has. `max-chat` is the bridge agent used by the main chat: its
+         * permissions deny every built-in tool and MAX injects its own system prompt, tools and transcript through
+         * session instruction entries.
          */
         const val CONFIG = """{
   "${'$'}schema": "https://opencode.ai/config.json",
   "permissions": [
     {"action": "edit", "resource": "*", "effect": "ask"},
     {"action": "bash", "resource": "*", "effect": "ask"}
-  ]
+  ],
+  "agents": {
+    "max-chat": {
+      "mode": "primary",
+      "hidden": true,
+      "system": "You are the language model inside MAX's agent loop. Follow the instructions and tool protocol in the context blocks exactly. Do not use tools of your own.",
+      "permissions": [
+        {"action": "*", "resource": "*", "effect": "deny"}
+      ]
+    }
+  }
 }
 """
     }

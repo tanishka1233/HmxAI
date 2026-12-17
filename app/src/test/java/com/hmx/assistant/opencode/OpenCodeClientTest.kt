@@ -103,6 +103,47 @@ class OpenCodeClientTest {
     }
 
     @Test
+    fun createsAgentSessionWithModelAndGeneratesWithInstructionEntry() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"data":{"id":"ses_1","title":"MAX chat","time":{"created":1,"updated":1}}}"""))
+        val session = client.createSession(
+            title = "MAX chat",
+            agent = OpenCodeServer.CHAT_AGENT,
+            model = OpenCodeModel("id-1", "upstream-1", "opencode", "Free", free = true, context = 1000),
+        )
+        assertEquals("ses_1", session.id)
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("/api/session", create.path)
+        val createBody = create.body.readUtf8()
+        assertTrue(createBody.contains("\"agent\":\"max-chat\""))
+        assertTrue(createBody.contains("\"model\":{\"id\":\"id-1\",\"providerID\":\"opencode\"}"))
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        client.putInstructionEntry("ses_1", "max-00", "instructions")
+        val put = server.takeRequest()
+        assertEquals("PUT", put.method)
+        assertEquals("/api/experimental/session/ses_1/instructions/entries/max-00", put.path)
+        assertTrue(put.body.readUtf8().contains("\"value\":\"instructions\""))
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"data":{"text":"Hi","tokens":{"input":5,"output":2,"reasoning":1,"cache":{"read":3,"write":4}},"cost":0}}""",
+            ),
+        )
+        val generated = client.generate("ses_1", "Hello")
+        assertEquals("Hi", generated.text)
+        assertEquals(12, generated.inputTokens)
+        assertEquals(3, generated.outputTokens)
+        assertEquals(3, generated.cachedInputTokens)
+        assertEquals(1, generated.reasoningTokens)
+        assertTrue(generated.cacheReported)
+        val generate = server.takeRequest()
+        assertEquals("POST", generate.method)
+        assertEquals("/api/session/ses_1/generate", generate.path)
+        assertEquals("""{"prompt":"Hello"}""", generate.body.readUtf8())
+    }
+
+    @Test
     fun exposesApiErrorsWithTheirMessage() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody("""{"message":"FreeUsageLimitError"}"""))
         val error = runCatching { client.sessions() }.exceptionOrNull()

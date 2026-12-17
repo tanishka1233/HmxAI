@@ -241,6 +241,9 @@ fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.se
  * If not configured, use the global default (120 seconds). Derivation only occurs once when building a model and does not affect other models.
  */
 internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
+    if (OpenCodeZen.isBridgeModel(cfg, endpoint, listedOf(cfg))) {
+        openCodeChatFactory?.invoke(cfg, endpoint, setup)?.let { return it }
+    }
     val (kind, adapterBase) = adapterFor(cfg, endpoint)
     // Use the current address of the service provider to subscribe and log in (it may have been changed when logging in), and the configuration is stored in the address when adding.
     val baseUrl = if (cfg.kind == ProviderConfig.Kind.Xai) {

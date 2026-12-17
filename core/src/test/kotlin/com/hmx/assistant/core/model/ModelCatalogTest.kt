@@ -177,15 +177,16 @@ class ModelCatalogTest {
         val chat = ModelEndpoint(ModelProtocol.ChatCompletions, "https://opencode.ai/inference/openai/v1", "reasoning_content")
         assertEquals(
             ListedModel("big-pickle", "Big Pickle", toolCalls = true, vision = false, contextTokens = 200000,
-                reasoning = true, endpoint = chat, chat = true),
+                reasoning = true, endpoint = chat, chat = true, free = true),
             byId.getValue("big-pickle"),
         )
         assertEquals(
             ListedModel("deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash 1214 Free", toolCalls = true, vision = true,
-                contextTokens = 200000, reasoning = true, endpoint = chat, chat = true,
+                contextTokens = 200000, reasoning = true, endpoint = chat, chat = true, free = true,
                 reasoningEfforts = listOf("low", "high", "max")),
             byId.getValue("deepseek-v4.1-flash-free"),
         )
+        assertNull(byId.getValue("muse-ember-1.1-free").free)
         assertEquals(
             ModelEndpoint(ModelProtocol.Responses, "https://opencode.ai/inference/openai/v1"),
             byId.getValue("muse-ember-1.1-free").endpoint,

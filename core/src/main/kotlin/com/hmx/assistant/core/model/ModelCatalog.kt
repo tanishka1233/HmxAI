@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -34,6 +35,8 @@ data class ListedModel(
     val endpoint: ModelEndpoint? = null,
     val unsupportedApis: List<String> = emptyList(),
     val chat: Boolean? = null,
+    /** The listed price is zero for both input and output (OpenCode Zen's free tier). null means the list did not say. */
+    val free: Boolean? = null,
     /** The thinking gear clearly given by the service provider; null means unknown, and the empty list means there is no optional gear. Keep the order of service providers. */
     val reasoningEfforts: List<String>? = null,
     /**
@@ -259,6 +262,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             reasoning = params?.let { "reasoning" in it || "include_reasoning" in it } ?: caps?.obj("reasoning")?.bool("supported")
                 ?: o.bool("supports_reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
             endpoint = endpoint,
+            free = listedFree(o),
             reasoningEfforts = efforts,
             unsupportedApis = if (endpoint == null) api?.keys?.toList().orEmpty() else emptyList(),
             protocols = protocols,
@@ -269,6 +273,35 @@ class ModelCatalog(private val http: OkHttpClient) {
                 else -> outputs?.takeIf { "text" !in it }?.let { false }
             },
         )
+    }
+
+    /**
+     * Whether the list says both input and output are free. OpenCode Zen writes `cost.text.input.price` (new) or
+     * `cost: [{input, output}]` (older); an absent price is unknown, not free.
+     */
+    private fun listedFree(o: JsonObject): Boolean? {
+        fun price(value: JsonElement?): Double? = when (value) {
+            is JsonObject -> (value["price"] as? JsonPrimitive)?.doubleOrNull
+            is JsonPrimitive -> value.doubleOrNull
+            else -> null
+        }
+        val cost = o["cost"] ?: return null
+        if (cost is JsonArray) {
+            if (cost.isEmpty()) return null
+            var said = false
+            for (entry in cost) {
+                val c = entry as? JsonObject ?: return null
+                val input = (c["input"] as? JsonPrimitive)?.doubleOrNull ?: return null
+                val output = (c["output"] as? JsonPrimitive)?.doubleOrNull ?: return null
+                said = true
+                if (input != 0.0 || output != 0.0) return false
+            }
+            return said
+        }
+        val text = (cost as? JsonObject)?.obj("text") ?: return null
+        val input = price(text["input"]) ?: return null
+        val output = price(text["output"]) ?: return null
+        return input == 0.0 && output == 0.0
     }
 
     private fun anthropicModel(o: JsonObject): ListedModel? {

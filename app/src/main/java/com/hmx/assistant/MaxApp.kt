@@ -174,7 +174,7 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
         val sandbox = AndroidSandbox(this, SandboxState.get(this))
         val dirs = SandboxDirs(this)
         val api = com.hmx.assistant.core.net.NetProxy.shared.client(
-            okhttp3.OkHttpClient.Builder().readTimeout(60, java.util.concurrent.TimeUnit.SECONDS),
+            okhttp3.OkHttpClient.Builder().readTimeout(180, java.util.concurrent.TimeUnit.SECONDS),
         )
         val installer = com.hmx.assistant.opencode.OpenCodeInstaller(
             dirs = dirs,
@@ -254,6 +254,9 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
                 conversations.referencedModelConfigIds() +
                     com.hmx.assistant.voice.model.VoiceModelEnvironment.referencedThinkConfigIds(this)
             },
+            // Free OpenCode Zen models only work through the OpenCode client; start its local server lazily when the
+            // main chat builds such a model, without visiting the OpenCode agent screen first.
+            openCodeChatFactory = { cfg, _, _ -> openCode.chatModel(cfg.model, cfg.capabilities) },
         ).also { store ->
             voiceSettings.reconcileTtsChoice(store)
             scope.launch(Dispatchers.Main.immediate) {

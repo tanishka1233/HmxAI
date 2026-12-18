@@ -4,6 +4,12 @@ import com.hmx.assistant.cap.sandbox.SandboxDirs
 import android.util.Log
 import com.hmx.assistant.MaxApp
 import com.hmx.assistant.i18n.AppLanguage
+import com.hmx.assistant.core.agent.AgentPlan
+import com.hmx.assistant.core.agent.AgentPrompts
+import com.hmx.assistant.core.agent.AgentTaskRequest
+import com.hmx.assistant.core.agent.AssistantMode
+import com.hmx.assistant.core.agent.BuiltInAgentIds
+import com.hmx.assistant.core.agent.BuiltInAgents
 import com.hmx.assistant.core.agent.SystemPrompt
 import com.hmx.assistant.core.prompt.PersonaPrompt
 import com.hmx.assistant.core.run.record.Redactor
@@ -196,7 +202,25 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
     val personaLayer = persona?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, assistant) }
     val appLang = AppLanguage.current(service)
     val promptWithPersona = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
-    val basePrompt = SystemPrompt.withLanguage(promptWithPersona, appLang.tag)
+    val languagePrompt = SystemPrompt.withLanguage(promptWithPersona, appLang.tag)
+    // Freeze mode/agent at task start (from TaskModelSnapshot); inject only when a non-default mode or specialist is selected.
+    val frozenMode = modelSnapshot?.mode ?: AssistantMode.Chat
+    val frozenAgentId = modelSnapshot?.agentId
+    val runtime = (service.application as? MaxApp)?.agentRuntime
+    val selectedAgent = frozenAgentId?.let { id ->
+        val def = runtime?.definition(id) ?: BuiltInAgents.all.firstOrNull { it.id == id }
+        def?.takeIf { it.supports(frozenMode) && (runtime == null || runtime.isInstalled(it)) }
+    }
+    val automaticAgent = if (frozenAgentId == null && !conditionCheck && runtime != null &&
+        conversationId.isNotBlank() && goal.isNotBlank()) {
+        val plan = runCatching {
+            runtime.manager.plan(
+                AgentTaskRequest(conversationId, goal, frozenMode, allowAutomaticDelegation = true)
+            )
+        }.getOrNull()
+        (plan as? AgentPlan.Selected)?.definition?.takeIf { it.id != BuiltInAgentIds.ASSISTANT }
+    } else null
+    val basePrompt = AgentPrompts.inject(languagePrompt, frozenMode, selectedAgent ?: automaticAgent)
     // Personality was used in this round: the personality layer was spelled out, or just the title was changed; if neither was done, it will not be remembered.
     val personaLabel = if (persona != null && (personaLayer != null || assistant != PersonaPrompt.DEFAULT_NICKNAME)) {
         Redactor.text("${persona.name} · v${persona.revision}")

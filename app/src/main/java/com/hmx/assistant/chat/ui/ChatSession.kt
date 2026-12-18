@@ -62,6 +62,7 @@ internal class ChatSession(private val vm: ChatViewModel) {
         return _ui.value.conversationId ?: store.newConversation().also { id ->
             workspaceResolver?.setDraftProject(id, _ui.value.projectId)
             vm.bindPendingMainModel(id)
+            vm.bindPendingAgent(id)
             _ui.update { it.copy(conversationId = id) }
             markCurrent(CurrentChat.Open(id))
         }

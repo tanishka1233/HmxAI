@@ -197,6 +197,14 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
         )
     }
 
+    /**
+     * Unified agent runtime shared by Chat and Coding modes: one central registry (built-ins plus OpenCode) and the
+     * central AgentManager. OpenCode installation is read from the existing installer state, never duplicated.
+     */
+    val agentRuntime by lazy {
+        com.hmx.assistant.agent.MaxAgentRuntime(openCodeState = { openCode.state.value })
+    }
+
     /** Settings for external MCP server (separate from inbound settings for Connect to Computer). */
     val mcpServers by lazy {
         com.hmx.assistant.settings.McpServerStore(
@@ -605,6 +613,7 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
             },
             conversations,
             mainModels = com.hmx.assistant.chat.ui.ProviderMainModelCatalog(providers),
+            agentCatalog = agentRuntime,
             // When you are waiting for the host to reply during a call, the next sentence in the conversation is the reply.
             ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
             followUps = followUpQueue.changes,

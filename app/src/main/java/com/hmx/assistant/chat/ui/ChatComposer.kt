@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
+import com.hmx.assistant.agent.AgentUi
 import com.hmx.assistant.ui.components.GlassBackdrop
 import com.hmx.assistant.ui.components.GlassBar
 import com.hmx.assistant.ui.theme.MaxIcons
@@ -108,6 +109,9 @@ internal fun Composer(
     /** The main model entrance of this dialog above the input box. */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
+    /** The conversation's mode/agent entrance above the input box, separate from the main model. */
+    agent: AgentUi = AgentUi(),
+    onAgent: () -> Unit = {},
     /** A quote to be sent with the next sentence; sometimes a small bar, ×, is removed above the input box. */
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
@@ -193,6 +197,7 @@ internal fun Composer(
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
             )
             quote?.let { QuoteChip(it, onRemoveQuote, Modifier.padding(bottom = 6.dp)) }
+            AgentChip(agent, busy = busy || working, onClick = onAgent, modifier = Modifier.padding(bottom = 4.dp))
             MainModelChip(mainModel, busy = busy || working, onClick = onMainModel, modifier = Modifier.padding(bottom = 6.dp))
             if (attachments.isNotEmpty()) PendingTray(attachments, onRemove, Modifier.padding(bottom = 2.dp))
             if (importing || rejected.isNotEmpty() || overLimit > 0) {

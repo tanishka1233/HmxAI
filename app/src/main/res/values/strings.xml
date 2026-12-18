@@ -223,4 +223,27 @@
     <string name="opencode_busy" translatable="false">Working…</string>
     <string name="opencode_answer_hint" translatable="false">Answer</string>
     <string name="opencode_install_first" translatable="false">Install OpenCode to start coding with free Zen models.</string>
+
+    <!-- Unified Chat/Coding modes and shared multi-agent selector. English-only on purpose. -->
+    <string name="drawer_mode_chat" translatable="false">Chat</string>
+    <string name="drawer_mode_coding" translatable="false">Coding</string>
+    <string name="drawer_modes" translatable="false">Conversation mode</string>
+    <string name="agent_chip_label" translatable="false">Agent</string>
+    <string name="agent_chip_auto" translatable="false">Auto · %1$s · %2$s</string>
+    <string name="agent_chip_selected" translatable="false">%1$s · %2$s</string>
+    <string name="agent_chip_unavailable" translatable="false">%1$s (unavailable)</string>
+    <string name="agent_sheet_title" translatable="false">Agent for this conversation</string>
+    <string name="agent_sheet_note" translatable="false">Agent availability is separate from the main model, provider credentials and usage. Changes apply from the next task.</string>
+    <string name="agent_sheet_empty" translatable="false">No agents registered.</string>
+    <string name="agent_auto_name" translatable="false">Automatic (%1$s)</string>
+    <string name="agent_auto_subtitle" translatable="false">Answers directly or delegates to a specialist when it clearly helps.</string>
+    <string name="agent_status_ready" translatable="false">Installed and available</string>
+    <string name="agent_status_not_installed" translatable="false">Not installed — install from Settings &gt; Advanced &gt; OpenCode agent</string>
+    <string name="agent_status_mode_unavailable" translatable="false">Not available in this mode</string>
+    <string name="agent_status_server_running" translatable="false">Local server running</string>
+    <string name="agent_status_server_stopped" translatable="false">Local server stopped; starts when needed</string>
+    <string name="agent_status_models" translatable="false">Free models: %1$d of %2$d available</string>
+    <string name="agent_status_models_loading" translatable="false">Model list loads when the server starts</string>
+    <string name="agent_status_model_selected" translatable="false">Selected model: %1$s</string>
+    <string name="agent_status_usage" translatable="false">Usage: %1$d in / %2$d out tokens</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.hmx.assistant.chat
 
 import android.content.Context
+import com.hmx.assistant.core.agent.AssistantMode
 import com.hmx.assistant.core.agent.NoticeTurn
 import com.hmx.assistant.core.run.record.RunMetricsStore
 import com.hmx.assistant.core.model.usage.ConversationMeter
@@ -260,6 +261,7 @@ class ConversationStore(
         deleted += safe(conversationId)
         liveDeskParents.remove(safe(conversationId))
         pendingMainChoices.remove(safe(conversationId))
+        pendingAgents.remove(safe(conversationId))
         firstMessages.remove(main)
         messageTimes.remove(main)
         // What is deleted is exactly what the user is currently looking at: no longer pointing at it, the capsule falls back to the most recent one
@@ -550,6 +552,30 @@ class ConversationStore(
         pendingMainChoices[to] = choice
     }
 
+    /** Unmaterialized conversations keep their mode/agent selection in memory until the first save, like pending main choices. */
+    private val pendingAgents = mutableMapOf<String?, PendingAgent>()
+
+    private data class PendingAgent(val mode: AssistantMode, val agentId: String?)
+
+    @Synchronized internal fun hasPendingAgent(id: String?): Boolean = pendingAgents.containsKey(id)
+
+    @Synchronized internal fun pendingAgent(id: String?): Pair<AssistantMode, String?>? =
+        pendingAgents[id]?.let { it.mode to it.agentId }
+
+    @Synchronized internal fun setPendingAgent(id: String?, mode: AssistantMode, agentId: String?) {
+        pendingAgents[id] = PendingAgent(mode, agentId)
+    }
+
+    @Synchronized internal fun clearPendingAgent(id: String?) {
+        pendingAgents.remove(id)
+    }
+
+    @Synchronized internal fun movePendingAgent(from: String?, to: String?) {
+        if (!pendingAgents.containsKey(from)) return
+        val value = pendingAgents.remove(from)
+        pendingAgents[to] = value
+    }
+
     /** When global roles, backups, or group memberships change, the model configuration directly referenced by the conversation remains under effective ownership. */
     @Synchronized
     internal fun referencedModelConfigIds(): Set<String> {
@@ -585,7 +611,9 @@ class ConversationStore(
                 else -> null
             }
         }
-        ConversationSettings(main)
+        val mode = AssistantMode.fromWire(str(o, "mode"))
+        val agentId = str(o, "agentId")?.trim()?.takeIf(String::isNotEmpty)
+        ConversationSettings(main, mode, agentId)
     }.getOrDefault(ConversationSettings())
 
     /**
@@ -611,6 +639,8 @@ class ConversationStore(
                             })
                         })
                     }
+                    put("mode", settings.mode.wire)
+                    settings.agentId?.takeIf { it.isNotBlank() }?.let { put("agentId", it) }
                 }
                 AtomicFiles.write(f, json.toString(), durable = false)
                 true
@@ -664,7 +694,8 @@ class ConversationStore(
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
         // Branches only copy the selections made when they were created; the source conversation and the branch are subsequently modified independently.
-        settings(sourceId).main?.let { setSettings(targetId, ConversationSettings(it)) }
+        val inherited = settings(sourceId)
+        if (inherited != ConversationSettings()) setSettings(targetId, inherited)
         origin?.let { writeBranchOrigin(targetId, it) }
         return true
     }

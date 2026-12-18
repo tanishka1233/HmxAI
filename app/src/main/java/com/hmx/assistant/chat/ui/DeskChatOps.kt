@@ -220,6 +220,7 @@ internal class DeskChatOps(
         }
         remember(text)
         vm.flushPendingMainModel(conversationId)
+        vm.flushPendingAgent(conversationId)
         name(text)
         val runId = newRunId()
         val startedAt = vm.clock()
@@ -266,6 +267,7 @@ internal class DeskChatOps(
     fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String) {
         val typed = remember(text)
         vm.flushPendingMainModel(conversationId)
+        vm.flushPendingAgent(conversationId)
         name(text)
         val runId = newRunId()
         val startedAt = vm.clock()

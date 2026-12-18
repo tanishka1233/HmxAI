@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.chat.ConversationSearch
+import com.hmx.assistant.core.agent.AssistantMode
 import com.hmx.assistant.settings.Prerequisites
 import androidx.compose.ui.geometry.Rect
 import com.hmx.assistant.ui.components.MaxLogo
@@ -76,6 +77,9 @@ fun ChatDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
+    /** Current conversation's primary mode; exactly two controls are shown above search and history. */
+    mode: AssistantMode = AssistantMode.Chat,
+    onMode: (AssistantMode) -> Unit = {},
     onScreens: () -> Unit = {},
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
@@ -145,6 +149,9 @@ fun ChatDrawer(
             if (!searchActive && !selecting && !archivedView) NewConversationButton(onNew)
             // Multi-select from the long press menu; after entering, change it to "Cancel", and the return key can also exit.
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
+        }
+        if (!selecting && !archivedView) {
+            DrawerModes(mode, onMode, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         if (!searchActive && !selecting && !archivedView) {
             // The three main capabilities are always at the top; the rest are in the settings

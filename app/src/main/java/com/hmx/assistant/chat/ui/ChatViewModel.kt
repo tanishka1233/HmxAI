@@ -1,6 +1,10 @@
 package com.hmx.assistant.chat.ui
 
 import com.hmx.assistant.R
+import com.hmx.assistant.agent.AgentCatalog
+import com.hmx.assistant.agent.AgentUi
+import com.hmx.assistant.core.agent.AssistantMode
+import com.hmx.assistant.core.agent.BuiltInAgents
 import com.hmx.assistant.cap.web.KeptPage
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.chat.BranchCopyResult
@@ -184,6 +188,8 @@ class ChatViewModel(
     internal val mainModels: MainModelCatalog? = null,
     /** Chat to the front desk: the typed words are handed over to the front desk of this conversation, and the assigned tasks are hung as cards; if they are not given (only in the test), the tasks will be started directly. */
     desk: DeskChatDeps? = null,
+    /** Central unified agent catalog shared by Chat and Coding modes; null in minimal tests keeps the default Chat/MAX Assistant selection. */
+    internal val agentCatalog: AgentCatalog? = null,
 ) {
     internal val session = ChatSession(this)
     internal val live = ChatLiveFollow(this, session)
@@ -263,6 +269,7 @@ class ChatViewModel(
     private val materializedMainChoices = mutableSetOf<String>()
 
     internal fun refreshMainModel() {
+        refreshAgent()
         val catalog = mainModels
         if (catalog == null) {
             _ui.update { it.copy(mainModel = MainModelUi()) }
@@ -295,12 +302,75 @@ class ChatViewModel(
         if (choice != null && catalog.usable(choice) == null) return
         val id = _ui.value.conversationId
         if (id != null && (id in materializedMainChoices || store.exists(id))) {
-            if (!store.setSettings(id, ConversationSettings(choice))) return
+            val next = settingsWithPendingAgent(id, store.settings(id).copy(main = choice))
+            if (!store.setSettings(id, next)) return
             store.clearPendingMainChoice(id)
+            store.clearPendingAgent(id)
         } else {
             store.setPendingMainChoice(id, choice)
         }
         refreshMainModel()
+    }
+
+    /** Merge an unmaterialized mode/agent choice when another setting is written to the same sidecar. */
+    private fun settingsWithPendingAgent(id: String, base: ConversationSettings): ConversationSettings =
+        if (!store.hasPendingAgent(id)) base else store.pendingAgent(id)?.let { (mode, agentId) ->
+            base.copy(mode = mode, agentId = agentId)
+        } ?: base
+
+    /** Refresh only the mode/agent selector from the conversation settings or pending draft state. */
+    internal fun refreshAgent() {
+        val id = _ui.value.conversationId
+        val pending = if (store.hasPendingAgent(id)) store.pendingAgent(id) else null
+        val saved: Pair<AssistantMode, String?>? = when {
+            pending != null -> pending
+            id != null && (id in materializedMainChoices || store.exists(id)) ->
+                runCatching { store.settings(id) }.getOrNull()?.let { it.mode to it.agentId }
+            else -> null
+        }
+        val mode = saved?.first ?: AssistantMode.Chat
+        val agentId = saved?.second
+        val catalog = agentCatalog
+        val next = catalog?.catalog(mode, agentId) ?: AgentUi(
+            mode = mode,
+            selectedId = agentId,
+            selectedName = agentId?.let { BuiltInAgents.all.firstOrNull { a -> a.id == it }?.name } ?: "MAX Assistant",
+            options = emptyList(),
+            available = false,
+        )
+        _ui.update { it.copy(agent = next) }
+    }
+
+    /** Switch the active primary mode for this conversation's next task. Running tasks keep their frozen mode. */
+    fun chooseMode(mode: AssistantMode) {
+        if (_ui.value.agent.mode == mode) return
+        selectAgent(mode, _ui.value.agent.selectedId)
+    }
+
+    /** Manual agent selection for this conversation's next task; null lets MAX Assistant select automatically. */
+    fun chooseAgent(agentId: String?) {
+        if (_ui.value.agent.selectedId == agentId) return
+        selectAgent(_ui.value.agent.mode, agentId)
+    }
+
+    private fun materialized(id: String?): Boolean =
+        id != null && (id in materializedMainChoices || store.exists(id))
+
+    private fun selectAgent(mode: AssistantMode, agentId: String?) {
+        val catalog = agentCatalog
+        if (agentId != null && catalog != null) {
+            val def = catalog.definition(agentId) ?: return
+            if (!catalog.isInstalled(def) || !def.supports(mode)) return
+        }
+        val id = _ui.value.conversationId
+        if (materialized(id)) {
+            val current = store.settings(id!!)
+            if (!store.setSettings(id, current.copy(mode = mode, agentId = agentId))) return
+            store.clearPendingAgent(id)
+        } else {
+            store.setPendingAgent(id, mode, agentId)
+        }
+        refreshAgent()
     }
 
     /** When constructing the model at the front end, the valid selections at this moment are read; the first sentence selections that have not yet been placed are also included. */
@@ -316,13 +386,35 @@ class ChatViewModel(
     internal fun flushPendingMainModel(id: String) {
         if (!store.hasPendingMainChoice(id)) return
         val choice = store.pendingMainChoice(id)
-        if (store.setSettings(id, ConversationSettings(choice))) {
+        val next = settingsWithPendingAgent(id, store.settings(id).copy(main = choice))
+        if (store.setSettings(id, next)) {
             store.clearPendingMainChoice(id)
+            store.clearPendingAgent(id)
             materializedMainChoices += id
         }
     }
 
-    internal fun clearUnnumberedMainChoice() = store.clearPendingMainChoice(null)
+    /** Bind a draft's pending mode/agent selection when the draft gets its conversation id. */
+    internal fun bindPendingAgent(id: String) = store.movePendingAgent(null, id)
+
+    internal fun unbindPendingAgent(id: String) = store.movePendingAgent(id, null)
+
+    /** Materialize the draft's pending mode/agent selection on first save, preserving the main model. */
+    internal fun flushPendingAgent(id: String) {
+        if (!store.hasPendingAgent(id)) return
+        val (mode, agentId) = store.pendingAgent(id) ?: return
+        val base = store.settings(id)
+        val pendingMain = if (store.hasPendingMainChoice(id)) store.pendingMainChoice(id) else base.main
+        if (store.setSettings(id, base.copy(main = pendingMain, mode = mode, agentId = agentId))) {
+            store.clearPendingAgent(id)
+            materializedMainChoices += id
+        }
+    }
+
+    internal fun clearUnnumberedMainChoice() {
+        store.clearPendingMainChoice(null)
+        store.clearPendingAgent(null)
+    }
 
     /** Drafts that have not yet sent the first sentence can also be retrieved from the sidebar; conversations that already have history will use the original title from the sidebar. */
     val draftConversations = combine(drafts, _ui) { saved, current ->

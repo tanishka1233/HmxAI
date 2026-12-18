@@ -538,3 +538,114 @@ off, reboot (listening only starts after MAX is opened), and a cleared-data re-d
 Next task: run that checklist on an arm64 phone and record the numbers; then tune the detection
 threshold from real counts rather than guesses, and decide whether a second phrase or a language
 pack is worth the size.
+
+
+## Unified MAX assistant modes and agents (2026-12-18)
+
+Branch start: clean branch `feature/max-unified-agents` created from the validated
+`feature/max-opencode-agents` tip `fb52f45cc3a12cb5e611fe91ea5de0a23dcf50ce`
+(CI run `49953706694` green on core/app/relay/cli). This increment does not merge or rewrite
+`main` or any published branch. All validation runs through GitHub Actions `ci.yml`; local
+Gradle/APK execution and device signing are not used.
+
+### Architecture implemented
+
+- **One central agent registry and manager** (`core/.../agent/AgentDefinition.kt`,
+  `AgentRegistry.kt`): structured `AgentDefinition` (id, name, description, role, capabilities,
+  modes, tools, memory policy, model requirements, permissions, output preferences, version,
+  source), built-ins `max-assistant`, `opencode`, `researcher`, `data-analyst`, `writer`,
+  `device-operator`, and `AgentManager` for catalog/compatibility, manual and automatic
+  planning, self/cycle rejection, cooperative cancellation, run status, audit, and token/latency
+  telemetry. All built-ins are available in both modes; no per-agent conversation store is added.
+- **App runtime integration** (`app/.../agent/MaxAgentRuntime.kt`): the installed OpenCode CLI is
+  dynamically registered/updated/unregistered in the shared registry only while the existing
+  installer reports installed. Discovery never starts the sandbox/server. The selector keeps
+  installed vs compatible vs server-running vs available/free model count vs selected model vs
+  token usage separate; paid providers are never labelled free.
+- **Conversation persistence and frozen execution**: `ConversationSettings` gains `mode` and
+  `agentId`, stored in the existing `<id>.settings.json` sidecar (corrupt/unknown values tolerate
+  defaults; default settings delete the sidecar; branches copy both fields independently).
+  Unmaterialized drafts keep pending mode/agent alongside pending main-model choices and flush
+  together on first send. `TaskModelSnapshot` and `TaskRun` freeze mode/agent at task start;
+  `RunPrepStages` injects `AgentPrompts` only for Coding mode or a selected/auto specialist so the
+  default Chat prompt stays byte-identical. `ChatSendOps` routes Coding or explicit-agent sends
+  directly to the task service instead of the front desk.
+- **UI**: `DrawerModes` adds exactly two primary controls (`Chat`, `Coding`) above shortcuts,
+  search, and history. `AgentChip` above the main-model chip opens `AgentSheet` with Automatic
+  and all compatible agents, showing installed/compatible status plus OpenCode server, model,
+  and usage facts. New strings are default-only with `translatable="false"`; existing screens,
+  visual identity, and unrelated features are unchanged.
+- **Shared memory boundaries** (`core/.../learn/memory/MemoryBoundary.kt`): five boundaries
+  (shared preferences, conversation context, agent working, task, persistent knowledge) with
+  relevance ranking, deterministic token budgets/eviction, sensitivity filtering, per-agent
+  write policy, scope checks, and honest persistence reporting (`persisted` only when a durable
+  callback confirms).
+- **Controlled self-development** (`core/.../selfdev/SelfDevelopment.kt`): guard rejects
+  protected branches, path escapes, missing validation/rollback, signing/credential changes,
+  permission bypass, untrusted installs, hidden actions, exfiltration, paid spending, and direct
+  production changes. Controller requires explicit user approval, applies only on the matching
+  isolated branch, rolls back on validation/write failure, and audits every transition.
+
+### OpenCode and provider/model status
+
+No installer, sandbox, loopback server, v2 client, or existing OpenCode screen was replaced.
+OpenCode remains installed once from Settings and is exposed in normal conversations through the
+shared registry after install. Free OpenCode Zen models continue through the existing local
+OpenCode bridge (direct public Zen API calls return `429 FreeUsageLimitError`); OpenCode Go
+(`https://opencode.ai/zen/go/v1`), paid Zen, Gemini, OpenRouter, and custom compatible providers
+keep their normal adapters and configuration. Zen free routing applies only on the Zen base URL
+and only to free models (or unknown-price `big-pickle` / `*-free` IDs). CI covers compile and
+unit tests only; real-device install, server start, free-model chat, auth/quota, mode switch,
+and agent persistence remain unverified until a device run is available.
+
+### Performance and telemetry evidence
+
+- Default Chat with no selected agent adds no prompt bytes; Coding/specialist prompts are
+  appended after the existing stable base prefix, preserving prefix reuse for cached prompts.
+- `AgentManager` records deterministic test evidence for lifecycle latency, input/output tokens,
+  result previews, audit events, rejection, and cancellation
+  (`UnifiedAgentManagerTest.runRecordsLifecycleAuditTokensAndLatency`, measured 500 ms and
+  120/30 tokens in the test clock; this is telemetry plumbing evidence, not provider latency).
+- Automatic planning only selects a specialist on clear intent/capability matches; small talk
+  stays on MAX Assistant, and self/cycle requests reject without duplicate model/tool calls.
+  The manager does not make model calls itself; execution stays in the existing task pipeline.
+- Prompt/memory budgets avoid duplicate injection; `MemoryBoundaryTest` verifies deterministic
+  relevance ranking and token-budget truncation/eviction.
+- No device-level latency, battery, or provider-billed token measurement is claimed from CI.
+
+### OSS research and licensing
+
+Studied AntiGem (`https://github.com/antigem/antigem`) README/architecture and confirmed its
+license is GPLv3 while MAX is Apache-2.0. Only ideas/concepts were reviewed; no AntiGem code or
+assets were copied. The implemented slice follows MAX's existing Kotlin/Compose + sandbox +
+loopback OpenCode integration and clean-room code, preserving the repo's existing installer and
+OpenCode UI. Other provider/model endpoints and IDs were not invented; pre-existing presets and
+officially supported OpenCode Zen/Go behavior are retained.
+
+### Tests added in this increment
+
+- Core: `UnifiedAgentManagerTest` (shared ecosystem, registry conflicts/updates, catalog
+  installed/compatible distinction, manual/automatic delegation, self/cycle rejection, lifecycle
+  audit/tokens/latency, prompt injection/prefix preservation, cancellation), `MemoryBoundaryTest`
+  (validation, sensitivity, scope, policy, persistence honesty, budgets/ranking/eviction),
+  `SelfDevelopmentControllerTest` (guard blocks, approval requirement, branch match, rollback,
+  audit).
+- App: `ConversationSettingsTest` (mode/agent round-trip, corrupt/unknown tolerance, default
+  delete, independent branch copy), `ChatViewModelTest` (mode/agent selection and persistence on
+  first send, pending draft materialization with main model, cross-conversation isolation and
+  main-model change preservation), `MaxAgentRuntimeTest` (OpenCode dynamic registration only when
+  installed, server/model/free/selected/usage separately exposed, unregister on removal),
+  `TaskModelSnapshotTest` (frozen mode/agent independent of later conversation changes).
+
+### Verification and blockers
+
+Verification is the GitHub Actions `ci.yml` workflow on `feature/max-unified-agents` (core JVM,
+app Android unit tests/debug assemble, relay Go, CLI Python); see the final task report for the
+exact run link and commit. Device validation remains blocked: no device/ADB is connected, so
+OpenCode install/server/free-Zen main chat, Chat/Coding UI buttons, agent selector persistence,
+mode switch during a running task, notifications/permissions, and measured real latency/token
+usage still require on-device verification. Do not infer device correctness from green CI.
+
+Next task: run the device checklist for OpenCode install -> registry selector -> free Zen chat
+-> Coding mode task -> switch conversation/mode while running -> verify frozen snapshot and
+persistence; record real telemetry and fill any UX gaps found.

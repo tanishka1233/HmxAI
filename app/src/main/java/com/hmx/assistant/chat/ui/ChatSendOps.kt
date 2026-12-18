@@ -71,7 +71,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         if (ui.importing) return false
         val routed = route(text.trim(), ui, check)
         if (routed == Routed.Sent) {
-            _ui.value.conversationId?.let(vm::flushPendingMainModel)
+            _ui.value.conversationId?.let { id ->
+                vm.flushPendingMainModel(id)
+                vm.flushPendingAgent(id)
+            }
             clearSent(ui, text)
         }
         return routed != Routed.NotSent
@@ -111,12 +114,19 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             return Routed.NotSent
         }
         val id = ui.conversationId ?: store.newConversation()
-        if (ui.conversationId == null) vm.bindPendingMainModel(id)
-        if (desk != null) {
+        if (ui.conversationId == null) {
+            vm.bindPendingMainModel(id)
+            vm.bindPendingAgent(id)
+        }
+        // Coding mode and an explicit agent selection go straight to a task so the frozen agent/mode is actually used;
+        // default Chat mode keeps the normal front desk conversation flow.
+        val directAgentRun = ui.agent.mode == com.hmx.assistant.core.agent.AssistantMode.Coding || ui.agent.selectedId != null
+        if (desk != null && !directAgentRun) {
             claim(id)
             val accepted = desk.line(id).send(goal)
             if (!accepted && ui.conversationId == null) {
                 vm.unbindPendingMainModel(id)
+                vm.unbindPendingAgent(id)
                 vm.refreshMainModel()
             }
             return if (accepted) Routed.Sent else Routed.NotSent
@@ -242,8 +252,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             val draftReplaced = sharedDraftSerial != serialBefore
             val keepNewerAttachments = draftReplaced || currentAttachments != submitted.attachments
             // When handing it over to the front desk, it does not check whether there are any tasks running; when not leaving the front desk, it is the same: if other tasks start during the copying period, it will not be sent, and the draft and attachments will be kept.
-            val accepted = desk != null || now.composer == ComposerMode.Idle
-            if (accepted && desk != null) {
+            val directAgentRun = now.agent.mode == com.hmx.assistant.core.agent.AssistantMode.Coding || now.agent.selectedId != null
+            if (directAgentRun && now.composer != ComposerMode.Idle) return@launch
+            val accepted = (desk != null && !directAgentRun) || now.composer == ComposerMode.Idle
+            if (accepted && desk != null && !directAgentRun) {
                 if (!keepNewerAttachments) vm.drafting.discardSharedDraft()
                 claim(id)
                 desk.line(id).sendFiles(text, goal, r.added, deskTitle(text, items))
@@ -252,6 +264,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             }
             if (accepted) {
                 vm.flushPendingMainModel(id)
+                vm.flushPendingAgent(id)
                 if (!draftReplaced) vm.drafting.discardSharedDraft()
                 _ui.update {
                     it.copy(
@@ -277,6 +290,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         // After the task actually starts, the draft attachment is already in the workspace and the private temporary copy can be cleared.
         if (clearDraftAttachments) vm.drafting.discardSharedDraft()
         claim(id)
+        // Persist the conversation's pending model and mode/agent before the service can start and freeze its snapshot.
+        vm.flushPendingMainModel(id)
+        vm.flushPendingAgent(id)
         // At the end of the previous task, remove the screen and then announce the end. What you read here is what it looked like before the new task started;
         // When running in parallel, it is the screen of another dialogue task, and the new task has no screen yet.
         // When a new message starts, the screen of the last run cannot be inherited; after the current screen is actually built, use screenOpen to open the small window.

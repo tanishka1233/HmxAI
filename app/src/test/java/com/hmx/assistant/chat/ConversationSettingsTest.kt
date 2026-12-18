@@ -1,5 +1,6 @@
 package com.hmx.assistant.chat
 
+import com.hmx.assistant.core.agent.AssistantMode
 import com.hmx.assistant.core.agent.Turn
 import com.hmx.assistant.settings.ModelChoice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -142,5 +143,48 @@ class ConversationSettingsTest {
         assertTrue(s.branch(source, target, 0))
         assertNull(s.settings(target).main)
         assertFalse(File(dir, "$target.settings.json").exists())
+    }
+
+    @Test fun modeAndAgentRoundTripAndCorruptOrUnknownValuesFallBack() {
+        val dir = tmp.newFolder("c")
+        val s = store(dir)
+        val id = s.newConversation()
+        assertTrue(s.setSettings(id, ConversationSettings(ModelChoice.Model("cfg-1"), AssistantMode.Coding, "opencode")))
+        val reopened = ConversationStore(dir).settings(id)
+        assertEquals(AssistantMode.Coding, reopened.mode)
+        assertEquals("opencode", reopened.agentId)
+        assertEquals(ModelChoice.Model("cfg-1"), reopened.main)
+
+        File(dir, "$id.settings.json").writeText("""{"mode":"unknown-mode","agentId":"  "}""")
+        val tolerant = ConversationStore(dir).settings(id)
+        assertEquals(AssistantMode.Chat, tolerant.mode)
+        assertNull(tolerant.agentId)
+        assertNull(tolerant.main)
+
+        assertTrue(s.setSettings(id, ConversationSettings(null, AssistantMode.Coding, null)))
+        assertEquals(AssistantMode.Coding, ConversationStore(dir).settings(id).mode)
+        assertNull(ConversationStore(dir).settings(id).agentId)
+        assertTrue(s.setSettings(id, ConversationSettings()))
+        assertFalse(File(dir, "$id.settings.json").exists())
+        assertEquals(ConversationSettings(), ConversationStore(dir).settings(id))
+    }
+
+    @Test fun branchCopiesModeAndAgentIndependently() {
+        val dir = tmp.newFolder("c")
+        val s = store(dir)
+        val source = s.newConversation()
+        s.append(source, Turn("修一个问题", "好了", "succeeded"))
+        s.setSettings(source, ConversationSettings(ModelChoice.Model("cfg-1"), AssistantMode.Coding, "opencode"))
+        val branch = s.newConversation()
+        assertTrue(s.branch(source, branch, 0))
+        assertEquals(AssistantMode.Coding, s.settings(branch).mode)
+        assertEquals("opencode", s.settings(branch).agentId)
+        assertEquals(ModelChoice.Model("cfg-1"), s.settings(branch).main)
+
+        s.setSettings(source, ConversationSettings(ModelChoice.Model("cfg-1"), AssistantMode.Chat, null))
+        assertEquals(AssistantMode.Chat, ConversationStore(dir).settings(source).mode)
+        assertNull(ConversationStore(dir).settings(source).agentId)
+        assertEquals(AssistantMode.Coding, ConversationStore(dir).settings(branch).mode)
+        assertEquals("opencode", ConversationStore(dir).settings(branch).agentId)
     }
 }

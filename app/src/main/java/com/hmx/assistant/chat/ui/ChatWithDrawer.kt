@@ -206,6 +206,9 @@ fun ChatWithDrawer(
             vm.clearDeleteBatch()
         }
     }
+    LaunchedEffect(open) {
+        if (open) vm.refreshAgent()
+    }
     LaunchedEffect(open, search) {
         if (!open) {
             query = ""
@@ -439,6 +442,8 @@ fun ChatWithDrawer(
                     onBrowser = { leave(onBrowser) },
                     onTeach = { leave(onTeach) },
                     onCalls = { leave(onCalls) },
+                    mode = ui.agent.mode,
+                    onMode = vm::chooseMode,
                     query = query,
                     onQueryChange = { query = it },
                     search = searchView,

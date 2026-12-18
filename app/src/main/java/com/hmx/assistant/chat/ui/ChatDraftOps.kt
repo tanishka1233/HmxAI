@@ -95,7 +95,10 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         cancelPendingSharedDraft()
         session.keepDraft()
         val previous = _ui.value
-        if (previous.conversationId == null) vm.bindPendingMainModel(id)
+        if (previous.conversationId == null) {
+            vm.bindPendingMainModel(id)
+            vm.bindPendingAgent(id)
+        }
         if (previous.conversationId != id) vm.live.parkLive()
         lingerJob?.cancel()
         liveIndex = -1
@@ -142,6 +145,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         val id = _ui.value.conversationId ?: store.newConversation()
         val (draft, attachments) = persistSharedDraft(id, prepared) ?: return false
         vm.bindPendingMainModel(id)
+        vm.bindPendingAgent(id)
         cancelPendingSharedDraft()
         draftStateChanged = true
         sharedDraftSerial++

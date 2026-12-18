@@ -2,6 +2,8 @@ package com.hmx.assistant.task
 
 import com.hmx.assistant.chat.ConversationSettings
 import com.hmx.assistant.chat.ConversationStore
+import com.hmx.assistant.core.agent.AssistantMode
+import com.hmx.assistant.core.agent.BuiltInAgentIds
 import com.hmx.assistant.core.agent.GroupPool
 import com.hmx.assistant.core.model.Capabilities
 import com.hmx.assistant.core.model.ChatModel
@@ -168,6 +170,30 @@ class TaskModelSnapshotTest {
         assertTrue(split.main is GroupPool)
         assertEquals("light", split.light!!.name)
         assertTrue(split.routeLightSeparately)
+    }
+
+    @Test fun frozenModeAndAgentAreIndependentOfLaterConversationChanges() {
+        val s = providers()
+        val p = s.connectOne("P", "global")
+        val globalId = s.member(p, "global")
+        assertTrue(s.choose(ModelRole.Main, RoleChoice.Model(globalId)))
+        val conversations = ConversationStore(tmp.newFolder("chats"))
+
+        val base = TaskModelSnapshot.capture(s, ModelSession.of("c"))
+        assertEquals(AssistantMode.Chat, base.mode)
+        assertNull(base.agentId)
+
+        // A task freezes the mode/agent read at its start; later conversation settings only affect the next task.
+        val frozen = base.copy(mode = AssistantMode.Coding, agentId = BuiltInAgentIds.OPENCODE)
+        conversations.setSettings("c", ConversationSettings(null, AssistantMode.Chat, null))
+        assertEquals(AssistantMode.Coding, frozen.mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, frozen.agentId)
+        assertEquals(AssistantMode.Chat, conversations.settings("c").mode)
+        assertNull(conversations.settings("c").agentId)
+        val next = conversations.settings("c")
+        val nextSnapshot = TaskModelSnapshot.capture(s, ModelSession.of("c")).copy(mode = next.mode, agentId = next.agentId)
+        assertEquals(AssistantMode.Chat, nextSnapshot.mode)
+        assertNull(nextSnapshot.agentId)
     }
 
     private class FakeModel(override val name: String, override val capabilities: Capabilities) : ChatModel {

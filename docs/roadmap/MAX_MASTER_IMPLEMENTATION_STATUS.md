@@ -570,8 +570,8 @@ Gradle/APK execution and device signing are not used.
   `RunPrepStages` injects `AgentPrompts` only for Coding mode or a selected/auto specialist so the
   default Chat prompt stays byte-identical. `ChatSendOps` routes Coding or explicit-agent sends
   directly to the task service instead of the front desk.
-- **UI**: `DrawerModes` adds exactly two primary controls (`Chat`, `Coding`) above shortcuts,
-  search, and history. `AgentChip` above the main-model chip opens `AgentSheet` with Automatic
+- **UI**: the drawer mode control adds exactly two primary buttons (Chat, Coding) above shortcuts,
+  search, and history. The agent chip above the main-model chip opens an agent sheet with Automatic
   and all compatible agents, showing installed/compatible status plus OpenCode server, model,
   and usage facts. New strings are default-only with `translatable="false"`; existing screens,
   visual identity, and unrelated features are unchanged.

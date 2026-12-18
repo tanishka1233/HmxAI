@@ -571,8 +571,7 @@ class ConversationStore(
     }
 
     @Synchronized internal fun movePendingAgent(from: String?, to: String?) {
-        if (!pendingAgents.containsKey(from)) return
-        val value = pendingAgents.remove(from)
+        val value = pendingAgents.remove(from) ?: return
         pendingAgents[to] = value
     }
 

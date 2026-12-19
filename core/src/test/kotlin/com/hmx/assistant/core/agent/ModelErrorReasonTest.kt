@@ -115,4 +115,49 @@ class ModelErrorReasonTest {
         assertFalse(cut.contains("API type"))
         assertTrue(StopRules.modelFailed(ModelError.BadResponse("流式响应不是合法 JSON")).reason.contains("Check that the Base URL and API type match"))
     }
+
+    @Test fun freeUsageLimitIsNotReportedAsAccountQuota() {
+        assertEquals(
+            "The model account quota is used up. Check the provider account balance or plan.",
+            userReason(ModelError.QuotaExceeded()),
+        )
+        val reason = StopRules.modelFailed(ModelError.FreeUsageLimit(503, "Free usage limit reached.")).reason
+        assertTrue(reason.contains("anonymous free usage limit"))
+        assertTrue(reason.contains("OpenCode Zen API key"))
+        assertFalse(reason.equals("The model account quota is used up. Check the provider account balance or plan."))
+        assertFalse(reason.contains("account quota is used up"))
+    }
+
+    @Test fun openCodeCredentialAndLocalServerFailuresAreDistinctAndRedacted() {
+        val endpoint = userReason(ModelError.OpenCodeCredentialFailed("invalid_endpoint", "HTTP 404"))
+        assertTrue(endpoint.contains("does not support the credential endpoint"))
+        assertEquals(
+            "The local OpenCode server rejected its loopback authentication while preparing the OpenCode Zen key. " +
+                "Restart the server in Settings › Advanced › OpenCode agent, then try again.",
+            userReason(ModelError.OpenCodeCredentialFailed("invalid_auth", "HTTP 401")),
+        )
+        val registration = userReason(
+            ModelError.OpenCodeCredentialFailed("registration_failed", "Could not forward key=sk-1234567890abcdef123456"),
+        )
+        assertTrue(registration, registration.contains("could not pass the stored OpenCode Zen API key"))
+        assertFalse(registration, registration.contains("sk-1234567890abcdef123456"))
+        assertTrue(registration, registration.contains("***"))
+
+        val local = userReason(ModelError.OpenCodeServerFailed("Could not reach the local server."))
+        assertTrue(local, local.contains("local OpenCode server could not start or was lost"))
+        assertTrue(local, local.contains("Could not reach the local server"))
+        assertTrue(
+            userReason(ModelError.OpenCodeServerFailed("<html><body>500</body></html>"))
+                .contains("local OpenCode server could not start or was lost."),
+        )
+    }
+
+    @Test fun chainFailureLabelsFreeLimitAndQuotaStatus() {
+        val quota = ModelError.QuotaExceeded(402, "Insufficient balance")
+        val free = ModelError.FreeUsageLimit(503, "Free usage limit reached.")
+        val failed = StopRules.modelFailed(ModelError.ChainFailed(free, listOf("zen" to free, "paid" to quota))).reason
+        assertTrue(failed.contains("\"zen\" HTTP 503"))
+        assertTrue(failed.contains("\"paid\" HTTP 402"))
+        assertTrue(failed.startsWith(userReason(free)))
+    }
 }

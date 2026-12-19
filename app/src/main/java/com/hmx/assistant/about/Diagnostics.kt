@@ -33,6 +33,8 @@ data class DiagnosticsSnapshot(
     val update: Update,
     /** Speech to text: What is selected, the situation is recognized by the mobile phone; if the old call center does not give it, I will not write this paragraph. */
     val speech: Speech? = null,
+    /** OpenCode bridge status: credential state and the last privacy-safe failure category; null when unavailable. */
+    val openCode: OpenCode? = null,
 ) {
     data class App(val versionName: String, val build: String, val installer: String?, val language: String)
 
@@ -120,6 +122,14 @@ data class DiagnosticsSnapshot(
         val services: List<String>,
         val defaultService: String? = null,
     )
+
+    /** Privacy-safe OpenCode bridge diagnosis: no keys, credential labels or raw server output. */
+    data class OpenCode(
+        val installed: Boolean,
+        val server: String,
+        val credential: String,
+        val lastFailure: String? = null,
+    )
 }
 
 /** Write [DiagnosticsSnapshot] as a piece of plain text: the segment order is fixed, the English key is used, and it is easy to read if you send it to WeChat or GitHub. Finally, go through the entire section again for desensitization. */
@@ -172,6 +182,14 @@ object Diagnostics {
         m.accountLastFailure?.let { f ->
             line("account last sign-in failure", "${ago(s.generatedAtMs - f.atMs)}: ${f.kind}" +
                 (f.code?.let { " (code $it)" } ?: "") + f.detail.takeIf { it.isNotBlank() }?.let { " — ${it.take(MAX_ERROR)}" }.orEmpty())
+        }
+
+        s.openCode?.let { oc ->
+            section("OpenCode")
+            line("installed", yes(oc.installed))
+            line("server", oc.server)
+            line("credential", oc.credential)
+            line("last failure", oc.lastFailure?.takeIf { it.isNotBlank() }?.take(MAX_ERROR) ?: "none")
         }
 
         s.speech?.let { v ->

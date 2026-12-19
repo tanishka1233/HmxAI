@@ -702,10 +702,15 @@ class TaskRun(
 
     suspend fun execute(priorTurns: List<Turn>): TaskState {
         // Each time it is started (UI, timing, and channels are the same), the corresponding conversation is reread (the sub-conversation sent by the front desk follows the front desk conversation); after that, only this immutable route is used for the entire run.
-        val choice = withContext(Dispatchers.IO) {
-            runCatching { ConversationStore.shared(service).runMainChoice(conversationId) }.getOrNull()
+        val (choice, conversationSettings) = withContext(Dispatchers.IO) {
+            val conversations = ConversationStore.shared(service)
+            runCatching { conversations.runMainChoice(conversationId) }.getOrNull() to
+                runCatching { conversations.settings(conversationId) }.getOrNull()
         }
-        val snapshot = env.modelSnapshot(service, session, choice).also { modelSnapshot = it }
+        val snapshot = env.modelSnapshot(service, session, choice)
+            .copy(mode = conversationSettings?.mode ?: com.hmx.assistant.core.agent.AssistantMode.Chat,
+                agentId = conversationSettings?.agentId)
+            .also { modelSnapshot = it }
         if (env.modelFactory === TaskEnvironment.defaultModelFactory) {
             // Same route the capsule recorded before dispatching; recorded here for runs started from the chat page or a channel.
             ModelRouteTrace.selection(ProviderStore.get(service), RouteEntry.Task, ModelRole.Main, choice)

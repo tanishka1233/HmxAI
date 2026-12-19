@@ -209,7 +209,7 @@ class Replayer(
         private val NOT_EXECUTED = setOf(
             "invalid_arguments", "unknown_tool", "invalid_link", "link_unresolved", "ref_expired", "app_in_use_by_other_task",
             "app_wait_would_deadlock", "app_wait_timed_out",
-            "app_in_use_by_user", "app_not_found", "no_app_open", "confirmation_required", "batch_stopped",
+            "app_in_use_by_user", "app_not_found", "app_ambiguous", "app_name_not_found", "no_app_open", "confirmation_required", "batch_stopped",
         )
 
         /** Screen width 15% (0–999 coordinates). */

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">جارٍ تنزيل نموذج كلمة التنبيه…</string>
+    <string name="wake_settings_title">بدون استخدام اليدين «Hey MAX»</string>
+    <string name="wake_settings_summary">قل «Hey MAX» والشاشة مغلقة لبدء طلب. لا يتم التسجيل أو الإرسال قبل عبارة التنبيه، ويُظهر MAX إشعارًا أثناء الاستماع.</string>
+    <string name="wake_channel">الاستماع لكلمة التنبيه</string>
+    <string name="wake_channel_description">يظهر أثناء استماع MAX لعبارة «Hey MAX» في الخلفية.</string>
+    <string name="wake_listening">MAX يستمع</string>
+    <string name="wake_paused_title">MAX مفتوح</string>
+    <string name="wake_listening_hint">قل «Hey MAX»</string>
+    <string name="wake_stop">إيقاف الاستماع</string>
+    <string name="wake_heard">سمعتك</string>
+    <string name="wake_heard_hint">قل طلبك</string>
+    <string name="wake_nothing_heard">لم أسمع ذلك</string>
+    <string name="wake_nothing_heard_hint">قل «Hey MAX» مرة أخرى، أو اضغط لفتح MAX</string>
+    <string name="wake_unavailable">كلمة التنبيه غير متاحة</string>
+    <string name="wake_model_missing">نموذج كلمة التنبيه غير مثبّت. أعد تشغيل وضع بدون استخدام اليدين لإعادة محاولة التنزيل.</string>
+    <string name="wake_model_unusable">تعذّر تحميل نموذج كلمة التنبيه على هذا الجهاز. أوقف وضع بدون استخدام اليدين وأعد تشغيله، أو نزّل النموذج مجددًا.</string>
+    <string name="wake_task_pending_title">اضغط لتنفيذ هذا الطلب</string>
+    <string name="wake_last_exit">توقف وضع بدون استخدام اليدين بعد تعطّل: %1$s</string>
+    <string name="wake_state_starting">جارٍ تشغيل الميكروفون…</string>
+    <string name="wake_state_paused">MAX معروض على الشاشة، لذا يتوقف الميكروفون حتى تغادر MAX.</string>
+    <string name="wake_state_listening">يستمع إلى «Hey MAX»</string>
+    <string name="wake_state_busy">الميكروفون مشغول الآن؛ سيظل MAX يحاول.</string>
+    <string name="wake_state_off">الميكروفون متوقف. أعد فتح MAX لاستئناف الاستماع.</string>
+    <string name="wake_state_failed">لا يستمع: %1$s</string>
+    <string name="wake_state_mic_denied">إذن الميكروفون متوقف، لذا لا يمكن لـ MAX الاستماع. اسمح للميكروفون لـ MAX.</string>
+    <string name="wake_state_notify_off">الإشعارات متوقفة، لذا لا يمكن لـ MAX إظهار أنه يستمع. شغّل إشعارات MAX.</string>
+</resources>

@@ -7,6 +7,7 @@ import com.hmx.assistant.core.model.ModelProtocol
 import com.hmx.assistant.core.model.PromptCaching
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -194,7 +195,19 @@ class ModelOptionsTest {
         val p = ProviderPresets.all.single { it.label == "OpenCode Go" }
         assertEquals(ProviderConfig.Kind.OpenAiCompat, p.kind)
         assertEquals("https://opencode.ai/zen/go/v1", p.baseUrl)
+        assertEquals("x-opencode-session", p.sessionHeader)
         assertEquals(p, ProviderPresets.forBaseUrl("https://opencode.ai/zen/go/v1/"))
+    }
+
+    @Test fun openCodeZenPresetListsFromItsPublicCatalogAddress() {
+        val p = ProviderPresets.all.single { it.label == "OpenCode Zen" }
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, p.kind)
+        assertEquals("https://opencode.ai/inference/openai/v1", p.baseUrl)
+        assertNull(p.sessionHeader)
+        assertEquals(p, ProviderPresets.forBaseUrl("https://opencode.ai/inference/openai/v1/"))
+        assertEquals(p, ProviderPresets.forHost("https://opencode.ai/inference/openai/v1/models"))
+        val go = ProviderPresets.all.single { it.label == "OpenCode Go" }
+        assertEquals(go, ProviderPresets.forHost("https://opencode.ai/zen/go/v1/models"))
     }
 
     @Test fun contextLabels() {

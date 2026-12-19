@@ -48,6 +48,19 @@ class PromptLayoutTest {
         assertEquals("orphan or missing files in prompts/tools", used.values.map { "$it.md" }.toSet(), files("tools"))
     }
 
+    /**
+     * The batched-step guidance is sent in every phone/web request, so it stays small; the wait conditions are documented
+     * by the step fields, while these rules are not duplicated anywhere else.
+     */
+    @Test fun batchedStepGuidanceStaysConcise() {
+        val text = File(root, "tools/do_steps.md").readText().trim()
+        val bytes = text.toByteArray().size
+        assertTrue("tools/do_steps.md grew to $bytes bytes; keep the per-request guidance near 1.1 KB", bytes <= 1_200)
+        for (rule in listOf("same screen", "mixed_surface", "refs visible before the batch", "judge by looking", "timeout_s", "before claiming success")) {
+            assertTrue("tools/do_steps.md must keep the rule: $rule", rule in text)
+        }
+    }
+
     /** Each entrance tool (also provided when the ability group is collected) has a short description, which is not redundant; the short description only names the tools registered for this task. */
     @Test fun everyEntryToolHasShortDescription() {
         val entries = allTools().filter { it.entry != null }.map { it.name }

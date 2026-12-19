@@ -29,7 +29,7 @@ import kotlinx.serialization.json.put
  */
 internal suspend fun AgentLoop.batch(
     first: Part.ToolCall, calls: ReplyCalls, history: MutableList<Message>, specs: List<ToolSpec>, guards: OperationGuards,
-    executor: ActionExecutor, track: StepTrack, eachLoop: EachLoopDetector, step: Int, note: String, tool: String?, reason: String?, narration: String?,
+    executor: ActionExecutor, track: StepTrack, eachLoop: EachLoopDetector, repeatLoop: RepeatLoopDetector, step: Int, note: String, tool: String?, reason: String?, narration: String?,
     recordReply: (String?) -> Unit, app: (Place) -> Unit, steerWaiting: () -> Boolean,
     noteVerdicts: (BatchStep, ToolExecution?, List<GuardVerdict>) -> String?,
 ): TaskState? {

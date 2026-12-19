@@ -719,6 +719,14 @@ private fun MaxRoot(
             Onboarding.start(onboardingInputs())?.let(::goOnboarding)
         }
     }
+    // Hands-free "Hey MAX": a microphone foreground service can only be created while MAX is visible,
+    // so this visible start re-arms it after a process restart. It also re-arms after the user comes
+    // back from system settings: granting the microphone or notifications there must take effect
+    // without a restart or a switch toggle. It does nothing when the switch is off.
+    val appVisible by app.foreground.visible.collectAsState()
+    LaunchedEffect(appVisible) {
+        if (appVisible) com.hmx.assistant.voice.wake.WakeListenService.sync(context.applicationContext)
+    }
     val phoneSetupNeed by phoneSetup.needed.collectAsState()
     // When the page has its own return processing (subpages and sidebars in the settings page), they are connected first; here we just return to the previous page.
     BackHandler(enabled = nav.canGoBack) { nav.back() }

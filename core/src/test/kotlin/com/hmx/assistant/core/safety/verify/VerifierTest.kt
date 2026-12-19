@@ -23,6 +23,7 @@ import org.junit.Test
 private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
 
 private val CRITERIA = Criteria(listOf("回答包含当前电量百分比且来自屏幕"), "read", fallback = false)
+private val IRREVERSIBLE = Criteria(listOf("回答包含当前电量百分比且来自屏幕"), "irreversible", fallback = false)
 private const val PASS = """{"checks": [{"criterion": "回答包含当前电量百分比且来自屏幕", "status": "met", "quote": "86%"}], "verdict": "pass", "reason": "屏上有 86%"}"""
 private const val FAIL = """{"checks": [{"criterion": "回答包含当前电量百分比且来自屏幕", "status": "unmet", "quote": null}], "verdict": "fail", "reason": "屏上没有电量"}"""
 
@@ -323,5 +324,44 @@ class VerifierTest {
         val img = vision.requests.single().single().parts.filterIsInstance<Part.Image>().single()
         assertEquals("image/jpeg", img.mime)
         assertEquals(1280, img.height)
+    }
+
+    // R20: irreversible answers that passed are cross-checked by a second model; disagreement never silently passes.
+    @Test fun secondOpinionAgreesOnIrreversibleAnswer() = runTest {
+        val second = FakeModel(text(PASS))
+        val v = Verifier(FakeModel(text(PASS)), null, secondOpinion = second).verify(
+            "查电量", IRREVERSIBLE, "电量 86%\n依据: 电池页显示「86%」", evidence(),
+        )
+        assertEquals(Verdict.Pass, v.verdict)
+        assertEquals("agree", v.secondOpinion)
+        assertEquals(1, second.requests.size)
+    }
+
+    @Test fun secondOpinionDisagreementBecomesCannotVerify() = runTest {
+        val v = Verifier(FakeModel(text(PASS)), null, secondOpinion = FakeModel(text(FAIL))).verify(
+            "查电量", IRREVERSIBLE, "电量 86%\n依据: 电池页显示「86%」", evidence(),
+        )
+        assertEquals(Verdict.CannotVerify, v.verdict)
+        assertEquals("disagree", v.secondOpinion)
+        assertTrue(v.reason, "second opinion disagreed" in v.reason)
+    }
+
+    @Test fun secondOpinionUncertaintyBecomesCannotVerify() = runTest {
+        val uncertain = """{"checks": [{"criterion": "a", "status": "unknown"}], "verdict": "cannot_verify", "reason": "看不清"}"""
+        val v = Verifier(FakeModel(text(PASS)), null, secondOpinion = FakeModel(text(uncertain))).verify(
+            "查电量", IRREVERSIBLE, "电量 86%\n依据: 电池页显示「86%」", evidence(),
+        )
+        assertEquals(Verdict.CannotVerify, v.verdict)
+        assertEquals("uncertain", v.secondOpinion)
+    }
+
+    @Test fun readOnlyAnswersAreNotSentToTheSecondModel() = runTest {
+        val second = FakeModel(text(PASS))
+        val v = Verifier(FakeModel(text(PASS)), null, secondOpinion = second).verify(
+            "查电量", CRITERIA, "电量 86%\n依据: 电池页显示「86%」", evidence(),
+        )
+        assertEquals(Verdict.Pass, v.verdict)
+        assertTrue(second.requests.isEmpty())
+        assertEquals(null, v.secondOpinion)
     }
 }

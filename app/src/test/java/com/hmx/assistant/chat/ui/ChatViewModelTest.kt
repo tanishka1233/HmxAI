@@ -21,6 +21,11 @@ import com.hmx.assistant.core.agent.GateReason
 import com.hmx.assistant.core.agent.QuoteMessage
 import com.hmx.assistant.core.agent.TaskState
 import com.hmx.assistant.R
+import com.hmx.assistant.agent.MaxAgentRuntime
+import com.hmx.assistant.core.agent.AssistantMode
+import com.hmx.assistant.core.agent.BuiltInAgentIds
+import com.hmx.assistant.opencode.OpenCodeInstallState
+import com.hmx.assistant.opencode.OpenCodeUiState
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.core.safety.gate.ConfirmationRequest
 import com.hmx.assistant.core.safety.gate.IrrevAction
@@ -3805,6 +3810,109 @@ class ChatViewModelTest {
 
         assertNull(store.settings(existing).main)
         assertFalse(java.io.File(tmp.root, "$draft.settings.json").exists())
+    }
+
+    @Test fun modeAndAgentSelectionPersistsWithFirstMessageAndSupportsCrossModeSwitch() = runTest {
+        val dir = tmp.newFolder("chats")
+        val store = ConversationStore(dir)
+        val openCode = MutableStateFlow(OpenCodeUiState(install = OpenCodeInstallState(true, "1.0.0", 1L)))
+        val runtime = MaxAgentRuntime(openCodeState = { openCode.value })
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store,
+            agentCatalog = runtime, shownTask = shown, activeConversations = active).also { runCurrent() }
+
+        vm.newConversation()
+        val id = vm.ui.value.conversationId!!
+        assertFalse(store.exists(id))
+        assertEquals(AssistantMode.Chat, vm.ui.value.agent.mode)
+        assertNull(vm.ui.value.agent.selectedId)
+
+        vm.chooseMode(AssistantMode.Coding)
+        vm.chooseAgent(BuiltInAgentIds.OPENCODE)
+        assertEquals(AssistantMode.Coding, vm.ui.value.agent.mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, vm.ui.value.agent.selectedId)
+        assertEquals("OpenCode", vm.ui.value.agent.selectedName)
+        assertFalse(java.io.File(dir, "$id.settings.json").exists())
+
+        assertTrue(vm.send("修一下这个 bug", ok))
+        assertEquals("start:修一下这个 bug", calls.lastOrNull())
+        assertEquals(AssistantMode.Coding, store.settings(id).mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, store.settings(id).agentId)
+        assertTrue(java.io.File(dir, "$id.settings.json").isFile)
+
+        // OpenCode is compatible with both primary modes; switching later only changes this conversation's next task.
+        vm.chooseMode(AssistantMode.Chat)
+        assertEquals(AssistantMode.Chat, store.settings(id).mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, store.settings(id).agentId)
+    }
+
+    @Test fun pendingModeAgentAndMainModelMaterializeTogetherOnFirstSend() = runTest {
+        val dir = tmp.newFolder("chats")
+        val store = ConversationStore(dir)
+        val choice = ModelChoice.Model("cfg-2")
+        val catalog = FakeMainModelCatalog(global = "m1", options = listOf(MainModelOption(choice, "m2")),
+            labels = mapOf(choice to "m2"), allowed = setOf(choice))
+        val runtime = MaxAgentRuntime(openCodeState = {
+            OpenCodeUiState(install = OpenCodeInstallState(true, "1.0.0", 1L))
+        })
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store,
+            mainModels = catalog, agentCatalog = runtime, shownTask = shown, activeConversations = active).also { runCurrent() }
+
+        vm.chooseMainModel(choice)
+        vm.chooseMode(AssistantMode.Coding)
+        vm.chooseAgent(BuiltInAgentIds.OPENCODE)
+        assertNull(vm.ui.value.conversationId)
+        assertEquals(choice, vm.ui.value.mainModel.override)
+        assertEquals(AssistantMode.Coding, vm.ui.value.agent.mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, vm.ui.value.agent.selectedId)
+        assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".settings.json") })
+
+        assertTrue(vm.send("实现一个功能", ok))
+        val id = vm.ui.value.conversationId!!
+        assertEquals(choice, store.settings(id).main)
+        assertEquals(AssistantMode.Coding, store.settings(id).mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, store.settings(id).agentId)
+        assertEquals("start:实现一个功能", calls.lastOrNull())
+    }
+
+    @Test fun conversationsKeepIndependentModeAndAgentAcrossSwitchesAndModelChanges() = runTest {
+        val store = ConversationStore(tmp.newFolder("chats"))
+        val a = store.newConversation()
+        store.append(a, Turn("修 bug", "改好了", "succeeded"))
+        store.setSettings(a, com.hmx.assistant.chat.ConversationSettings(ModelChoice.Model("cfg-1"), AssistantMode.Coding, BuiltInAgentIds.OPENCODE))
+        val b = store.newConversation()
+        store.append(b, Turn("聊天", "你好", "succeeded"))
+        val c1 = ModelChoice.Model("cfg-1")
+        val c2 = ModelChoice.Model("cfg-2")
+        val catalog = FakeMainModelCatalog(global = "m1", options = listOf(MainModelOption(c1, "m1"), MainModelOption(c2, "m2")),
+            labels = mapOf(c1 to "m1", c2 to "m2"), allowed = setOf(c1, c2))
+        val runtime = MaxAgentRuntime(openCodeState = {
+            OpenCodeUiState(install = OpenCodeInstallState(true, "1.0.0", 1L))
+        })
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store,
+            mainModels = catalog, agentCatalog = runtime, shownTask = shown, activeConversations = active).also { runCurrent() }
+
+        vm.openConversation(a)
+        runCurrent()
+        assertEquals(AssistantMode.Coding, vm.ui.value.agent.mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, vm.ui.value.agent.selectedId)
+
+        // Changing the main model must preserve this conversation's mode and agent.
+        vm.chooseMainModel(c2)
+        assertEquals(c2, store.settings(a).main)
+        assertEquals(AssistantMode.Coding, store.settings(a).mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, store.settings(a).agentId)
+
+        vm.openConversation(b)
+        runCurrent()
+        assertEquals(AssistantMode.Chat, vm.ui.value.agent.mode)
+        assertNull(vm.ui.value.agent.selectedId)
+
+        vm.chooseMode(AssistantMode.Coding)
+        assertEquals(AssistantMode.Coding, store.settings(b).mode)
+        assertNull(store.settings(b).agentId)
+        // The other conversation stays untouched.
+        assertEquals(AssistantMode.Coding, store.settings(a).mode)
+        assertEquals(BuiltInAgentIds.OPENCODE, store.settings(a).agentId)
     }
 }
 

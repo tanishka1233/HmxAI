@@ -50,7 +50,7 @@ class SettingsSearchIndexTest {
         assertEquals(entries.map { it.id }.toSet(), all)
         for (e in entries) assertEquals(e.id, e.requires == null, e.id in none)
         for (id in listOf(
-            "developer", "run_stats", "device_directories", "root", "sandbox", "sandbox_network", "sandbox_usage", "sandbox_reset",
+            "developer", "run_stats", "device_directories", "root", "sandbox", "opencode", "sandbox_network", "sandbox_usage", "sandbox_reset",
             "recovery", "recents_exclusion", "recovery_a11y", "recovery_battery", "recovery_boot", "recovery_auto_wireless",
             "self_check", "mcp_servers", "personal", "personas", "memory",
             "usage", "voice_stt", "voice_tts", "call_mode", "voice_services", "image_model", "video_model",

@@ -87,6 +87,31 @@ class DiagnosticsTest {
         assertTrue(t.contains("update available: 0.1.8"))
     }
 
+    @Test
+    fun openCodeSectionShowsPrivacySafeStateOnlyWhenPresent() {
+        val openCode = DiagnosticsSnapshot.OpenCode(
+            installed = true,
+            server = "running (1.2.3)",
+            credential = "credential_registered",
+            lastFailure = "anonymous_free_limit",
+        )
+        val t = Diagnostics.render(snapshot().copy(openCode = openCode))
+        val sections = t.lines().filter { it.startsWith("[") }
+        assertEquals(
+            listOf("[App]", "[Device]", "[Phone control]", "[Recovery]", "[Models]", "[OpenCode]", "[Recent runs]", "[Update]"),
+            sections,
+        )
+        assertTrue(t, t.contains("installed: yes"))
+        assertTrue(t, t.contains("server: running (1.2.3)"))
+        assertTrue(t, t.contains("credential: credential_registered"))
+        assertTrue(t, t.contains("last failure: anonymous_free_limit"))
+        assertFalse(Diagnostics.render(snapshot()).contains("[OpenCode]"))
+
+        val leak = Diagnostics.render(snapshot().copy(openCode = openCode.copy(lastFailure = "bad key=$skKey")))
+        assertFalse(leak, leak.contains(skKey))
+        assertTrue(leak, leak.contains("last failure:"))
+    }
+
     /** Speech to text section: selection, built-in recognition status, recognition service registered on the mobile phone (component name, whether to open or not, required permissions); after the model. */
     @Test
     fun speechSectionListsRecognitionServices() {

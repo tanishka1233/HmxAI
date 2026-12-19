@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">ウェイクワードのモデルをダウンロードしています…</string>
+    <string name="wake_settings_title">ハンズフリー「Hey MAX」</string>
+    <string name="wake_settings_summary">画面オフのまま「Hey MAX」と言うとリクエストを開始します。ウェイクワードより前は録音も送信もせず、待ち受け中は通知を表示します。</string>
+    <string name="wake_channel">ウェイクワード待ち受け</string>
+    <string name="wake_channel_description">MAX がバックグラウンドで「Hey MAX」を待ち受けている間表示されます。</string>
+    <string name="wake_listening">MAX 待ち受け中</string>
+    <string name="wake_paused_title">MAX を開いています</string>
+    <string name="wake_listening_hint">「Hey MAX」と言ってください</string>
+    <string name="wake_stop">待ち受けを停止</string>
+    <string name="wake_heard">聞こえました</string>
+    <string name="wake_heard_hint">用件を話してください</string>
+    <string name="wake_nothing_heard">聞き取れませんでした</string>
+    <string name="wake_nothing_heard_hint">もう一度「Hey MAX」と言うか、タップして MAX を開いてください</string>
+    <string name="wake_unavailable">ウェイクワードを利用できません</string>
+    <string name="wake_model_missing">ウェイクワードのモデルが未インストールです。ハンズフリーを入れ直して再ダウンロードしてください。</string>
+    <string name="wake_model_unusable">この端末ではウェイクワードのモデルを読み込めませんでした。ハンズフリーを入れ直すか、モデルを再ダウンロードしてください。</string>
+    <string name="wake_task_pending_title">タップしてこのリクエストを実行</string>
+    <string name="wake_last_exit">ハンズフリーがクラッシュで停止しました: %1$s</string>
+    <string name="wake_state_starting">マイクを起動しています…</string>
+    <string name="wake_state_paused">MAX が画面に表示されている間はマイクを止めています。MAX を離れると聞き始めます。</string>
+    <string name="wake_state_listening">「Hey MAX」を聞いています</string>
+    <string name="wake_state_busy">マイクが使用中です。MAX は再試行を続けます。</string>
+    <string name="wake_state_off">マイクは止まっています。MAX を開き直すと聞き始めます。</string>
+    <string name="wake_state_failed">聞いていません: %1$s</string>
+    <string name="wake_state_mic_denied">マイクの権限がオフのため、MAX は聞けません。MAX にマイクを許可してください。</string>
+    <string name="wake_state_notify_off">通知がオフのため、聞いていることを表示できません。MAX の通知をオンにしてください。</string>
+</resources>

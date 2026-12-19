@@ -1,5 +1,6 @@
 package com.hmx.assistant.task
 
+import com.hmx.assistant.core.agent.AssistantMode
 import com.hmx.assistant.core.model.ChatModel
 import com.hmx.assistant.core.model.ModelRole
 import com.hmx.assistant.core.model.ModelSession
@@ -27,6 +28,10 @@ data class TaskModelSnapshot(
     val retestProvider: Provider? = null,
     val routeLightSeparately: Boolean = true,
     val conversationChoice: ModelChoice? = null,
+    /** Chat/Coding mode frozen when the task started; changing the conversation mode later does not affect this run. */
+    val mode: AssistantMode = AssistantMode.Chat,
+    /** Explicit agent id frozen at task start, or null for automatic selection. */
+    val agentId: String? = null,
 ) {
     companion object {
         /** Resolve the complete route once within the same ProviderStore lock to avoid setting writes spelling out a half-new, half-old snapshot. */

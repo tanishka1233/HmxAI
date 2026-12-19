@@ -67,6 +67,15 @@ class WorkspaceFileGate(private val sys: FdSys) {
      * Replace the entire [rel]: Write a new one in the same directory and rename it. Whichever item it turns out to be a link, FIFO or a hard link is just replaced, and what it points to is not written.
      */
     fun replace(root: File, rel: String, bytes: ByteArray, mode: Int = 420 /* 0644 */) {
+        writeStream(root, rel, mode) { out -> out.write(bytes) }
+    }
+
+    /**
+     * Same as [replace], but [block] writes the content through a stream instead of holding it in memory: large files
+     * (an unpacked CLI binary hundreds of MB long) go to the temporary file in the same directory with the same
+     * verification, and the mode is applied to the handle before the rename.
+     */
+    fun writeStream(root: File, rel: String, mode: Int = 420 /* 0644 */, block: (OutputStream) -> Unit) {
         val segs = segments(rel)
         if (segs.isEmpty()) throw outside()
         anchored(root, segs.dropLast(1), create = true) { rootReal, dir ->
@@ -75,8 +84,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
             try {
                 f.use {
                     verify(it, rootReal, dir, tmp)
-                    val buf = ByteBuffer.wrap(bytes)
-                    while (buf.hasRemaining()) it.channel().write(buf)
+                    Channels.newOutputStream(it.channel()).use(block)
                     sys.chmod(it, mode)
                 }
                 sys.rename(dir, tmp, segs.last())

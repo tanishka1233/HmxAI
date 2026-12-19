@@ -140,6 +140,67 @@ class ModelCatalogTest {
         assertEquals(listOf(true, true, true, true, true, true), list.map { it.usable })
     }
 
+    /** Shape of OpenCode Zen's public catalog: free chat models use Chat Completions, some models use Responses, paid ones use any protocol, and decision models use an unsupported protocol. */
+    @Test fun openCodeZenCatalogKeepsFreeChatModelsAndDropsDecisionModelsFromChat() = runTest {
+        server.enqueue(ok("""{"object":"list","data":[
+            {"id":"big-pickle","object":"model","name":"Big Pickle","type":"chat",
+             "modalities":{"input":["text"],"output":["text"]},
+             "capabilities":{"tools":{"supported":true},"reasoning":{"supported":true}},
+             "limit":{"context":200000,"input":160000,"output":32000},
+             "cost":{"text":{"input":{"price":0},"output":{"price":0}}},
+             "api":{"chat-completions":{"base_url":"https://opencode.ai/inference/openai/v1","compatibility":{"reasoning_field":"reasoning_content"}}},
+             "recommended_api":"chat-completions"},
+            {"id":"deepseek-v4.1-flash-free","name":"DeepSeek V4.1 Flash 1214 Free","type":"chat",
+             "modalities":{"input":["text","image/png"],"output":["text"]},
+             "capabilities":{"tools":{"supported":true},"reasoning":{"supported":true,"effort":["low","high","max"]}},
+             "limit":{"context":200000},"cost":{"text":{"input":{"price":0},"output":{"price":0}}},
+             "api":{"chat-completions":{"base_url":"https://opencode.ai/inference/openai/v1","compatibility":{"reasoning_field":"reasoning_content"}}}},
+            {"id":"muse-ember-1.1-free","name":"Muse Ember 1.1 Free","type":"chat",
+             "modalities":{"input":["text","image/png"],"output":["text"]},
+             "capabilities":{"tools":{"supported":true},"reasoning":{"supported":true}},
+             "limit":{"context":1048576},
+             "api":{"responses":{"base_url":"https://opencode.ai/inference/openai/v1"}}},
+            {"id":"grok-4.7","name":"Grok 4.7","type":"chat",
+             "modalities":{"input":["text"],"output":["text"]},
+             "capabilities":{"tools":{"supported":true}},
+             "limit":{"context":500000},
+             "api":{"responses":{"base_url":"https://opencode.ai/inference/openai/v1"}}},
+            {"id":"jev-1.13-free","name":"Jev 1.13 Free","type":"decision",
+             "modalities":{"input":["text"],"output":["decision"]},
+             "capabilities":{"tools":{"supported":false},"reasoning":{"supported":false}},
+             "limit":{"context":64000},
+             "api":{"systemone":{"base_url":"https://opencode.ai/inference/systemone/v1"}}},
+            {"id":"text-embedding-3-small","name":"Embedding","type":"embedding"}
+        ]}"""))
+        val list = models(catalog.openAiCompat("$base/inference/openai/v1", null))
+        val byId = list.associateBy { it.id }
+        val chat = ModelEndpoint(ModelProtocol.ChatCompletions, "https://opencode.ai/inference/openai/v1", "reasoning_content")
+        assertEquals(
+            ListedModel("big-pickle", "Big Pickle", toolCalls = true, vision = false, contextTokens = 200000,
+                reasoning = true, endpoint = chat, chat = true, free = true),
+            byId.getValue("big-pickle"),
+        )
+        assertEquals(
+            ListedModel("deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash 1214 Free", toolCalls = true, vision = true,
+                contextTokens = 200000, reasoning = true, endpoint = chat, chat = true, free = true,
+                reasoningEfforts = listOf("low", "high", "max")),
+            byId.getValue("deepseek-v4.1-flash-free"),
+        )
+        assertNull(byId.getValue("muse-ember-1.1-free").free)
+        assertEquals(
+            ModelEndpoint(ModelProtocol.Responses, "https://opencode.ai/inference/openai/v1"),
+            byId.getValue("muse-ember-1.1-free").endpoint,
+        )
+        assertEquals(ModelProtocol.Responses, byId.getValue("grok-4.7").endpoint?.protocol)
+        val decision = byId.getValue("jev-1.13-free")
+        assertEquals(false, decision.chat)
+        assertNull(decision.endpoint)
+        assertEquals(listOf("systemone"), decision.unsupportedApis)
+        assertEquals(false, decision.usable)
+        assertEquals(false, byId.getValue("text-embedding-3-small").chat)
+        assertEquals(listOf(true, true), list.filter { it.id in setOf("big-pickle", "deepseek-v4.1-flash-free") }.map { it.usable })
+    }
+
     /** The list indicates that it is not a dialogue model (`type`, or there is no text in the output): write it down and skip it when selecting the default main model. */
     @Test fun openAiCompatReadsWhetherAModelChats() = runTest {
         server.enqueue(ok("""{"data":[

@@ -1,6 +1,7 @@
 package com.hmx.assistant.chat.ui
 
 import com.hmx.assistant.R
+import com.hmx.assistant.agent.AgentUi
 import com.hmx.assistant.i18n.tr
 import com.hmx.assistant.i18n.uiLocale
 import com.hmx.assistant.chat.SharedDraft
@@ -250,6 +251,8 @@ data class ChatUi(
     val projectId: String? = null,
     /** The main model used for the next task of this dialogue; when the first sentence is not sent, the choice only stays in the interface process. */
     val mainModel: MainModelUi = MainModelUi(),
+    /** This conversation's Chat/Coding mode and agent selection. A running task keeps the values it started with. */
+    val agent: AgentUi = AgentUi(),
     /** The condition that was missing when the last transmission was blocked; empty means it was not blocked. */
     val blocked: List<Problem>? = null,
     val pip: PipUi = PipUi(),
@@ -316,6 +319,7 @@ internal fun ChatUi.rebuildForConversation(
     conversationId = conversationId,
     exchanges = exchanges,
     projectId = projectId,
+    agent = AgentUi(),
     blocked = null,
     pip = PipUi(),
     composer = ComposerMode.Idle,

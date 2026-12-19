@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">A transferir o modelo da palavra de ativação…</string>
+    <string name="wake_settings_title">Mãos livres «Hey MAX»</string>
+    <string name="wake_settings_summary">Diga «Hey MAX» com o ecrã desligado para iniciar um pedido. Nada é gravado nem enviado antes da frase; o MAX mostra uma notificação enquanto ouve.</string>
+    <string name="wake_channel">Escuta da palavra de ativação</string>
+    <string name="wake_channel_description">Aparece enquanto o MAX ouve «Hey MAX» em segundo plano.</string>
+    <string name="wake_listening">O MAX está a ouvir</string>
+    <string name="wake_paused_title">O MAX está aberto</string>
+    <string name="wake_listening_hint">Diga «Hey MAX»</string>
+    <string name="wake_stop">Parar de ouvir</string>
+    <string name="wake_heard">Ouvi</string>
+    <string name="wake_heard_hint">Diga o seu pedido</string>
+    <string name="wake_nothing_heard">Não percebi</string>
+    <string name="wake_nothing_heard_hint">Diga «Hey MAX» outra vez ou toque para abrir o MAX</string>
+    <string name="wake_unavailable">A palavra de ativação não está disponível</string>
+    <string name="wake_model_missing">O modelo da palavra de ativação não está instalado. Volte a ativar as mãos livres para repetir a transferência.</string>
+    <string name="wake_model_unusable">Não foi possível carregar o modelo da palavra de ativação neste dispositivo. Desative e reative as mãos livres, ou transfira o modelo novamente.</string>
+    <string name="wake_task_pending_title">Toque para executar este pedido</string>
+    <string name="wake_last_exit">As mãos livres pararam após uma falha: %1$s</string>
+    <string name="wake_state_starting">Iniciando o microfone…</string>
+    <string name="wake_state_paused">O MAX está na tela, então o microfone fica desligado até você sair do MAX.</string>
+    <string name="wake_state_listening">Ouvindo “Hey MAX”</string>
+    <string name="wake_state_busy">O microfone está ocupado agora; o MAX continua tentando.</string>
+    <string name="wake_state_off">O microfone está desligado. Abra o MAX de novo para retomar a escuta.</string>
+    <string name="wake_state_failed">Não está ouvindo: %1$s</string>
+    <string name="wake_state_mic_denied">A permissão do microfone está desligada, então o MAX não pode ouvir. Permita o microfone para o MAX.</string>
+    <string name="wake_state_notify_off">As notificações estão desligadas, então o MAX não pode mostrar que está ouvindo. Ative as notificações do MAX.</string>
+</resources>

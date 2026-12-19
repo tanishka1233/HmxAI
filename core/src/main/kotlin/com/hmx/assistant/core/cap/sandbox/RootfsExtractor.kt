@@ -131,6 +131,48 @@ object RootfsExtractor {
     }
 
     /**
+     * Copy one regular file ([entryName], relative to the archive root) out of a tar.gz into [out] without unpacking anything else.
+     * The declared and the actual number of bytes are both capped by [maxBytes] (a tar header can claim any size inside a tiny
+     * gzip stream), the entry must not be a link or a device, and an archive without that entry is an error.
+     * [out] is not closed. Returns the number of bytes copied.
+     */
+    fun extractEntry(
+        tarGz: InputStream,
+        entryName: String,
+        out: java.io.OutputStream,
+        maxBytes: Long = 2L shl 30,
+    ): Long {
+        val wanted = relativeName(entryName)
+        if (wanted.isEmpty()) throw UnsafeArchiveException("empty entry name")
+        GzipCompressorInputStream(BufferedInputStream(tarGz), true).use { gzip ->
+            TarArchiveInputStream(BufferedInputStream(gzip)).use { tar ->
+                while (true) {
+                    val entry = tar.nextEntry ?: break
+                    if (relativeName(entry.name) != wanted) continue
+                    // isFile can also be true for links in Commons Compress, so reject every non-regular type first.
+                    if (entry.isDirectory || entry.isSymbolicLink || entry.isLink ||
+                        entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO || !entry.isFile
+                    ) {
+                        throw UnsafeArchiveException("entry is not a regular file: $entryName")
+                    }
+                    if (entry.size > maxBytes) throw UnsafeArchiveException("entry exceeds $maxBytes bytes: $entryName")
+                    var total = 0L
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = tar.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > maxBytes) throw UnsafeArchiveException("entry exceeds $maxBytes bytes: $entryName")
+                        out.write(buf, 0, n)
+                    }
+                    return total
+                }
+            }
+        }
+        throw UnsafeArchiveException("entry not found: $entryName")
+    }
+
+    /**
      * Delete the entire tree and never follow symbolic links (the link itself is deleted and the thing pointed to does not move); before deleting, change each directory to be readable, writable and accessible by the owner.
      * Otherwise, the contents in the read-only directory cannot be deleted. dest does nothing if it does not exist.
      */

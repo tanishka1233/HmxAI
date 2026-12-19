@@ -109,6 +109,9 @@ object ModelRouteTrace {
         is ModelError.AccountPlanNotAllowed -> "plan_not_allowed"
         is ModelError.RateLimited -> "rate_limited"
         is ModelError.QuotaExceeded -> "quota"
+        is ModelError.FreeUsageLimit -> "free_usage_limit"
+        is ModelError.OpenCodeCredentialFailed -> "opencode_credential"
+        is ModelError.OpenCodeServerFailed -> "opencode_local_server"
         is ModelError.Auth -> "auth"
         is ModelError.Server -> "server"
         is ModelError.Network -> "network"
@@ -122,7 +125,12 @@ object ModelRouteTrace {
         else -> "other"
     }
 
-    fun httpStatus(error: Throwable): Int? = (error as? ModelError.Server)?.status
+    fun httpStatus(error: Throwable): Int? = when (error) {
+        is ModelError.Server -> error.status
+        is ModelError.FreeUsageLimit -> error.status
+        is ModelError.QuotaExceeded -> error.status
+        else -> null
+    }
 
     /**
      * Record which provider/model a role resolves to right now.

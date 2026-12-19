@@ -1,7 +1,12 @@
 package com.hmx.assistant.settings.ui
 
+import android.Manifest
 import android.app.ActivityManager
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -202,8 +207,35 @@ fun SettingsScreen(
     val wechatState by wechat.state.collectAsState()
     val mikaPaused by com.hmx.assistant.settings.MaxPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
+    // What the listener is actually doing. The switch alone proves nothing: the microphone service
+    // can be refused, the microphone can be busy, and while MAX is on screen it is intentionally off.
+    val wakeState by com.hmx.assistant.voice.wake.WakeListenService.state.collectAsState()
+    var wakeNotifyBlocked by remember {
+        mutableStateOf(com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context))
+    }
+    // The wake-word service can only be started while MAX is visible; re-arm it here in case the
+    // process was restarted since the switch was turned on.
+    LaunchedEffect(Unit) {
+        wakeNotifyBlocked = com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context)
+        com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+    }
+    // Without the microphone Android refuses the service, and without notifications it cannot show
+    // the "MAX sun raha hai" sign. Ask for both when the switch is turned on, so the switch can never
+    // promise something the system silently blocks.
+    val wakePermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        wakeNotifyBlocked = com.hmx.assistant.voice.wake.WakeListenService.notificationsBlocked(context)
+        com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+    }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
+    var wakeOn by remember { mutableStateOf(flags.handsFreeWake()) }
+    // The row shows its normal explanation unless these say otherwise: a model download is running,
+    // or it could not be installed and hands-free stayed off.
+    var wakeDownloading by remember { mutableStateOf(false) }
+    var wakeFailure by remember { mutableStateOf<String?>(null) }
+    var wakePercent by remember { mutableStateOf<Int?>(null) }
     var parallelMax by remember { mutableIntStateOf(flags.parallelMax()) }
     var keepScreenOn by remember { mutableStateOf(flags.keepScreenOn()) }
     val pocketPrefs = remember { context.getSharedPreferences(com.hmx.assistant.pocket.PocketGuardManager.PREFS, 0) }
@@ -336,6 +368,91 @@ fun SettingsScreen(
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
             splashSkip = splashSkip,
             onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
+            wakeOn = wakeOn,
+            wakeSub = when {
+                wakeDownloading && wakePercent != null ->
+                    stringResource(R.string.voice_pack_status_downloading_percent, wakePercent ?: 0)
+                wakeDownloading -> stringResource(R.string.wake_settings_downloading)
+                // The failure text is captured when it happens so an unsupported phone says so
+                // instead of repeating "download it again" forever.
+                wakeFailure != null -> wakeFailure
+                // A hidden notification is a broken privacy promise, so this outranks the state.
+                wakeOn && wakeNotifyBlocked -> stringResource(R.string.wake_state_notify_off)
+                // Then the listener's own state: "listening" is a fact, not the switch position.
+                wakeOn -> when (val state = wakeState) {
+                    is com.hmx.assistant.voice.wake.WakeState.Failed ->
+                        stringResource(R.string.wake_state_failed, state.reason)
+                    com.hmx.assistant.voice.wake.WakeState.Listening -> stringResource(R.string.wake_state_listening)
+                    com.hmx.assistant.voice.wake.WakeState.Paused -> stringResource(R.string.wake_state_paused)
+                    com.hmx.assistant.voice.wake.WakeState.Waiting -> stringResource(R.string.wake_state_busy)
+                    com.hmx.assistant.voice.wake.WakeState.Starting -> stringResource(R.string.wake_state_starting)
+                    com.hmx.assistant.voice.wake.WakeState.Off -> stringResource(R.string.wake_state_off)
+                }
+                else -> null
+            },
+            onWake = { on ->
+                if (!on) {
+                    wakeFailure = null
+                    flags.setHandsFreeWake(false)
+                    wakeOn = false
+                    com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+                } else {
+                    wakeFailure = null
+                    flags.setHandsFreeWake(true)
+                    wakeOn = true
+                    // The two permissions the feature cannot work without. Asking here is the only
+                    // moment the system shows the dialogs without MAX appearing to nag.
+                    val missing = buildList {
+                        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            add(Manifest.permission.RECORD_AUDIO)
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            add(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                    if (missing.isNotEmpty()) wakePermissions.launch(missing.toTypedArray())
+                    // Turning the switch on is the user's consent to fetch the local model; it is
+                    // only downloaded once, and the service starts as soon as it is ready.
+                    scope.launch {
+                        // Both the catalog lookup and the download touch disk: keep them off the main thread.
+                        val installed = withContext(Dispatchers.IO) {
+                            com.hmx.assistant.voice.wake.WakePack.installed(context) != null
+                        }
+                        val result = if (installed) {
+                            com.hmx.assistant.voice.wake.WakeSetup.Result.Ready
+                        } else {
+                            wakeDownloading = true
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    com.hmx.assistant.voice.wake.WakeSetup.ensure(context) { wakePercent = it }
+                                }
+                            }.getOrDefault(com.hmx.assistant.voice.wake.WakeSetup.Result.Failed)
+                        }
+                        wakeDownloading = false
+                        wakePercent = null
+                        if (result == com.hmx.assistant.voice.wake.WakeSetup.Result.Ready) {
+                            com.hmx.assistant.voice.wake.WakeListenService.sync(context)
+                        } else {
+                            // No model, so hands-free must not stay on: the switch goes back off
+                            // and the row says why.
+                            flags.setHandsFreeWake(false)
+                            wakeOn = false
+                            wakeFailure = when (result) {
+                                com.hmx.assistant.voice.wake.WakeSetup.Result.Unsupported ->
+                                    context.getString(R.string.install_unsupported)
+                                is com.hmx.assistant.voice.wake.WakeSetup.Result.NoSpace -> context.getString(
+                                    R.string.install_no_space,
+                                    (result.needed / (1024 * 1024)).toInt(),
+                                    (result.free / (1024 * 1024)).toInt(),
+                                )
+                                else -> context.getString(R.string.wake_model_missing)
+                            }
+                        }
+                    }
+                }
+            },
             autoArchiveDays = autoArchiveDays,
             onOpenAutoArchive = { editingAutoArchive = true },
             onOpenMemory = onOpenMemory,
@@ -358,6 +475,7 @@ fun SettingsScreen(
             proxy = proxy, proxyNote = proxy?.let { NetProxyCopy.subtitle(it, browserProxy) }, onOpenProxy = { editingProxy = true },
             webSearch = webSearch, onOpenWebSearch = { editingSearch = true },
             sandbox = sandboxStatus, onOpenSandbox = { page = SettingsPage.Sandbox },
+            showOpenCode = sandboxStatus !is SandboxStatus.Unsupported, onOpenOpenCode = { page = SettingsPage.OpenCode },
             pluginsCount = pluginRecords.size, onOpenPlugins = { page = SettingsPage.Plugins },
             onOpenEnvVars = { page = SettingsPage.EnvVars },
             showRecovery = status.sdkInt >= Prerequisites.MIN_SDK, onOpenRecovery = { page = SettingsPage.Recovery },
@@ -429,6 +547,7 @@ fun SettingsScreen(
         SettingsPage.Plugins -> PluginsScreen(pluginRegistry, onBack = back)
         SettingsPage.EnvVars -> EnvVarSettingsScreen(remember { com.hmx.assistant.settings.EnvVarStore.get(context) }, onBack = back)
         SettingsPage.Sandbox -> SandboxScreen(onBack = back)
+        SettingsPage.OpenCode -> OpenCodeScreen(onBack = back)
         SettingsPage.Recovery -> RecoveryScreen(
             onBack = back, onOpenSelfCheck = { page = SettingsPage.SelfCheck }, scrollState = pageScrolls.of(SettingsPage.Recovery),
         )
@@ -583,6 +702,11 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
+    /** Hands-free "Hey MAX": listens for the wake phrase in the background; off by default. */
+    wakeOn: Boolean = false,
+    /** Replaces the row's explanation while the model downloads, or says why it could not. */
+    wakeSub: String? = null,
+    onWake: ((Boolean) -> Unit)? = null,
     /** Auto-archiving: How long it takes for conversations without new messages to be automatically archived; 0 means off. */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
@@ -682,6 +806,12 @@ internal fun SettingsContent(
                     MaxSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
                 }
             }
+            onWake?.let { change ->
+                val label = stringResource(R.string.wake_settings_title)
+                ListRow(MaxIcons.Ripple, label, wakeSub ?: stringResource(R.string.wake_settings_summary)) {
+                    MaxSwitch(wakeOn, change, Modifier.semantics { contentDescription = label })
+                }
+            }
         }
 
         GroupLabel(stringResource(R.string.settings_data))
@@ -737,6 +867,8 @@ fun AdvancedSettingsContent(
     onOpenWebSearch: () -> Unit = {},
     sandbox: SandboxStatus? = null,
     onOpenSandbox: () -> Unit = {},
+    showOpenCode: Boolean = true,
+    onOpenOpenCode: () -> Unit = {},
     pluginsCount: Int? = null,
     onOpenPlugins: () -> Unit = {},
     onOpenEnvVars: () -> Unit = {},
@@ -807,8 +939,13 @@ fun AdvancedSettingsContent(
         if (sandboxRow != null) {
             GroupLabel(stringResource(R.string.settings_runtime))
             GroupCard {
-                ListRow(MaxIcons.Terminal, stringResource(R.string.settings_sandbox), first = true, onClick = onOpenSandbox) {
+                var first = true
+                fun take(): Boolean = first.also { first = false }
+                ListRow(MaxIcons.Terminal, stringResource(R.string.settings_sandbox), first = take(), onClick = onOpenSandbox) {
                     RowValue(sandboxValue(sandboxRow)); RowChevron()
+                }
+                if (showOpenCode) {
+                    ListRow(MaxIcons.Code, stringResource(R.string.opencode_title), first = take(), onClick = onOpenOpenCode) { RowChevron() }
                 }
             }
         }

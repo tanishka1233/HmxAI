@@ -1,0 +1,62 @@
+name: Nightly evaluation
+
+# Deterministic golden sets only: no provider calls, no secrets, no cost.
+# Provider-backed task suites still run manually; this is the regression gate
+# that must stay green for memory quality and evaluation scoring.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-eval
+  cancel-in-progress: false
+
+jobs:
+  golden-sets:
+    name: deterministic golden sets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - name: Memory golden set (write precision, recall@3, maintenance)
+        run: >
+          ./gradlew :core:test --stacktrace
+          --tests com.hmx.assistant.core.learn.memory.MemoryEvaluationTest
+          --tests com.hmx.assistant.core.learn.memory.MemoryMaintenanceTest
+          --tests com.hmx.assistant.core.learn.memory.MemoryIndexTest
+          --tests com.hmx.assistant.core.learn.memory.MemoryContextTest
+          --tests com.hmx.assistant.core.learn.memory.MemoryContextFullModeTest
+      - name: Evaluation scoring golden set
+        run: >
+          ./gradlew :core:test --stacktrace
+          --tests 'com.hmx.assistant.core.eval.*'
+      # DocsConsistencyTest and the other repository-reading checks live in the separate repoTest task.
+      - name: Prompt sensitivity
+        run: >
+          ./gradlew :core:test --stacktrace
+          --tests com.hmx.assistant.core.prompt.PromptLayoutTest
+      - name: Docs and repository consistency
+        run: ./gradlew :core:repoTest --stacktrace
+      - name: Upload failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-eval-results
+          path: |
+            core/build/test-results/test
+            core/build/reports/tests/test
+            core/build/test-results/repoTest
+            core/build/reports/tests/repoTest
+          retention-days: 14
+          if-no-files-found: ignore

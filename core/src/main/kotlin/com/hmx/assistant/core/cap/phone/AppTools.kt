@@ -16,6 +16,7 @@ import com.hmx.assistant.core.tool.Verb
 import com.hmx.assistant.core.tool.argStr
 import com.hmx.assistant.core.tool.bool
 import com.hmx.assistant.core.tool.int
+import com.hmx.assistant.core.tool.fail
 import com.hmx.assistant.core.tool.failCode
 import com.hmx.assistant.core.tool.ok
 import com.hmx.assistant.core.tool.str
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import com.hmx.assistant.core.tool.LinkPolicy
 import com.hmx.assistant.core.screen.uistate.ActionResult
@@ -83,16 +85,44 @@ internal object LaunchApp : PhoneTool {
     override val logged = true
     override val def = ToolDef("phone_launch_app", Prompts.tool("phone_launch_app"),
         mapOf(
-            "package" to str("Exact package name, e.g. com.example.app."),
+            "name" to str("The app's name as the user said it or as its phone_list_apps label shows, e.g. Instagram."),
+            "package" to str("Exact package from phone_list_apps, e.g. com.example.app. Leave out when you pass name."),
             "cold" to bool("Restart the app first (default false)."),
             "user" to int("Only to open another copy of the app (a clone or work-profile copy): the user value of that copy's phone_list_apps entry. Leave out for the main app.", min = 0, max = MAX_USER),
             "wait" to int("Only when another task is using this app: seconds to wait for it to be free, then open it (at most $MAX_WAIT_S). Leave out to get the in-use result at once.", min = 1, max = MAX_WAIT_S),
-        ),
-        listOf("package"))
+        ))
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
-        val p = a.str("package")!!
-        if (!LinkPolicy.PACKAGE.matches(p)) throw ArgError("package", "must be an Android package name")
+        val name = a.str("name", max = 100)?.trim()?.ifEmpty { null }
+        val packageArg = a.str("package")?.trim()?.ifEmpty { null }
+        if (name == null && packageArg == null) {
+            throw ArgError("name", "give the app's name, or its exact package from phone_list_apps")
+        }
+        var resolved: AppLookup.Match? = null
+        val p = if (packageArg != null) {
+            if (!LinkPolicy.PACKAGE.matches(packageArg)) throw ArgError("package", "must be an Android package name")
+            // A name that points at another installed app is a contradiction the model must see, not a coin flip.
+            if (name != null) when (val r = AppLookup.resolve(name, ctx.phone.screen.listApps())) {
+                is AppLookup.Result.Found ->
+                    if (!r.match.packageName.equals(packageArg, ignoreCase = true)) {
+                        throw ArgError("name", "「$name」 is ${r.match.packageName}, not $packageArg: pass name or package, not both")
+                    } else resolved = r.match
+                else -> Unit
+            }
+            packageArg
+        } else {
+            when (val r = AppLookup.resolve(name!!, ctx.phone.screen.listApps())) {
+                is AppLookup.Result.Found -> { resolved = r.match; r.match.packageName }
+                is AppLookup.Result.Ambiguous -> return fail(APP_AMBIGUOUS, Feedback.format("failure.app_ambiguous",
+                    "name" to name,
+                    "candidates" to r.candidates.joinToString("; ") { "「${it.label}」 ${it.packageName}" } +
+                        if (r.total > r.candidates.size) " (and ${r.total - r.candidates.size} more)" else ""))
+                is AppLookup.Result.None -> return fail(APP_NAME_NOT_FOUND, Feedback.format("failure.app_name_not_found",
+                    "name" to name,
+                    "closest" to if (r.closest.isEmpty()) "No installed name is close to it."
+                    else "Installed names near it: " + r.closest.joinToString("; ") { "「${it.label}」 ${it.packageName}" } + "."))
+            }
+        }
         val user = a.int("user", 0, MAX_USER)
         val cold = a.bool("cold", false)
         val wait = a.int("wait", 1, MAX_WAIT_S)
@@ -116,25 +146,39 @@ internal object LaunchApp : PhoneTool {
         val r = ctx.action(opened)
         if (r.content["ok"] != JsonPrimitive(true)) return r
         ctx.appOpened = true
-        return unreadable(ctx, p, skipSplashAd(ctx, p, opened, r))
+        val byName = resolved?.let { m ->
+            r.with(content = JsonObject(r.content + ("resolved" to buildJsonObject {
+                put("name", name!!); put("package", m.packageName); put("label", m.label)
+            })))
+        } ?: r
+        return unreadable(ctx, p, skipSplashAd(ctx, p, opened, byName))
     }
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) =
-        o.argStr("package")?.let { p -> (o["user"] as? JsonPrimitive)?.contentOrNull?.let { "$p (user $it)" } ?: p }
+        launchedPackage(o, r)?.let { p -> (o["user"] as? JsonPrimitive)?.contentOrNull?.let { "$p (user $it)" } ?: p }
 
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
-        return listOfNotNull(o.argStr("package")?.let { p ->
-            val copy = (o["user"] as? JsonPrimitive)?.contentOrNull?.let { "(另一份,用户 $it)" }.orEmpty()
-            Observation(ObsKind.Fact, "$name 打开了 $p$copy" + (log.appLabels[p]?.let { "(App 名字「$it」)" } ?: ""), source = PHONE)
-        })
+        val p = launchedPackage(o, r) ?: return emptyList()
+        val label = launchedLabel(r) ?: log.appLabels[p]
+        val copy = (o["user"] as? JsonPrimitive)?.contentOrNull?.let { "(另一份,用户 $it)" }.orEmpty()
+        return listOf(Observation(ObsKind.Fact, "$name 打开了 $p$copy" + (label?.let { "(App 名字「$it」)" } ?: ""), source = PHONE))
     }
+
+    /** What was opened: the package argument, or the package a name resolved to (the result then carries `resolved`). */
+    private fun launchedPackage(o: JsonObject, r: ToolExecution): String? =
+        o.argStr("package") ?: (r.content["resolved"] as? JsonObject)?.get("package")?.jsonPrimitive?.contentOrNull
+
+    private fun launchedLabel(r: ToolExecution): String? =
+        (r.content["resolved"] as? JsonObject)?.get("label")?.jsonPrimitive?.contentOrNull
 
     /** The upper limit of Android user numbers (within UserHandle.PER_USER_RANGE). */
     private const val MAX_USER = 99_999
     /** Wait for other tasks to be released App Wait a few seconds at most: it is better to do other things first, or tell the user. */
     const val MAX_WAIT_S = 180
     const val COPY_NOT_FOUND = "copy_not_found"
+    const val APP_AMBIGUOUS = "app_ambiguous"
+    const val APP_NAME_NOT_FOUND = "app_name_not_found"
     const val WAIT_WOULD_DEADLOCK = "app_wait_would_deadlock"
     const val WAIT_TIMED_OUT = "app_wait_timed_out"
 }

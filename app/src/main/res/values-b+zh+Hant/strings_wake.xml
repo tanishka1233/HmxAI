@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">正在下載喚醒詞模型…</string>
+    <string name="wake_settings_title">免持「Hey MAX」</string>
+    <string name="wake_settings_summary">螢幕關閉時說「Hey MAX」即可開始一次請求。說出喚醒詞之前不會錄音、不會傳送；監聽期間 MAX 會顯示通知。</string>
+    <string name="wake_channel">喚醒詞監聽</string>
+    <string name="wake_channel_description">MAX 在背景監聽「Hey MAX」時顯示。</string>
+    <string name="wake_listening">MAX 正在監聽</string>
+    <string name="wake_paused_title">MAX 已開啟</string>
+    <string name="wake_listening_hint">說「Hey MAX」</string>
+    <string name="wake_stop">停止監聽</string>
+    <string name="wake_heard">聽到了</string>
+    <string name="wake_heard_hint">請說你的請求</string>
+    <string name="wake_nothing_heard">沒聽清</string>
+    <string name="wake_nothing_heard_hint">請再說一次「Hey MAX」，或輕觸開啟 MAX</string>
+    <string name="wake_unavailable">喚醒詞無法使用</string>
+    <string name="wake_model_missing">喚醒詞模型尚未安裝。請重新開啟免持以重試下載。</string>
+    <string name="wake_model_unusable">這台裝置無法載入喚醒詞模型。請關閉再開啟免持，或重新下載模型。</string>
+    <string name="wake_task_pending_title">輕觸執行這個請求</string>
+    <string name="wake_last_exit">免持在當機後停止：%1$s</string>
+    <string name="wake_state_starting">正在開啟麥克風…</string>
+    <string name="wake_state_paused">MAX 正在前景，因此麥克風保持關閉；離開 MAX 後才會監聽。</string>
+    <string name="wake_state_listening">正在等待「Hey MAX」</string>
+    <string name="wake_state_busy">麥克風正被占用；MAX 會繼續重試。</string>
+    <string name="wake_state_off">麥克風已關閉；重新開啟 MAX 即可恢復監聽。</string>
+    <string name="wake_state_failed">沒有在監聽：%1$s</string>
+    <string name="wake_state_mic_denied">麥克風權限已關閉，MAX 無法監聽。請允許 MAX 使用麥克風。</string>
+    <string name="wake_state_notify_off">通知權限已關閉，MAX 無法顯示正在監聽的提示。請為 MAX 開啟通知。</string>
+</resources>

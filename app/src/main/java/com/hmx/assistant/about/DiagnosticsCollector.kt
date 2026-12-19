@@ -106,6 +106,7 @@ object DiagnosticsCollector {
                 DiagnosticsSnapshot.Update(u.status.name, u.latest?.version, u.update?.version)
             },
             speech = speech(app),
+            openCode = openCode(app),
         )
     }
 
@@ -167,6 +168,17 @@ object DiagnosticsCollector {
             accountLastFailure = app.chatGptSignIn.lastAccountFailure,
         )
     }
+
+    /** Privacy-safe OpenCode bridge state; never includes keys, credential labels or raw server output. */
+    private fun openCode(app: MaxApp): DiagnosticsSnapshot.OpenCode? = runCatching {
+        val d = app.openCode.diagnostics()
+        DiagnosticsSnapshot.OpenCode(
+            installed = d.installed,
+            server = d.server,
+            credential = d.credential,
+            lastFailure = d.lastFailure,
+        )
+    }.getOrNull()
 
     /** Speech to text: selection, the recognition capabilities and tokens that come with the mobile phone, and the recognition services registered on the mobile phone (component name, whether to open or not, required permissions). */
     private fun speech(app: MaxApp): DiagnosticsSnapshot.Speech? = runCatching {

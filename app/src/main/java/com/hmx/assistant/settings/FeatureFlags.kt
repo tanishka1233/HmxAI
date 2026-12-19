@@ -350,6 +350,19 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun setPersona(on: Boolean) {
         prefs.edit().putBoolean(PERSONA, on).commit()
     }
+
+    /**
+     * Hands-free wake word ("Hey MAX"): off by default. When off, no microphone service ever runs;
+     * when on, the device-local keyword spotter listens only for the wake phrase and discards
+     * everything else (nothing is recorded, saved or sent before the phrase is heard).
+     */
+    fun handsFreeWake(): Boolean = prefs.getBoolean(HANDS_FREE_WAKE, false)
+
+    fun setHandsFreeWake(on: Boolean) {
+        prefs.edit().putBoolean(HANDS_FREE_WAKE, on).commit()
+    }
+
+    fun handsFreeWakeChanges(): Flow<Boolean> = booleanChanges(HANDS_FREE_WAKE, ::handsFreeWake)
     /** Suspended capsule: off, displayed when there is a task (default), always displayed. */
     fun capsuleMode(): CapsuleMode = CapsuleMode.parse(prefs.getString(CAPSULE_MODE, null))
 
@@ -519,6 +532,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val PIP_OPERATE = "pip_operate"
         private const val EXTERNAL_SCHEDULE = "external_schedule"
         private const val PROACTIVE = "proactive"
+        private const val HANDS_FREE_WAKE = "hands_free_wake"
         private const val PERSONA = "persona"
         private const val THEME_MODE = "theme_mode"
         private const val PERSONAL_START = "personal_start"

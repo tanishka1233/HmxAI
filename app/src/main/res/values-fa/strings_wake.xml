@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">در حال دانلود مدل عبارت بیدارساز…</string>
+    <string name="wake_settings_title">دست‌آزاد «Hey MAX»</string>
+    <string name="wake_settings_summary">با خاموش بودن صفحه بگویید «Hey MAX» تا درخواست شروع شود. پیش از عبارت بیدارساز هیچ ضبط یا ارسالی نیست و MAX هنگام گوش دادن اعلان نشان می‌دهد.</string>
+    <string name="wake_channel">گوش دادن به عبارت بیدارساز</string>
+    <string name="wake_channel_description">زمانی نمایش داده می‌شود که MAX در پس‌زمینه منتظر «Hey MAX» است.</string>
+    <string name="wake_listening">MAX گوش می‌دهد</string>
+    <string name="wake_paused_title">MAX باز است</string>
+    <string name="wake_listening_hint">بگویید «Hey MAX»</string>
+    <string name="wake_stop">توقف گوش دادن</string>
+    <string name="wake_heard">شنیدم</string>
+    <string name="wake_heard_hint">درخواستت را بگو</string>
+    <string name="wake_nothing_heard">نشنیدم</string>
+    <string name="wake_nothing_heard_hint">دوباره «Hey MAX» بگویید یا برای باز کردن MAX ضربه بزنید</string>
+    <string name="wake_unavailable">عبارت بیدارساز در دسترس نیست</string>
+    <string name="wake_model_missing">مدل عبارت بیدارساز نصب نشده است. برای تلاش دوبارهٔ دانلود، دست‌آزاد را دوباره روشن کنید.</string>
+    <string name="wake_model_unusable">مدل عبارت بیدارساز روی این دستگاه بارگذاری نشد. دست‌آزاد را خاموش و روشن کنید یا مدل را دوباره دانلود کنید.</string>
+    <string name="wake_task_pending_title">برای اجرای این درخواست ضربه بزنید</string>
+    <string name="wake_last_exit">دست‌آزاد پس از یک خرابی متوقف شد: %1$s</string>
+    <string name="wake_state_starting">در حال روشن کردن میکروفون…</string>
+    <string name="wake_state_paused">MAX روی صفحه است، بنابراین میکروفون تا خروج از MAX خاموش می‌ماند.</string>
+    <string name="wake_state_listening">در حال شنیدن «Hey MAX»</string>
+    <string name="wake_state_busy">میکروفون اکنون مشغول است؛ MAX به تلاش ادامه می‌دهد.</string>
+    <string name="wake_state_off">میکروفون خاموش است. برای شروع دوباره MAX را باز کنید.</string>
+    <string name="wake_state_failed">در حال شنیدن نیست: %1$s</string>
+    <string name="wake_state_mic_denied">اجازه میکروفون خاموش است، بنابراین MAX نمی‌تواند بشنود. میکروفون را برای MAX مجاز کنید.</string>
+    <string name="wake_state_notify_off">اعلان‌ها خاموش‌اند، بنابراین MAX نمی‌تواند نشان دهد که در حال شنیدن است. اعلان‌های MAX را روشن کنید.</string>
+</resources>

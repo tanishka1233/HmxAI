@@ -68,6 +68,14 @@ internal object PromptSurfaceFeedback {
         add("recall unknown", phone, "view_past_screens", """{"ids":[99]}""")
         add("phone_open_link not listed", toolDispatcher(FakeScreen(), deepLinks = true), "phone_open_link", """{"uri":"https://a.example.com/x","package":"com.x"}""")
         add("phone_launch_app bad package", phone, "phone_launch_app", """{"package":"nope"}""")
+        val twins = object : ScreenPort by FakeScreen() {
+            override suspend fun listApps() = listOf("com.a" to "Photos", "com.b" to "Photos")
+        }
+        add("phone_launch_app ambiguous name", toolDispatcher(twins), "phone_launch_app", """{"name":"Photos"}""")
+        val nearby = object : ScreenPort by FakeScreen() {
+            override suspend fun listApps() = listOf("com.a" to "Amazon Prime", "com.b" to "Amazon Business")
+        }
+        add("phone_launch_app unknown name", toolDispatcher(nearby), "phone_launch_app", """{"name":"Amazon Prime store"}""")
 
         for (code in FAILURE_CODES) {
             val s = FakeScreen().apply { result = ActionResult.Failed(code) }

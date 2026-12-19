@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Загрузка модели ключевого слова…</string>
+    <string name="wake_settings_title">Без рук «Hey MAX»</string>
+    <string name="wake_settings_summary">Скажите «Hey MAX» при выключенном экране, чтобы начать запрос. До фразы ничего не записывается и не отправляется; во время прослушивания MAX показывает уведомление.</string>
+    <string name="wake_channel">Ожидание ключевого слова</string>
+    <string name="wake_channel_description">Показывается, пока MAX слушает «Hey MAX» в фоне.</string>
+    <string name="wake_listening">MAX слушает</string>
+    <string name="wake_paused_title">MAX открыт</string>
+    <string name="wake_listening_hint">Скажите «Hey MAX»</string>
+    <string name="wake_stop">Остановить прослушивание</string>
+    <string name="wake_heard">Слышу</string>
+    <string name="wake_heard_hint">Скажите запрос</string>
+    <string name="wake_nothing_heard">Не расслышал</string>
+    <string name="wake_nothing_heard_hint">Скажите «Hey MAX» ещё раз или нажмите, чтобы открыть MAX</string>
+    <string name="wake_unavailable">Ключевое слово недоступно</string>
+    <string name="wake_model_missing">Модель ключевого слова не установлена. Включите режим без рук снова, чтобы повторить загрузку.</string>
+    <string name="wake_model_unusable">Не удалось загрузить модель ключевого слова на этом устройстве. Выключите и снова включите режим без рук или загрузите модель заново.</string>
+    <string name="wake_task_pending_title">Нажмите, чтобы выполнить запрос</string>
+    <string name="wake_last_exit">Режим без рук остановился после сбоя: %1$s</string>
+    <string name="wake_state_starting">Запуск микрофона…</string>
+    <string name="wake_state_paused">MAX открыт на экране, поэтому микрофон выключен до выхода из MAX.</string>
+    <string name="wake_state_listening">Слушаю «Hey MAX»</string>
+    <string name="wake_state_busy">Микрофон сейчас занят; MAX продолжает пытаться.</string>
+    <string name="wake_state_off">Микрофон выключен. Откройте MAX заново, чтобы снова слушать.</string>
+    <string name="wake_state_failed">Не слушает: %1$s</string>
+    <string name="wake_state_mic_denied">Разрешение на микрофон выключено, поэтому MAX не может слушать. Разрешите микрофон для MAX.</string>
+    <string name="wake_state_notify_off">Уведомления выключены, поэтому MAX не может показать, что слушает. Включите уведомления для MAX.</string>
+</resources>

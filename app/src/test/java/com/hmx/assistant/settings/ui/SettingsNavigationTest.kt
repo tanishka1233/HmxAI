@@ -25,7 +25,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Recommendations, SettingsPage.Workflows.parent())
 
         for (page in listOf(
-            SettingsPage.Sandbox, SettingsPage.Plugins, SettingsPage.EnvVars, SettingsPage.Recovery,
+            SettingsPage.Sandbox, SettingsPage.OpenCode, SettingsPage.Plugins, SettingsPage.EnvVars, SettingsPage.Recovery,
             SettingsPage.ComputerAccess, SettingsPage.McpServers, SettingsPage.Root, SettingsPage.Developer,
         )) assertEquals("$page 应返回高级与其他", SettingsPage.Advanced, page.parent())
 

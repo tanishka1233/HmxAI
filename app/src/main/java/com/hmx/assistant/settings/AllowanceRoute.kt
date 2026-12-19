@@ -42,6 +42,7 @@ internal data class AllowanceRoute(
                 "腾讯混元" -> AllowanceRoute(dashboard = "https://console.cloud.tencent.com/tokenhub")
                 "百度千帆" -> AllowanceRoute(dashboard = "https://console.bce.baidu.com/finance/")
                 "OpenCode Go" -> AllowanceRoute(dashboard = "https://opencode.ai/console")
+                "OpenCode Zen" -> AllowanceRoute(dashboard = "https://opencode.ai/console")
                 "Anthropic" -> AllowanceRoute(dashboard = "https://platform.claude.com/cost")
                 "Gemini" -> AllowanceRoute(dashboard = "https://aistudio.google.com/usage")
                 "OpenAI" -> AllowanceRoute(dashboard = "https://platform.openai.com/settings/organization/billing/overview")

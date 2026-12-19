@@ -92,6 +92,9 @@ object ProviderPresets {
         // Subscription system, one Key uses multiple models; which protocol each model uses and which address are specified one by one in the model list. The interface type here is just a fallback when it is not specified.
         // Each request must include the session number of the conversation, otherwise it will be rejected (HTTP 400)
         ProviderPreset("OpenCode Go", ProviderConfig.Kind.OpenAiCompat, "https://opencode.ai/zen/go/v1", caps(), sessionHeader = "x-opencode-session"),
+        // OpenCode Zen public gateway: the model list is public and includes free and paid models with per-model protocols.
+        // Free-tier chat models require the OpenCode client; MAX runs OpenCode locally for them (see the OpenCode agent page).
+        ProviderPreset("OpenCode Zen", ProviderConfig.Kind.OpenAiCompat, "https://opencode.ai/inference/openai/v1", caps(context = 200_000)),
         ProviderPreset("Anthropic", ProviderConfig.Kind.Anthropic, "https://api.anthropic.com", caps(vision = true, context = 200_000), familyTokens = listOf("claude")),
         ProviderPreset("Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com", caps(vision = true, context = 128_000), familyTokens = listOf("gemini")),
         // The official API Responses: new main model calling tool must use Responses, Chat Completions with the tool will be rejected. The column model is also GET /models

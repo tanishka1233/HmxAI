@@ -209,6 +209,7 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
             reasoningEfforts = m["reasoningEfforts"]?.jsonArray?.map { it.jsonPrimitive.content },
             thinkingTypes = m["thinkingTypes"]?.jsonArray?.map { it.jsonPrimitive.content },
             chat = m["chat"]?.jsonPrimitive?.booleanOrNull,
+            free = m["free"]?.jsonPrimitive?.booleanOrNull,
             endpoint = (m["api"] as? JsonObject)?.let { a ->
                 ModelProtocol.of(a["protocol"]?.jsonPrimitive?.content)?.let { protocol ->
                     ModelEndpoint(protocol, a.str("baseUrl"), a["reasoningField"]?.jsonPrimitive?.content)
@@ -345,6 +346,7 @@ internal fun ProviderStore.configJson(
                                     m.reasoningEfforts?.let { levels -> putJsonArray("reasoningEfforts") { levels.forEach { add(it) } } }
                                     m.thinkingTypes?.let { types -> putJsonArray("thinkingTypes") { types.forEach { add(it) } } }
                                     m.chat?.let { put("chat", it) }
+                                    m.free?.let { put("free", it) }
                                     m.endpoint?.let { e ->
                                         putJsonObject("api") {
                                             put("protocol", e.protocol.wire); put("baseUrl", e.baseUrl)

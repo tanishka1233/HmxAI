@@ -52,6 +52,7 @@ import com.hmx.assistant.settings.ApprovalControl
 import com.hmx.assistant.settings.ApprovalStore
 import com.hmx.assistant.settings.FeatureFlags
 import com.hmx.assistant.settings.ProviderStore
+import com.hmx.assistant.settings.openCodeZenKey
 import com.hmx.assistant.settings.proactiveTarget
 import com.hmx.assistant.settings.proactiveTargeted
 import com.hmx.assistant.settings.ttsModel
@@ -166,6 +167,46 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
 
+    /**
+     * OpenCode coding agent (AntiGem-style): the CLI lives in the sandbox rootfs and one loopback `opencode serve`
+     * process is shared by the app. Free OpenCode Zen models work through that CLI, without an API key of our own.
+     */
+    val openCode by lazy {
+        val sandbox = AndroidSandbox(this, SandboxState.get(this))
+        val dirs = SandboxDirs(this)
+        val api = com.hmx.assistant.core.net.NetProxy.shared.client(
+            okhttp3.OkHttpClient.Builder().readTimeout(180, java.util.concurrent.TimeUnit.SECONDS),
+        )
+        val installer = com.hmx.assistant.opencode.OpenCodeInstaller(
+            dirs = dirs,
+            sandbox = sandbox,
+            http = api,
+            stateFile = java.io.File(filesDir, "opencode-install.properties"),
+            abis = android.os.Build.SUPPORTED_ABIS.toList(),
+        )
+        val server = com.hmx.assistant.opencode.OpenCodeServer(
+            dirs = dirs,
+            sandbox = sandbox,
+            health = com.hmx.assistant.core.net.NetProxy.shared.client(okhttp3.OkHttpClient.Builder()),
+            scope = scope,
+        )
+        com.hmx.assistant.opencode.OpenCodeAgent(
+            installer = installer,
+            server = server,
+            client = com.hmx.assistant.opencode.OpenCodeClient(server, api),
+            scope = scope,
+            apiKeyProvider = { providerId -> providers.openCodeZenKey(providerId) },
+        )
+    }
+
+    /**
+     * Unified agent runtime shared by Chat and Coding modes: one central registry (built-ins plus OpenCode) and the
+     * central AgentManager. OpenCode installation is read from the existing installer state, never duplicated.
+     */
+    val agentRuntime by lazy {
+        com.hmx.assistant.agent.MaxAgentRuntime(openCodeState = { openCode.state.value })
+    }
+
     /** Settings for external MCP server (separate from inbound settings for Connect to Computer). */
     val mcpServers by lazy {
         com.hmx.assistant.settings.McpServerStore(
@@ -223,6 +264,9 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
                 conversations.referencedModelConfigIds() +
                     com.hmx.assistant.voice.model.VoiceModelEnvironment.referencedThinkConfigIds(this)
             },
+            // Free OpenCode Zen models only work through the OpenCode client; start its local server lazily when the
+            // main chat builds such a model, without visiting the OpenCode agent screen first.
+            openCodeChatFactory = { cfg, apiKey, _, _ -> openCode.chatModel(cfg.model, cfg.capabilities, apiKey, cfg.providerId) },
         ).also { store ->
             voiceSettings.reconcileTtsChoice(store)
             scope.launch(Dispatchers.Main.immediate) {
@@ -571,6 +615,7 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
             },
             conversations,
             mainModels = com.hmx.assistant.chat.ui.ProviderMainModelCatalog(providers),
+            agentCatalog = agentRuntime,
             // When you are waiting for the host to reply during a call, the next sentence in the conversation is the reply.
             ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
             followUps = followUpQueue.changes,
@@ -716,7 +761,9 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
                 val packs = voice.voicePacks
                 if (packs != null) {
                     val catalog = voice.voicePackCatalog!!()
-                    packs.cleanup(catalog)
+                    // The wake-word pack is deliberately not in the recognition catalog (its family is
+                    // not an STT family), so name it here or cleanup would delete it on every start.
+                    packs.cleanup(catalog, setOf(com.hmx.assistant.voice.wake.WakePack.ID))
                     // Last time it was killed between submission and writing into the voice directory: the file was loaded and there was no model in the directory. Please add it.
                     com.hmx.assistant.voice.ondevice.VoicePackInstaller.restoreInstalled(catalog, packs, voice.catalog)
                 }
@@ -738,13 +785,20 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
         // Built-in browser: Set WebView only if the proxy is set (read settings must be decrypted and placed in the background; if no proxy is set, it will not be loaded WebView)
         scope.launch(Dispatchers.IO) { runCatching { com.hmx.assistant.cap.web.WebProxy.apply(this@MaxApp) } }
         capsule.start()
+        // Hands-free listening: after the user swipes MAX out of recents the process can be brought
+        // back without a visible activity (accessibility service or built-in helper), and the task
+        // removal took the microphone service with it. Put the listener back if the switch is on;
+        // Android may still refuse a background microphone start, in which case the next visible
+        // start retries.
+        if (!quit) com.hmx.assistant.voice.wake.WakeListenService.restore(this)
         // Real implementation of the built-in assistant, and start watching the assistant (MAX After the process starts, the assistant that is still alive will hand over by itself Binder)
         phone.shellManager.start()
         // Supplement several capabilities that are turned on by default as soon as the connection is available
         phone.recovery.start()
         // Tell the built-in assistant: MAX Do you want to pull it up after being killed (you only need to pull it up when the capsule is always displayed or there are tasks running; not during exit)
         com.hmx.assistant.cap.phone.setup.RestoreWishSync(
-            phone.hub, flags.capsuleModeChanges(), taskState.busy, phone.recoverySettings.consent,
+            phone.hub, flags.capsuleModeChanges(), taskState.busy, flags.handsFreeWakeChanges(),
+            phone.recoverySettings.consent,
             phone.recovery.accessibility,
             // Completely exiting or pausing MAX: will not allow the assistant to pull up MAX
             kotlinx.coroutines.flow.combine(flags.quitChanges(), com.hmx.assistant.settings.MaxPause.get(this).state) { q, p -> q || p },

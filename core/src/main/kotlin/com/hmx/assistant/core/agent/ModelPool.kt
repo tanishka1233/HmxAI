@@ -25,7 +25,8 @@ object FailoverPolicy {
      * Content is rejected, the context is too long, the request itself is incorrect, and parsing fails without replacement (see the retry classification of [ModelErrors.transient].
      */
     fun canFailover(e: Throwable): Boolean = when (e) {
-        is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut -> true
+        is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut,
+        is ModelError.FreeUsageLimit, is ModelError.OpenCodeCredentialFailed, is ModelError.OpenCodeServerFailed -> true
         is ModelError.Proxy -> e.failure == ProxyFailure.Unreachable
         is ModelError.Server -> e.status >= 500 || e.status == 429
         is ModelError.Auth, is ModelError.QuotaExceeded, is ModelError.ModelNotFound, is ModelError.ModelNotAvailable,
@@ -39,7 +40,8 @@ object FailoverPolicy {
         is ModelError.RateLimited -> (e.retryAfterMs ?: 30_000L).coerceIn(5_000L, 30 * 60_000L)
         is ModelError.Auth, is ModelError.QuotaExceeded, is ModelError.SignInExpired,
         is ModelError.ChatGptLimitReached, is ModelError.ChatGptNotEligible, is ModelError.AccountPlanNotAllowed,
-        is ModelError.DailyBudgetExceeded ->
+        is ModelError.DailyBudgetExceeded, is ModelError.FreeUsageLimit, is ModelError.OpenCodeCredentialFailed,
+        is ModelError.OpenCodeServerFailed ->
             5 * 60_000L
         else -> (30_000L shl (failures - 1).coerceIn(0, 5)).coerceAtMost(10 * 60_000L)
     }

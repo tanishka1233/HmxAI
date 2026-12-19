@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Downloading the wake-word model…</string>
+    <string name="wake_settings_title">Hands-free “Hey MAX”</string>
+    <string name="wake_settings_summary">Say “Hey MAX” with the screen off to start a request. Nothing is recorded or sent before the phrase; MAX shows a notification while it listens.</string>
+    <string name="wake_channel">Wake word listening</string>
+    <string name="wake_channel_description">Shown while MAX listens for “Hey MAX” in the background.</string>
+    <string name="wake_listening">MAX is listening</string>
+    <string name="wake_paused_title">MAX is open</string>
+    <string name="wake_listening_hint">Say “Hey MAX”</string>
+    <string name="wake_stop">Stop listening</string>
+    <string name="wake_heard">I heard you</string>
+    <string name="wake_heard_hint">Say your request</string>
+    <string name="wake_nothing_heard">I didn’t catch that</string>
+    <string name="wake_nothing_heard_hint">Say “Hey MAX” again, or tap to open MAX</string>
+    <string name="wake_unavailable">Wake word is unavailable</string>
+    <string name="wake_model_missing">The wake-word model is not installed. Turn hands-free on again to retry the download.</string>
+    <string name="wake_model_unusable">The wake-word model could not be loaded on this device. Turn hands-free off and on, or download the model again.</string>
+    <string name="wake_task_pending_title">Tap to run this request</string>
+    <string name="wake_last_exit">Hands-free stopped after a crash: %1$s</string>
+    <string name="wake_state_starting">Starting the microphone…</string>
+    <string name="wake_state_paused">MAX is on screen, so the microphone stays off until you leave MAX.</string>
+    <string name="wake_state_listening">Listening for “Hey MAX”</string>
+    <string name="wake_state_busy">The microphone is busy right now; MAX keeps trying.</string>
+    <string name="wake_state_off">The microphone is off. Open MAX again to restart listening.</string>
+    <string name="wake_state_failed">Not listening: %1$s</string>
+    <string name="wake_state_mic_denied">Microphone permission is off, so MAX cannot listen. Allow the microphone for MAX.</string>
+    <string name="wake_state_notify_off">Notifications are off, so MAX cannot show that it is listening. Turn notifications on for MAX.</string>
+</resources>

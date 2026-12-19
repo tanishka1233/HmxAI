@@ -30,9 +30,10 @@ data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
             accessibilityWanted: Boolean,
             accessibilityOn: Boolean,
             userExited: Boolean = false,
+            wakeWord: Boolean = false,
         ): RestoreWish {
             if (userExited) return NONE
-            val revive = capsuleAlways || taskRunning || accessibilityOn
+            val revive = capsuleAlways || taskRunning || wakeWord || accessibilityOn
             return RestoreWish(revive, revive && accessibilityWanted && accessibilityOn)
         }
     }

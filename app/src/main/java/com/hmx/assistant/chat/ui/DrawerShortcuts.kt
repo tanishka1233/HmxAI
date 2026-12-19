@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.hmx.assistant.R
+import com.hmx.assistant.core.agent.AssistantMode
 import com.hmx.assistant.ui.theme.MaxIcons
 import com.hmx.assistant.ui.theme.MaxTheme
 import com.hmx.assistant.ui.theme.MaxType
@@ -52,6 +53,30 @@ private fun Shortcut(icon: ImageVector, label: String, tag: String, onClick: () 
     ) {
         Icon(icon, null, Modifier.size(21.dp), tint = c.ink)
         Text(label, style = MaxType.Hint, color = c.ink, maxLines = 1)
+    }
+}
+
+/** Exactly two primary conversation modes, shared above search and history in the sidebar. */
+@Composable
+internal fun DrawerModes(mode: AssistantMode, onMode: (AssistantMode) -> Unit, modifier: Modifier = Modifier) {
+    val c = MaxTheme.colors
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            AssistantMode.Chat to ("drawer-mode-chat" to R.string.drawer_mode_chat),
+            AssistantMode.Coding to ("drawer-mode-coding" to R.string.drawer_mode_coding),
+        ).forEach { (entry, label) ->
+            val selected = entry == mode
+            Box(
+                Modifier.weight(1f).height(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) c.ink else c.fill)
+                    .clickable(role = Role.Button) { onMode(entry) }
+                    .testTag(label.first),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(label.second), style = MaxType.Body, color = if (selected) c.bg else c.ink, maxLines = 1)
+            }
+        }
     }
 }
 

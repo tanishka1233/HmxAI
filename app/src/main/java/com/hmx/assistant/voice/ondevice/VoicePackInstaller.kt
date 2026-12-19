@@ -110,8 +110,13 @@ class VoicePackInstaller(
     /** "Copy download address": The official Release address of each file, one per line. */
     fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") { catalog.releaseUrl(entry, it) }
 
-    fun preflight(entry: VoicePackEntry): Preflight {
-        if (!supported(entry)) return Preflight.UnsupportedDevice
+    /**
+     * [checkFamily] is false for a pack that no speech backend loads: the wake-word pack is installed
+     * by the keyword spotter and its family is therefore absent from every backend's list, but the
+     * device question that still matters is the ABI, which keeps its check.
+     */
+    fun preflight(entry: VoicePackEntry, checkFamily: Boolean = true): Preflight {
+        if (!supported(entry, checkFamily)) return Preflight.UnsupportedDevice
         space(entry)?.let { (needed, free) -> return Preflight.NoSpace(needed, free) }
         if (metered()) return Preflight.ConfirmMetered(entry.totalBytes)
         return Preflight.Ready
@@ -125,7 +130,7 @@ class VoicePackInstaller(
      * Do it on a background thread. The lock is held until the task is completely completed; give up staging, release the lock and hang it on the end of the task itself ([VerifiedDownload.start]'s onEnd),
      * It does not rely on a new coroutine, so scope will not be missed even if it is canceled.
      */
-    fun download(entry: VoicePackEntry): Boolean {
+    fun download(entry: VoicePackEntry, register: Boolean = true): Boolean {
         val lock = lock(entry)
         if (!lock.tryLock()) return false
         var started = false
@@ -150,7 +155,7 @@ class VoicePackInstaller(
                         lock.unlock()
                     }
                 },
-            ) { install(entry, staging) }
+            ) { install(entry, staging, register) }
         } finally {
             // Not started (no source, key occupied, start error thrown): staging Not built yet, only unlocked
             if (!started) lock.unlock()
@@ -257,7 +262,7 @@ class VoicePackInstaller(
         entry.files.firstOrNull { it.name in mismatched }?.let { return ImportResult.Mismatch(it.name) }
         val missing = entry.files.map { it.name }.filter { it !in written }
         if (missing.isNotEmpty()) return ImportResult.Missing(missing)
-        install(entry, staging)
+        install(entry, staging, register = true)
         return ImportResult.Installed
     }
 
@@ -267,13 +272,15 @@ class VoicePackInstaller(
      * Otherwise, it will be thrown out, and the old version and directory will not be moved. When the same version is re-downloaded, the name change fails. The old copy will be moved back to its original place. `installed` is not empty either.
      * So just looking at `installed` is not enough, you need to see whether staging is still there.
      */
-    private fun install(entry: VoicePackEntry, staging: File) {
+    private fun install(entry: VoicePackEntry, staging: File, register: Boolean) {
         try {
             store.commit(entry, staging)
         } catch (e: IOException) {
             if (staging.exists() || store.installed(entry) == null) throw e
         }
-        voiceCatalog.installVoicePack(entry)
+        // A wake-word pack is not a recognition model: it must never be registered in the voice
+        // catalog, or it would be offered as a speech model that cannot transcribe.
+        if (register) voiceCatalog.installVoicePack(entry)
         engines.release(entry.id)
     }
 
@@ -309,8 +316,8 @@ class VoicePackInstaller(
 
     private fun verify(file: File, manifest: VoicePackFile) = ApkIntegrity.verify(file, manifest.size, "sha256:" + manifest.sha256)
 
-    private fun supported(entry: VoicePackEntry): Boolean =
-        backends.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
+    private fun supported(entry: VoicePackEntry, checkFamily: Boolean = true): Boolean =
+        backends.find(entry.backend)?.let { (it.supports(entry.family) || !checkFamily) && it.abiSupported() } == true
 
     /** Returns (required, available) when there is not enough space. */
     private fun space(entry: VoicePackEntry): Pair<Long, Long>? {

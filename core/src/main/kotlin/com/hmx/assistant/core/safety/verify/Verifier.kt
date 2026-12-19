@@ -48,6 +48,8 @@ data class Verification(
     val reason: String,
     val groundedBy: String? = null,
     val notFound: List<String> = emptyList(),
+    /** Cross-check of an irreversible answer by a second model (R20): "agree", "disagree", "uncertain" or "unavailable"; null when no second opinion was requested. */
+    val secondOpinion: String? = null,
 ) {
     /** Criteria not met; the verifier evaluates fail without specifying which one to use for the reason given. */
     val unmet: List<String>
@@ -107,6 +109,11 @@ class Verifier(
     private val visionModel: ChatModel?,
     /** The screenshot is sent according to the unified code of [ModelImage]; if it is empty, it will be sent as it is. */
     private val ops: ImageOps? = null,
+    /**
+     * Optional second model (ideally another family) used only for irreversible answers that the first verifier passed.
+     * Its disagreement never silently passes: it turns the result into cannot_verify. Null keeps the single-verifier behavior.
+     */
+    private val secondOpinion: ChatModel? = null,
 ) {
     /** It's only worth attaching images if you have a visual model. */
     val wantsImage: Boolean get() = visionModel != null
@@ -131,7 +138,7 @@ class Verifier(
                 Asked.TimedOut -> return cannot("核查超时")
             }
         }
-        return when (v.verdict) {
+        val checked = when (v.verdict) {
             Verdict.Pass -> when {
                 // pass that do not check each criterion one by one will not count
                 v.checks.size < criteria.items.size -> v.copy(verdict = Verdict.CannotVerify, reason = NOT_EVERY_CRITERION)
@@ -142,6 +149,46 @@ class Verifier(
             Verdict.Fail -> if (criteria.fallback && earlierGoals.isNotEmpty()) v.copy(verdict = Verdict.CannotVerify, reason = FOLLOW_UP_UNCLEAR)
                 else if (v.reason.isBlank()) v.copy(reason = FAIL_WITHOUT_REASON) else v
             Verdict.CannotVerify -> v
+        }
+        return crossCheck(checked, goal, criteria, answer, evidence, chosen, earlierGoals)
+    }
+
+    /**
+     * R20: irreversible answers that passed the first verifier are cross-checked by [secondOpinion] (another model family when wired).
+     * A disagreement or an unavailable check is never a silent pass: it becomes cannot_verify with the second reason, and
+     * [Verification.secondOpinion] records agree/disagree/uncertain/unavailable for the run record.
+     */
+    private suspend fun crossCheck(
+        v: Verification, goal: String, criteria: Criteria, answer: String, evidence: Evidence,
+        chosen: List<Observation>, earlierGoals: List<String>,
+    ): Verification {
+        val model = secondOpinion ?: return v
+        if (criteria.kind != "irreversible" || v.verdict != Verdict.Pass) return v
+        val second = when (val asked = ask(model, goal, criteria, answer, trimmed(evidence), chosen, TRIM_EXCERPT_CHARS, earlierGoals, image = null)) {
+            is Asked.Done -> asked.v
+            is Asked.Failed -> return v.copy(verdict = Verdict.CannotVerify, reason = "second opinion unavailable: ${asked.reason}".trim(), secondOpinion = "unavailable")
+            Asked.TimedOut -> return v.copy(verdict = Verdict.CannotVerify, reason = "second opinion timed out", secondOpinion = "unavailable")
+        }
+        return when (second.verdict) {
+            Verdict.Pass -> if (second.checks.size < criteria.items.size) {
+                v.copy(verdict = Verdict.CannotVerify, reason = "second opinion did not check every criterion", secondOpinion = "uncertain")
+            } else {
+                v.copy(secondOpinion = "agree")
+            }
+            Verdict.Fail -> Verification(
+                verdict = Verdict.CannotVerify,
+                checks = second.checks.ifEmpty { v.checks },
+                reason = "second opinion disagreed: ${second.reason}".trim(),
+                groundedBy = v.groundedBy,
+                notFound = second.notFound.ifEmpty { v.notFound },
+                secondOpinion = "disagree",
+            )
+            Verdict.CannotVerify -> v.copy(
+                verdict = Verdict.CannotVerify,
+                reason = "second opinion could not confirm: ${second.reason}".trim(),
+                notFound = second.notFound.ifEmpty { v.notFound },
+                secondOpinion = "uncertain",
+            )
         }
     }
 

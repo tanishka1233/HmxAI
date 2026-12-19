@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Mengunduh model kata pemicu…</string>
+    <string name="wake_settings_title">Tanpa tangan «Hey MAX»</string>
+    <string name="wake_settings_summary">Ucapkan «Hey MAX» saat layar mati untuk memulai permintaan. Tidak ada yang direkam atau dikirim sebelum frasa itu; MAX menampilkan notifikasi selama mendengarkan.</string>
+    <string name="wake_channel">Mendengarkan kata pemicu</string>
+    <string name="wake_channel_description">Ditampilkan saat MAX mendengarkan «Hey MAX» di latar belakang.</string>
+    <string name="wake_listening">MAX sedang mendengarkan</string>
+    <string name="wake_paused_title">MAX sedang terbuka</string>
+    <string name="wake_listening_hint">Ucapkan «Hey MAX»</string>
+    <string name="wake_stop">Berhenti mendengarkan</string>
+    <string name="wake_heard">Aku dengar</string>
+    <string name="wake_heard_hint">Sebutkan permintaanmu</string>
+    <string name="wake_nothing_heard">Tidak terdengar</string>
+    <string name="wake_nothing_heard_hint">Ucapkan «Hey MAX» lagi atau ketuk untuk membuka MAX</string>
+    <string name="wake_unavailable">Kata pemicu tidak tersedia</string>
+    <string name="wake_model_missing">Model kata pemicu belum terpasang. Nyalakan lagi tanpa tangan untuk mencoba mengunduh ulang.</string>
+    <string name="wake_model_unusable">Model kata pemicu tidak dapat dimuat di perangkat ini. Matikan lalu nyalakan lagi tanpa tangan, atau unduh ulang modelnya.</string>
+    <string name="wake_task_pending_title">Ketuk untuk menjalankan permintaan ini</string>
+    <string name="wake_last_exit">Mode tanpa tangan berhenti setelah crash: %1$s</string>
+    <string name="wake_state_starting">Menyalakan mikrofon…</string>
+    <string name="wake_state_paused">MAX sedang di layar, jadi mikrofon mati sampai Anda keluar dari MAX.</string>
+    <string name="wake_state_listening">Mendengarkan “Hey MAX”</string>
+    <string name="wake_state_busy">Mikrofon sedang dipakai; MAX terus mencoba.</string>
+    <string name="wake_state_off">Mikrofon mati. Buka MAX lagi untuk mulai mendengarkan.</string>
+    <string name="wake_state_failed">Tidak mendengarkan: %1$s</string>
+    <string name="wake_state_mic_denied">Izin mikrofon mati, jadi MAX tidak bisa mendengarkan. Izinkan mikrofon untuk MAX.</string>
+    <string name="wake_state_notify_off">Notifikasi mati, jadi MAX tidak bisa menampilkan bahwa ia mendengarkan. Nyalakan notifikasi untuk MAX.</string>
+</resources>

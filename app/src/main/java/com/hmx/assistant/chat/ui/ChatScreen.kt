@@ -233,6 +233,8 @@ fun ChatScreen(
     // Selecting a photo when the panel is open will promote the draft on the homepage to a conversation (id changes from null to a new value), so it is not tied to the conversation id; when changing conversations, the user will close it first
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
+    var showAgent by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
+    LaunchedEffect(showAgent) { if (showAgent) vm.refreshAgent() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var saveTaskPrompt by remember(ui.conversationId) { mutableStateOf<String?>(null) }
@@ -576,6 +578,8 @@ fun ChatScreen(
             onRemoveQuote = vm::clearQuote,
             mainModel = ui.mainModel,
             onMainModel = { showMainModel = true },
+            agent = ui.agent,
+            onAgent = { showAgent = true },
             voice = voice,
             // The words you say are followed by the existing words; the task is queued as a supplementary message when running.
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
@@ -632,6 +636,13 @@ fun ChatScreen(
                 onPick = vm::chooseMainModel,
                 onMore = openSettings,
                 onDismiss = { showMainModel = false },
+            )
+        }
+        if (showAgent) {
+            AgentSheet(
+                ui = ui.agent,
+                onPick = vm::chooseAgent,
+                onDismiss = { showAgent = false },
             )
         }
         if (showPlus) {

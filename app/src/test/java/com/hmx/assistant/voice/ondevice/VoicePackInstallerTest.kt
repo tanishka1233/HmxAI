@@ -247,6 +247,19 @@ class VoicePackInstallerTest {
         assertEquals(VoicePackInstaller.Preflight.Ready, installer(this).preflight(e))
     }
 
+    /**
+     * The wake-word pack is on the catalog but its family is not one any speech backend loads; asking
+     * the backend about that family is what made "turn hands-free on" fail instantly on a phone. The
+     * ABI is still the device question, so a 32-bit-only phone is still refused.
+     */
+    @Test fun preflightAcceptsAPackNoSpeechBackendLoadsWhenTheFamilyIsSkipped() = runTest {
+        val e = entry().copy(family = "kws_zipformer")
+        assertEquals(VoicePackInstaller.Preflight.UnsupportedDevice, installer(this).preflight(e))
+        assertEquals(VoicePackInstaller.Preflight.Ready, installer(this).preflight(e, checkFamily = false))
+        abi = false
+        assertEquals(VoicePackInstaller.Preflight.UnsupportedDevice, installer(this).preflight(e, checkFamily = false))
+    }
+
     // ---- Download ----
 
     @Test fun downloadCommitsAndRegistersModel() = runTest {

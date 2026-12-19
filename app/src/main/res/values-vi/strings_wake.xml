@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hands-free wake word ("Hey MAX"). Notification and settings texts. -->
+    <string name="wake_settings_downloading">Đang tải mô hình từ đánh thức…</string>
+    <string name="wake_settings_title">Rảnh tay «Hey MAX»</string>
+    <string name="wake_settings_summary">Nói «Hey MAX» khi màn hình tắt để bắt đầu yêu cầu. Không có gì được ghi hay gửi trước cụm từ này; MAX hiển thị thông báo khi đang nghe.</string>
+    <string name="wake_channel">Nghe từ đánh thức</string>
+    <string name="wake_channel_description">Hiển thị khi MAX nghe «Hey MAX» ở chế độ nền.</string>
+    <string name="wake_listening">MAX đang nghe</string>
+    <string name="wake_paused_title">MAX đang mở</string>
+    <string name="wake_listening_hint">Nói «Hey MAX»</string>
+    <string name="wake_stop">Dừng nghe</string>
+    <string name="wake_heard">Tôi nghe rồi</string>
+    <string name="wake_heard_hint">Hãy nói yêu cầu</string>
+    <string name="wake_nothing_heard">Không nghe rõ</string>
+    <string name="wake_nothing_heard_hint">Nói «Hey MAX» lần nữa hoặc chạm để mở MAX</string>
+    <string name="wake_unavailable">Từ đánh thức không khả dụng</string>
+    <string name="wake_model_missing">Mô hình từ đánh thức chưa được cài. Bật lại rảnh tay để thử tải xuống lần nữa.</string>
+    <string name="wake_model_unusable">Không thể tải mô hình từ đánh thức trên thiết bị này. Hãy tắt rồi bật lại rảnh tay, hoặc tải lại mô hình.</string>
+    <string name="wake_task_pending_title">Chạm để chạy yêu cầu này</string>
+    <string name="wake_last_exit">Rảnh tay đã dừng sau khi gặp sự cố: %1$s</string>
+    <string name="wake_state_starting">Đang bật micrô…</string>
+    <string name="wake_state_paused">MAX đang hiển thị nên micrô tắt cho đến khi bạn rời khỏi MAX.</string>
+    <string name="wake_state_listening">Đang nghe “Hey MAX”</string>
+    <string name="wake_state_busy">Micrô đang bận; MAX vẫn tiếp tục thử.</string>
+    <string name="wake_state_off">Micrô đang tắt. Mở lại MAX để tiếp tục nghe.</string>
+    <string name="wake_state_failed">Không nghe: %1$s</string>
+    <string name="wake_state_mic_denied">Quyền micrô đang tắt nên MAX không thể nghe. Hãy cho phép micrô cho MAX.</string>
+    <string name="wake_state_notify_off">Thông báo đang tắt nên MAX không thể hiện là đang nghe. Hãy bật thông báo cho MAX.</string>
+</resources>

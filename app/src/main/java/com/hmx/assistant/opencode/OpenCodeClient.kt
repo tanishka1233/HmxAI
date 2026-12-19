@@ -51,10 +51,42 @@ class OpenCodeClient(
     private val http: OkHttpClient,
     private val fixed: OpenCodeEndpoint? = null,
 ) {
+    /**
+     * Called after resolving the current server endpoint and before a normal API request. The OpenCode bridge uses this
+     * to keep the local server's credential in sync, including after a server restart changed the loopback endpoint.
+     * Credential-management calls themselves bypass this hook.
+     */
+    var beforeRequest: (suspend (OpenCodeEndpoint) -> Unit)? = null
+
     private suspend fun endpoint(): OpenCodeEndpoint = fixed ?: server!!.ensure()
 
     private val json = Json { ignoreUnknownKeys = true }
     private val jsonMedia = "application/json".toMediaType()
+
+    /** Stored integration credentials; secret values are immediately reduced to fingerprints by [OpenCodeJson.credential]. */
+    suspend fun credentials(): List<OpenCodeCredential> {
+        val body = get("/api/credential", notify = false)
+        return body?.arr("data").orEmpty()
+            .mapNotNull { OpenCodeJson.parseElement(it.toString()) as? JsonObject }
+            .mapNotNull(OpenCodeJson::credential)
+    }
+
+    /** Official key-connect endpoint: stores the key as a credential and makes it active. Never logs or echoes the key. */
+    suspend fun connectKey(integrationID: String, key: String, label: String? = null) {
+        val payload = buildJsonObject {
+            put("key", key)
+            if (!label.isNullOrBlank()) put("label", label)
+        }
+        post("/api/integration/${encode(integrationID)}/connect/key", payload, notify = false, secret = key)
+    }
+
+    suspend fun activateCredential(credentialID: String) {
+        post("/api/credential/${encode(credentialID)}/activate", buildJsonObject { }, notify = false)
+    }
+
+    suspend fun removeCredential(credentialID: String) {
+        delete("/api/credential/${encode(credentialID)}", notify = false)
+    }
 
     suspend fun sessions(): List<OpenCodeSession> {
         val body = get("/api/session")
@@ -222,16 +254,28 @@ class OpenCodeClient(
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun get(path: String): JsonObject? = call("GET", path, null)
+    private suspend fun get(path: String, notify: Boolean = true): JsonObject? = call("GET", path, null, notify = notify)
 
-    private suspend fun post(path: String, payload: JsonObject): JsonObject? = call("POST", path, payload)
+    private suspend fun post(
+        path: String,
+        payload: JsonObject,
+        notify: Boolean = true,
+        secret: String? = null,
+    ): JsonObject? = call("POST", path, payload, notify = notify, secret = secret)
 
     private suspend fun put(path: String, payload: JsonObject): JsonObject? = call("PUT", path, payload)
 
-    private suspend fun delete(path: String): JsonObject? = call("DELETE", path, null)
+    private suspend fun delete(path: String, notify: Boolean = true): JsonObject? = call("DELETE", path, null, notify = notify)
 
-    private suspend fun call(method: String, path: String, payload: JsonObject?): JsonObject? {
+    private suspend fun call(
+        method: String,
+        path: String,
+        payload: JsonObject?,
+        notify: Boolean = true,
+        secret: String? = null,
+    ): JsonObject? {
         val endpoint = endpoint()
+        if (notify) beforeRequest?.invoke(endpoint)
         val builder = Request.Builder()
             .url(endpoint.baseUrl + path)
             .header("Authorization", Credentials.basic("opencode", endpoint.password))
@@ -250,7 +294,8 @@ class OpenCodeClient(
                             ?: body.str("error") ?: body.obj("error")?.str("type")
                             ?: body.str("_tag")
                     } ?: text.take(300)
-                    throw OpenCodeApiException(response.code, message.ifBlank { "OpenCode answered HTTP ${response.code}." })
+                    val safe = if (secret != null) OpenCodeSecret.safeText(message, secret) else message
+                    throw OpenCodeApiException(response.code, safe.ifBlank { "OpenCode answered HTTP ${response.code}." })
                 }
                 if (text.isBlank()) null else OpenCodeJson.parseObject(text)
             }

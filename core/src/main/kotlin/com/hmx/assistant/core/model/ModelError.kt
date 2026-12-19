@@ -10,7 +10,20 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
      * [header] is just the name of the header.
      */
     class IllegalHeader(val header: String) : ModelError("The request header contains characters that cannot be used")
-    class QuotaExceeded : ModelError("Quota used up")
+    class QuotaExceeded(val status: Int? = null, val detail: String = "") : ModelError("Quota used up")
+    /** Anonymous OpenCode Zen free tier limit: no account credential is in use, so this is not the account balance/plan quota. */
+    class FreeUsageLimit(val status: Int, val detail: String = "") : ModelError(
+        "OpenCode anonymous free usage limit reached (HTTP $status)" +
+            (if (detail.isBlank()) "" else ": ${detail.take(200)}"),
+    )
+    /** MAX could not hand the stored OpenCode Zen key to the local OpenCode server; [category] is a safe diagnostics category. */
+    class OpenCodeCredentialFailed(val category: String, val detail: String = "") : ModelError(
+        "Could not prepare the local OpenCode credential" + (detail.takeIf { it.isNotBlank() }?.let { ": ${it.take(200)}" } ?: ""),
+    )
+    /** The local OpenCode CLI server could not be started or was lost; this is not a remote provider failure. */
+    class OpenCodeServerFailed(val detail: String = "") : ModelError(
+        "The local OpenCode server is unavailable" + (detail.takeIf { it.isNotBlank() }?.let { ": ${it.take(200)}" } ?: ""),
+    )
     /** The reported usage for this task has reached budget; no wrap-up or retry requests will be initiated. */
     class TaskBudgetExceeded(val limit: Long, val used: Long) : ModelError("This task's token budget is used up")
     /** The local usage reported by this service provider today has reached the budget; [providerName] is only used to indicate to users which service provider it is. */

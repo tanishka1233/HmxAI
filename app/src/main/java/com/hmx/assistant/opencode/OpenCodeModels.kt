@@ -30,6 +30,16 @@ data class OpenCodeModel(
     val context: Long,
 )
 
+/** One stored OpenCode integration credential; the secret itself is reduced to a fingerprint and never retained. */
+data class OpenCodeCredential(
+    val id: String,
+    val integrationID: String,
+    val label: String,
+    val active: Boolean,
+    val type: String,
+    val keyFingerprint: String? = null,
+)
+
 data class OpenCodeToolRun(val name: String, val status: String, val summary: String)
 
 /** A user or assistant message flattened for the chat list. */
@@ -134,6 +144,24 @@ object OpenCodeJson {
             name = json.str("name") ?: modelID,
             free = free,
             context = json.obj("limit")?.num("context")?.toLong() ?: 0L,
+        )
+    }
+
+    fun credential(json: JsonObject): OpenCodeCredential? {
+        val id = json.str("id")?.takeIf { it.isNotBlank() } ?: return null
+        val integrationID = json.str("integrationID")?.takeIf { it.isNotBlank() } ?: return null
+        val value = json.obj("value")
+        val type = value?.str("type").orEmpty()
+        val fingerprint = if (type == "key") {
+            value?.str("key")?.takeIf { it.isNotEmpty() }?.let(OpenCodeSecret::fingerprint)
+        } else null
+        return OpenCodeCredential(
+            id = id,
+            integrationID = integrationID,
+            label = json.str("label").orEmpty(),
+            active = json.bool("active") ?: false,
+            type = type,
+            keyFingerprint = fingerprint,
         )
     }
 

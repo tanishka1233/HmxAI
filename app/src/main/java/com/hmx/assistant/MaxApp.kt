@@ -52,6 +52,7 @@ import com.hmx.assistant.settings.ApprovalControl
 import com.hmx.assistant.settings.ApprovalStore
 import com.hmx.assistant.settings.FeatureFlags
 import com.hmx.assistant.settings.ProviderStore
+import com.hmx.assistant.settings.openCodeZenKey
 import com.hmx.assistant.settings.proactiveTarget
 import com.hmx.assistant.settings.proactiveTargeted
 import com.hmx.assistant.settings.ttsModel
@@ -194,6 +195,7 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
             server = server,
             client = com.hmx.assistant.opencode.OpenCodeClient(server, api),
             scope = scope,
+            apiKeyProvider = { providerId -> providers.openCodeZenKey(providerId) },
         )
     }
 
@@ -264,7 +266,7 @@ class MaxApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Pho
             },
             // Free OpenCode Zen models only work through the OpenCode client; start its local server lazily when the
             // main chat builds such a model, without visiting the OpenCode agent screen first.
-            openCodeChatFactory = { cfg, _, _ -> openCode.chatModel(cfg.model, cfg.capabilities) },
+            openCodeChatFactory = { cfg, apiKey, _, _ -> openCode.chatModel(cfg.model, cfg.capabilities, apiKey, cfg.providerId) },
         ).also { store ->
             voiceSettings.reconcileTtsChoice(store)
             scope.launch(Dispatchers.Main.immediate) {

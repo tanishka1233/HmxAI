@@ -27,6 +27,7 @@ internal object Failover {
         is ModelError.ToolsUnsupported, is ModelError.SignInExpired, is ModelError.AccountPlanNotAllowed,
         is ModelError.ChatGptLimitReached, is ModelError.ChatGptNotEligible,
         is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut,
+        is ModelError.FreeUsageLimit, is ModelError.OpenCodeCredentialFailed, is ModelError.OpenCodeServerFailed,
         // The group is currently unavailable/exhausted: There is no way to change the group, let the chain go to the next one
         is ModelError.GroupUnavailable, is ModelError.GroupExhausted,
         is ModelError.Server, is ModelError.Proxy ->

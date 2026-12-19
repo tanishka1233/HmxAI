@@ -242,7 +242,7 @@ fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.se
  */
 internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
     if (OpenCodeZen.isBridgeModel(cfg, endpoint, listedOf(cfg))) {
-        openCodeChatFactory?.invoke(cfg, endpoint, setup)?.let { return it }
+        openCodeChatFactory?.invoke(cfg, apiKey, endpoint, setup)?.let { return it }
     }
     val (kind, adapterBase) = adapterFor(cfg, endpoint)
     // Use the current address of the service provider to subscribe and log in (it may have been changed when logging in), and the configuration is stored in the address when adding.

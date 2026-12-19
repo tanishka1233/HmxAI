@@ -1,6 +1,7 @@
 package com.hmx.assistant.settings
 
 import com.hmx.assistant.core.model.KeyPoolManager
+import com.hmx.assistant.core.model.ModelRole
 
 // Service provider storage: API Key addition, deletion, rotation and quota connection
 /** All configuration keys for the service provider (KeyPool). */
@@ -71,4 +72,22 @@ fun ProviderStore.updateProviderKey(providerId: String, apiKey: String) {
     synchronized(this) {
         if (provider(providerId) != null) setKey(providerId, apiKey)
     }
+}
+
+/**
+ * Current OpenCode Zen key for the local OpenCode server. When [providerId] is known (the chat model was built from
+ * that provider), its current active key is authoritative, including key rotation and removal. Otherwise pick the
+ * Zen provider used by the configured roles (or the first Zen provider).
+ */
+fun ProviderStore.openCodeZenKey(providerId: String? = null): String? {
+    val id = if (providerId != null) {
+        providerId.takeIf { provider(it) != null }
+    } else {
+        val zen = _providers.value.filter { OpenCodeZen.isZenEndpoint(it.baseUrl) }
+        val preferred = listOf(ModelRole.Main, ModelRole.Vision, ModelRole.Light)
+            .mapNotNull { configFor(it)?.providerId }
+            .firstOrNull { candidate -> zen.any { it.id == candidate } }
+        preferred ?: zen.firstOrNull()?.id
+    } ?: return null
+    return activeApiKey(id)?.trim()?.takeIf { it.isNotEmpty() }
 }

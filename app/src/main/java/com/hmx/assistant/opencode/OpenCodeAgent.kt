@@ -1,6 +1,7 @@
 package com.hmx.assistant.opencode
 
 import com.hmx.assistant.core.model.Capabilities
+import com.hmx.assistant.core.model.ModelError
 import com.hmx.assistant.opencode.OpenCodeJson.num
 import com.hmx.assistant.opencode.OpenCodeJson.obj
 import com.hmx.assistant.opencode.OpenCodeJson.str
@@ -48,9 +49,26 @@ class OpenCodeAgent(
     private val server: OpenCodeServer,
     private val client: OpenCodeClient,
     private val scope: CoroutineScope,
+    /**
+     * Current OpenCode Zen key from MAX's provider store, resolved for the provider currently in use. When null
+     * (tests), the key passed to [chatModel] is used instead.
+     */
+    private val apiKeyProvider: ((String?) -> String?)? = null,
 ) {
     private val _state = MutableStateFlow(OpenCodeUiState(install = installer.state()))
     val state: StateFlow<OpenCodeUiState> = _state.asStateFlow()
+
+    private val credentialSync = OpenCodeCredentialSync(client)
+    private val _lastFailure = MutableStateFlow<OpenCodeDiagnosticCategory?>(null)
+    private var factoryApiKey: String? = null
+    private var preferredProviderId: String? = null
+    private val CREDENTIAL_FAILURES = setOf(
+        OpenCodeDiagnosticCategory.MISSING_CREDENTIAL,
+        OpenCodeDiagnosticCategory.REGISTRATION_FAILED,
+        OpenCodeDiagnosticCategory.INVALID_AUTH,
+        OpenCodeDiagnosticCategory.INVALID_ENDPOINT,
+        OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE,
+    )
 
     private var eventsJob: Job? = null
     private var streamingMessageID: String? = null
@@ -59,6 +77,15 @@ class OpenCodeAgent(
     private val failedModels: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     init {
+        client.beforeRequest = { endpoint ->
+            try {
+                credentialSync.sync(endpoint, currentApiKey(preferredProviderId))
+                clearCredentialFailure()
+            } catch (e: OpenCodeCredentialException) {
+                _lastFailure.value = e.category
+                throw e
+            }
+        }
         scope.launch { server.log.collect { lines -> _state.update { it.copy(log = lines.takeLast(8)) } } }
         scope.launch { server.state.collect { s -> _state.update { it.copy(server = s) } } }
     }
@@ -67,19 +94,82 @@ class OpenCodeAgent(
      * Build the main-chat adapter for a free OpenCode Zen model. It reuses the same installed CLI and loopback server;
      * starting the server here is what makes the main chat work without opening this settings screen first.
      */
-    fun chatModel(modelID: String, capabilities: Capabilities): OpenCodeChatModel =
-        OpenCodeChatModel(
+    fun chatModel(
+        modelID: String,
+        capabilities: Capabilities,
+        apiKey: String? = null,
+        providerId: String? = null,
+    ): OpenCodeChatModel {
+        if (providerId != null) preferredProviderId = providerId
+        if (apiKeyProvider == null && !apiKey.isNullOrBlank()) factoryApiKey = apiKey.trim()
+        val keyProvider: () -> String? = { currentApiKey(providerId) }
+        return OpenCodeChatModel(
             client = client,
             modelID = modelID,
             capabilities = capabilities,
-            prepare = ::ensureServerForChat,
+            prepare = { ensureServerForChat(providerId) },
+            apiKeyProvider = keyProvider,
+            onDiagnostic = { error -> _lastFailure.value = diagnosticCategoryFor(error) },
         )
+    }
 
-    private suspend fun ensureServerForChat() {
+    private fun currentApiKey(providerId: String? = null): String? {
+        if (apiKeyProvider != null) {
+            // A removed/rotated key must be observed live; never fall back to a key from an earlier chat model.
+            val live = runCatching { apiKeyProvider.invoke(providerId) }.getOrNull()
+            return live?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        return factoryApiKey?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private suspend fun ensureServerForChat(providerId: String? = null) {
         if (!installer.state().installed) {
+            _lastFailure.value = OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE
             throw OpenCodeServerException("OpenCode is not installed. Install it from Settings > Advanced > OpenCode agent.")
         }
-        server.ensure()
+        val endpoint = try {
+            server.ensure()
+        } catch (e: OpenCodeServerException) {
+            _lastFailure.value = OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE
+            throw e
+        }
+        syncCredentials(endpoint, providerId)
+    }
+
+    private suspend fun syncCredentials(endpoint: OpenCodeEndpoint, providerId: String? = null) {
+        try {
+            credentialSync.sync(endpoint, currentApiKey(providerId))
+            clearCredentialFailure()
+        } catch (e: OpenCodeCredentialException) {
+            _lastFailure.value = e.category
+            throw e
+        }
+    }
+
+    /** A successful sync supersedes an earlier credential/local-server failure, without hiding a model failure. */
+    private fun clearCredentialFailure() {
+        val current = _lastFailure.value
+        if (current != null && current in CREDENTIAL_FAILURES) _lastFailure.value = null
+    }
+
+    /** Privacy-safe snapshot of the bridge for the About diagnostics exporter; contains no credentials. */
+    fun diagnostics(): OpenCodeDiagnostics {
+        val credential = credentialSync.status.value
+        val credentialText = credential.kind.wire + (credential.failure?.let { failure ->
+            if (failure == credentialFailureOf(credential.kind)) "" else ": ${failure.wire}"
+        } ?: "")
+        val serverText = when (val s = server.state.value) {
+            OpenCodeServerState.Stopped -> "stopped"
+            OpenCodeServerState.Starting -> "starting"
+            is OpenCodeServerState.Running -> "running" + (s.version?.takeIf { it.isNotBlank() }?.let { " (${it.take(40)})" } ?: "")
+            is OpenCodeServerState.Failed -> "failed"
+        }
+        return OpenCodeDiagnostics(
+            installed = installer.state().installed,
+            server = serverText,
+            credential = credentialText,
+            lastFailure = _lastFailure.value?.wire,
+        )
     }
 
     fun refresh() {
@@ -104,12 +194,14 @@ class OpenCodeAgent(
         eventsJob?.cancel()
         eventsJob = null
         server.stop()
+        credentialSync.reset()
         installer.uninstall()
         _state.value = OpenCodeUiState(install = installer.state())
     }
 
     fun startServer() = run("Starting OpenCode") {
-        server.ensure { line -> _state.update { it.copy(note = line) } }
+        val endpoint = server.ensure { line -> _state.update { it.copy(note = line) } }
+        syncCredentials(endpoint, preferredProviderId)
         _state.update { it.copy(note = null) }
         watchEvents()
         loadModels()
@@ -119,6 +211,7 @@ class OpenCodeAgent(
         eventsJob?.cancel()
         eventsJob = null
         server.stop()
+        credentialSync.reset()
     }
 
     fun newSession() = run("Creating a session") {
@@ -411,10 +504,31 @@ class OpenCodeAgent(
         }
     }
 
+    private fun credentialFailureOf(kind: OpenCodeCredentialStateKind): OpenCodeDiagnosticCategory? = when (kind) {
+        OpenCodeCredentialStateKind.MISSING -> OpenCodeDiagnosticCategory.MISSING_CREDENTIAL
+        OpenCodeCredentialStateKind.REGISTRATION_FAILED -> OpenCodeDiagnosticCategory.REGISTRATION_FAILED
+        OpenCodeCredentialStateKind.INVALID_AUTH -> OpenCodeDiagnosticCategory.INVALID_AUTH
+        OpenCodeCredentialStateKind.INVALID_ENDPOINT -> OpenCodeDiagnosticCategory.INVALID_ENDPOINT
+        OpenCodeCredentialStateKind.LOCAL_SERVER_FAILURE -> OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE
+        else -> null
+    }
+
     private fun fail(e: Throwable) {
-        val message = when (e) {
-            is OpenCodeApiException -> e.message ?: "OpenCode answered HTTP ${e.status}."
-            else -> e.message ?: e.javaClass.simpleName
+        val key = currentApiKey(preferredProviderId)
+        val mapped = when (e) {
+            is OpenCodeCredentialException -> if (e.category == OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE) {
+                ModelError.OpenCodeServerFailed(OpenCodeSecret.safeText(e.message, key))
+            } else {
+                ModelError.OpenCodeCredentialFailed(e.category.wire, OpenCodeSecret.safeText(e.message, key))
+            }
+            is OpenCodeApiException -> OpenCodeChatProtocol.mapError(e, key)
+            is OpenCodeServerException -> ModelError.OpenCodeServerFailed(OpenCodeSecret.safeText(e.message, key))
+            else -> null
+        }
+        mapped?.let { _lastFailure.value = diagnosticCategoryFor(it) }
+        val message = when {
+            mapped != null -> OpenCodeSecret.safeText(mapped.message, key).ifBlank { mapped::class.simpleName.orEmpty() }
+            else -> OpenCodeSecret.safeText(e.message, key).ifBlank { e.javaClass.simpleName }
         }
         _state.update { it.copy(error = message, note = null, busy = null) }
     }

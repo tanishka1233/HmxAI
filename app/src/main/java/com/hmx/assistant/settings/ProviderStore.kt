@@ -77,7 +77,7 @@ class ProviderStore(
      * Optional adapter for free OpenCode Zen models. Those cannot be called directly (the public gateway requires the
      * OpenCode client), so when this returns a model it overrides the normal adapter for exactly those configurations.
      */
-    internal val openCodeChatFactory: ((ProviderConfig, ModelEndpoint?, ClientSetup) -> ChatModel?)? = null,
+    internal val openCodeChatFactory: ((ProviderConfig, String?, ModelEndpoint?, ClientSetup) -> ChatModel?)? = null,
     /**
      * Create a callable model: configuration, Key, interface specified separately for this model in the service provider list (if not null, according to the configured interface type and address), request header, etc.
      * When null, use the built-in adapter (replace it with a fake one in the test).
@@ -252,7 +252,7 @@ class ProviderStore(
             context: Context, usage: UsageSink, userAgent: String, dailyUsage: (String) -> Long = { 0L },
             proactiveUsage: () -> Long = { 0L }, proactiveLimit: () -> Long = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
             proactiveCalls: () -> Long = { 0L }, externalConfigReferences: () -> Set<String> = { emptySet() },
-            openCodeChatFactory: ((ProviderConfig, ModelEndpoint?, ClientSetup) -> ChatModel?)? = null,
+            openCodeChatFactory: ((ProviderConfig, String?, ModelEndpoint?, ClientSetup) -> ChatModel?)? = null,
         ): ProviderStore =
             ProviderStore(File(context.applicationContext.filesDir, "settings"), KeystoreKeyCipher(), usage,
                 dailyUsage = dailyUsage, userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,

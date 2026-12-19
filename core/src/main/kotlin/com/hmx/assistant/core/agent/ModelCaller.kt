@@ -184,7 +184,8 @@ internal class ModelCaller(
         } catch (e: Exception) {
             // Key, the quota, the model name, and the request itself are incorrect, and it is useless to try again: the remaining steps of this task use the main model
             if (e is ModelError.Auth || e is ModelError.IllegalHeader || e is ModelError.QuotaExceeded || e is ModelError.DailyBudgetExceeded || e is ModelError.ModelNotFound ||
-                e is ModelError.ModelNotAvailable || e is ModelError.ToolsUnsupported ||
+                e is ModelError.ModelNotAvailable || e is ModelError.ToolsUnsupported || e is ModelError.FreeUsageLimit ||
+                e is ModelError.OpenCodeCredentialFailed || e is ModelError.OpenCodeServerFailed ||
                 e is ModelError.ChatGptLimitReached || e is ModelError.ChatGptNotEligible || e is ModelError.SignInExpired || e is ModelError.AccountPlanNotAllowed ||
                 e is ModelError.GroupUnavailable || e is ModelError.GroupExhausted ||
                 (e is ModelError.Server && e.status in 400..499)) r.disable()

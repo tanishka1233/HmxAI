@@ -11,6 +11,7 @@ import com.hmx.assistant.core.model.OpenAiCompatModel
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -59,11 +60,13 @@ class OpenCodeZenTest {
 
     @Test fun providerStoreRoutesOnlyFreeZenConfigurationsThroughTheBridge() = runTest {
         val bridged = mutableListOf<String>()
+        val keysSeen = mutableListOf<Pair<String, String?>>()
         val store = ProviderStore(
             tmp.root,
             AesGcmKeyCipher { key },
-            openCodeChatFactory = { cfg, _, _ ->
+            openCodeChatFactory = { cfg, apiKey, _, _ ->
                 bridged += cfg.model
+                keysSeen += cfg.model to apiKey
                 object : ChatModel {
                     override val capabilities: Capabilities get() = cfg.capabilities
                     override suspend fun complete(system: String, messages: List<com.hmx.assistant.core.model.Message>, tools: List<com.hmx.assistant.core.model.ToolSpec>): ModelReply =
@@ -74,6 +77,7 @@ class OpenCodeZenTest {
         val free = store.buildModel(cfg("big-pickle"), "key", null, ClientSetup())
         assertFalse(free is OpenAiCompatModel)
         assertEquals(listOf("big-pickle"), bridged)
+        assertEquals(listOf("big-pickle" to "key"), keysSeen)
 
         val paid = store.buildModel(cfg("gpt-5"), "key", null, ClientSetup())
         assertTrue(paid is OpenAiCompatModel)
@@ -91,7 +95,7 @@ class OpenCodeZenTest {
         val store = ProviderStore(
             tmp.root,
             AesGcmKeyCipher { key },
-            openCodeChatFactory = { _, _, _ ->
+            openCodeChatFactory = { _, _, _, _ ->
                 object : ChatModel {
                     override val capabilities: Capabilities get() = caps
                     override suspend fun complete(
@@ -116,6 +120,25 @@ class OpenCodeZenTest {
             caps = caps,
         )
         assertEquals(ProbeResult.ToolCalled, result)
+    }
+
+    @Test fun resolvesStoredActiveZenKeyAndFollowsRotationAndRemoval() {
+        val store = ProviderStore(tmp.root, AesGcmKeyCipher { key })
+        val provider = store.connect(
+            "OpenCode Zen",
+            ProviderConfig.Kind.OpenAiCompat,
+            OpenCodeZen.BASE_URL,
+            "zen-key-1",
+            listOf(ListedModel("big-pickle", free = true)),
+        )
+        assertTrue(store.use(com.hmx.assistant.core.model.ModelRole.Main, provider.id, "big-pickle", caps))
+        assertEquals("zen-key-1", store.openCodeZenKey(provider.id))
+        assertEquals("zen-key-1", store.openCodeZenKey())
+        store.updateProviderKey(provider.id, "zen-key-2")
+        assertEquals("zen-key-2", store.openCodeZenKey(provider.id))
+        store.updateProviderKey(provider.id, "")
+        assertNull(store.openCodeZenKey(provider.id))
+        assertNull(store.openCodeZenKey())
     }
 
     private fun cfg(model: String) = ProviderConfig(

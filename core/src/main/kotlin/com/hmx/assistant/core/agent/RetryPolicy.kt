@@ -53,6 +53,9 @@ class RetryPolicy(
         /** The name of this fault in the operation record. */
         fun label(e: Throwable): String = when (e) {
             is ModelError.RateLimited -> "rate_limited"
+            is ModelError.FreeUsageLimit -> "free_usage_limit"
+            is ModelError.OpenCodeCredentialFailed -> "opencode_credential"
+            is ModelError.OpenCodeServerFailed -> "opencode_local_server"
             is ModelError.Network -> "network"
             is ModelError.StreamCut -> "stream_cut"
             is ModelError.Server -> "server_${e.status}"

@@ -37,6 +37,9 @@ class OpenCodeChatModel(
     override val capabilities: Capabilities,
     private val prepare: suspend () -> Unit = {},
     private val providerID: String = "opencode",
+    /** Resolves the current stored Zen key only for redacting accidental echoes in server messages. */
+    private val apiKeyProvider: (() -> String?)? = null,
+    private val onDiagnostic: (ModelError) -> Unit = {},
 ) : StreamingChatModel {
     override val name: String get() = modelID
 
@@ -48,15 +51,26 @@ class OpenCodeChatModel(
             prepare()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OpenCodeCredentialException) {
+            throw report(credentialError(e))
+        } catch (e: OpenCodeServerException) {
+            throw report(ModelError.OpenCodeServerFailed(safeDetail(e.message)))
         } catch (e: Exception) {
-            if (e is OpenCodeServerException) {
-                throw ModelError.Server(503, e.message.orEmpty().take(300))
-            }
-            throw ModelError.BadResponse(e.message.orEmpty().take(300).ifBlank { e.javaClass.simpleName }, e)
+            throw report(ModelError.BadResponse(safeDetail(e.message).ifBlank { e.javaClass.simpleName }, e))
         }
         val (instruction, prompt) = OpenCodeChatProtocol.render(system, messages, tools)
         val chunks = OpenCodeChatProtocol.chunks(instruction)
-        val candidates = candidateModels()
+        val candidates = try {
+            candidateModels()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OpenCodeCredentialException) {
+            throw report(credentialError(e))
+        } catch (e: OpenCodeServerException) {
+            throw report(ModelError.OpenCodeServerFailed(safeDetail(e.message)))
+        } catch (e: java.io.IOException) {
+            throw report(ModelError.Network(e))
+        }
         var last: ModelError? = null
         for ((index, model) in candidates.withIndex()) {
             try {
@@ -65,8 +79,10 @@ class OpenCodeChatModel(
                 return OpenCodeChatProtocol.parse(result, tools)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: OpenCodeCredentialException) {
+                throw report(credentialError(e))
             } catch (e: OpenCodeApiException) {
-                val mapped = OpenCodeChatProtocol.mapError(e)
+                val mapped = OpenCodeChatProtocol.mapError(e, currentKey())
                 val retry = index < candidates.lastIndex &&
                     (OpenCodeChatProtocol.isModelUnavailable(e.message) || mapped is ModelError.ModelNotAvailable || mapped is ModelError.ModelNotFound)
                 if (retry) {
@@ -74,21 +90,37 @@ class OpenCodeChatModel(
                     last = mapped
                     continue
                 }
-                throw mapped
+                throw report(mapped)
             } catch (e: OpenCodeServerException) {
-                throw ModelError.Server(503, e.message.orEmpty().take(300))
+                throw report(ModelError.OpenCodeServerFailed(safeDetail(e.message)))
             } catch (e: java.io.IOException) {
-                throw ModelError.Network(e)
+                throw report(ModelError.Network(e))
             } catch (e: ModelError) {
                 if ((e is ModelError.ModelNotAvailable || e is ModelError.ModelNotFound) && index < candidates.lastIndex) {
                     forget(model)
                     last = e
                     continue
                 }
-                throw e
+                throw report(e)
             }
         }
-        throw last ?: ModelError.BadResponse("No free OpenCode model was available.")
+        val error = last ?: ModelError.BadResponse("No free OpenCode model was available.")
+        throw report(error)
+    }
+
+    private fun currentKey(): String? = runCatching { apiKeyProvider?.invoke() }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    private fun safeDetail(raw: String?): String = OpenCodeSecret.safeText(raw, currentKey())
+
+    private fun credentialError(e: OpenCodeCredentialException): ModelError = if (e.category == OpenCodeDiagnosticCategory.LOCAL_SERVER_FAILURE) {
+        ModelError.OpenCodeServerFailed(safeDetail(e.message))
+    } else {
+        ModelError.OpenCodeCredentialFailed(e.category.wire, safeDetail(e.message))
+    }
+
+    private fun report(error: ModelError): ModelError {
+        onDiagnostic(error)
+        return error
     }
 
     override suspend fun completeStreaming(
@@ -109,6 +141,10 @@ class OpenCodeChatModel(
         val all = try {
             client.models()
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: OpenCodeCredentialException) {
+            throw e
+        } catch (e: OpenCodeServerException) {
             throw e
         } catch (_: Exception) {
             emptyList()
@@ -412,20 +448,33 @@ internal object OpenCodeChatProtocol {
         return markers.any { it in m }
     }
 
-    fun mapError(e: OpenCodeApiException): ModelError {
+    private val FREE_LIMIT = Regex("""free[\s_-]*usage[\s_-]*limit""", RegexOption.IGNORE_CASE)
+
+    private fun hasQuotaMarker(lower: String): Boolean =
+        "quota" in lower || "usage limit" in lower || "credit balance" in lower ||
+            "billing" in lower || "insufficient balance" in lower || "plan limit" in lower
+
+    private fun hasRateMarker(lower: String): Boolean =
+        "rate limit" in lower || "rate_limit" in lower || "ratelimit" in lower || "too many requests" in lower
+
+    fun mapError(e: OpenCodeApiException, secret: String? = null): ModelError {
         val message = e.message.orEmpty()
         val lower = message.lowercase()
+        val detail = OpenCodeSecret.safeText(message, secret)
         return when {
-            isModelUnavailable(message) -> ModelError.ModelNotAvailable("", message.take(300))
-            e.status == 404 -> ModelError.ModelNotFound("", message.take(300))
+            isModelUnavailable(message) -> ModelError.ModelNotAvailable("", detail.take(300))
+            e.status == 404 -> ModelError.ModelNotFound("", detail.take(300))
+            // Authentication failures must stay Auth even when a proxy adds quota/usage-limit wording.
             e.status == 401 || e.status == 403 -> ModelError.Auth()
-            e.status == 429 || "freeusagelimit" in lower || "rate limit" in lower || "too many requests" in lower ->
-                ModelError.RateLimited(null)
-            "quota" in lower || "usage limit" in lower -> ModelError.QuotaExceeded()
+            // Anonymous free-tier limits are not the account's paid quota, even when wrapped by OpenCode as HTTP 503.
+            FREE_LIMIT.containsMatchIn(lower) -> ModelError.FreeUsageLimit(e.status, detail)
+            e.status == 402 -> ModelError.QuotaExceeded(e.status, detail)
+            hasQuotaMarker(lower) -> ModelError.QuotaExceeded(e.status, detail)
+            e.status == 429 || hasRateMarker(lower) -> ModelError.RateLimited(null)
             ("context" in lower && ("length" in lower || "limit" in lower || "exceed" in lower)) -> ModelError.ContextTooLong()
-            e.status in 500..599 -> ModelError.Server(e.status, message.take(300))
-            e.status == 0 -> ModelError.BadResponse(message.take(300))
-            else -> ModelError.Server(e.status, message.take(300))
+            e.status in 500..599 -> ModelError.Server(e.status, detail)
+            e.status == 0 -> ModelError.BadResponse(detail)
+            else -> ModelError.Server(e.status, detail)
         }
     }
 }

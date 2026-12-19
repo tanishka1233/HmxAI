@@ -51,6 +51,7 @@ internal object StopRules {
         is ModelError.DailyBudgetExceeded -> TaskState.Failed(userReason(e), FailKind.TokenLimit)
         is ModelError.ProactiveBudgetExceeded -> TaskState.Failed(userReason(e), FailKind.TokenLimit)
         is ModelError.RateLimited -> TaskState.Failed(userReason(e), FailKind.Model, FailureCode.ModelRateLimited)
+        is ModelError.FreeUsageLimit -> TaskState.Failed(userReason(e), FailKind.Model)
         is ModelError -> TaskState.Failed(userReason(e), FailKind.Model)
         else -> TaskState.Failed("Model call failed: ${e.message ?: e::class.simpleName}", FailKind.Model)
     }
@@ -74,6 +75,24 @@ internal fun userReason(e: ModelError): String = when (e) {
     is ModelError.Auth -> "The model service rejected the request: the API key is invalid or lacks permission. Check in Settings that the API key is correct and allowed to use this model."
     is ModelError.IllegalHeader -> "The API key contains characters that cannot be used. In Settings › Model, paste only the key itself, without notes, line breaks or emoji."
     is ModelError.QuotaExceeded -> "The model account quota is used up. Check the provider account balance or plan."
+    is ModelError.FreeUsageLimit ->
+        "The OpenCode Zen anonymous free usage limit is used up. Add your OpenCode Zen API key in Settings › Model, or try again later. This is not your account balance or plan quota."
+    is ModelError.OpenCodeCredentialFailed -> when (e.category) {
+        "invalid_endpoint" ->
+            "The installed OpenCode CLI does not support the credential endpoint needed to pass your OpenCode Zen API key. Update OpenCode in Settings › Advanced › OpenCode agent, then try again."
+        "invalid_auth" ->
+            "The local OpenCode server rejected its loopback authentication while preparing the OpenCode Zen key. Restart the server in Settings › Advanced › OpenCode agent, then try again."
+        else -> {
+            val detail = safeServerDetail(e.detail)
+            "MAX could not pass the stored OpenCode Zen API key to the local OpenCode server. Check the key and update OpenCode in Settings › Advanced › OpenCode agent, then try again." +
+                (detail?.let { " Details: $it." } ?: "")
+        }
+    }
+    is ModelError.OpenCodeServerFailed -> {
+        val detail = safeServerDetail(e.detail)
+        if (detail != null) "The local OpenCode server could not start or was lost: $detail. Open Settings › Advanced › OpenCode agent to check the installation, then try again."
+        else "The local OpenCode server could not start or was lost. Open Settings › Advanced › OpenCode agent to check the installation, then try again."
+    }
     is ModelError.TaskBudgetExceeded -> "This task has reached its ${e.limit} token budget; the task did not finish."
     is ModelError.DailyBudgetExceeded ->
         "Provider \"${e.providerName}\" has reached today's ${e.limit} token budget; the task did not finish. It resets when the local date changes."
@@ -142,6 +161,8 @@ internal fun userReason(e: ModelError): String = when (e) {
 private fun chainErrorTag(e: ModelError): String = when (e) {
     is ModelError.Server -> " HTTP ${e.status}"
     is ModelError.RateLimited -> " HTTP 429"
+    is ModelError.FreeUsageLimit -> " HTTP ${e.status}"
+    is ModelError.QuotaExceeded -> e.status?.let { " HTTP $it" } ?: " " + RetryPolicy.label(e)
     is ModelError.Auth -> " " + RetryPolicy.label(e)
     else -> " ${RetryPolicy.label(e)}"
 }

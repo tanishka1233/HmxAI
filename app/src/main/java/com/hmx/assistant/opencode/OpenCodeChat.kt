@@ -462,8 +462,9 @@ internal object OpenCodeChatProtocol {
         val lower = message.lowercase()
         val detail = OpenCodeSecret.safeText(message, secret)
         return when {
-            isModelUnavailable(message) -> ModelError.ModelNotAvailable("", detail.take(300))
+            // A 404 is a model/route miss even when the body says the model "does not exist"; keep the more specific category.
             e.status == 404 -> ModelError.ModelNotFound("", detail.take(300))
+            isModelUnavailable(message) -> ModelError.ModelNotAvailable("", detail.take(300))
             // Authentication failures must stay Auth even when a proxy adds quota/usage-limit wording.
             e.status == 401 || e.status == 403 -> ModelError.Auth()
             // Anonymous free-tier limits are not the account's paid quota, even when wrapped by OpenCode as HTTP 503.

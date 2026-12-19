@@ -304,28 +304,36 @@ class AgentManager(
                 audit(running, "started", plan.reason)
                 return try {
                     val result = executor.execute(plan, request, activeChain + plan.definition.id)
-                    val status = if (result.succeeded) AgentRunStatus.Completed else AgentRunStatus.Failed
-                    val done = running.copy(
-                        status = status,
-                        endedAtMs = clock(),
-                        inputTokens = result.inputTokens,
-                        outputTokens = result.outputTokens,
-                        resultPreview = result.text.take(240),
-                        error = result.error,
-                    )
-                    updateRun(done)
-                    audit(done, status.name.lowercase(), result.error ?: result.text.take(120))
-                    done
+                    if (isCancelled(runId)) {
+                        markCancelled(runId, "cancelled")
+                        _runs.value[runId] ?: running.copy(status = AgentRunStatus.Cancelled, endedAtMs = clock(), error = "cancelled")
+                    } else {
+                        val status = if (result.succeeded) AgentRunStatus.Completed else AgentRunStatus.Failed
+                        val done = running.copy(
+                            status = status,
+                            endedAtMs = clock(),
+                            inputTokens = result.inputTokens,
+                            outputTokens = result.outputTokens,
+                            resultPreview = result.text.take(240),
+                            error = result.error,
+                        )
+                        updateRun(done)
+                        audit(done, status.name.lowercase(), result.error ?: result.text.take(120))
+                        done
+                    }
                 } catch (e: kotlinx.coroutines.CancellationException) {
-                    val cancelledSnapshot = running.copy(status = AgentRunStatus.Cancelled, endedAtMs = clock(), error = "cancelled")
-                    updateRun(cancelledSnapshot)
-                    audit(cancelledSnapshot, "cancelled", "delegation cancelled")
+                    markCancelled(runId, "delegation cancelled")
                     throw e
                 } catch (e: Exception) {
-                    val failed = running.copy(status = AgentRunStatus.Failed, endedAtMs = clock(), error = e.message ?: e.javaClass.simpleName)
-                    updateRun(failed)
-                    audit(failed, "failed", failed.error)
-                    failed
+                    if (isCancelled(runId)) {
+                        markCancelled(runId, "cancelled")
+                        _runs.value[runId] ?: running.copy(status = AgentRunStatus.Cancelled, endedAtMs = clock(), error = "cancelled")
+                    } else {
+                        val failed = running.copy(status = AgentRunStatus.Failed, endedAtMs = clock(), error = e.message ?: e.javaClass.simpleName)
+                        updateRun(failed)
+                        audit(failed, "failed", failed.error)
+                        failed
+                    }
                 }
             }
         }
@@ -346,6 +354,7 @@ class AgentManager(
             try {
                 run(request, executor, activeChain, parentAgentId, id)
             } finally {
+                synchronized(cancelled) { cancelled.remove(id) }
                 synchronized(jobs) { jobs.remove(id) }
             }
         }
@@ -357,18 +366,33 @@ class AgentManager(
     fun cancel(runId: String): Boolean {
         val job = synchronized(jobs) { jobs[runId] } ?: return false
         synchronized(cancelled) { cancelled += runId }
+        // Publish cancellation immediately so UI/status consumers do not wait for the executor to reach its next suspension.
+        markCancelled(runId, "cancelled")
         job.cancel()
         return true
+    }
+
+    private fun isCancelled(runId: String): Boolean = synchronized(cancelled) { runId in cancelled }
+
+    @Synchronized
+    private fun markCancelled(runId: String, detail: String) {
+        val current = _runs.value[runId] ?: return
+        if (current.status != AgentRunStatus.Queued && current.status != AgentRunStatus.Running) return
+        val cancelledSnapshot = current.copy(status = AgentRunStatus.Cancelled, endedAtMs = clock(), error = "cancelled")
+        updateRun(cancelledSnapshot)
+        audit(cancelledSnapshot, "cancelled", detail)
     }
 
     fun status(runId: String): AgentRunSnapshot? = _runs.value[runId]
     fun recentRuns(conversationId: String? = null): List<AgentRunSnapshot> =
         _runs.value.values.filter { conversationId == null || it.conversationId == conversationId }.sortedByDescending { it.startedAtMs }
 
+    @Synchronized
     private fun updateRun(snapshot: AgentRunSnapshot) {
         _runs.value = _runs.value + (snapshot.runId to snapshot)
     }
 
+    @Synchronized
     private fun audit(snapshot: AgentRunSnapshot, event: String, detail: String?) {
         val entry = AgentAuditEntry(clock(), snapshot.runId, snapshot.conversationId, snapshot.agentId, snapshot.mode, event, detail)
         _audit.value = (_audit.value + entry).takeLast(MAX_AUDIT)

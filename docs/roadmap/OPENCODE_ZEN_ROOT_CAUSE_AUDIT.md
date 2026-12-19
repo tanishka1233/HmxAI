@@ -1,7 +1,7 @@
 # OpenCode Zen Root-Cause Audit (Read-Only)
 
 - **Audit date:** 2026-12-19
-- **Repository:** `HmxAI`
+- **Repository:** HmxAI
 - **Branch / commit:** `feature/max-unified-agents` @ `000b95c44168d2190d1e6dcb7e4825e8ab6bed78`
 - **Official OpenCode reference clone:** `/tmp/opencode/opencode-src` @ `268ed10d9081d01bd87b1abf74ada173dd19361e`
 - **AntiGem reference clone:** `/tmp/opencode/antigem-src` @ `a2d1a86a16fb4201ea2f9ec8af6758fac4419de0`
@@ -31,7 +31,7 @@ MAX routes free OpenCode Zen models through the sandboxed `opencode serve` proce
 
 **Contributing error-translation defect — CONFIRMED:**
 
-- Official OpenCode wraps the upstream free-limit failure as an HTTP 503 `ServiceUnavailableError` for `session.generate`.
+- Official OpenCode wraps the upstream free-limit failure as an HTTP 503 ServiceUnavailableError for `session.generate`.
 - The message is the provider's human-readable message (for example `"Free usage limit reached."` per OpenCode's own test fixture), not the compact code token `"FreeUsageLimitError"`.
 - MAX's `OpenCodeChatProtocol.mapError` recognizes compact `"freeusagelimit"` as `RateLimited`, but does **not** recognize the spaced phrase `"free usage limit"` before it checks `"usage limit"`.
 - A 503 message containing `"usage limit"` therefore maps to `ModelError.QuotaExceeded` instead of a free-limit/rate-limit classification.
@@ -73,7 +73,7 @@ AntiGem also starts `opencode serve` with only server-password/config/autoupdate
   - `isZenEndpoint` requires HTTPS host `opencode.ai` and path `/inference/openai/v1` (lines 17-21), so OpenCode Go (`/zen/go/v1`) is not included.
   - `isFreeModelId` recognizes `big-pickle` and `*-free` (lines 23-27).
   - `isBridgeModel` returns true only for Zen endpoint plus listed-free or fallback free ID (lines 33-36).
-  - The comment at lines 7-10 states that direct public gateway calls return `FreeUsageLimitError`, so free models are routed through OpenCode.
+  - The comment at lines 7-10 states that direct public gateway calls return FreeUsageLimitError, so free models are routed through OpenCode.
 - `app/src/main/java/com/hmx/assistant/settings/ProviderModelFactory.kt:243-246`:
   - `buildModel(cfg, apiKey, endpoint, setup)` checks `OpenCodeZen.isBridgeModel(...)`.
   - If true, it invokes `openCodeChatFactory?.invoke(cfg, endpoint, setup)` and returns **before** the normal adapters at lines 247-290.
@@ -153,12 +153,12 @@ Official OpenCode path:
   - `AIError.message` returns `this.reason.message` (the provider message).
   - `QuotaExceeded` has the message from the provider error.
 - Official fixture at `packages/core/test/plugin/provider-opencode.test.ts:1128-1133`:
-  - Shows a typical `FreeUsageLimitError` payload:
+  - Shows a typical FreeUsageLimitError payload:
     `{ type: "FreeUsageLimitError", message: "Free usage limit reached." }`.
 - `packages/core/src/session/to-session-error.ts:38-39,61-70`:
   - Session error conversion has a human-readable constant:
     `"Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models."`
-  - If the error body contains `FreeUsageLimitError`, it produces type `provider.free-limit` with that message for session events. (The `session.generate` route itself wraps the underlying failure as described below; exact wire message on the device remains `UNKNOWN`.)
+  - If the error body contains FreeUsageLimitError, it produces type `provider.free-limit` with that message for session events. (The `session.generate` route itself wraps the underlying failure as described below; exact wire message on the device remains `UNKNOWN`.)
 
 Server generation path:
 
@@ -166,7 +166,7 @@ Server generation path:
   - `session.generate` catches unexpected errors and returns
     `new ServiceUnavailableError({ message: error.message, service: "session generation" })`.
 - `packages/protocol/src/errors.ts:65-72`:
-  - `ServiceUnavailableError` has HTTP status 503.
+  - ServiceUnavailableError has HTTP status 503.
 - Therefore, an upstream free-limit refusal returns to MAX as HTTP **503** with a human message containing the free-limit wording (for example `"Free usage limit reached..."`), rather than the original 429 or compact code token. The exact status/body could not be captured from the user's device and is marked `UNKNOWN`; the source mapping is `LIKELY` to produce the observed result.
 
 MAX error extraction and translation:
@@ -194,7 +194,7 @@ For a 503 whose message is `"Free usage limit reached..."`:
 - `StopRules.kt:76` renders the exact observed message:
   `The model account quota is used up. Check the provider account balance or plan.`
 
-If the bridge response literally contained compact `FreeUsageLimitError`, step 4 would have matched and MAX would have emitted `RateLimited` instead. The observed `QuotaExceeded` message is therefore consistent with the official spaced/human free-limit message or with any non-429 503 message containing `"usage limit"`/`"quota"`.
+If the bridge response literally contained compact FreeUsageLimitError, step 4 would have matched and MAX would have emitted `RateLimited` instead. The observed `QuotaExceeded` message is therefore consistent with the official spaced/human free-limit message or with any non-429 503 message containing `"usage limit"`/`"quota"`.
 
 Test gap — **CONFIRMED**:
 

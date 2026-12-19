@@ -116,7 +116,7 @@ class OpenCodeAgent(
     private fun currentApiKey(providerId: String? = null): String? {
         if (apiKeyProvider != null) {
             // A removed/rotated key must be observed live; never fall back to a key from an earlier chat model.
-            val live = runCatching { apiKeyProvider.invoke(providerId) }.getOrNull()
+            val live = runCatching { apiKeyProvider?.invoke(providerId) }.getOrNull()
             return live?.trim()?.takeIf { it.isNotEmpty() }
         }
         return factoryApiKey?.trim()?.takeIf { it.isNotEmpty() }

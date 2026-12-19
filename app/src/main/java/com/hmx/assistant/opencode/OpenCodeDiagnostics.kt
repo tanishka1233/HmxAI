@@ -128,19 +128,20 @@ class OpenCodeCredentialSync(
                 return@withLock
             }
 
+            val fp = fingerprint ?: return@withLock
             val active = entries.firstOrNull { it.active }
-            if (active != null && active.type == "key" && active.keyFingerprint == fingerprint) {
+            if (active != null && active.type == "key" && active.keyFingerprint == fp) {
                 // Already active (including across a server restart): no duplicate registration.
                 removeStale(managed.filter { it.id != active.id })
-                markSynced(endpointKey, fingerprint)
+                markSynced(endpointKey, fp)
                 return@withLock
             }
 
-            val reusable = managed.firstOrNull { it.type == "key" && it.keyFingerprint == fingerprint }
+            val reusable = managed.firstOrNull { it.type == "key" && it.keyFingerprint == fp }
             if (reusable != null) {
                 client.activateCredential(reusable.id)
                 removeStale(managed.filter { it.id != reusable.id })
-                markSynced(endpointKey, fingerprint)
+                markSynced(endpointKey, fp)
                 return@withLock
             }
 
@@ -148,14 +149,14 @@ class OpenCodeCredentialSync(
             client.connectKey(integrationID, secret, label)
             val after = client.credentials().filter { it.integrationID == integrationID }
             val activeAfter = after.firstOrNull { it.active }
-            if (activeAfter == null || activeAfter.type != "key" || activeAfter.keyFingerprint != fingerprint) {
+            if (activeAfter == null || activeAfter.type != "key" || activeAfter.keyFingerprint != fp) {
                 throw OpenCodeCredentialException(
                     OpenCodeDiagnosticCategory.REGISTRATION_FAILED,
                     "OpenCode did not activate the forwarded OpenCode Zen credential.",
                 )
             }
             removeStale(after.filter { it.label == label && it.id != activeAfter.id })
-            markSynced(endpointKey, fingerprint)
+            markSynced(endpointKey, fp)
         } catch (e: CancellationException) {
             throw e
         } catch (e: OpenCodeCredentialException) {
